@@ -70,6 +70,7 @@ jobs:
           fi
           printf '%s\n' "$VPS_SSH_KEY" | tr -d '\r' > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
+          echo "SSH key diagnostics: lines=$(wc -l < ~/.ssh/id_deploy), bytes=$(wc -c < ~/.ssh/id_deploy), has_begin=$(grep -c 'BEGIN .*PRIVATE KEY' ~/.ssh/id_deploy || true), has_end=$(grep -c 'END .*PRIVATE KEY' ~/.ssh/id_deploy || true)"
           eval "$(ssh-agent -s)"
           ssh-add ~/.ssh/id_deploy
           echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> "$GITHUB_ENV"
