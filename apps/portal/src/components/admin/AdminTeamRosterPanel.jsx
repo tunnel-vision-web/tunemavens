@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ExpandableTableWrap from '../common/ExpandableTableModal.jsx';
 import {
   RiShieldCheckFill, RiTeamFill, RiUserAddFill, RiDeleteBin6Line,
   RiCloseLine, RiMailLine, RiCheckLine, RiCoinsFill, RiLockFill,
@@ -919,6 +920,7 @@ export default function AdminTeamRosterPanel({
         borderRadius: '3px',
         overflow: 'hidden'
       }}>
+        <ExpandableTableWrap title="Platform Admin Team Roster">
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
@@ -1124,6 +1126,7 @@ export default function AdminTeamRosterPanel({
             </tbody>
           </table>
         </div>
+        </ExpandableTableWrap>
       </div>
 
       {/* PLATFORM ROLES & RESPONSIBILITIES TAXONOMY REFERENCE */}

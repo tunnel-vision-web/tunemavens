@@ -23,20 +23,23 @@ export const getApiBase = () => {
     window.location &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
 
-  if (envUrl && !envUrl.includes('onrender.com')) {
-    const cleanEnv = envUrl.replace(/\/$/, '');
-    const envIsLocal = cleanEnv.includes('localhost') || cleanEnv.includes('127.0.0.1');
-    if (isLocalHost || !envIsLocal) {
-      return cleanEnv;
+  if (isLocalHost) {
+    if (envUrl) {
+      const cleanEnv = envUrl.replace(/\/$/, '');
+      if (cleanEnv.includes('localhost') || cleanEnv.includes('127.0.0.1')) {
+        return cleanEnv;
+      }
     }
+    return LOCAL_DEV_API_URL;
+  }
+
+  if (envUrl && !envUrl.includes('onrender.com')) {
+    return envUrl.replace(/\/$/, '');
   }
 
   if (typeof window !== 'undefined' && window.location) {
     if (window.location.protocol === 'capacitor:' || window.location.protocol === 'file:') {
       return PRODUCTION_API_URL;
-    }
-    if (isLocalHost) {
-      return LOCAL_DEV_API_URL;
     }
     return PRODUCTION_API_URL;
   }
@@ -45,6 +48,22 @@ export const getApiBase = () => {
 
 export const BASE = getApiBase();
 export const API_BASE = BASE;
+
+export const getIntermavenApiBase = () => {
+  const envUrl =
+    (typeof import.meta !== 'undefined' &&
+      import.meta.env &&
+      (import.meta.env.VITE_INTERMAVEN_API_URL || import.meta.env.VITE_INTERMAVEN_URL)) ||
+    '';
+  if (envUrl) return envUrl.replace(/\/$/, '');
+  if (typeof window !== 'undefined' && window.location) {
+    const host = window.location.hostname;
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return '';
+    }
+  }
+  return 'https://intermaven.io';
+};
 
 // Token persistence helpers (for the Bearer-token fallback path when the
 // cross-subdomain cookie isn't reachable, e.g. local dev across ports).
@@ -68,6 +87,18 @@ export const tokenStore = {
   },
 };
 
+function handleUnauthorizedResponse(path) {
+  if (path === '/api/auth/login' || path === '/api/auth/register' || path === '/api/auth/logout') {
+    return;
+  }
+  tokenStore.clear();
+  try { sessionStorage.removeItem('tunemavens_session'); } catch (_) {}
+  try { localStorage.removeItem('tunemavens_saved_user'); } catch (_) {}
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('tunemavens:unauthorized'));
+  }
+}
+
 async function request(path, { method = 'GET', body, token } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   // Auto-attach the Bearer token from sessionStorage if caller didn't pass one
@@ -84,10 +115,7 @@ async function request(path, { method = 'GET', body, token } = {}) {
   });
 
   if (res.status === 401) {
-    if (effectiveToken && path !== '/api/auth/login' && path !== '/api/auth/register') {
-      tokenStore.clear();
-      sessionStorage.removeItem('tunemavens_session');
-    }
+    handleUnauthorizedResponse(path);
   }
 
   const text = await res.text();
@@ -134,7 +162,7 @@ export const authApi = {
     return request(`/api/auth/demo${qs ? `?${qs}` : ''}`, { method: 'POST' });
   },
   me: (token) => request('/api/auth/me', { token }),
-  logout: () => request('/api/auth/logout', { method: 'POST' }),
+  logout: (token) => request('/api/auth/logout', { method: 'POST', token }),
   verifyEmail: (token) => request('/api/auth/verify-email', { method: 'POST', body: { token } }),
   setPassword: (payload) => request('/api/auth/set-password', { method: 'POST', body: payload }),
   requestSetupLink: (email) => request('/api/auth/request-setup-link', { method: 'POST', body: { email } }),
@@ -724,6 +752,10 @@ async function httpRequest(method, url, { body, params, responseType, headers: e
     credentials: 'include',
     body: body === undefined ? undefined : (isFormData ? body : JSON.stringify(body)),
   });
+
+  if (res.status === 401) {
+    handleUnauthorizedResponse(fullPath);
+  }
 
   if (responseType === 'blob') {
     if (!res.ok) {

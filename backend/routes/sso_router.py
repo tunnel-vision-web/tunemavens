@@ -212,10 +212,16 @@ def switch_active_role(payload: SwitchRoleRequest, current_user: dict = Depends(
 
     if target_role not in allowed_roles:
         allowed_roles.append(target_role)
+    if (current_user.get("is_admin") or current_user.get("role") == "admin") and "admin" not in allowed_roles:
+        allowed_roles.append("admin")
+
+    update_fields = {"role": target_role, "roles": allowed_roles}
+    if current_user.get("is_admin") or "admin" in allowed_roles:
+        update_fields["is_admin"] = True
 
     db.users.update_one(
         {"_id": current_user["_id"]},
-        {"$set": {"role": target_role, "roles": allowed_roles}}
+        {"$set": update_fields}
     )
     current_user["role"] = target_role
     current_user["roles"] = allowed_roles

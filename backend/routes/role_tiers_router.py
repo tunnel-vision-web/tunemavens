@@ -24,6 +24,7 @@ from pydantic import BaseModel, EmailStr, Field
 from auth import get_current_user, get_optional_user
 from config import db
 from models import RoleTierPackage, RoleInquiry
+from services.crm_ingest import sync_lead_to_smart_crm
 
 logger = logging.getLogger(__name__)
 
@@ -1136,6 +1137,19 @@ def submit_role_inquiry(
     res = db.role_inquiries.insert_one(inquiry_doc)
     inquiry_id = str(res.inserted_id)
 
+    sync_lead_to_smart_crm(
+        email=inquiry_doc.get("email"),
+        name=inquiry_doc.get("name"),
+        phone=inquiry_doc.get("phone"),
+        company=inquiry_doc.get("company"),
+        source=f"Role Inquiry ({inquiry_doc.get('role', 'general')})",
+        system_key="inbound_role_inquiries",
+        group_name="Role & Persona Inquiries",
+        group_description="Inbound inquiries from /for/:persona landing pages.",
+        list_type=f"role_{inquiry_doc.get('role', 'general')}",
+        notes=inquiry_doc.get("message") or inquiry_doc.get("project_details"),
+    )
+
     # Automatically route to Intermaven Smart CRM leads collection
     try:
         crm_lead = {
@@ -1216,7 +1230,12 @@ def list_my_inquiries(request: Request, role: Optional[str] = None):
     query: Dict[str, Any] = {}
 
     if current_user:
-        is_admin = current_user.get("role") == "admin"
+        is_admin = bool(
+            current_user.get("is_admin") is True
+            or str(current_user.get("role", "")).lower() == "admin"
+            or str(current_user.get("admin_role", "")).lower() in ("super_admin", "admin", "support", "finance")
+            or "admin" in [str(r).lower() for r in (current_user.get("roles") or [])]
+        )
         if not is_admin:
             user_id_str = str(current_user["_id"])
             user_email = str(current_user.get("email", "")).lower()

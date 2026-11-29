@@ -58,6 +58,7 @@ import TuneLedgerSplitCascadePanel from './components/splits/TuneLedgerSplitCasc
 import SupportTicketsPanel from './components/community/SupportTicketsPanel.jsx';
 import LegalPoliciesView from './views/landing/LegalPoliciesView.jsx';
 import ReachoutLandingView from './views/landing/ReachoutLandingView.jsx';
+import { authApi, tokenStore, getIntermavenApiBase } from './lib/api.js';
 import TuneCompanionApp from './components/companion/TuneCompanionApp.jsx';
 import MyContractsPanel from './components/contracts/MyContractsPanel.jsx';
 import { 
@@ -448,10 +449,67 @@ function AppContent() {
     localStorage.setItem('tunemavens_saved_user', JSON.stringify(user));
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const currentToken = tokenStore.get();
     setSessionUser(null);
+    tokenStore.clear();
     sessionStorage.removeItem('tunestream_session');
+    sessionStorage.removeItem('tunemavens_session');
+    localStorage.removeItem('tunemavens_saved_user');
+    try {
+      await Promise.race([
+        authApi.logout?.(currentToken) || Promise.resolve(),
+        new Promise((resolve) => setTimeout(resolve, 800)),
+      ]);
+    } catch (_) {}
+    if (typeof window !== 'undefined') {
+      const intermavenBase = getIntermavenApiBase();
+      if (intermavenBase) {
+        const postLogoutUri = `${window.location.origin}/#/`;
+        window.location.href = `${intermavenBase}/api/auth/sso/logout?post_logout_redirect_uri=${encodeURIComponent(postLogoutUri)}`;
+      }
+    }
   };
+
+  useEffect(() => {
+    let lastCheckedAt = 0;
+
+    const clearAuthState = () => {
+      tokenStore.clear();
+      try { sessionStorage.removeItem('tunestream_session'); } catch (_) {}
+      try { sessionStorage.removeItem('tunemavens_session'); } catch (_) {}
+      try { localStorage.removeItem('tunemavens_saved_user'); } catch (_) {}
+      setSessionUser(null);
+    };
+
+    const verifySession = () => {
+      const token = tokenStore.get();
+      if (!token && !sessionUser) return;
+      const now = Date.now();
+      if (now - lastCheckedAt < 2000) return;
+      lastCheckedAt = now;
+      authApi.me(token).catch((err) => {
+        if (err?.status === 401) {
+          clearAuthState();
+        }
+      });
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        verifySession();
+      }
+    };
+
+    window.addEventListener('tunemavens:unauthorized', clearAuthState);
+    window.addEventListener('focus', verifySession);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('tunemavens:unauthorized', clearAuthState);
+      window.removeEventListener('focus', verifySession);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [Boolean(sessionUser)]);
 
   const isAuthModalActive = location.pathname === '/login' || location.pathname === '/register';
   const backgroundLocation = isAuthModalActive ? { pathname: lastNonAuthPath } : location;

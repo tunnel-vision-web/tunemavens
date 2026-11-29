@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import ExpandableTableWrap from '../common/ExpandableTableModal.jsx';
 import {
   RiCoinsFill, RiFileTextFill, RiShieldCheckFill, RiArrowRightLine,
   RiArrowLeftLine, RiEqualizerFill, RiSearchLine, RiDownloadFill, RiUploadCloud2Line,
@@ -2482,6 +2483,7 @@ export default function TuneLedgerSplitCascadePanel({
           </div>
 
           {/* Ledger Table */}
+          <ExpandableTableWrap title="TuneLedger Split Cascade Transactions">
           <div style={{ overflowX: 'auto', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '6px' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12.5px' }}>
               <thead>
@@ -2571,6 +2573,7 @@ export default function TuneLedgerSplitCascadePanel({
               </tbody>
             </table>
           </div>
+          </ExpandableTableWrap>
 
           {/* Section Navigation Footer */}
           <div style={{

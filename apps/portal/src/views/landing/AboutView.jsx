@@ -25,6 +25,7 @@ import {
 import PageHeader from '../../components/common/PageHeader.jsx'
 import { getServiceUrl } from '../../components/PerfectForSidebar.jsx'
 import SEO from '../../components/common/SEO.jsx'
+import { CmsText } from '../../cms/CmsContext.jsx'
 import './AboutView.css'
 
 import headerAboutImg from '../../assets/images/header_about.png'
@@ -87,11 +88,13 @@ export default function AboutView() {
         <section className="about-heritage-card">
           <div className="about-section-header" style={{ marginBottom: '28px' }}>
             <span className="about-eyebrow">Executive Leadership &amp; Pedigree</span>
-            <h2 className="about-title">Built by an Executive Team with Over 50 Years Combined Experience</h2>
+            <h2 className="about-title">
+              <CmsText keyName="about.story_title" fallback="Built by an Executive Team with Over 50 Years Combined Experience" />
+            </h2>
           </div>
 
           <p className="about-heritage-lead">
-            TuneMavens was founded by an executive leadership team with <strong>over 50 years of combined experience across the music business, best-of-breed deep tech, and world-class entertainment branding</strong>. Having navigated major record label boardrooms, architected high-concurrency cloud streaming pipelines, and spearheaded international sync placements, our leaders designed TuneMavens to eliminate the fragmentation, spreadsheet errors, and predatory intermediaries that hinder creators worldwide.
+            <CmsText keyName="about.description" fallback="TuneMavens was founded by an executive team with over 50 years of combined experience across the music business, best-of-breed deep tech, and world-class entertainment branding." />
           </p>
 
           <div className="about-pillars-grid">

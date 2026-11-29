@@ -101,6 +101,11 @@ ROLE_DEMO_PROFILES = {
         "name": "Kariuki Venture Partners",
         "brand_name": "Atlas Tour Capital",
     },
+    "admin": {
+        "email": "admin_demo@tunemavens.com",
+        "name": "TuneMavens Super Admin",
+        "brand_name": "TuneMavens Executive Operations",
+    },
 }
 
 
@@ -138,23 +143,52 @@ def _to_public(user: dict) -> UserPublic:
         apps = DEFAULT_APPS_BY_ROLE.get(role, DEFAULT_APPS_BY_ROLE["creator"])
     
     # Safe name resolution across legacy and Intermaven accounts
-    resolved_name = user.get("name")
+    fn = (user.get("first_name") or "").strip()
+    ln = (user.get("last_name") or "").strip()
+    resolved_name = (user.get("name") or "").strip()
     if not resolved_name:
-        fn = user.get("first_name", "")
-        ln = user.get("last_name", "")
         combo = f"{fn} {ln}".strip()
         resolved_name = combo or user.get("username")
+    if not fn and resolved_name:
+        parts = resolved_name.split(None, 1)
+        fn = parts[0] if parts else ""
+        ln = parts[1] if len(parts) > 1 else ""
 
     resolved_brand = user.get("brand_name") or user.get("brandName") or user.get("company")
     resolved_country = user.get("country") or "KE"
     resolved_bio = user.get("bio")
+    admin_role = user.get("admin_role") or ""
+    admin_roles_set = {"super_admin", "admin", "support", "finance"}
+    roles_arr = user.get("roles", [role]) or [role]
+    is_admin_flag = bool(
+        user.get("is_admin", False)
+        or str(role).lower() == "admin"
+        or str(admin_role).lower() in admin_roles_set
+        or any(str(r).lower() in admin_roles_set or str(r).lower() == "admin" for r in roles_arr)
+    )
+    role_to_portal = {
+        "creator": "artists",
+        "dj": "djs",
+        "label": "labels",
+        "supervisor": "producers",
+        "studio": "producers",
+        "admin": "global",
+    }
+    resolved_portal = user.get("portal") or role_to_portal.get(str(role).lower(), "artists")
 
     return UserPublic(
         id=str(user["_id"]),
         email=user["email"],
         name=resolved_name,
+        first_name=fn,
+        last_name=ln,
+        phone=user.get("phone") or "",
         role=role,
-        roles=user.get("roles", [role]),
+        roles=roles_arr,
+        admin_role=admin_role,
+        is_admin=is_admin_flag,
+        suspended=bool(user.get("suspended", False)),
+        portal=resolved_portal,
         pro_verified=user.get("pro_verified", False),
         plan=user.get("plan", "starter"),
         credits=user.get("credits", 0),
@@ -278,6 +312,7 @@ def login(payload: LoginRequest, response: Response):
     if not verify_password(payload.password, user["password_hash"]):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
+    db.users.update_one({"_id": user["_id"]}, {"$unset": {"logged_out_at": ""}})
     token = create_access_token(sub=str(user["_id"]))
     _set_cookie(response, token)
     return AuthResponse(user=_to_public(user), access_token=token)
@@ -292,11 +327,16 @@ def me(current_user: dict = Depends(get_current_user)):
 @router.post("/logout")
 def logout(response: Response, current_user: Optional[dict] = Depends(get_optional_user)):
     if current_user and current_user.get("_id"):
+        uid = current_user["_id"]
         db.users.update_one(
-            {"_id": current_user["_id"]},
+            {"_id": uid},
             {"$set": {"logged_out_at": datetime.now(timezone.utc)}}
         )
-    response.delete_cookie(key="access_token", domain=COOKIE_DOMAIN, path="/")
+        db.oauth_codes.delete_many(
+            {"$or": [{"user_id": uid}, {"user_id": str(uid)}]}
+        )
+    for domain in dict.fromkeys([None, COOKIE_DOMAIN, ".tunemavens.com", ".intermaven.io"]):
+        response.delete_cookie(key="access_token", domain=domain, path="/")
     return {"ok": True, "logged_out": True}
 
 
@@ -340,6 +380,8 @@ def demo_login(
             name=profile["name"],
             role=norm_role,
             roles=[norm_role],
+            admin_role="super_admin" if norm_role == "admin" else "",
+            is_admin=(norm_role == "admin"),
             brand_name=profile["brand_name"],
             country="KE",
             credits=600,
@@ -353,12 +395,16 @@ def demo_login(
         existing_apps = user.get("apps") or []
         merged_apps = list(dict.fromkeys([*existing_apps, *target_apps])) if existing_apps else target_apps
         role_to_set = user.get("role") if (preferred_email and user.get("role")) else norm_role
+        upd_fields = {"role": role_to_set, "apps": merged_apps}
+        if norm_role == "admin":
+            upd_fields["is_admin"] = True
+            if not user.get("admin_role"):
+                upd_fields["admin_role"] = "super_admin"
         db.users.update_one(
             {"_id": user["_id"]},
-            {"$set": {"role": role_to_set, "apps": merged_apps}}
+            {"$set": upd_fields, "$unset": {"logged_out_at": ""}}
         )
-        user["role"] = role_to_set
-        user["apps"] = merged_apps
+        user.update(upd_fields)
 
     token = create_access_token(sub=str(user["_id"]))
     _set_cookie(response, token)
@@ -389,7 +435,10 @@ def set_password(payload: SetPasswordRequest, response: Response):
     user = db.users.find_one({"_id": oid})
     if not user:
         raise HTTPException(status_code=400, detail="This link is not valid.")
-    db.users.update_one({"_id": oid}, {"$set": {"password_hash": hash_password(payload.password), "email_verified": True}})
+    db.users.update_one(
+        {"_id": oid},
+        {"$set": {"password_hash": hash_password(payload.password), "email_verified": True}, "$unset": {"logged_out_at": ""}}
+    )
     user["password_hash"] = "set"
     
     # Send security notification of password change

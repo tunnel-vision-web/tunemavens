@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ExpandableTableWrap from '../common/ExpandableTableModal.jsx';
 import {
   RiTeamFill, RiUserAddFill, RiDiscFill, RiShieldCheckFill,
   RiCheckLine, RiDeleteBin6Line, RiCloseLine, RiMailLine,
@@ -742,6 +743,7 @@ export default function LabelTeamRosterPanel({
         </div>
 
         {/* Members Table */}
+        <ExpandableTableWrap title="Label Team Roster">
         <div style={{ overflowX: 'auto', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '3px' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
             <thead>
@@ -888,6 +890,7 @@ export default function LabelTeamRosterPanel({
             </tbody>
           </table>
         </div>
+        </ExpandableTableWrap>
       </div>
 
       {/* Signed Artist Roster Section */}

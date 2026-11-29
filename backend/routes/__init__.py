@@ -35,9 +35,15 @@ from .community_router import router as community_router
 from .backend_admin_router import router as backend_admin_router
 from .media_house_router import router as media_house_router
 from .dj_mixes_router import router as dj_mixes_router, alias_router as dj_mixes_alias_router
+from .admin import router as admin_console_router
+from .cms import router as mother_cms_router
+from .ai import router as ai_cms_router
+from .sentinel import router as sentinel_router
+from .seo import router as admin_seo_router
 
 __all__ = [
     "admin_router",
+    "admin_console_router",
     "backend_admin_router",
     "auth_router",
     "contracts_router",
@@ -54,6 +60,10 @@ __all__ = [
     "social_ai_router",
     "crm_router",
     "cms_router",
+    "mother_cms_router",
+    "ai_cms_router",
+    "sentinel_router",
+    "admin_seo_router",
     "seo_router",
     "djpool_router",
     "storage_router",

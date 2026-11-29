@@ -675,29 +675,9 @@ export default function RegisterView({ onLogin, onClose }) {
             )}
           </button>
 
-          <button 
-            onClick={handleBypassOnboarding} 
-            className="btn-primary" 
-            style={{ 
-              width: '100%', 
-              padding: '10px', 
-              fontSize: '13px', 
-              fontWeight: '700', 
-              borderRadius: '4px', 
-              cursor: 'pointer',
-              marginBottom: '16px',
-              background: 'linear-gradient(135deg, var(--cyan) 0%, var(--purple) 100%)',
-              border: 'none',
-              color: '#fff',
-              boxShadow: '0 0 12px rgba(34, 211, 238, 0.2)'
-            }}
-          >
-            ✨ Bypass Onboarding (Instant Dashboard)
-          </button>
-
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
             <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
-            <span style={{ fontSize: '11px', color: 'var(--mu)' }}>or fill manually</span>
+            <span style={{ fontSize: '11px', color: 'var(--mu)' }}>register below</span>
             <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
           </div>
         </>

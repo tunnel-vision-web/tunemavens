@@ -623,6 +623,20 @@ def apply_for_affiliate(app_data: AffiliateApplicationRequest, response: Respons
     }
 
     db.affiliates.insert_one(new_profile)
+    try:
+        from services.crm_ingest import sync_lead_to_smart_crm
+        sync_lead_to_smart_crm(
+            email=clean_email,
+            name=new_profile.get("full_name") or new_profile.get("name"),
+            phone=new_profile.get("phone"),
+            source="Affiliate Application",
+            system_key="inbound_affiliate_apps",
+            group_name="Affiliate Applications",
+            group_description="Inbound affiliate partner applications.",
+            list_type="affiliate",
+        )
+    except Exception:
+        pass
 
     # Create the login account (no password yet) and email a one-time setup link.
     referral_url = f"https://tunemavens.com?ref={final_ref}"

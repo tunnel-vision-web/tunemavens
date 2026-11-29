@@ -59,7 +59,6 @@ function savePersistedProfile(u) {
 
 export default function LoginView({ onLogin }) {
   const navigate = useNavigate();
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [emailVal, setEmailVal] = useState(() => {
     try {
       return localStorage.getItem('tunemavens_last_persisted_email') || '';
@@ -71,117 +70,24 @@ export default function LoginView({ onLogin }) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  const handleGoogleLogin = async () => {
-    setGoogleLoading(true);
-    const remembered = getPersistedProfile();
-    try {
-      const res = await authApi.demo(resolvePersonaRole(), remembered?.email);
-      if (res?.access_token) {
-        tokenStore.set(res.access_token);
-        const rawUser = res.user || res;
-        const mergedUser = remembered
-          ? {
-              ...rawUser,
-              name: rawUser.name && rawUser.email === remembered.email ? rawUser.name : (remembered.name || rawUser.name),
-              email: rawUser.email || remembered.email,
-              brand_name: rawUser.brand_name || remembered.brand_name,
-              country: rawUser.country || remembered.country,
-              bio: rawUser.bio || remembered.bio,
-            }
-          : rawUser;
-        savePersistedProfile(mergedUser);
-        onLogin(reconcileUserApps(mergedUser));
-      } else {
-        onLogin(reconcileUserApps(remembered || { email: 'creator_member@tunemavens.com', name: 'Creator Roster Member', role: 'creator', credits: 600 }));
-      }
-    } catch {
-      onLogin(reconcileUserApps(remembered || {
-        email: 'creator_member@tunemavens.com',
-        name: 'Creator Roster Member',
-        role: 'creator',
-        credits: 600,
-        plan: 'creator',
-        brand_name: 'Okoro Sounds',
-        country: 'KE'
-      }));
-    } finally {
-      setGoogleLoading(false);
-      const targetTab = sessionStorage.getItem('preferred_dashboard_tab'); navigate(targetTab ? `/dashboard?tab=${targetTab}` : '/dashboard');
-    }
-  };
-
   const handleEmailSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
     setSubmitting(true);
     const cleanEmail = (emailVal || '').trim().toLowerCase();
-    const rememberedForEmail = getPersistedProfile(cleanEmail);
     try {
-      let loggedInUser = null;
-      let loginErr = null;
-      try {
-        const { user, access_token } = await authApi.login({ email: cleanEmail, password: passwordVal });
+      const { user, access_token } = await authApi.login({ email: cleanEmail, password: passwordVal });
+      if (access_token) {
         tokenStore.set(access_token);
-        loggedInUser = user;
-      } catch (err) {
-        loginErr = err;
       }
-
-      if (!loggedInUser) {
-        if (loginErr?.status === 401) {
-          const fallbackName =
-            rememberedForEmail?.name ||
-            (cleanEmail.split('@')[0] || 'Sandbox User').replace(/^\w/, c => c.toUpperCase());
-          try {
-            const { user, access_token } = await authApi.register({
-              email: cleanEmail || 'sandbox@tunemavens.com',
-              password: passwordVal && passwordVal.length >= 8 ? passwordVal : 'SandboxPass123!',
-              name: fallbackName,
-              brand_name: rememberedForEmail?.brand_name || undefined,
-              country: rememberedForEmail?.country || 'KE',
-              role: rememberedForEmail?.role || resolvePersonaRole(),
-              sandbox: true,
-            });
-            tokenStore.set(access_token);
-            loggedInUser = user;
-          } catch (regErr) {
-            if (regErr?.status === 409) {
-              setErrorMsg('This email already has an account, but the password does not match. Please check your password and try again.');
-              return;
-            }
-            loggedInUser = {
-              email: cleanEmail || 'sandbox@tunemavens.com',
-              name: fallbackName,
-              role: rememberedForEmail?.role || resolvePersonaRole(),
-              credits: 600,
-              plan: 'creator',
-              brand_name: rememberedForEmail?.brand_name || `${fallbackName} Music`,
-              country: rememberedForEmail?.country || 'KE',
-              bio: rememberedForEmail?.bio || '',
-            };
-          }
-        } else {
-          const fallbackName =
-            rememberedForEmail?.name ||
-            (cleanEmail.split('@')[0] || 'Sandbox User').replace(/^\w/, c => c.toUpperCase());
-          loggedInUser = {
-            email: cleanEmail || 'sandbox@tunemavens.com',
-            name: fallbackName,
-            role: rememberedForEmail?.role || resolvePersonaRole(),
-            credits: 600,
-            plan: 'creator',
-            brand_name: rememberedForEmail?.brand_name || `${fallbackName} Music`,
-            country: rememberedForEmail?.country || 'KE',
-            bio: rememberedForEmail?.bio || '',
-          };
-        }
+      if (user) {
+        savePersistedProfile(user);
+        onLogin(reconcileUserApps(user));
+        const targetTab = sessionStorage.getItem('preferred_dashboard_tab');
+        navigate(targetTab ? `/dashboard?tab=${targetTab}` : '/dashboard');
       }
-
-      if (loggedInUser) {
-        savePersistedProfile(loggedInUser);
-        onLogin(reconcileUserApps(loggedInUser));
-        const targetTab = sessionStorage.getItem('preferred_dashboard_tab'); navigate(targetTab ? `/dashboard?tab=${targetTab}` : '/dashboard');
-      }
+    } catch (err) {
+      setErrorMsg(err?.message || 'Invalid email or password. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -198,30 +104,6 @@ export default function LoginView({ onLogin }) {
       <div className="auth-header" style={{ marginBottom: '16px' }}>
         <h3 style={{ fontSize: '19px', fontWeight: '800', margin: '0 0 4px', color: '#fff', textAlign: 'center' }}>Log In to TuneMavens</h3>
         <p style={{ fontSize: '12px', color: 'var(--mu)', textAlign: 'center', margin: 0 }}>Access your unified creator profile</p>
-      </div>
-
-      <button 
-        onClick={handleGoogleLogin} 
-        className="google-sso-btn" 
-        disabled={googleLoading}
-      >
-        {googleLoading ? (
-          <>
-            <RiRefreshFill size={14} className="spin-animation" />
-            Connecting to Google...
-          </>
-        ) : (
-          <>
-            <span style={{ fontSize: '14px', fontWeight: 'bold' }}>G</span>
-            Continue with Google
-          </>
-        )}
-      </button>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-        <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
-        <span style={{ fontSize: '11px', color: 'var(--mu)' }}>or login with any email (auto-sandbox)</span>
-        <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
       </div>
 
       <form onSubmit={handleEmailSubmit}>

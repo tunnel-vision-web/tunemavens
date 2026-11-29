@@ -288,7 +288,7 @@ export default function MediaHousePanel({ sessionUser }) {
             onClick={() => window.dispatchEvent(new CustomEvent('tunemavens:open-ai', {
               detail: { prompt: 'Explain how media house broadcast cue sheets, stem clearance, and airplay certificates work.' }
             }))}
-            title="Ask AI: Consult Ayo AI Copilot about broadcast routing and clearances"
+            title="Ask AI: Consult Maven AI Copilot about broadcast routing and clearances"
             data-testid="media-house-btn-ask-ai"
           >
             <RiSparklingLine size={14} />

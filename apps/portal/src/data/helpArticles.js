@@ -15,6 +15,7 @@ export const HELP_CATEGORIES = [
   { id: 'affiliates', label: 'Affiliates & Creator Onboarding', icon: 'RiUserSharedFill' },
   { id: 'support', label: 'Support & AI Claims Desk', icon: 'RiCustomerService2Fill' },
   { id: 'tours', label: 'Tours, Concerts & Live Ticketing', icon: 'RiTicket2Line' },
+  { id: 'admin-cms-seo', label: 'Admin, Mother-CMS & SEO', icon: 'RiShieldCheckLine' },
 ];
 
 export const HELP_ARTICLES = [
@@ -1788,6 +1789,84 @@ Every communication logged in your **Communications Vault** includes an embedded
 * **Full Ecosystem Persistence**: Available across TuneMavens Portal, TuneStream, SyncMavens, Intermaven, and the backend Admin Console, with conversation history persisted across route changes and page reloads.`
       }
     ]
+  },
+
+  {
+    id: 'mother-cms-portal-region-guide',
+    category: 'admin-cms-seo',
+    title: 'Mother-CMS Control Center: 4-Tier Portal & Region Copy, Live Hero Preview & 1-Click Rollback',
+    readingTime: '6 min read',
+    excerpt: 'Learn how TuneMavens Mother-CMS resolves portal-specific copy (Global, Artists, DJs, Labels, Producers) across 7 target regions (KE, US, GB, CA, NG, ZA), with an interactive 4-slide Hero Preview, AI Copywriter, Media Library, and version rollback.',
+    tags: ['Mother-CMS', 'Portal Localization', 'Hero Preview', 'AI Copywriter', 'Rollback'],
+    popular: true,
+    toolLink: { label: 'Open Mother-CMS', path: '/dashboard?tab=cms' },
+    sections: [
+      {
+        heading: '4-Tier Portal × Region Resolution',
+        content: `Every CMS key in TuneMavens resolves in strict priority order so you never duplicate copy:
+1. **Portal + Region Override** (e.g., \`artists\` portal in \`KE\` Kenya)
+2. **Portal Default** (e.g., \`artists\` portal \`DEFAULT\`)
+3. **Global Region Override** (e.g., \`global\` in \`KE\`)
+4. **Global Default** (base TuneMavens fallback)
+
+Switch between **Global**, **Artists & Creators** (\`#c084fc\`), **DJs & Curators** (\`#22d3ee\`), **Labels & A&R** (\`#f59e0b\`), and **Producers & Sync** (\`#f43f5e\`) using the top portal pills, and target **KE, US, GB, CA, NG, ZA** to localize payment callouts (M-Pesa Paybill/Mobile Money vs. Stripe/Card/PayPal).`
+      },
+      {
+        heading: 'Live Hero Preview, Ask AI Copywriter, Media Library & Rollback',
+        content: `* **Interactive 4-Slide Hero Carousel Preview**: Preview and edit Slide 1–4 badges, HTML headlines, subtitles, CTAs, and hero images live.
+* **Ask AI Copywriter**: Generate or rewrite copy tailored to your selected music portal and tone via \`/api/ai/cms-assist\`.
+* **Site Media Asset Library**: Upload, replace, or pick from TuneMavens' built-in hero banners and page headers.
+* **Revision History & 1-Click Rollback**: Every save snapshots the previous state into \`history[]\` so you can restore any prior version in one click.`
+      }
+    ]
+  },
+
+  {
+    id: 'seo-manager-audit-pixels-guide',
+    category: 'admin-cms-seo',
+    title: 'SEO Manager: Global Meta, Dynamic Sitemaps, Music JSON-LD, Consent Pixels & 1-Click Audit',
+    readingTime: '6 min read',
+    excerpt: 'Configure TuneMavens search visibility end-to-end: global meta defaults, Google/Bing verification tags, per-route overrides with AI Suggest Meta, dynamic /sitemap.xml for public EPKs and events, consent-gated pixels, and 100/100 SEO audit remediation.',
+    tags: ['SEO Manager', 'Sitemap.xml', 'JSON-LD', 'Consent Pixels', 'SEO Audit'],
+    popular: true,
+    toolLink: { label: 'Open SEO Manager', path: '/admin/seo' },
+    sections: [
+      {
+        heading: '6-Tab SEO Control Center & Live <SEORouteListener />',
+        content: `Available from the pinned **ADMIN & CMS** dock or \`/admin/seo\`, the SEO Manager governs:
+* **SEO Audit & CWV**: Runs automated checks across Crawlability, On-Page Meta, Schema.org \`sameAs\`, JSX \`<img alt>\` coverage, and internal link integrity—with **Auto-Fix All Issues** remediation.
+* **Global Meta & Cards**: Sets canonical base URL (\`https://tunemavens.com\`), title template (\`%s | TuneMavens\`), Search Console / Bing tokens, and live Google SERP + Open Graph/X Card previews.
+* **Page Overrides & AI**: Customize titles, descriptions, canonicals, and music-aware Schema.org types (\`WebSite\`, \`SoftwareApplication\`, \`Product\`, \`MusicGroup\`, \`MusicAlbum\`, \`MusicEvent\`, \`FAQPage\`) with 1-click **AI Suggest Meta**.`
+      },
+      {
+        heading: 'Dynamic Sitemap, Robots.txt & GDPR/Kenya DPA Consent Pixels',
+        content: `* **Dynamic \`/sitemap.xml\` & \`/robots.txt\`**: Automatically combines all indexable TuneMavens routes with published public artist EPKs, creator profiles, live events, and public streaming tracks—while \`<SEORouteListener />\` automatically sets \`noindex, nofollow\` on private \`/dashboard\`, \`/admin\`, \`/sso\`, and \`/embed\` routes.
+* **Consent-Aware Pixel Manager**: Analytics and ad pixels (GA4, GTM, Meta, TikTok, LinkedIn, PostHog, Plausible) are gated behind visitor cookie consent by default.`
+      }
+    ]
+  },
+
+  {
+    id: 'admin-console-sentinel-qa-guide',
+    category: 'admin-cms-seo',
+    title: 'Unified Admin Console & Sentinel QA: RBAC, Credit Grants & Cross-Platform Diagnostics',
+    readingTime: '5 min read',
+    excerpt: 'How TuneMavens unifies Users, Analytics, CMS Manager, SEO Manager, Sentinel QA, Audit Log, and Settings into a single-sidebar Admin Console with role-based access control.',
+    tags: ['Admin Console', 'RBAC', 'Sentinel QA', 'Audit Log', 'Diagnostics'],
+    popular: false,
+    toolLink: { label: 'Open Admin Console', path: '/dashboard?tab=admin' },
+    sections: [
+      {
+        heading: 'Single-Sidebar Admin & CMS Experience',
+        content: `Clicking **Mother-CMS**, **SEO Manager**, or **Admin Console** in the pinned bottom sidebar dock switches the main dashboard sidebar directly into **Admin & CMS Console** mode—giving you instant access to all 7 modules (**Users**, **Analytics**, **CMS Manager**, **SEO Manager**, **Sentinel QA**, **Audit Log**, **Settings**) with a **Back to Dashboard** button pinned at the bottom.
+
+Access is enforced server-side by \`get_admin_user\` across \`super_admin\`, \`admin\`, \`support\`, \`finance\`, and \`is_admin: true\`.`
+      },
+      {
+        heading: 'Sentinel QA Live ASGI & Ecosystem Health Runner',
+        content: `Inside **Sentinel QA**, administrators can run 1-click diagnostic suites locally against TuneMavens via ASGI (\`/api/health\`, \`/api/cms/bulk/lookup\`, \`/api/seo/public\`, \`/api/seo/sitemap.xml\`, auth guards, catalog, distro, DJ pool, and publishing endpoints) as well as remote HTTP checks across **Intermaven**, **TuneStream**, and **SyncMavens**, with latency metrics and triage summaries persisted to MongoDB.`
+      }
+    ]
   }
 ];
 
@@ -1867,5 +1946,17 @@ export const FREQUENT_FAQS = [
   {
     q: 'Do I need to spend Universal Credits to monitor my telemetry in TuneCompanion?',
     a: 'No. Accessing the TuneCompanion dashboard, toggling mobile/desktop views, auditing split sheets, reviewing sync briefs, checking listener telemetry, and initiating standard cashouts costs zero credits forever. Platform credits are only consumed when you run deep MasterLab AI mastering passes or submit priority pitches to commercial television sync briefs.'
+  },
+  {
+    q: 'How do I switch portals and regions in Mother-CMS without overwriting Global defaults?',
+    a: 'In Mother-CMS, select any portal pill (Global, Artists, DJs, Labels, Producers) and Target Region (DEFAULT, KE, US, GB, CA, NG, ZA). Edits are scoped strictly to that portal and region—saving an Artists or Kenya override updates only that slice while preserving your Global fallback and recording a rollback-safe revision snapshot.'
+  },
+  {
+    q: 'How does the TuneMavens SEO Manager handle sitemaps, JSON-LD, and cookie consent?',
+    a: 'SEO Manager dynamically generates /sitemap.xml (combining indexable TuneMavens routes with published public EPKs, events, and streaming tracks) and /robots.txt, injects Organization + sameAs and music-aware Schema.org JSON-LD via <SEORouteListener />, gates GA4/GTM/Meta/TikTok/Plausible pixels behind cookie consent, and provides a 1-click SEO Audit & Auto-Fix engine.'
+  },
+  {
+    q: 'What does Sentinel QA test inside the Admin Console?',
+    a: 'Sentinel QA executes live ASGI diagnostics against TuneMavens (health, Mother-CMS bulk lookup, public SEO bundle & sitemap, auth guards, catalog, distro, events, DJ pool, and publishing endpoints) and can also run remote reachability checks across Intermaven, TuneStream, and SyncMavens.'
   }
 ];

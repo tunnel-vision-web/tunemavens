@@ -135,8 +135,9 @@ def delete_domain_mapping(mapping_id: str, _admin: dict = Depends(require_admin)
 # ----------------------------------------------------------------------
 @router.post("/become-admin")
 def become_admin(current_user: dict = Depends(get_current_user)):
+    existing_admin_role = current_user.get("admin_role") or "super_admin"
     db.users.update_one(
         {"_id": ObjectId(str(current_user["_id"]))},
-        {"$set": {"role": "admin", "is_admin": True}},
+        {"$set": {"role": "admin", "is_admin": True, "admin_role": existing_admin_role}},
     )
-    return {"ok": True, "role": "admin", "is_admin": True}
+    return {"ok": True, "role": "admin", "is_admin": True, "admin_role": existing_admin_role}

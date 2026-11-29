@@ -42,7 +42,7 @@ import LabelTeamRosterPanel from './components/label/LabelTeamRosterPanel.jsx';
 import TuneLedgerSplitCascadePanel from './components/splits/TuneLedgerSplitCascadePanel.jsx';
 import MyContractsPanel from './components/contracts/MyContractsPanel.jsx';
 import { DEFAULT_ACTIVE_APPS_BY_ROLE, reconcileUserApps } from './lib/activatedApps.js';
-import { authApi, tokenStore } from './lib/api.js';
+import { authApi, tokenStore, getIntermavenApiBase } from './lib/api.js';
 import LoginView from './views/auth/LoginView.jsx';
 import RegisterView from './views/auth/RegisterView.jsx';
 import LegalPoliciesView from './views/LegalPoliciesView.jsx';
@@ -505,13 +505,71 @@ function AppContent() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const currentToken = tokenStore.get();
     setIsLoggedIn(false);
     localStorage.removeItem('syncmavens_logged_in');
+    localStorage.removeItem('tunemavens_saved_user');
     sessionStorage.removeItem('syncmavens_session');
+    sessionStorage.removeItem('tunemavens_session');
     tokenStore.clear();
+    try {
+      await Promise.race([
+        authApi.logout?.(currentToken) || Promise.resolve(),
+        new Promise((resolve) => setTimeout(resolve, 800)),
+      ]);
+    } catch (_) {}
+    if (typeof window !== 'undefined') {
+      const intermavenBase = getIntermavenApiBase();
+      if (intermavenBase) {
+        const postLogoutUri = `${window.location.origin}/#/`;
+        window.location.href = `${intermavenBase}/api/auth/sso/logout?post_logout_redirect_uri=${encodeURIComponent(postLogoutUri)}`;
+        return;
+      }
+    }
     navigate('/');
   };
+
+  useEffect(() => {
+    let lastCheckedAt = 0;
+
+    const clearAuthState = () => {
+      tokenStore.clear();
+      try { localStorage.removeItem('syncmavens_logged_in'); } catch (_) {}
+      try { localStorage.removeItem('tunemavens_saved_user'); } catch (_) {}
+      try { sessionStorage.removeItem('syncmavens_session'); } catch (_) {}
+      try { sessionStorage.removeItem('tunemavens_session'); } catch (_) {}
+      setIsLoggedIn(false);
+    };
+
+    const verifySession = () => {
+      const token = tokenStore.get();
+      if (!token) return;
+      const now = Date.now();
+      if (now - lastCheckedAt < 2000) return;
+      lastCheckedAt = now;
+      authApi.me(token).catch((err) => {
+        if (err?.status === 401) {
+          clearAuthState();
+        }
+      });
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        verifySession();
+      }
+    };
+
+    window.addEventListener('tunemavens:unauthorized', clearAuthState);
+    window.addEventListener('focus', verifySession);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('tunemavens:unauthorized', clearAuthState);
+      window.removeEventListener('focus', verifySession);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
 
   const isVerifiedAdmin = userRole === 'admin' || 
     (typeof localStorage !== 'undefined' && localStorage.getItem('tunemavens_admin_verified') === 'true') ||

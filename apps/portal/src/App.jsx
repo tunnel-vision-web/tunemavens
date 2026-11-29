@@ -85,7 +85,7 @@ import syncStep4Img from './assets/images/sync_step_4.png'
 
 import RegionSwitcher from './RegionSwitcher.jsx'
 import { useRegion } from './RegionContext.jsx'
-import { authApi, tokenStore, adminApi, dealsApi, usersApi, socialAiApi, crmApi, cmsApi, normalizeMediaUrl, resolveAudioStreamUrl, BASE } from './lib/api.js'
+import { authApi, tokenStore, adminApi, dealsApi, usersApi, socialAiApi, crmApi, cmsApi, normalizeMediaUrl, resolveAudioStreamUrl, BASE, getIntermavenApiBase } from './lib/api.js'
 import { reconcileUserApps, persistAppActivation, getStoredActivatedApps, DEFAULT_ACTIVE_APPS_BY_ROLE, saveStoredActivatedApps, saveStoredDeactivatedApps } from './lib/activatedApps.js'
 import { INTERMAVEN_NATIVE_APPS } from './lib/nativeApps.js'
 import { INTERMAVEN_PLATFORM_APPS } from './lib/intermavenPlatformApps.js'
@@ -12048,7 +12048,10 @@ function App() {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    // Capture token before clearing storage so POST /api/auth/logout can authenticate & set logged_out_at
+    const currentToken = tokenStore.get();
+
     // 1. Synchronously wipe all auth tokens and storage entries across ecosystem
     tokenStore.clear();
     const authKeys = [
@@ -12067,23 +12070,77 @@ function App() {
     // 2. Clear state immediately
     setSessionUser(null);
 
-    // 3. Fire-and-forget backend session revocation non-blockingly
+    // 3. Revoke session on TuneMavens backend (wait briefly so browser doesn't cancel on redirect)
     try {
-      authApi.logout?.().catch(() => {});
+      await Promise.race([
+        authApi.logout?.(currentToken) || Promise.resolve(),
+        new Promise((resolve) => setTimeout(resolve, 800)),
+      ]);
     } catch (_) {}
 
-    // 4. Force hash navigation to /login and reload cleanly
+    // 4. Propagate logout to Intermaven SSO or navigate to /login
     if (typeof window !== 'undefined') {
+      const intermavenBase = getIntermavenApiBase();
+      if (intermavenBase) {
+        const postLogoutUri = `${window.location.origin}/#/login`;
+        window.location.href = `${intermavenBase}/api/auth/sso/logout?post_logout_redirect_uri=${encodeURIComponent(postLogoutUri)}`;
+        return;
+      }
       window.location.hash = '/login';
       window.location.reload();
     }
   };
 
+  // Re-verify session on window focus / visibility change and sync 401 unauthorized events
+  useEffect(() => {
+    let lastCheckedAt = 0;
+
+    const clearAuthState = () => {
+      tokenStore.clear();
+      try { sessionStorage.removeItem('tunemavens_session'); } catch (_) {}
+      try { localStorage.removeItem('tunemavens_saved_user'); } catch (_) {}
+      setSessionUser(null);
+    };
+
+    const onUnauthorized = () => {
+      clearAuthState();
+    };
+
+    const verifySession = () => {
+      const token = tokenStore.get();
+      if (!token && !sessionUser) return;
+      const now = Date.now();
+      if (now - lastCheckedAt < 2000) return;
+      lastCheckedAt = now;
+      authApi.me(token).catch((err) => {
+        if (err?.status === 401) {
+          clearAuthState();
+        }
+      });
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        verifySession();
+      }
+    };
+
+    window.addEventListener('tunemavens:unauthorized', onUnauthorized);
+    window.addEventListener('focus', verifySession);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('tunemavens:unauthorized', onUnauthorized);
+      window.removeEventListener('focus', verifySession);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [Boolean(sessionUser)]);
+
   // Recognises your Intermaven session when you land on the TuneMavens app.
   useEffect(() => {
     let cancelled = false;
     const token = tokenStore.get();
-    if (token) {
+    const isAuthRoute = location.pathname === '/login' || location.pathname === '/register';
+    if (token || sessionUser || !isAuthRoute) {
       authApi.me(token).then((user) => {
         if (cancelled) return;
         const isActualAdmin = Boolean(
@@ -12097,6 +12154,10 @@ function App() {
           try {
             localStorage.removeItem('tunemavens_active_persona');
             localStorage.removeItem('tunemavens_admin_verified');
+          } catch (_) {}
+        } else {
+          try {
+            localStorage.setItem('tunemavens_admin_verified', 'true');
           } catch (_) {}
         }
         const activePersona = localStorage.getItem('tunemavens_active_persona');
@@ -12116,57 +12177,11 @@ function App() {
         if (cancelled) return;
         if (err?.status === 401) {
           tokenStore.clear();
-          authApi.demo().then(({ user: demoUser, access_token }) => {
-            if (cancelled) return;
-            if (access_token) {
-              tokenStore.set(access_token);
-              const activePersona = localStorage.getItem('tunemavens_active_persona');
-              const base = { ...demoUser, ...(sessionUser || {}) };
-              const userToReconcile = activePersona ? {
-                ...base,
-                role: activePersona,
-                apps: DEFAULT_ACTIVE_APPS_BY_ROLE[activePersona] || base.apps,
-                is_admin: true,
-                admin_sandbox: true,
-                simulated_role: activePersona !== 'admin' ? activePersona : null
-              } : base;
-              const reconciled = reconcileUserApps(userToReconcile);
-              setSessionUser(reconciled);
-              sessionStorage.setItem('tunemavens_session', JSON.stringify(reconciled));
-              localStorage.setItem('tunemavens_saved_user', JSON.stringify(reconciled));
-            } else {
-              sessionStorage.removeItem('tunemavens_session');
-              localStorage.removeItem('tunemavens_saved_user');
-              setSessionUser(null);
-            }
-          }).catch(() => {
-            sessionStorage.removeItem('tunemavens_session');
-            localStorage.removeItem('tunemavens_saved_user');
-            setSessionUser(null);
-          });
+          try { sessionStorage.removeItem('tunemavens_session'); } catch (_) {}
+          try { localStorage.removeItem('tunemavens_saved_user'); } catch (_) {}
+          setSessionUser(null);
         }
       });
-    } else if (sessionUser) {
-      authApi.demo().then(({ user, access_token }) => {
-        if (cancelled) return;
-        if (access_token) {
-          tokenStore.set(access_token);
-          const activePersona = localStorage.getItem('tunemavens_active_persona');
-          const base = { ...user, ...sessionUser };
-          const userToReconcile = activePersona ? {
-            ...base,
-            role: activePersona,
-            apps: DEFAULT_ACTIVE_APPS_BY_ROLE[activePersona] || base.apps,
-            is_admin: true,
-            admin_sandbox: true,
-            simulated_role: activePersona !== 'admin' ? activePersona : null
-          } : base;
-          const reconciled = reconcileUserApps(userToReconcile);
-          setSessionUser(reconciled);
-          sessionStorage.setItem('tunemavens_session', JSON.stringify(reconciled));
-          localStorage.setItem('tunemavens_saved_user', JSON.stringify(reconciled));
-        }
-      }).catch(() => {});
     }
     return () => { cancelled = true; };
   }, []);

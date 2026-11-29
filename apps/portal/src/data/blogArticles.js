@@ -20,6 +20,46 @@ export const BLOG_CATEGORIES = [
 
 export const INITIAL_BLOG_ARTICLES = [
   {
+    slug: "tunemavens-mother-cms-phase9-seo-and-sentinel-qa-2026",
+    title: "Inside TuneMavens' Unified Admin & CMS OS: 4-Tier Portal Mother-CMS, Phase 9 SEO Control Center & Sentinel QA",
+    category: "AI & Tech Trends",
+    reading_time: "6 min read",
+    published_at: "Nov 27, 2026",
+    featured: true,
+    views: 1840,
+    claps: 192,
+    cover_image: "/heroes/hero_music_1.png",
+    author: {
+      name: "Amina Ochieng",
+      role: "Platform Architecture & Ecosystem Lead",
+      bio: "Amina leads multi-portal CMS infrastructure, technical SEO automation, and cross-platform QA across TuneMavens, TuneStream, SyncMavens, and Intermaven.",
+      avatar: "https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=200&q=80"
+    },
+    excerpt: "How TuneMavens powers portal-specific and region-aware copy across Artists, DJs, Labels, and Producers from one Mother-CMS, automates 100/100 SEO & dynamic sitemaps, and verifies every endpoint with Sentinel QA.",
+    tags: ["Mother-CMS", "SEO Manager", "Sentinel QA", "JSON-LD", "Admin Console", "Music OS"],
+    sections: [
+      {
+        heading: "4-Tier Portal & Region Resolution with Live Hero Preview",
+        content: `Every music persona on TuneMavens speaks a different language. Independent artists care about 181+ DSP distribution and interactive EPKs; DJs care about 24-bit WAV/FLAC promo pools and club bookings; record labels need multi-artist ISRC/UPC governance and bulk royalty payouts; producers and composers focus on stem vaults and SyncMavens TV/film briefs.
+
+TuneMavens **Mother-CMS** resolves every key across four clean inheritance tiers—**Portal + Region → Portal Default → Global Region → Global Default**—so teams can tailor headlines, CTAs, and regional payment callouts (M-Pesa Paybill in East Africa vs. Stripe/Card/PayPal in US/GB/CA) with an interactive **4-Slide Hero Carousel Preview**, **Ask AI Copywriter**, **Media Asset Library**, and **1-Click Revision Rollback**.`
+      },
+      {
+        heading: "Phase 9 SEO Control Center, Music JSON-LD & Consent-Aware Pixels",
+        content: `TuneMavens' **SEO Manager** unifies technical SEO and growth telemetry in six dedicated tabs:
+- **Dynamic \`/sitemap.xml\` & \`/robots.txt\`**: Automatically merges indexable TuneMavens routes with published public artist EPKs, creator profiles, live events, and streaming tracks.
+- **Live \`<SEORouteListener />\` & Music Schema.org \`@graph\`**: Updates \`document.title\`, canonicals, Open Graph/X Cards, Google/Bing verification tags, and Schema.org structured data (\`WebSite\`, \`Organization\` with \`sameAs\`, \`MusicGroup\`, \`MusicAlbum\`, \`MusicEvent\`) on every route transition—while automatically marking private \`/dashboard\`, \`/admin\`, \`/sso\`, and \`/embed\` routes \`noindex, nofollow\`.
+- **Consent-Aware Pixels & 1-Click 100/100 Audit Remediation**: Gates GA4, GTM, Meta, TikTok, LinkedIn, PostHog, and Plausible behind visitor cookie consent (GDPR / Kenya DPA) and scans JSX components for missing \`alt\` tags and unmapped internal links.`
+      },
+      {
+        heading: "Single-Sidebar Admin Console & Live Sentinel QA Diagnostics",
+        content: `Selecting **Mother-CMS**, **SEO Manager**, or **Admin Console** from the pinned bottom sidebar dock switches the main dashboard sidebar directly into **Admin & CMS Console** mode—housing **Users**, **Analytics**, **CMS Manager**, **SEO Manager**, **Sentinel QA**, **Audit Log**, and **Settings** with a pinned **Back to Dashboard** return control.
+
+Inside **Sentinel QA**, admins can trigger live ASGI diagnostics against TuneMavens and remote health checks across **Intermaven**, **TuneStream**, and **SyncMavens** in a single click.`
+      }
+    ]
+  },
+  {
     slug: "smart-crm-email-reachout-event-flyers-and-adaptive-affiliate-attribution-2026",
     title: "Inside the Intelligent Smart CRM: Email-Only Target Groups, Event Poster CTAs, Affiliate Attribution & Self-Learning Persona Playbooks",
     category: "Fan CRM & Growth",

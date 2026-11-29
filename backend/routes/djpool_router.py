@@ -263,7 +263,12 @@ def list_promo_tracks(
     DJ Pool records, Catalogue Machine tracks, and Sovereign DJ Mixes with full filter support."""
     user_country = current_user.get("country", "US")
     user_id_str = str(current_user["_id"])
-    is_admin = current_user.get("role") == "admin"
+    is_admin = bool(
+        current_user.get("is_admin") is True
+        or str(current_user.get("role", "")).lower() == "admin"
+        or str(current_user.get("admin_role", "")).lower() in ("super_admin", "admin", "support", "finance")
+        or "admin" in [str(r).lower() for r in (current_user.get("roles") or [])]
+    )
     aggregated: List[dict] = []
 
     # 1. Pull native DJ Pool tracks
@@ -468,7 +473,12 @@ def download_promo_track(track_id: str, current_user: dict = Depends(get_current
         "track_id": track_id
     })
     
-    is_admin = current_user.get("role") == "admin"
+    is_admin = bool(
+        current_user.get("is_admin") is True
+        or str(current_user.get("role", "")).lower() == "admin"
+        or str(current_user.get("admin_role", "")).lower() in ("super_admin", "admin", "support", "finance")
+        or "admin" in [str(r).lower() for r in (current_user.get("roles") or [])]
+    )
     track_doc = None
     title = "DJ Pool Master Track"
     artist = "TuneMavens Roster"
@@ -589,7 +599,12 @@ def list_clearance_requests(current_user: dict = Depends(get_current_user)):
         
         is_owner = track and track.get("user_id") == user_id
         is_dj = r.get("dj_id") == user_id or r.get("dj_name") in user_names
-        is_admin = current_user.get("role") == "admin"
+        is_admin = bool(
+        current_user.get("is_admin") is True
+        or str(current_user.get("role", "")).lower() == "admin"
+        or str(current_user.get("admin_role", "")).lower() in ("super_admin", "admin", "support", "finance")
+        or "admin" in [str(r).lower() for r in (current_user.get("roles") or [])]
+    )
         
         if is_owner or is_dj or is_admin:
             r["id"] = str(r["_id"])

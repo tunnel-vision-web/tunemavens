@@ -419,7 +419,7 @@ function hasMeaningfulBody(raw) {
   const s = String(raw || '').trim()
   if (!s) return false
   if (/<img\b/i.test(s)) return true
-  const textOnly = s.replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').trim()
+  const textOnly = s.replace(/<[^ alt="EmailReachoutManager visual" >]*>/g, '').replace(/&nbsp;/gi, ' ').trim()
   return textOnly.length > 0
 }
 

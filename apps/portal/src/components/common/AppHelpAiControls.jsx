@@ -9,16 +9,24 @@ import {
   RiDatabase2Line,
   RiExternalLinkLine,
   RiArrowRightLine,
+  RiArrowDownSLine,
   RiCheckboxCircleFill,
   RiRefreshLine,
   RiTimeLine,
   RiCheckLine,
   RiShareLine,
   RiInformationLine,
-  RiArrowLeftLine
+  RiArrowLeftLine,
+  RiCompass3Line,
+  RiLightbulbLine
 } from 'react-icons/ri'
 
 import { HELP_ARTICLES, HELP_CATEGORIES } from '../../data/helpArticles.js'
+import {
+  ALL_HOWTO_CATEGORIES,
+  getRelevantHowToGuides,
+  resolveHowToKey
+} from '../../data/howToGuides.js'
 import ArticleContentRenderer from './ArticleContentRenderer.jsx'
 import InAppDocModal from './InAppDocModal.jsx'
 export { InAppDocModal }
@@ -43,9 +51,14 @@ export default function AppHelpAiControls({
 }) {
   const currentContext = activeTab || activeContext || context || 'home';
 
-  // Modal states: both modals render via createPortal into document.body to remain strictly within viewport
+  // Modal states: modals render via createPortal into document.body to remain strictly within viewport
   const [aiOverlayOpen, setAiOverlayOpen] = useState(false);
   const [docModalOpen, setDocModalOpen] = useState(false);
+  const [howToOverlayOpen, setHowToOverlayOpen] = useState(false);
+  const [selectedHowToKey, setSelectedHowToKey] = useState(null);
+  const [openHowToTopicIdx, setOpenHowToTopicIdx] = useState(0);
+  const [howToAiTips, setHowToAiTips] = useState({});
+  const [howToTipLoading, setHowToTipLoading] = useState({});
   const [selectedDocArticleId, setSelectedDocArticleId] = useState(null);
   const [docFeedbackGiven, setDocFeedbackGiven] = useState(false);
   const [copiedDocLink, setCopiedDocLink] = useState(false);
@@ -57,6 +70,7 @@ export default function AppHelpAiControls({
   
   const aiOverlayRef = useRef(null);
   const docOverlayRef = useRef(null);
+  const howToOverlayRef = useRef(null);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -116,12 +130,13 @@ export default function AppHelpAiControls({
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         if (docModalOpen) setDocModalOpen(false);
+        if (howToOverlayOpen) setHowToOverlayOpen(false);
         if (aiOverlayOpen) setAiOverlayOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [docModalOpen, aiOverlayOpen]);
+  }, [docModalOpen, howToOverlayOpen, aiOverlayOpen]);
 
   // Global listeners for open triggers from topbar icon buttons or other UI elements
   useEffect(() => {
@@ -131,6 +146,12 @@ export default function AppHelpAiControls({
       const targetUser = e?.detail?.user || sessionUser;
       handleOpenDocModal(null, targetArticleId, targetContext, targetUser);
     };
+    const handleOpenHowTo = (e) => {
+      const targetContext = e?.detail?.tab || e?.detail?.context || currentContext;
+      setSelectedHowToKey(resolveHowToKey(targetContext));
+      setOpenHowToTopicIdx(0);
+      setHowToOverlayOpen(true);
+    };
     const handleOpenAi = (e) => {
       setAiOverlayOpen(true);
       if (e?.detail?.prompt) {
@@ -138,12 +159,51 @@ export default function AppHelpAiControls({
       }
     };
     window.addEventListener('tunemavens:open-help', handleOpenHelp);
+    window.addEventListener('tunemavens:open-howto', handleOpenHowTo);
     window.addEventListener('tunemavens:open-ai', handleOpenAi);
     return () => {
       window.removeEventListener('tunemavens:open-help', handleOpenHelp);
+      window.removeEventListener('tunemavens:open-howto', handleOpenHowTo);
       window.removeEventListener('tunemavens:open-ai', handleOpenAi);
     };
   }, [currentContext, sessionUser]);
+
+  const handleOpenHowToModal = (e, customContext = null) => {
+    if (e && e.preventDefault) e.preventDefault();
+    const ctx = customContext || currentContext;
+    setSelectedHowToKey(resolveHowToKey(ctx));
+    setOpenHowToTopicIdx(0);
+    setHowToOverlayOpen(true);
+    logUserActivity(sessionUser, {
+      type: 'howto',
+      action: 'Opened How-To Guide',
+      app: relevantDoc.appTitle,
+      summary: `Viewed interactive How-To guide for ${relevantDoc.appTitle}`
+    });
+  };
+
+  const handlePersonalizeHowTo = (guideTitle, appKey, appTitle) => {
+    const tipKey = `${appKey}:${guideTitle}`;
+    setHowToTipLoading(prev => ({ ...prev, [tipKey]: true }));
+    setTimeout(() => {
+      const prompt = `Give me a personalized, actionable tip for "${guideTitle}" in ${appTitle} based on my persona, credits, and catalog.`;
+      const aiRes = generateAiAssistantResponse(prompt, sessionUser, appKey, chatMessages);
+      setHowToAiTips(prev => ({
+        ...prev,
+        [tipKey]: {
+          reply: aiRes.reply,
+          suggestedActions: aiRes.suggestedActions || []
+        }
+      }));
+      setHowToTipLoading(prev => ({ ...prev, [tipKey]: false }));
+    }, 260);
+  };
+
+  const handleAskAiFromHowTo = (promptText) => {
+    setHowToOverlayOpen(false);
+    setAiOverlayOpen(true);
+    handleSendMessage(promptText);
+  };
 
   // Open contextual doc in an in-app overlay modal (leaving active app completely intact)
   const handleOpenDocModal = (e, customArticleId = null, customContext = null, customUser = null) => {
@@ -340,6 +400,7 @@ export default function AppHelpAiControls({
 
   // Related articles in same category or adjacent topics for quick navigation inside doc modal
   const relatedArticles = HELP_ARTICLES.filter(a => a.id !== activeDocArticle.id && a.category === activeDocArticle.category).slice(0, 3);
+  const activeHowTo = getRelevantHowToGuides(selectedHowToKey || currentContext, sessionUser);
 
   return (
     <>
@@ -358,9 +419,20 @@ export default function AppHelpAiControls({
 
         <button
           type="button"
+          onClick={(e) => handleOpenHowToModal(e)}
+          className="app-help-ai-btn btn-how-to-guide"
+          title={`How to Guide: Step-by-step & AI-personalized guide for ${activeHowTo.appTitle}`}
+          data-testid="btn-how-to-guide"
+        >
+          <RiCompass3Line className="howto-icon" />
+          <span>How to Guide</span>
+        </button>
+
+        <button
+          type="button"
           className="app-help-ai-btn btn-ask-ai"
           onClick={() => setAiOverlayOpen(true)}
-          title="Ask AI: Consult Ayo AI Copilot (Lifecycle Memory Active)"
+          title="Ask AI: Consult Maven AI Copilot (Lifecycle Memory Active)"
           data-testid="btn-ask-ai"
         >
           <RiSparklingLine className="ai-sparkle-icon" />
@@ -383,6 +455,221 @@ export default function AppHelpAiControls({
         sessionUser={sessionUser}
         onAskAi={handleAskAiAboutArticle}
       />
+
+      {/* ========================================================================= */}
+      {/* 1B. INTELLIGENT HOW-TO GUIDE OVERLAY MODAL                                */}
+      {/* Centered within viewport via createPortal(..., document.body),            */}
+      {/* adapts automatically to active app/function + live user lifecycle memory. */}
+      {/* ========================================================================= */}
+      {howToOverlayOpen && createPortal(
+        <div
+          ref={howToOverlayRef}
+          className="howto-guide-overlay"
+          onClick={(e) => {
+            if (e.target === howToOverlayRef.current) setHowToOverlayOpen(false);
+          }}
+          role="dialog"
+          aria-modal="true"
+          data-testid="howto-guide-overlay"
+        >
+          <div className="howto-guide-dialog" onClick={(e) => e.stopPropagation()}>
+            {/* Header */}
+            <div className="howto-dialog-header">
+              <div className="howto-header-left">
+                <div
+                  className="howto-avatar-badge"
+                  style={{ borderColor: `${activeHowTo.accent}55`, color: activeHowTo.accent }}
+                >
+                  <RiCompass3Line size={20} />
+                </div>
+                <div>
+                  <div className="howto-header-title">
+                    How-To Guide · <span style={{ color: activeHowTo.accent }}>{activeHowTo.appTitle}</span>
+                  </div>
+                  <div className="howto-header-status">
+                    <span className="ai-status-dot" />
+                    <span>
+                      Context-Aware Intelligence · {userMemory.userName} ({activeHowTo.roleLabel}) ·{' '}
+                      {userMemory.creditsBalance} Credits
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="howto-header-actions">
+                <button
+                  type="button"
+                  className="howto-switch-ai-btn"
+                  onClick={() => handleAskAiFromHowTo(`Walk me through ${activeHowTo.appTitle} based on my account and catalog.`)}
+                  title="Open Maven AI Copilot with this app's context"
+                >
+                  <RiSparklingLine size={14} />
+                  <span>Ask Maven AI</span>
+                </button>
+                <button
+                  type="button"
+                  className="ai-close-btn"
+                  onClick={() => setHowToOverlayOpen(false)}
+                  title="Close How-To Guide (Esc or click outside)"
+                  data-testid="btn-close-howto-guide"
+                >
+                  <RiCloseLine size={20} />
+                </button>
+              </div>
+            </div>
+
+            {/* Intelligence Banner + Quick App Switcher */}
+            <div className="howto-intelligence-bar">
+              <div className="howto-intelligence-summary">
+                <RiLightbulbLine size={16} style={{ color: activeHowTo.accent, flexShrink: 0 }} />
+                <span>
+                  <strong style={{ color: '#f8fafc' }}>Smart App Context:</strong> {activeHowTo.intelligenceSummary}
+                </span>
+              </div>
+
+              <div className="howto-app-pills" aria-label="Switch app guide">
+                {ALL_HOWTO_CATEGORIES.map((cat) => {
+                  const isActive = cat.appKey === activeHowTo.appKey;
+                  return (
+                    <button
+                      key={cat.appKey}
+                      type="button"
+                      className={`howto-app-pill ${isActive ? 'active' : ''}`}
+                      style={isActive ? { borderColor: cat.accent, color: cat.accent, background: `${cat.accent}1a` } : undefined}
+                      onClick={() => {
+                        setSelectedHowToKey(cat.appKey);
+                        setOpenHowToTopicIdx(0);
+                      }}
+                    >
+                      {cat.appTitle}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Guide Cards Body */}
+            <div className="howto-dialog-body">
+              {activeHowTo.guides.map((guide, gIdx) => {
+                const isOpen = openHowToTopicIdx === gIdx;
+                const tipKey = `${activeHowTo.appKey}:${guide.title}`;
+                const tipData = howToAiTips[tipKey];
+                const isTipLoading = !!howToTipLoading[tipKey];
+
+                return (
+                  <div
+                    key={tipKey}
+                    className={`howto-topic-card ${isOpen ? 'open' : ''}`}
+                    style={isOpen ? { borderColor: `${activeHowTo.accent}44` } : undefined}
+                  >
+                    <button
+                      type="button"
+                      className="howto-topic-trigger"
+                      onClick={() => setOpenHowToTopicIdx(isOpen ? -1 : gIdx)}
+                      data-testid={`howto-topic-${gIdx}`}
+                    >
+                      <div className="howto-topic-title-wrap">
+                        <span
+                          className="howto-topic-badge"
+                          style={{ color: activeHowTo.accent, borderColor: `${activeHowTo.accent}44`, background: `${activeHowTo.accent}14` }}
+                        >
+                          {guide.badge || 'Guide'}
+                        </span>
+                        <span className="howto-topic-title">{guide.title}</span>
+                      </div>
+                      <RiArrowDownSLine
+                        size={18}
+                        className={`howto-chevron ${isOpen ? 'rotated' : ''}`}
+                      />
+                    </button>
+
+                    {isOpen && (
+                      <div className="howto-topic-content">
+                        <ol className="howto-steps-list">
+                          {guide.steps.map((step, sIdx) => (
+                            <li key={sIdx} className="howto-step-item">
+                              <span
+                                className="howto-step-num"
+                                style={{ background: `${activeHowTo.accent}22`, color: activeHowTo.accent }}
+                              >
+                                {sIdx + 1}
+                              </span>
+                              <span>{step}</span>
+                            </li>
+                          ))}
+                        </ol>
+
+                        {/* Prominent AI Personalization Action */}
+                        <div className="howto-ai-personalize-row">
+                          <button
+                            type="button"
+                            className="howto-personalize-btn"
+                            style={{ background: activeHowTo.accent }}
+                            onClick={() => handlePersonalizeHowTo(guide.title, activeHowTo.appKey, activeHowTo.appTitle)}
+                            disabled={isTipLoading}
+                            data-testid={`howto-personalize-${gIdx}`}
+                          >
+                            <RiSparklingLine size={14} />
+                            <span>{isTipLoading ? 'Personalizing with Maven AI…' : '✨ Personalize with Maven AI'}</span>
+                          </button>
+
+                          <span className="howto-personalize-hint">
+                            Uses your {userMemory.catalogStats?.registeredTracks || 0} catalog tracks &amp; {activeHowTo.roleLabel} profile
+                          </span>
+                        </div>
+
+                        {tipData && (
+                          <div
+                            className="howto-ai-tip-box"
+                            style={{ borderColor: `${activeHowTo.accent}55` }}
+                          >
+                            <div className="howto-ai-tip-header" style={{ color: activeHowTo.accent }}>
+                              <RiSparklingLine size={14} />
+                              <span>Maven AI Personalized Guidance</span>
+                            </div>
+                            <div className="howto-ai-tip-text">{tipData.reply}</div>
+                            <div className="howto-ai-tip-footer">
+                              <button
+                                type="button"
+                                className="ai-action-pill"
+                                onClick={() => handleAskAiFromHowTo(`Continue helping me with: ${guide.title}`)}
+                              >
+                                <span>Continue in Ask AI</span>
+                                <RiArrowRightLine size={12} />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Clickable Suggested AI Prompts */}
+                        {Array.isArray(guide.prompts) && guide.prompts.length > 0 && (
+                          <div className="howto-prompts-section">
+                            <div className="howto-prompts-label">Ask AI about this workflow</div>
+                            <div className="howto-prompts-list">
+                              {guide.prompts.map((promptText, pIdx) => (
+                                <button
+                                  key={pIdx}
+                                  type="button"
+                                  className="howto-prompt-btn"
+                                  onClick={() => handleAskAiFromHowTo(promptText)}
+                                >
+                                  <span>“{promptText}”</span>
+                                  <RiArrowRightLine size={13} className="howto-prompt-arrow" />
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
 
       {/* ========================================================================= */}
       {/* 2. AI ASSISTANT FULLSCREEN OVERLAY MODAL                                  */}
@@ -645,6 +932,17 @@ export function GetHelpAskAiButtons({
     }));
   };
 
+  const triggerOpenHowTo = () => {
+    window.dispatchEvent(new CustomEvent('tunemavens:open-howto', {
+      detail: {
+        tab: activeTab || activeContext,
+        context: activeContext || activeTab,
+        role: sessionUser?.role || sessionUser?.simulated_role,
+        user: sessionUser
+      }
+    }));
+  };
+
   const triggerOpenAi = () => {
     window.dispatchEvent(new CustomEvent('tunemavens:open-ai', {
       detail: {
@@ -672,10 +970,22 @@ export function GetHelpAskAiButtons({
 
       <button
         type="button"
+        className={`topbar-help-btn btn-how-to-topbar ${compact ? 'compact' : ''} ${iconOnly ? 'topbar-nav-icon-btn' : ''}`}
+        onClick={triggerOpenHowTo}
+        title="How to Guide: Step-by-step & AI-personalized guide for this app"
+        data-tooltip="How to Guide"
+        data-testid="topbar-btn-how-to-guide"
+      >
+        <RiCompass3Line className="topbar-howto-icon" size={iconOnly ? 16 : 14} />
+        <span className={iconOnly ? 'topbar-item-label' : ''}>How to Guide</span>
+      </button>
+
+      <button
+        type="button"
         className={`topbar-help-btn btn-ask-ai-topbar ${compact ? 'compact' : ''} ${iconOnly ? 'topbar-nav-icon-btn' : ''}`}
         onClick={triggerOpenAi}
-        title="Ask AI: Consult Ayo AI Copilot (Lifecycle Memory Active)"
-        data-tooltip="Ask AI (Ayo Copilot)"
+        title="Ask AI: Consult Maven AI Copilot (Lifecycle Memory Active)"
+        data-tooltip="Ask AI (Maven Copilot)"
         data-testid="topbar-btn-ask-ai"
       >
         <RiSparklingLine className="topbar-ai-icon" size={iconOnly ? 16 : 14} />

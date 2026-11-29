@@ -12,12 +12,14 @@ import {
   RiExternalLinkLine
 } from 'react-icons/ri'
 import PageHeader from '../../components/common/PageHeader.jsx'
+import { useCms } from '../../cms/CmsContext.jsx'
 import headerToolsImg from '../../assets/images/header_tools.png'
 import headerToolsWesternImg from '../../assets/images/header_tools_western.png'
 import { TOOLS_CATALOG } from '../../data/toolsCatalog.js'
 import { persistAppActivation } from '../../lib/activatedApps.js'
 
 export default function ToolsView({ sessionUser, onUpdateUser }) {
+  const toolsHeader = useCms('tools.header', 'Music Operations Engine');
   const navigate = useNavigate();
   const [previewTool, setPreviewTool] = useState(null);
   
@@ -92,7 +94,7 @@ export default function ToolsView({ sessionUser, onUpdateUser }) {
   return (
     <>
       <PageHeader 
-        title="Music Operations Engine" 
+        title={toolsHeader}
         bgImage={headerToolsImg} 
         bgImageWestern={headerToolsWesternImg} 
         breadcrumb="AI Tools" 

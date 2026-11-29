@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { RiCheckboxCircleFill, RiArrowRightLine, RiTeamFill, RiCoinsFill } from 'react-icons/ri'
 import { useRegion } from '../../RegionContext.jsx'
+import { useCms } from '../../cms/CmsContext.jsx'
 import PageHeader from '../../components/common/PageHeader.jsx'
 import CreditReloadModal from '../../components/common/CreditReloadModal.jsx'
 import { CREDIT_LOAD_PACKAGES, CREDIT_EXCHANGE_RATE } from '../../lib/pricingPlans.js'
@@ -160,6 +161,7 @@ const FAQS = [
 
 export default function PricingView() {
   const { formatPrice, convertPrice, currencyInfo } = useRegion()
+  const pricingHeader = useCms('pricing.header', 'Credits & Top-Ups')
   const navigate = useNavigate()
   const [openFaq, setOpenFaq] = useState(null)
   const [showReloadModal, setShowReloadModal] = useState(false);
@@ -178,7 +180,7 @@ export default function PricingView() {
 
   return (
     <>
-      <PageHeader title="Credits & Top-Ups" bgImage={headerPricingImg} bgImageWestern={headerPricingWesternImg} breadcrumb="Credits & Pricing" />
+      <PageHeader title={pricingHeader} bgImage={headerPricingImg} bgImageWestern={headerPricingWesternImg} breadcrumb="Credits & Pricing" />
       <div className="container" style={{ paddingBottom: '80px', marginTop: '40px' }}>
         {/* Public Beta Creator Pricing Notice Badge */}
         <div

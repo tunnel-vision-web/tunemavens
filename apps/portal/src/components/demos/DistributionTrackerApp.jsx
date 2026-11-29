@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import ExpandableTableWrap from '../common/ExpandableTableModal.jsx';
 import {
   RiArrowLeftLine,
   RiArrowRightLine,
@@ -1415,6 +1416,7 @@ export default function DistributionTrackerApp({ goBack, sessionUser, initialTab
             </div>
 
             {/* Releases Table */}
+            <ExpandableTableWrap title="DSP Releases & Delivery Pipeline">
             <div style={{ overflowX: 'auto' }}>
               <table
                 style={{
@@ -1670,6 +1672,7 @@ export default function DistributionTrackerApp({ goBack, sessionUser, initialTab
                 </tbody>
               </table>
             </div>
+            </ExpandableTableWrap>
 
             {/* Selected Release Inspection Drawer */}
             {selectedRelease && (

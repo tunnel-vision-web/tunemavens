@@ -222,7 +222,15 @@ def get_whatsapp_status(user=Depends(get_optional_user)):
     user_ref = (user_doc.get("username") or user_doc.get("subdomain") or "creator") if user_doc else "creator"
     initiate_url = get_whatsapp_opt_in_url(user_ref)
 
-    is_admin = bool(user_doc and str(user_doc.get("role", "")).lower() == "admin")
+    is_admin = bool(
+        user_doc
+        and (
+            user_doc.get("is_admin") is True
+            or str(user_doc.get("role", "")).lower() == "admin"
+            or str(user_doc.get("admin_role", "")).lower() in ("super_admin", "admin", "support", "finance")
+            or "admin" in [str(r).lower() for r in (user_doc.get("roles") or [])]
+        )
+    )
     resp = {
         "status": "success",
         "is_eligible": eligibility.get("eligible", False),

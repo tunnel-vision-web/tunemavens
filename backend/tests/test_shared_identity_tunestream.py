@@ -204,6 +204,50 @@ class TestSharedIdentityTuneStream(unittest.TestCase):
         # Clear logged_out_at for subsequent tests
         db.users.update_one({"_id": self.fan_id}, {"$unset": {"logged_out_at": ""}})
 
+    def test_04b_unified_sso_logout_oauth_codes_cookies_and_relogin(self):
+        """Verify same-second revocation, missing-iat rejection, oauth_codes cleanup, multi-domain cookie deletion, and login $unset."""
+        from jose import jwt
+        from config import JWT_SECRET, JWT_ALGORITHM
+
+        # Seed a pending oauth_code for fan_id
+        db.oauth_codes.insert_one({"code": "test_sso_code_123", "user_id": str(self.fan_id)})
+
+        # Token without iat must be rejected once logged_out_at is set
+        no_iat_token = jwt.encode({"sub": str(self.fan_id)}, JWT_SECRET, algorithm=JWT_ALGORITHM)
+        fresh_token = create_access_token(sub=str(self.fan_id))
+        decoded = jwt.decode(fresh_token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        self.assertIn("iat", decoded)
+
+        # Logout immediately (same second as fresh_token)
+        logout_res = self.client.post("/api/auth/logout", headers={"Authorization": f"Bearer {fresh_token}"})
+        self.assertEqual(logout_res.status_code, 200)
+
+        # oauth_codes for this user must be deleted
+        self.assertIsNone(db.oauth_codes.find_one({"user_id": str(self.fan_id)}))
+
+        # Both same-second token and no-iat token must be rejected with 401
+        self.assertEqual(self.client.get("/api/auth/me", headers={"Authorization": f"Bearer {fresh_token}"}).status_code, 401)
+        self.assertEqual(self.client.get("/api/auth/me", headers={"Authorization": f"Bearer {no_iat_token}"}).status_code, 401)
+
+        # Set-Cookie headers should clear access_token across .tunemavens.com and .intermaven.io
+        set_cookies = logout_res.headers.get_list("set-cookie")
+        cookie_blob = "\n".join(set_cookies)
+        self.assertIn("access_token=", cookie_blob)
+        self.assertIn(".tunemavens.com", cookie_blob)
+        self.assertIn(".intermaven.io", cookie_blob)
+
+        # Fresh login must clear logged_out_at and allow /api/auth/me
+        try:
+            login_res = self.client.post("/api/auth/login", json={"email": self.fan_email, "password": "FanSecure123!"})
+            self.assertEqual(login_res.status_code, 200)
+            new_token = login_res.json()["access_token"]
+            user_doc = db.users.find_one({"_id": self.fan_id})
+            self.assertNotIn("logged_out_at", user_doc)
+            self.assertEqual(self.client.get("/api/auth/me", headers={"Authorization": f"Bearer {new_token}"}).status_code, 200)
+        finally:
+            self.client.cookies.clear()
+            db.users.update_one({"_id": self.fan_id}, {"$unset": {"logged_out_at": ""}})
+
     def test_05_withdrawn_track_stops_playing_immediately(self):
         """Spec §4 Acceptance: a track set to withdrawn stops playing within the target time."""
         # 1. Normal track generates valid manifest

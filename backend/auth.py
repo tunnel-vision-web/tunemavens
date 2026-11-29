@@ -100,19 +100,18 @@ def get_current_user(request: Request) -> dict:
     # Global session revocation check (Spec §4 SSO logout propagation)
     logged_out_at = user.get("logged_out_at")
     if logged_out_at:
-        iat = payload.get("iat")
-        if iat is not None:
-            if isinstance(logged_out_at, datetime):
-                if logged_out_at.tzinfo is None:
-                    logged_out_at = logged_out_at.replace(tzinfo=timezone.utc)
-                logged_out_epoch = logged_out_at.timestamp()
-            else:
-                logged_out_epoch = float(logged_out_at)
-            if iat < logged_out_epoch - 0.1:
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Session expired. Please log in again."
-                )
+        if isinstance(logged_out_at, datetime):
+            if logged_out_at.tzinfo is None:
+                logged_out_at = logged_out_at.replace(tzinfo=timezone.utc)
+            logged_out_ts = int(logged_out_at.timestamp())
+        else:
+            logged_out_ts = int(float(logged_out_at))
+        token_iat = payload.get("iat")
+        if token_iat is None or int(token_iat) <= logged_out_ts:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Session has been logged out",
+            )
 
     return user
 
@@ -125,15 +124,27 @@ def get_optional_user(request: Request) -> Optional[dict]:
         return None
 
 
-def require_admin(request: Request) -> dict:
-    """Dependency: only allow users whose role == 'admin'.
+ADMIN_ROLES = {"super_admin", "admin", "support", "finance"}
 
-    Until full RBAC ships, a user becomes admin simply by having
-    ``role: 'admin'`` on their MongoDB ``users`` record. The admin
-    bootstrap helper (``POST /api/admin/become-admin`` — sandbox only)
-    flips a user's role for testing.
-    """
+
+def get_admin_user(current_user: dict = Depends(get_current_user)) -> dict:
+    """Dependency: allow users with is_admin=True, admin_role in ADMIN_ROLES, or role=='admin'."""
+    is_admin_flag = bool(current_user.get("is_admin"))
+    admin_role = (current_user.get("admin_role") or "").lower()
+    user_role = (current_user.get("role") or "").lower()
+    roles_arr = [str(r).lower() for r in (current_user.get("roles") or [])]
+    if (
+        is_admin_flag
+        or admin_role in ADMIN_ROLES
+        or user_role in ADMIN_ROLES
+        or user_role == "admin"
+        or any(r in ADMIN_ROLES or r == "admin" for r in roles_arr)
+    ):
+        return current_user
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required")
+
+
+def require_admin(request: Request) -> dict:
+    """Dependency: allow users with RBAC admin privileges."""
     user = get_current_user(request)
-    if user.get("role") != "admin":
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin role required")
-    return user
+    return get_admin_user(user)

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import ExpandableTableWrap from '../common/ExpandableTableModal.jsx';
 import {
   RiCoinsFill,
   RiShieldCheckFill,
@@ -213,6 +214,7 @@ export default function CatalogueAcquisitionLedger({ sessionUser }) {
       </div>
 
       {/* Ledger Table */}
+      <ExpandableTableWrap title="Catalogue Acquisition & Advance Ledger">
       <div style={{ background: '#090d1a', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px', overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '12px', color: '#fff' }}>
           <thead>
@@ -321,6 +323,7 @@ export default function CatalogueAcquisitionLedger({ sessionUser }) {
           </tbody>
         </table>
       </div>
+      </ExpandableTableWrap>
 
       {/* Recoupment Modal */}
       {selectedAcqForRecoup && (

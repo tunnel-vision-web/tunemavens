@@ -1384,13 +1384,37 @@ def list_events(
     }
 
 
-def _assert_admin_user(user: Optional[dict]):
+def _is_admin_or_staff(user: Optional[dict]) -> bool:
     if not user:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges required.")
+        return False
     role = (user.get("role") or "").strip().lower()
-    is_admin = bool(user.get("is_admin")) or role == "admin" or ("admin" in [str(r).lower() for r in (user.get("roles") or [])])
-    if not is_admin:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only administrators can set the Featured Event.")
+    admin_role = (user.get("admin_role") or "").strip().lower()
+    return (
+        bool(user.get("is_admin"))
+        or role == "admin"
+        or admin_role in ("super_admin", "admin", "support", "finance")
+        or ("admin" in [str(r).lower() for r in (user.get("roles") or [])])
+    )
+
+
+def _assert_admin_user(user: Optional[dict]):
+    if not _is_admin_or_staff(user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin privileges required.")
+
+
+def _assert_can_manage_event(user: Optional[dict], event: Dict[str, Any]):
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
+    if _is_admin_or_staff(user):
+        return
+    uid = str(user.get("_id") or "")
+    if uid and str(event.get("creator_id") or "") == uid:
+        return
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to manage this event.")
+
+
+class BulkDeleteEventsRequest(BaseModel):
+    event_ids: List[str] = Field(..., min_length=1)
 
 
 @router.get("/featured", summary="Get the single Admin-featured event for Home & Event pages")
@@ -1596,6 +1620,47 @@ def update_event_config(event_id: str, payload: EventConfigUpdateRequest, user=D
         "event": enriched_after,
         "notified_waitlist": notified_waitlist,
     }
+
+
+@router.post("/bulk-delete", summary="Delete multiple events at once (Admin or event owner)")
+def bulk_delete_events(payload: BulkDeleteEventsRequest, user=Depends(get_optional_user)):
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required.")
+    events = get_or_seed_events()
+    event_map = {e.get("id"): e for e in events if e.get("id")}
+    is_admin = _is_admin_or_staff(user)
+    uid = str(user.get("_id") or "")
+
+    deletable_ids: List[str] = []
+    for eid in dict.fromkeys(payload.event_ids):
+        ev = event_map.get(eid)
+        if not ev:
+            continue
+        if is_admin or (uid and str(ev.get("creator_id") or "") == uid):
+            deletable_ids.append(eid)
+        else:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Not authorized to delete event '{eid}'.")
+
+    if db is not None and deletable_ids:
+        db.live_events.delete_many({"id": {"$in": deletable_ids}})
+        db.event_waitlist.delete_many({"event_id": {"$in": deletable_ids}})
+
+    return {"status": "success", "deleted_ids": deletable_ids, "deleted_count": len(deletable_ids)}
+
+
+@router.delete("/{event_id}", summary="Delete a single event (Admin or event owner)")
+def delete_live_event(event_id: str, user=Depends(get_optional_user)):
+    events = get_or_seed_events()
+    event = next((e for e in events if e.get("id") == event_id), None)
+    if not event:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Event '{event_id}' not found.")
+    _assert_can_manage_event(user, event)
+
+    if db is not None:
+        db.live_events.delete_one({"id": event_id})
+        db.event_waitlist.delete_many({"event_id": event_id})
+
+    return {"status": "success", "deleted_id": event_id}
 
 
 @router.get("/{event_id}/guest-list", summary="Get Smart CRM-routed Invited & Confirmed RSVP Guest List")

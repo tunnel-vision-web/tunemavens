@@ -88,7 +88,7 @@ export default function RegisterView({ onLogin }) {
     const parsed = safeParseArray(saved, null);
     if (parsed) return parsed;
     return [
-      { sender: 'ai', text: "Hi! I'm Ayo, your onboarding assistant. What should I call you?" }
+      { sender: 'ai', text: "Hi! I'm Maven, your onboarding assistant. What should I call you?" }
     ];
   });
 
@@ -514,7 +514,7 @@ export default function RegisterView({ onLogin }) {
     setStep(0);
     setAiStep(0);
     setChatLog([
-      { sender: 'ai', text: "Hi! I'm Ayo, your onboarding assistant. What should I call you?" }
+      { sender: 'ai', text: "Hi! I'm Maven, your onboarding assistant. What should I call you?" }
     ]);
     setName('');
     setEmail('');
@@ -577,7 +577,7 @@ export default function RegisterView({ onLogin }) {
       setDefaultSplitSlider(50);
       setDjStyle('Afro-House');
       setChatLog([
-        { sender: 'ai', text: "Hi! I'm Ayo, your onboarding assistant. What should I call you?" }
+        { sender: 'ai', text: "Hi! I'm Maven, your onboarding assistant. What should I call you?" }
       ]);
     }
   };
@@ -707,7 +707,7 @@ export default function RegisterView({ onLogin }) {
           {isAiMode ? 'AI Assisted Setup' : 'Register Account'}
         </h3>
         <p style={{ fontSize: '12px', color: 'var(--mu)', textAlign: 'left', margin: 0 }}>
-          {isAiMode ? 'Talk with Ayo to onboard' : `Step ${step + 1} of ${steps.length}: ${steps[step] || ''}`}
+          {isAiMode ? 'Talk with Maven to onboard' : `Step ${step + 1} of ${steps.length}: ${steps[step] || ''}`}
         </p>
       </div>
 
@@ -792,29 +792,9 @@ export default function RegisterView({ onLogin }) {
             )}
           </button>
 
-          <button 
-            onClick={handleBypassOnboarding} 
-            className="btn-primary" 
-            style={{ 
-              width: '100%', 
-              padding: '10px', 
-              fontSize: '13px', 
-              fontWeight: '700', 
-              borderRadius: '4px', 
-              cursor: 'pointer',
-              marginBottom: '16px',
-              background: 'linear-gradient(135deg, var(--cyan) 0%, var(--purple) 100%)',
-              border: 'none',
-              color: '#fff',
-              boxShadow: '0 0 12px rgba(34, 211, 238, 0.2)'
-            }}
-          >
-            ✨ Bypass Onboarding (Instant Dashboard)
-          </button>
-
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
             <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
-            <span style={{ fontSize: '11px', color: 'var(--mu)' }}>or fill manually</span>
+            <span style={{ fontSize: '11px', color: 'var(--mu)' }}>register below</span>
             <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
           </div>
         </>

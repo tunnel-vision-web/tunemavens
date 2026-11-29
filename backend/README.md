@@ -136,7 +136,7 @@ Phase 1.1 in the backlog).
 | POST   | `/api/auth/register` | Create user + mint shared JWT |
 | POST   | `/api/auth/login`    | Authenticate + mint shared JWT |
 | GET    | `/api/auth/me`       | Cross-portal session recognition |
-| POST   | `/api/auth/logout`   | Clear cookie |
+| POST   | `/api/auth/logout`   | Revoke session (`logged_out_at`), clear `oauth_codes`, delete cookies across domains |
 | GET    | `/api/dashboard/layout` | Read `users.dashboard_layout` |
 | PUT    | `/api/dashboard/layout` | Write `users.dashboard_layout` |
 | GET    | `/api/deals/publishing` | List user's publishing deals |

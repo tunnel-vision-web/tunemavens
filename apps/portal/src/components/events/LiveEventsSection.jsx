@@ -22,10 +22,13 @@ import {
   RiInformationFill,
   RiArrowLeftSLine,
   RiArrowRightSLine,
-  RiStarFill
+  RiStarFill,
+  RiEditLine,
+  RiDeleteBin6Line,
+  RiCheckboxMultipleLine
 } from 'react-icons/ri'
 import { useRegion } from '../../RegionContext.jsx'
-import { tokenStore } from '../../lib/api.js'
+import { BASE, tokenStore } from '../../lib/api.js'
 import InAppDocModal from '../common/InAppDocModal.jsx'
 import { AUTHORITATIVE_EVENTS, AUTHORITATIVE_MACRO_TELEMETRY } from '../../data/authoritativeEvents.js'
 import './LiveEventsSection.css'
@@ -57,6 +60,216 @@ export default function LiveEventsSection({ sessionUser }) {
   );
   const [featuredIndex, setFeaturedIndex] = useState(0);
   const [settingFeaturedId, setSettingFeaturedId] = useState(null);
+
+  // Grid View: Bulk Select, Edit & Delete State
+  const [selectedEventIds, setSelectedEventIds] = useState(() => new Set());
+  const [editingEvent, setEditingEvent] = useState(null);
+  const [editForm, setEditForm] = useState({
+    title: '',
+    venue: '',
+    city: '',
+    date_display: '',
+    description: '',
+    payment_mode: 'paid',
+    seating_capacity: 100,
+    standing_capacity: 150,
+    guest_limit_policy: 'open_party',
+  });
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [deletingEventId, setDeletingEventId] = useState(null);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState(null);
+  const [eventNotice, setEventNotice] = useState(null);
+
+  const showEventNotice = (type, message) => {
+    setEventNotice({ type, message, id: Date.now() });
+  };
+
+  useEffect(() => {
+    if (!eventNotice) return;
+    const t = setTimeout(() => setEventNotice(null), 4500);
+    return () => clearTimeout(t);
+  }, [eventNotice]);
+
+  const canManageEvent = (evt) => {
+    if (isAdmin) return true;
+    const uid = sessionUser?.id || sessionUser?._id;
+    return Boolean(uid && evt?.creator_id && String(evt.creator_id) === String(uid));
+  };
+
+  const toggleSelectEvent = (eventId) => {
+    setSelectedEventIds(prev => {
+      const next = new Set(prev);
+      if (next.has(eventId)) next.delete(eventId);
+      else next.add(eventId);
+      return next;
+    });
+  };
+
+  const openEditEventModal = (evt) => {
+    setEditingEvent(evt);
+    setEditForm({
+      title: evt.title || '',
+      venue: evt.venue || '',
+      city: evt.city || '',
+      date_display: evt.date_display || '',
+      description: evt.description || '',
+      payment_mode: evt.payment_mode || 'paid',
+      seating_capacity: Number(evt.seating_capacity ?? 100),
+      standing_capacity: Number(evt.standing_capacity ?? 150),
+      guest_limit_policy: evt.guest_limit_policy || 'open_party',
+    });
+  };
+
+  const handleSaveEventEdit = async (e) => {
+    e.preventDefault();
+    if (!editingEvent?.id) return;
+    setSavingEdit(true);
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      const tok = tokenStore?.get?.();
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
+      const res = await fetch(`${BASE}/api/events/${encodeURIComponent(editingEvent.id)}`, {
+        method: 'PATCH',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          title: editForm.title,
+          venue: editForm.venue,
+          city: editForm.city,
+          date_display: editForm.date_display,
+          description: editForm.description,
+          payment_mode: editForm.payment_mode,
+          seating_capacity: Number(editForm.seating_capacity),
+          standing_capacity: Number(editForm.standing_capacity),
+          guest_limit_policy: editForm.guest_limit_policy,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.detail || 'Failed to update event');
+      if (data?.event) {
+        setEvents(prev => prev.map(item => (item.id === editingEvent.id ? data.event : item)));
+        if (selectedEventDetail?.id === editingEvent.id) {
+          setSelectedEventDetail(data.event);
+        }
+      }
+      setEditingEvent(null);
+      showEventNotice('success', `Updated "${editForm.title}".`);
+    } catch (err) {
+      showEventNotice('error', err?.message || 'Unable to save event changes.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const executeDeleteEvent = async (evt) => {
+    if (!evt?.id) return;
+    setDeletingEventId(evt.id);
+    try {
+      const headers = {};
+      const tok = tokenStore?.get?.();
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
+      const res = await fetch(`${BASE}/api/events/${encodeURIComponent(evt.id)}`, {
+        method: 'DELETE',
+        headers,
+        credentials: 'include',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.detail || `Failed to delete event (${res.status})`);
+      setEvents(prev => prev.filter(item => item.id !== evt.id));
+      setSelectedEventIds(prev => {
+        const next = new Set(prev);
+        next.delete(evt.id);
+        return next;
+      });
+      if (selectedEventDetail?.id === evt.id) {
+        setSelectedEventDetail(null);
+      }
+      showEventNotice('success', `Deleted "${evt.title}".`);
+    } catch (err) {
+      showEventNotice('error', err?.message || 'Unable to delete event.');
+    } finally {
+      setDeletingEventId(null);
+    }
+  };
+
+  const handleDeleteEvent = (evt) => {
+    if (!evt?.id) return;
+    setConfirmDialog({
+      title: 'Delete Event',
+      message: `Are you sure you want to delete "${evt.title}"? This action cannot be undone.`,
+      confirmLabel: 'Delete Event',
+      onConfirm: async () => {
+        setConfirmDialog(null);
+        await executeDeleteEvent(evt);
+      },
+    });
+  };
+
+  const executeBulkDeleteEvents = async () => {
+    const ids = Array.from(selectedEventIds);
+    if (ids.length === 0) return;
+    setBulkDeleting(true);
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      const tok = tokenStore?.get?.();
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
+      const res = await fetch(`${BASE}/api/events/bulk-delete`, {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({ event_ids: ids }),
+      });
+
+      let deletedIds = [];
+      if (res.status === 404 || res.status === 405) {
+        // Fallback to single-item DELETE if bulk endpoint is unavailable on target API
+        for (const id of ids) {
+          const singleRes = await fetch(`${BASE}/api/events/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+            headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+            credentials: 'include',
+          });
+          if (singleRes.ok) {
+            deletedIds.push(id);
+          } else {
+            const errData = await singleRes.json().catch(() => ({}));
+            throw new Error(errData?.detail || `Failed to delete event (${singleRes.status})`);
+          }
+        }
+      } else {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data?.detail || `Bulk delete failed (${res.status})`);
+        deletedIds = data?.deleted_ids || ids;
+      }
+
+      const deletedSet = new Set(deletedIds);
+      setEvents(prev => prev.filter(item => !deletedSet.has(item.id)));
+      setSelectedEventIds(new Set());
+      if (selectedEventDetail && deletedSet.has(selectedEventDetail.id)) {
+        setSelectedEventDetail(null);
+      }
+      showEventNotice('success', `Deleted ${deletedIds.length} event(s).`);
+    } catch (err) {
+      showEventNotice('error', err?.message || 'Unable to delete selected events.');
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
+
+  const handleBulkDeleteEvents = () => {
+    const ids = Array.from(selectedEventIds);
+    if (ids.length === 0) return;
+    setConfirmDialog({
+      title: 'Delete Selected Events',
+      message: `Are you sure you want to permanently delete ${ids.length} selected event(s)? This action cannot be undone.`,
+      confirmLabel: `Delete ${ids.length} Event${ids.length === 1 ? '' : 's'}`,
+      onConfirm: async () => {
+        setConfirmDialog(null);
+        await executeBulkDeleteEvents();
+      },
+    });
+  };
   const adminFeaturedEvent = useMemo(() => events.find(e => e.is_featured) || null, [events]);
   const featuredEvents = useMemo(() => {
     const others = events.filter(e => !e.is_featured && (e.status === 'in-progress' || (e.sold_percentage && e.sold_percentage > 50) || e.status === 'upcoming'));
@@ -75,7 +288,7 @@ export default function LiveEventsSection({ sessionUser }) {
       const headers = { 'Content-Type': 'application/json' };
       const tok = tokenStore?.get?.();
       if (tok) headers['Authorization'] = `Bearer ${tok}`;
-      const res = await fetch(`/api/events/${encodeURIComponent(evt.id)}/feature`, {
+      const res = await fetch(`${BASE}/api/events/${encodeURIComponent(evt.id)}/feature`, {
         method: 'POST',
         headers,
         credentials: 'include',
@@ -165,7 +378,7 @@ export default function LiveEventsSection({ sessionUser }) {
   // Load Events from API
   const fetchEvents = async () => {
     try {
-      const res = await fetch('/api/events');
+      const res = await fetch(`${BASE}/api/events`);
       if (res.ok) {
         const data = await res.json();
         if (data.events && Array.isArray(data.events) && data.events.length > 0) {
@@ -1665,40 +1878,175 @@ export default function LiveEventsSection({ sessionUser }) {
           </button>
         </div>
       ) : (
-        <div className="events-cards-grid">
-          {filteredEvents.map(evt => {
-            const lowestTier = evt.tiers?.[0];
-            const isFreeRsvp = evt.payment_mode === 'free_rsvp';
-            const isLive = evt.status === 'in-progress';
-            const progressColor = evt.sold_percentage > 90 ? 'red' : evt.sold_percentage > 70 ? 'yellow' : 'green';
-            const policyChip =
-              evt.guest_limit_policy === 'strict_plus_1'
-                ? 'Strict +1'
-                : evt.guest_limit_policy === 'strict_plus_2'
-                ? 'Strict +2'
-                : 'Open Party';
+        <>
+          {filteredEvents.some(canManageEvent) && (
+            <div
+              data-testid="events-bulk-toolbar"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '10px',
+                padding: '10px 14px',
+                marginBottom: '16px',
+                background: selectedEventIds.size > 0 ? 'rgba(34, 211, 238, 0.08)' : 'rgba(255, 255, 255, 0.03)',
+                border: selectedEventIds.size > 0 ? '1px solid rgba(34, 211, 238, 0.35)' : '1px solid rgba(255, 255, 255, 0.08)',
+                borderRadius: '4px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <RiCheckboxMultipleLine size={16} style={{ color: '#22d3ee' }} />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const manageableIds = filteredEvents.filter(canManageEvent).map(e => e.id);
+                    const allSelected = manageableIds.length > 0 && manageableIds.every(id => selectedEventIds.has(id));
+                    if (allSelected) {
+                      setSelectedEventIds(new Set());
+                    } else {
+                      setSelectedEventIds(new Set(manageableIds));
+                    }
+                  }}
+                  data-testid="events-bulk-select-all"
+                  style={{
+                    background: 'rgba(255,255,255,0.06)',
+                    border: '1px solid rgba(255,255,255,0.14)',
+                    color: '#e2e8f0',
+                    padding: '5px 10px',
+                    borderRadius: '3px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {(() => {
+                    const manageableIds = filteredEvents.filter(canManageEvent).map(e => e.id);
+                    return manageableIds.length > 0 && manageableIds.every(id => selectedEventIds.has(id))
+                      ? 'Deselect All'
+                      : `Select All (${manageableIds.length})`;
+                  })()}
+                </button>
+                {selectedEventIds.size > 0 && (
+                  <span style={{ fontSize: '12px', color: '#22d3ee', fontWeight: 700 }}>
+                    {selectedEventIds.size} selected
+                  </span>
+                )}
+              </div>
 
-            return (
-              <div
-                key={evt.id}
-                className="event-card"
-                data-testid={`event-card-${evt.id}`}
-                onClick={() => handleOpenEventPage(evt)}
-                style={{ cursor: 'pointer' }}
-              >
-                {/* Media Image & Status Badge */}
-                <div className="event-card-media">
-                  <img src={evt.image_url} alt={evt.title} className="event-card-img" />
-                  <div className="event-card-badge-row">
-                    <span className={`event-badge ${evt.status}`} style={isFreeRsvp ? { background: 'rgba(0,242,254,0.2)', color: '#00f2fe', border: '1px solid rgba(0,242,254,0.45)' } : undefined}>
-                      {isLive && <span className="events-pulse-dot" style={{ width: '6px', height: '6px' }}></span>}
-                      {isFreeRsvp ? 'FREE · RSVP' : evt.status_label}
-                    </span>
-                    <span className="event-capacity-chip">
-                      {evt.city}, {evt.country_code}
-                    </span>
-                  </div>
+              {selectedEventIds.size > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEventIds(new Set())}
+                    style={{
+                      background: 'transparent',
+                      border: '1px solid rgba(255,255,255,0.14)',
+                      color: '#94a3b8',
+                      padding: '5px 10px',
+                      borderRadius: '3px',
+                      fontSize: '12px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    disabled={bulkDeleting}
+                    onClick={handleBulkDeleteEvents}
+                    data-testid="events-bulk-delete-btn"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      background: 'rgba(239, 68, 68, 0.16)',
+                      border: '1px solid rgba(239, 68, 68, 0.5)',
+                      color: '#fca5a5',
+                      padding: '5px 12px',
+                      borderRadius: '3px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      cursor: bulkDeleting ? 'wait' : 'pointer',
+                    }}
+                  >
+                    <RiDeleteBin6Line size={14} />
+                    {bulkDeleting ? 'Deleting...' : `Delete Selected (${selectedEventIds.size})`}
+                  </button>
                 </div>
+              )}
+            </div>
+          )}
+
+          <div className="events-cards-grid">
+            {filteredEvents.map(evt => {
+              const lowestTier = evt.tiers?.[0];
+              const isFreeRsvp = evt.payment_mode === 'free_rsvp';
+              const isLive = evt.status === 'in-progress';
+              const progressColor = evt.sold_percentage > 90 ? 'red' : evt.sold_percentage > 70 ? 'yellow' : 'green';
+              const isManageable = canManageEvent(evt);
+              const isSelected = selectedEventIds.has(evt.id);
+              const policyChip =
+                evt.guest_limit_policy === 'strict_plus_1'
+                  ? 'Strict +1'
+                  : evt.guest_limit_policy === 'strict_plus_2'
+                  ? 'Strict +2'
+                  : 'Open Party';
+
+              return (
+                <div
+                  key={evt.id}
+                  className="event-card"
+                  data-testid={`event-card-${evt.id}`}
+                  onClick={() => handleOpenEventPage(evt)}
+                  style={{
+                    cursor: 'pointer',
+                    borderColor: isSelected ? '#22d3ee' : undefined,
+                    boxShadow: isSelected ? '0 0 0 1px #22d3ee' : undefined,
+                  }}
+                >
+                  {/* Media Image & Status Badge */}
+                  <div className="event-card-media">
+                    {isManageable && (
+                      <label
+                        onClick={(e) => e.stopPropagation()}
+                        title="Select event"
+                        style={{
+                          position: 'absolute',
+                          top: '10px',
+                          left: '10px',
+                          zIndex: 5,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          width: '26px',
+                          height: '26px',
+                          borderRadius: '4px',
+                          background: isSelected ? 'rgba(34, 211, 238, 0.9)' : 'rgba(10, 14, 26, 0.78)',
+                          border: isSelected ? '1px solid #22d3ee' : '1px solid rgba(255,255,255,0.28)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectEvent(evt.id)}
+                          data-testid={`event-select-${evt.id}`}
+                          style={{ cursor: 'pointer', width: '14px', height: '14px', accentColor: '#06b6d4' }}
+                        />
+                      </label>
+                    )}
+                    <img src={evt.image_url} alt={evt.title} className="event-card-img" />
+                    <div className="event-card-badge-row" style={isManageable ? { paddingLeft: '34px' } : undefined}>
+                      <span className={`event-badge ${evt.status}`} style={isFreeRsvp ? { background: 'rgba(0,242,254,0.2)', color: '#00f2fe', border: '1px solid rgba(0,242,254,0.45)' } : undefined}>
+                        {isLive && <span className="events-pulse-dot" style={{ width: '6px', height: '6px' }}></span>}
+                        {isFreeRsvp ? 'FREE · RSVP' : evt.status_label}
+                      </span>
+                      <span className="event-capacity-chip">
+                        {evt.city}, {evt.country_code}
+                      </span>
+                    </div>
+                  </div>
 
                 {/* Body Content */}
                 <div className="event-card-body">
@@ -1789,6 +2137,59 @@ export default function LiveEventsSection({ sessionUser }) {
                         {evt.is_at_capacity ? <><RiTimeLine size={14} /> Join Waitlist</> : <><RiSparklingFill size={14} /> View Invited</>}
                       </button>
                     )}
+                    {isManageable && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEditEventModal(evt);
+                          }}
+                          data-testid={`btn-edit-${evt.id}`}
+                          title="Edit event"
+                          style={{
+                            padding: '6px 10px',
+                            borderRadius: '3px',
+                            border: '1px solid rgba(34, 211, 238, 0.4)',
+                            background: 'rgba(34, 211, 238, 0.08)',
+                            color: '#22d3ee',
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <RiEditLine size={13} /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingEventId === evt.id}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteEvent(evt);
+                          }}
+                          data-testid={`btn-delete-${evt.id}`}
+                          title="Delete event"
+                          style={{
+                            padding: '6px 10px',
+                            borderRadius: '3px',
+                            border: '1px solid rgba(239, 68, 68, 0.4)',
+                            background: 'rgba(239, 68, 68, 0.08)',
+                            color: '#fca5a5',
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            cursor: deletingEventId === evt.id ? 'wait' : 'pointer',
+                          }}
+                        >
+                          <RiDeleteBin6Line size={13} /> {deletingEventId === evt.id ? '...' : 'Delete'}
+                        </button>
+                      </>
+                    )}
                     {isAdmin && (
                       <button
                         type="button"
@@ -1820,7 +2221,8 @@ export default function LiveEventsSection({ sessionUser }) {
               </div>
             );
           })}
-        </div>
+          </div>
+        </>
       )}
 
       {/* -------------------------------------------------------------
@@ -1919,6 +2321,242 @@ export default function LiveEventsSection({ sessionUser }) {
                 </button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* -------------------------------------------------------------
+          THEMED TOAST NOTIFICATION
+          ------------------------------------------------------------- */}
+      {eventNotice && (
+        <div
+          data-testid="events-themed-notice"
+          style={{
+            position: 'fixed',
+            top: '22px',
+            right: '22px',
+            zIndex: 10050,
+            maxWidth: '400px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '12px 16px',
+            borderRadius: '4px',
+            background: '#0d1326',
+            border: eventNotice.type === 'error' ? '1px solid rgba(239, 68, 68, 0.55)' : '1px solid rgba(34, 211, 238, 0.55)',
+            boxShadow: eventNotice.type === 'error'
+              ? '0 10px 30px rgba(0, 0, 0, 0.55), 0 0 18px rgba(239, 68, 68, 0.18)'
+              : '0 10px 30px rgba(0, 0, 0, 0.55), 0 0 18px rgba(34, 211, 238, 0.18)',
+            color: eventNotice.type === 'error' ? '#fca5a5' : '#e2e8f0',
+            fontSize: '13px',
+            fontWeight: 600,
+          }}
+        >
+          <span
+            style={{
+              width: '8px',
+              height: '8px',
+              borderRadius: '50%',
+              flexShrink: 0,
+              background: eventNotice.type === 'error' ? '#ef4444' : '#22d3ee',
+              boxShadow: eventNotice.type === 'error' ? '0 0 8px #ef4444' : '0 0 8px #22d3ee',
+            }}
+          />
+          <span style={{ flex: 1 }}>{eventNotice.message}</span>
+          <button
+            type="button"
+            onClick={() => setEventNotice(null)}
+            style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '2px' }}
+          >
+            <RiCloseLine size={16} />
+          </button>
+        </div>
+      )}
+
+      {/* -------------------------------------------------------------
+          THEMED CONFIRMATION MODAL
+          ------------------------------------------------------------- */}
+      {confirmDialog && (
+        <div className="events-modal-overlay" onClick={() => setConfirmDialog(null)}>
+          <div
+            className="events-modal-card"
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '440px', width: '92%' }}
+            data-testid="events-confirm-modal"
+          >
+            <button
+              type="button"
+              className="events-modal-close-btn"
+              onClick={() => setConfirmDialog(null)}
+            >
+              <RiCloseLine size={18} />
+            </button>
+            <h3 style={{ margin: '0 0 10px', fontSize: '17px', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <RiDeleteBin6Line style={{ color: '#ef4444' }} /> {confirmDialog.title}
+            </h3>
+            <p style={{ margin: '0 0 20px', fontSize: '13px', color: '#94a3b8', lineHeight: 1.55 }}>
+              {confirmDialog.message}
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button
+                type="button"
+                className="events-btn-secondary"
+                onClick={() => setConfirmDialog(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDialog.onConfirm}
+                data-testid="events-confirm-modal-submit"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 16px',
+                  borderRadius: '3px',
+                  border: '1px solid rgba(239, 68, 68, 0.6)',
+                  background: 'rgba(239, 68, 68, 0.2)',
+                  color: '#fca5a5',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <RiDeleteBin6Line size={14} /> {confirmDialog.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* -------------------------------------------------------------
+          MODAL: EDIT EVENT FROM GRID VIEW
+          ------------------------------------------------------------- */}
+      {editingEvent && (
+        <div className="events-modal-overlay" onClick={() => setEditingEvent(null)}>
+          <div
+            className="events-modal-card"
+            onClick={e => e.stopPropagation()}
+            style={{ maxWidth: '560px', width: '92%' }}
+            data-testid="grid-edit-event-modal"
+          >
+            <button
+              type="button"
+              className="events-modal-close-btn"
+              onClick={() => setEditingEvent(null)}
+            >
+              <RiCloseLine size={18} />
+            </button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <h3 style={{ margin: 0, fontSize: '17px', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <RiEditLine style={{ color: '#22d3ee' }} /> Edit Event
+              </h3>
+            </div>
+            <form onSubmit={handleSaveEventEdit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label className="events-field-label">Event Title *</label>
+                <input
+                  className="events-input"
+                  required
+                  value={editForm.title}
+                  onChange={e => setEditForm(p => ({ ...p, title: e.target.value }))}
+                />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label className="events-field-label">Venue *</label>
+                  <input
+                    className="events-input"
+                    required
+                    value={editForm.venue}
+                    onChange={e => setEditForm(p => ({ ...p, venue: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="events-field-label">City *</label>
+                  <input
+                    className="events-input"
+                    required
+                    value={editForm.city}
+                    onChange={e => setEditForm(p => ({ ...p, city: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label className="events-field-label">Date / Time Display *</label>
+                  <input
+                    className="events-input"
+                    required
+                    value={editForm.date_display}
+                    onChange={e => setEditForm(p => ({ ...p, date_display: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="events-field-label">Payment Mode</label>
+                  <select
+                    className="events-select"
+                    value={editForm.payment_mode}
+                    onChange={e => setEditForm(p => ({ ...p, payment_mode: e.target.value }))}
+                  >
+                    <option value="paid">Paid Passes</option>
+                    <option value="free_rsvp">Free · RSVP</option>
+                  </select>
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label className="events-field-label">Seating Cap</label>
+                  <input
+                    type="number"
+                    min="0"
+                    className="events-input"
+                    value={editForm.seating_capacity}
+                    onChange={e => setEditForm(p => ({ ...p, seating_capacity: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="events-field-label">Standing Cap</label>
+                  <input
+                    type="number"
+                    min="0"
+                    className="events-input"
+                    value={editForm.standing_capacity}
+                    onChange={e => setEditForm(p => ({ ...p, standing_capacity: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="events-field-label">Guest Policy</label>
+                  <select
+                    className="events-select"
+                    value={editForm.guest_limit_policy}
+                    onChange={e => setEditForm(p => ({ ...p, guest_limit_policy: e.target.value }))}
+                  >
+                    <option value="open_party">Open Party</option>
+                    <option value="strict_plus_1">Strict +1</option>
+                    <option value="strict_plus_2">Strict +2</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="events-field-label">Description</label>
+                <textarea
+                  className="events-input"
+                  rows={3}
+                  value={editForm.description}
+                  onChange={e => setEditForm(p => ({ ...p, description: e.target.value }))}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+                <button type="button" className="events-btn-secondary" onClick={() => setEditingEvent(null)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn-book-ticket" disabled={savingEdit} data-testid="grid-edit-event-save">
+                  {savingEdit ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

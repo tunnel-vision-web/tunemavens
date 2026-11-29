@@ -58,10 +58,17 @@ class User(BaseDocument):
     email: EmailStr
     password_hash: Optional[str] = None
     name: Optional[str] = None
+    first_name: Optional[str] = ""
+    last_name: Optional[str] = ""
+    phone: Optional[str] = ""
     role: str = "creator"  # creator | consumer | label | dj | studio | corporate | media_house | admin
     roles: List[str] = Field(default_factory=lambda: ["creator"])
+    admin_role: Optional[str] = ""
+    is_admin: bool = False
+    suspended: bool = False
+    portal: Optional[str] = "artists"
     pro_verified: bool = False
-    plan: str = "starter"  # starter | professional | business | enterprise
+    plan: str = "starter"  # starter | professional | business | enterprise | free | creator | pro
     credits: int = 0
     brand_name: Optional[str] = None
     country: Optional[str] = None
@@ -72,10 +79,6 @@ class User(BaseDocument):
     bio: Optional[str] = None
     apps: List[str] = Field(default_factory=list)  # existing field — App Marketplace activation
     dashboard_layout: Optional[dict] = None  # §9.6 — per-user panel arrangement
-    signup_page: Optional[str] = None        # Spec §3 — originating landing page attribution
-    signup_source: Optional[str] = None      # Spec §3 — UTM source or referrer
-    utm_medium: Optional[str] = None
-    utm_campaign: Optional[str] = None
     referred_by_ref_code: Optional[str] = None
     referred_by_affiliate_id: Optional[str] = None
     reachout_token: Optional[str] = None
@@ -90,8 +93,15 @@ class UserPublic(BaseModel):
     id: str
     email: EmailStr
     name: Optional[str] = None
+    first_name: Optional[str] = ""
+    last_name: Optional[str] = ""
+    phone: Optional[str] = ""
     role: str = "creator"
     roles: List[str] = Field(default_factory=lambda: ["creator"])
+    admin_role: Optional[str] = ""
+    is_admin: Optional[bool] = False
+    suspended: Optional[bool] = False
+    portal: Optional[str] = "artists"
     pro_verified: bool = False
     plan: str = "starter"
     credits: int = 0
