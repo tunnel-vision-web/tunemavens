@@ -104,8 +104,8 @@ export default function HomeView({ sessionUser }) {
     return link;
   };
 
-  const isWestern = ['US', 'GB'].includes(country);
-  const producerImg = isWestern ? userProducerWesternImg : userProducerImg;
+  const isWestern = ['US', 'GB', 'EU'].includes(country);
+  const producerImg = isWestern ? userProducerWesternImg : userProducerAfricanImg;
   const localizationDashboardImg = isWestern ? creatorDashboardActualEn : creatorDashboardActualSw;
   const listenerImg = isWestern ? consumerAppWesternImg : consumerAppImg;
   const progressRef = useRef(null);
