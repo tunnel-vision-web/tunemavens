@@ -1595,7 +1595,7 @@ function DashboardView({
     if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('tunestream_active_backend') === 'true') {
       return 'consumer';
     }
-    if (initialTabQuery && !['home', 'dj-mixes', 'explore', 'podcasts', 'podcaster-studio', 'podcaster-overview', 'podcast-studio', 'radio', 'concerts', 'library', 'tips', 'crm', 'inbox', 'stream-controls', 'listener-apps', 'device-sync', 'profile', 'settings', 'support'].includes(initialTabQuery)) {
+    if (initialTabQuery && !['home', 'events', 'dj-mixes', 'explore', 'podcasts', 'podcaster-studio', 'podcaster-overview', 'podcast-studio', 'radio', 'concerts', 'library', 'tips', 'crm', 'inbox', 'stream-controls', 'listener-apps', 'device-sync', 'profile', 'settings', 'support'].includes(initialTabQuery)) {
       if (sessionUser?.role === 'consumer') {
         return 'creator';
       }
@@ -11528,8 +11528,8 @@ function AppContent({
           <Route path="/publishing" element={<PublishingView sessionUser={sessionUser} />} />
           <Route path="/distribution" element={<DistributionView sessionUser={sessionUser} />} />
           <Route path="/tours" element={<ToursView sessionUser={sessionUser} />} />
-          <Route path="/events" element={<EventsAppView sessionUser={sessionUser} />} />
-          <Route path="/concerts" element={<EventsAppView sessionUser={sessionUser} />} />
+          <Route path="/events" element={sessionUser ? <Navigate to="/dashboard?tab=events" replace /> : <EventsAppView sessionUser={sessionUser} />} />
+          <Route path="/concerts" element={sessionUser ? <Navigate to="/dashboard?tab=events" replace /> : <EventsAppView sessionUser={sessionUser} />} />
           <Route path="/tour-capital" element={<TourCapitalView sessionUser={sessionUser} />} />
           <Route path="/tours/capital" element={<Navigate to="/tour-capital" replace />} />
           <Route path="/vc-capital" element={<Navigate to="/tour-capital" replace />} />
