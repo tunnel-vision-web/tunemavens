@@ -1751,7 +1751,7 @@ function DashboardView({
         localStorage.setItem('tunemavens_saved_user', JSON.stringify(updated));
       } catch (_) {}
     }
-  }, [location.search, activeTab]);
+  }, [location.search]);
 
   // Interactive Persona Dashboard Guided Tour
   const [tourOpen, setTourOpen] = useState(false);
@@ -3360,12 +3360,15 @@ function DashboardView({
                             data-tour={`nav-${item.id}`}
                             data-tab={item.id}
                             onClick={() => {
-                              if (['catalog', 'epk-builder', 'events'].includes(item.id)) {
+                              if (['catalog', 'epk-builder'].includes(item.id)) {
                                 setCollapsed(true);
                               }
                               setActiveTab(item.id);
                               setHoveredNavItem(null);
                               if (isTabletOrMobile) setCollapsed(true);
+                              if (location.search && location.search.includes('tab=')) {
+                                navigate('/dashboard', { replace: true });
+                              }
                             }} 
                             onMouseEnter={(e) => handleNavItemMouseEnter(item.id, item, e)}
                             onMouseLeave={handleNavItemMouseLeave}

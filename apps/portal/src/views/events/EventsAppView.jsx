@@ -278,7 +278,7 @@ export default function EventsAppView({ sessionUser, embeddedInDashboard = false
         description="Persona-driven event management, live concert ticketing, M-Pesa & TunePay passes, Smart CRM guest lists, and AI-Assisted event guides."
       />
 
-      {mobileExpanded && (
+      {!embeddedInDashboard && mobileExpanded && (
         <div
           className="events-sidebar-backdrop"
           onClick={() => setMobileExpanded(false)}
@@ -286,7 +286,8 @@ export default function EventsAppView({ sessionUser, embeddedInDashboard = false
         />
       )}
 
-      {/* ==================== RESPONSIVE SIDEBAR ==================== */}
+      {/* ==================== RESPONSIVE SIDEBAR (Standalone Route Only) ==================== */}
+      {!embeddedInDashboard && (
       <aside
         className={`events-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileExpanded ? 'mobile-expanded' : ''}`}
         data-testid="events-sidebar"
@@ -378,9 +379,10 @@ export default function EventsAppView({ sessionUser, embeddedInDashboard = false
           </Link>
         </div>
       </aside>
+      )}
 
       {/* Floating Tooltip for Collapsed Icon Rail */}
-      {sidebarCollapsed && !mobileExpanded && hoveredItem && (
+      {!embeddedInDashboard && sidebarCollapsed && !mobileExpanded && hoveredItem && (
         <div className="events-collapsed-tooltip" style={{ top: Math.min(tooltipTop, window.innerHeight - 130) }}>
           <div className="events-collapsed-tooltip-cat">
             {activeTab === hoveredItem.id && <span className="events-collapsed-tooltip-dot" />}
@@ -393,9 +395,11 @@ export default function EventsAppView({ sessionUser, embeddedInDashboard = false
 
       {/* ==================== MAIN WORKSPACE ==================== */}
       <div className="events-main">
-        {/* Sticky Topbar */}
+        {/* Sticky Topbar + Horizontal Menu (Smart CRM-style when embedded in Dashboard) */}
+        <div className="events-sticky-chrome">
         <header className="events-topbar" data-testid="events-topbar">
           <div className="events-topbar-left">
+            {!embeddedInDashboard && (
             <button
               type="button"
               className="events-mobile-toggle-btn"
@@ -405,6 +409,7 @@ export default function EventsAppView({ sessionUser, embeddedInDashboard = false
             >
               <RiMenuLine />
             </button>
+            )}
             <div className="events-topbar-title-group">
               <span className="events-topbar-eyebrow">{activeNavMeta.category}</span>
               <h1 className="events-topbar-title">{activeNavMeta.label}</h1>
@@ -457,6 +462,30 @@ export default function EventsAppView({ sessionUser, embeddedInDashboard = false
             />
           </div>
         </header>
+
+        {embeddedInDashboard && (
+          <nav className="events-horizontal-nav" aria-label="Events App Sections" data-testid="events-horizontal-nav">
+            {FLAT_NAV_ITEMS.map(item => {
+              const Icon = item.icon;
+              const allowed = checkPerm(item.perm);
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`events-horizontal-tab ${isActive ? 'active' : ''} ${!allowed ? 'locked' : ''}`}
+                  onClick={() => handleSelectTab(item)}
+                  data-testid={`events-tab-${item.id}`}
+                >
+                  <Icon size={14} />
+                  <span>{item.label}</span>
+                  {!allowed && <RiLockFill size={11} />}
+                </button>
+              );
+            })}
+          </nav>
+        )}
+        </div>
 
         {/* Main Content */}
         <main className="events-workspace">

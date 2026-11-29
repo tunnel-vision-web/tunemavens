@@ -21,25 +21,70 @@
   position: relative;
 }
 
-/* When rendered inside Dashboard below .dashboard-topbar (main admin topbar) */
+/* When rendered inside Dashboard below .dashboard-topbar (Smart CRM-style layout) */
 .events-app-shell.embedded {
   padding-top: 0;
   min-height: 100%;
+  flex-direction: column;
 }
 
-.events-app-shell.embedded .events-sidebar {
+.events-app-shell.embedded .events-sticky-chrome {
+  position: sticky;
   top: 0;
-  height: calc(100vh - 64px);
+  z-index: 60;
+  background: #080c18;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .events-app-shell.embedded .events-topbar {
-  top: 0;
+  position: static;
+  background: #080c18;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 14px 24px;
 }
 
-.events-app-shell.embedded .events-sidebar-backdrop,
-.events-app-shell.embedded .events-sidebar.mobile-expanded {
-  top: 0;
-  height: 100%;
+.events-horizontal-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 24px;
+  background: #0b0f1e;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(34, 211, 238, 0.25) transparent;
+}
+
+.events-horizontal-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 3px;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.events-horizontal-tab:hover {
+  color: #ffffff;
+  border-color: rgba(34, 211, 238, 0.35);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.events-horizontal-tab.active {
+  color: #060813;
+  background: #22d3ee;
+  border-color: #22d3ee;
+  font-weight: 700;
+}
+
+.events-horizontal-tab.locked {
+  opacity: 0.55;
 }
 
 .events-app-shell *,
