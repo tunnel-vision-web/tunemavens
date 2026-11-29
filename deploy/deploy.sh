@@ -93,7 +93,8 @@ BACKEND_DIR="$REPO_DIR/backend"
 
 if [ ! -d "$BACKEND_DIR/.venv" ]; then
   echo "==> Creating Python venv"
-  run_as_app python3.11 -m venv "$BACKEND_DIR/.venv"
+  PYTHON_BIN="$(command -v python3.11 || command -v python3.12 || command -v python3)"
+  run_as_app "$PYTHON_BIN" -m venv "$BACKEND_DIR/.venv"
 fi
 
 echo "==> Installing backend dependencies"

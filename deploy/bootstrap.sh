@@ -18,13 +18,15 @@ echo "==> Installing OS packages"
 dnf -y install git curl tar gcc make openssl-devel bzip2-devel libffi-devel \
                 nginx firewalld policycoreutils-python-utils certbot python3-certbot-nginx >/dev/null
 
-echo "==> Python 3.11"
-if ! command -v python3.11 >/dev/null 2>&1; then
-  dnf -y install python3.11 python3.11-pip python3.11-devel >/dev/null
+echo "==> Python 3"
+if ! command -v python3.11 >/dev/null 2>&1 && ! command -v python3.12 >/dev/null 2>&1; then
+  dnf -y install python3.11 python3.11-pip python3.11-devel >/dev/null 2>&1 || \
+  dnf -y install python3 python3-pip python3-devel >/dev/null 2>&1 || true
 fi
 
-echo "==> Node 20 (via NodeSource)"
-if ! command -v node >/dev/null 2>&1 || [ "$(node -v | cut -d. -f1)" != "v20" ]; then
+echo "==> Node 20+ (via NodeSource)"
+NODE_MAJOR=$(node -v 2>/dev/null | sed -E 's/^v([0-9]+).*/\1/' || echo 0)
+if [ "${NODE_MAJOR:-0}" -lt 20 ]; then
   curl -fsSL https://rpm.nodesource.com/setup_20.x | bash -
   dnf -y install nodejs >/dev/null
   npm install -g yarn --silent
@@ -65,6 +67,9 @@ echo "==> SELinux — allow nginx to reverse-proxy the backend socket"
 setsebool -P httpd_can_network_connect 1 || true
 
 echo "==> systemd unit"
+if systemctl list-unit-files intermaven.service 2>/dev/null | grep -q intermaven.service; then
+  echo "==> Existing intermaven.service detected on port 8001; skipping tunemavens-backend.service creation."
+else
 cat >/etc/systemd/system/tunemavens-backend.service <<UNIT
 [Unit]
 Description=TuneMavens FastAPI backend
@@ -86,6 +91,7 @@ TimeoutStopSec=30
 WantedBy=multi-user.target
 UNIT
 systemctl daemon-reload
+fi
 
 echo "==> nginx site config"
 # Hostinger's built-in SSL sits in front of the VPS, so nginx listens plain
