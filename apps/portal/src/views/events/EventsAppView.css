@@ -25,6 +25,9 @@
 .events-app-shell.embedded {
   padding-top: 0;
   min-height: 100%;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   flex-direction: column;
 }
 
@@ -32,26 +35,33 @@
   position: sticky;
   top: 0;
   z-index: 60;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   background: #080c18;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-sizing: border-box;
 }
 
 .events-app-shell.embedded .events-topbar {
   position: static;
+  width: 100%;
+  max-width: 100%;
   background: #080c18;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  padding: 14px 24px;
+  padding: 12px 20px;
 }
 
 .events-horizontal-nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 10px 24px;
+  padding: 10px 20px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   background: #0b0f1e;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(34, 211, 238, 0.25) transparent;
 }
 
 .events-horizontal-tab {
