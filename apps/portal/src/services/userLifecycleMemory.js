@@ -1053,23 +1053,15 @@ export function generateAiAssistantResponse(query, user, activeTab, conversation
   const firstName = getUserFirstName(user, memory);
   const q = query.toLowerCase().trim();
   const currentApp = APP_DOC_MAPPINGS[activeTab] || { appTitle: activeTab || 'Workspace' };
-  const latestActivity = memory.recentActivities?.[0]?.action || 'Active ecosystem session';
 
-  // Contextual intelligence based on lifecycle query & active tool
   if (q.includes('companion') || q.includes('tunecompanion') || activeTab === 'companion' || activeTab === 'tunecompanion') {
     return {
-      reply: `Welcome to **TuneCompanion**—your real-time creator business operating system and live copilot across the TuneMavens ecosystem.
+      reply: `Hey ${firstName}! **TuneCompanion** keeps your music business in one place:
+* **Splits & Payouts:** Set collaborator percentages once and pay out via M-Pesa or Stripe.
+* **Sync & Mastering:** Match tracks to open briefs and prep streaming-ready masters.
 
-Here is what TuneCompanion coordinates for your catalog:
-1. **Interactive Split Ledger & 7-Tier Waterfall**: Recoups recording advances first, then producer performance bonuses and sample escrow reserves, before perpetual writer/master equity distributes.
-2. **Instant Multi-Rail Payouts**: Automated M-Pesa STK mobile wallet pushes (Kenya & East Africa) and Stripe direct bank deposits (global) with 0% platform extraction on tips.
-3. **Sync Placement Radar**: Live algorithmic matching against active SyncMavens briefs for Hollywood films, Netflix series, gaming, and brand commercials with one-tap stem and cue sheet dispatch.
-4. **MasterLab AI Playbook**: Calibrates your streaming audio (-14 LUFS integrated / -1.0 dBFS true peak ceiling) and schedules your 6-week release timeline.
-5. **Catalog Telemetry & Hotspots**: Real-time cross-platform listener metrics and streaming hotspot heatmaps (Nairobi, London, Lagos, New York).
-
-*Dual Viewport Tip:* You can toggle between the **Desktop Studio Console** and the **Pocket Phone Frame** using the responsive switcher in the top bar.`,
+Use the top bar switcher anytime to preview mobile vs. desktop.`,
       suggestedActions: [
-        { label: 'TuneCompanion Guide', link: '/#/help#tunecompanion-creator-operating-system' },
         { label: 'Open Split Ledger', tab: 'splits' },
         { label: 'Sync Placement Radar', tab: 'sync' },
         { label: 'MasterLab AI Audio', tab: 'mastering' }
@@ -1092,17 +1084,13 @@ Here is what TuneCompanion coordinates for your catalog:
     q.includes('dual notification')
   ) {
     return {
-      reply: `**Smart CRM & Email-Only Reachout Studio** combines compliant audience segmentation, live event ticketing, affiliate attribution, and an adaptive self-learning engine:
-* **Email-Only Target Groups & Pre-Built User Cohorts**: Stores strictly Names + Emails (phone numbers, SMS, and WhatsApp are stripped automatically on CSV/TSV/TXT/JSON import to eliminate text fees and anti-spam account flagging). Admins also get auto-synced **All Registered Platform Users** plus 10 role-specific registered user Target Groups out of the box.
-* **Rich Composer, Image Uploads, Custom CTA Buttons & 1:1 Scrollable Preview**: Compose in Visual, HTML, or Split mode, upload/insert images directly, add custom-linked **+ CTA Button** blocks, and scroll through the exact rendered HTML email (sent from **TuneMavens <hello@tunemavens.com>** with legal disclaimers & preferences footer) before dispatching.
-* **Dynamic Persona × Theme Targeting & Smart Event Rules**: Changing Target Group, Persona Voice, Promotion Type, or Live Site Event dynamically updates the subject, banner/flyer, body copy, and bottom CTAs. For **Free with RSVP** events, **Buy Ticket Now** is automatically hidden, and **RSVP Now (Reserve Spot)** opens the reservation page with Seating/Standing capacity, guest names, role selection, Email-Only communication opt-ins, and post-RSVP onboarding.
-* **Admin Global Scope vs. Strict Affiliate Isolation**: Administrators can inspect and manage all registered affiliates and their Target Groups, whereas individual Affiliates only access their own cohorts, campaigns, and conversions (enforced server-side).
-* **90-Day Attribution & Dual Notifications**: Every click, RSVP, ticket purchase, onboarding registration, EPK launch, catalogue upload, and platform spend is attributed to the initiating affiliate, triggering instant alerts to both their **In-App Inbox** and **Registered Email on File**.
-* **10-Persona Playbooks & Self-Learning CRM**: Introductory templates tailor messaging for all 10 platform personas (encouraging onboarding, EPK creation, and catalogue ingestion where relevant) while **Smart Auto-Optimize Copy** adapts subject lines and Warm Clicker segments from real conversion telemetry.`,
+      reply: `You're in **Smart CRM & Reachout** — here's the quick flow:
+* **Pick your audience:** Choose a Target Group or import a CSV/JSON list (emails only).
+* **Build & preview:** Select an event or template, add images or CTA buttons, and check **Preview Email** before sending.
+* **Track results:** Clicks, RSVPs, and ticket sales update automatically in your inbox.`,
       suggestedActions: [
-        { label: 'Email Reachout & Target Groups Guide', link: '/#/help?article=smart-crm-email-reachout-and-target-groups' },
-        { label: 'Attribution & Learning Engine Guide', link: '/#/help?article=smart-crm-affiliate-attribution-and-learning-engine' },
-        { label: 'Open Smart CRM Reachout', tab: 'crm' }
+        { label: 'Open Smart CRM Reachout', tab: 'crm' },
+        { label: 'Read Reachout Guide', link: '/#/help?article=smart-crm-email-reachout-and-target-groups' }
       ]
     };
   }
@@ -1115,230 +1103,169 @@ Here is what TuneCompanion coordinates for your catalog:
     activeTab === 'tours'
   ) {
     return {
-      reply: `Here is how **Live Events, Featured Shows, Multi-Talent EPKs & Capacity Waitlists** work on TuneMavens:
-* **Featured Event Across All Hubs**: Admins can mark a single event as the **Featured Event**—appearing as the first content row on the TuneMavens Home page, TuneStream, SyncMavens, and all Event showcases with Hosts, MC, Entertainers, and direct RSVP/Purchase + Event Page deep-links.
-* **Multi-Talent EPK Links**: Each Event Detail page displays classy EPK buttons for every **Main Performer**, **Host**, **MC**, and **Entertainer** configured in the Event Backend.
-* **Capacity-Gated FIFO Waitlist**: When an event reaches full capacity, **Join Waitlist** unlocks. If capacity expands or a reservation/ticket is canceled, TuneMavens' Email-Only Communication Protocol (\`hello@tunemavens.com\` + In-App Inbox) automatically notifies the next user on the waitlist with a direct link to claim the spot.
-* **Free-with-RSVP vs. Paid Events**: Free-with-RSVP shows hide **Buy Ticket Now** and route to the full reservation page with Seating/Standing capacity, guest names, role selection, and post-RSVP onboarding.`,
+      reply: `Here's how **Events & Tours** work here:
+* **Featured Event:** Pin one show to appear at the top of TuneMavens, TuneStream, and SyncMavens.
+* **Free RSVP vs. Paid:** Free-with-RSVP shows hide ticket checkout and send guests straight to spot reservation.
+* **Waitlist:** Full events automatically unlock a waitlist and email the next person if a spot opens.`,
       suggestedActions: [
-        { label: 'Read Tours & Waitlist Guide', link: '/#/help?article=global-tours-live-concerts-ticketing' },
-        { label: 'Browse Live Events', link: '/#/events' }
+        { label: 'Browse Live Events', link: '/#/events' },
+        { label: 'Tours Guide', link: '/#/help?article=global-tours-live-concerts-ticketing' }
       ]
     };
   }
 
   if (q.includes('split') || q.includes('ledger') || activeTab === 'splits') {
     return {
-      reply: `I see from your lifecycle history that you recently configured a **50/50 songwriter & producer split** in TuneLedger for your upcoming single release.
+      reply: `In **TuneLedger**, you can set collaborator percentages once and let payouts run automatically:
+* Import a royalty statement or enter earnings.
+* Recoupment/advances settle first, then net splits go to each collaborator's M-Pesa or Stripe account.
 
-Here is how your current setup functions:
-1. **Gross Distribution Ingestion**: When statements import from DSPs, gross revenues land in your TuneLedger cascade.
-2. **Recoupment First**: Any designated advance or recording costs are deducted before collaborator payouts.
-3. **Automated Payouts**: The remaining 50/50 net splits disburse automatically to your collaborators' Stripe or M-Pesa accounts.
-
-*Tip for your current session:* You can review our [Split Sheets & Royalty Waterfall Guide](/#/help#studio-split-sheets-guide) to ensure you have proper sample clearance warranties locked in.`,
+Need help with a specific split sheet? Just ask.`,
       suggestedActions: [
-        { label: 'View Split Sheet Docs', link: '/#/help#studio-split-sheets-guide' },
-        { label: 'Open TuneLedger Console', tab: 'splits' }
+        { label: 'Open TuneLedger Console', tab: 'splits' },
+        { label: 'Split Sheet Guide', link: '/#/help#studio-split-sheets-guide' }
       ]
     };
   }
 
   if (q.includes('publishing') || q.includes('copyright') || q.includes('mechanical') || activeTab === 'publishing-election') {
     return {
-      reply: `Based on your lifecycle records, you elected **Option A: Administrator Mode (10% Fee)** with TuneMavens Publishing.
+      reply: `With **Publishing Administrator Mode (10% Fee)**, you keep 100% of your copyrights while we collect global mechanicals (like The MLC) and your publisher's share. Your writer's share still goes straight to your PRO.
 
-Here is why this is advantageous for your catalog:
-* **100% Ownership Retained**: You did not assign your copyrights away.
-* **Global Mechanicals Captured**: The MLC in the US and mechanical CMOs in Europe/Africa are tracking interactive streams that standard distributors miss.
-* **Writer's Share Safeguarded**: Your 50% Writer's Share performance royalties flow direct to your PRO (ASCAP/BMI/PRS), while we collect the 50% Publisher's Share and mechanicals for you.
-
-Would you like me to inspect your ISRC/ISWC mapping to make sure no royalties are caught in the black box?`,
+Want to check your ISRC/ISWC links next?`,
       suggestedActions: [
         { label: 'Publishing Deals Guide', link: '/#/help#publishing-deals-admin-vs-copub-vs-buyout' },
-        { label: 'Mechanicals & The MLC Guide', link: '/#/help#mechanical-royalties-and-mlc' }
+        { label: 'Mechanicals & The MLC', link: '/#/help#mechanical-royalties-and-mlc' }
       ]
     };
   }
 
   if (q.includes('credit') || q.includes('balance') || q.includes('wallet')) {
     return {
-      reply: `Your universal balance currently stands at **${memory.creditsBalance} Universal Credits**.
-
-You can spend these credits seamlessly across the network:
-* **MasterLab AI Mastering**: 15 credits per track master (you have enough for ${(memory.creditsBalance / 15).toFixed(0)} more masters).
-* **SyncMavens Brief Submission**: 0 platform credits (supervisors shop for music; pitching is 100% free).
-* **Custom Domain Link**: 50 credits/year for zero-config SSL.
-* **Smart Contract Execution**: 10 credits per contract.
-
-All credits are shared universally between TuneMavens native utilities and Intermaven partner apps.`,
+      reply: `You currently have **${memory.creditsBalance} Universal Credits** (no expiration):
+* **AI Mastering:** 15 credits/track (enough for ${(memory.creditsBalance / 15).toFixed(0)} tracks)
+* **Sync Pitching:** Free (0 credits)
+* **Custom EPK Domain:** 50 credits/year`,
       suggestedActions: [
-        { label: 'Credits Guide', link: '/#/help#universal-credits-system-guide' },
-        { label: 'Manage Universal Wallet', link: '/pricing' }
+        { label: 'Manage Wallet', link: '/pricing' },
+        { label: 'Credits Guide', link: '/#/help#universal-credits-system-guide' }
       ]
     };
   }
 
   if (q.includes('master') || q.includes('lufs') || activeTab === 'mastering') {
     return {
-      reply: `Looking at your lifecycle logs, you recently analyzed a 24-bit WAV file in **MasterLab** targeting **-14 LUFS integrated** with a **-1.0 dBFS true peak ceiling**.
-
-For optimal streaming distribution:
-* **Spotify & YouTube**: Target -14 LUFS. Going louder causes their normalization algorithm to turn down the digital fader, reducing dynamic punch.
-* **Apple Music & TIDAL**: Target -16 LUFS for maximum preservation of transient acoustic detail.
-* **True Peak Protection**: Keeping your ceiling at -1.0 dBFS ensures no inter-sample distortion occurs during lossy transcoding to AAC/Ogg Vorbis.`,
+      reply: `For **MasterLab**, aim for **-14 LUFS** with a **-1.0 dBFS** ceiling for Spotify/YouTube (or **-16 LUFS** for Apple Music). That keeps your track loud and punchy without streaming platforms turning it down.`,
       suggestedActions: [
-        { label: 'MasterLab AI Docs', link: '/#/help#masterlab-ai-mastering' },
-        { label: 'Open MasterLab Studio', tab: 'mastering' }
+        { label: 'Open MasterLab Studio', tab: 'mastering' },
+        { label: 'MasterLab Docs', link: '/#/help#masterlab-ai-mastering' }
       ]
     };
   }
 
   if (q.includes('sync') || q.includes('placement') || q.includes('supervisor') || activeTab === 'sync' || activeTab === 'sync-placement') {
     return {
-      reply: `Your catalog currently has **${memory.catalogStats.registeredTracks} tracks**, and is marked as **One-Stop Verified** (${memory.activeWorkflows.syncReadiness}).
-
-Because you control 100% of both the Master and Publishing rights, music supervisors on SyncMavens can license your catalog in hours with zero clearance delays. 
-
-I recommend ensuring you have your **Instrumental mixes** and **clean TV edits** uploaded for all 4 tracks so supervisors can audition dialogue-ready cuts immediately.`,
+      reply: `You have **${memory.catalogStats.registeredTracks} tracks** ready in your catalog. To land sync placements faster on SyncMavens, make sure each track has an **instrumental** and **clean edit** uploaded so supervisors can test them right away.`,
       suggestedActions: [
-        { label: 'Sync Licensing Masterclass', link: '/#/help#sync-licensing-masterclass' },
-        { label: 'Browse Active Briefs', link: '/sync-placement' }
+        { label: 'Browse Active Briefs', link: '/sync-placement' },
+        { label: 'Sync Licensing Guide', link: '/#/help#sync-licensing-masterclass' }
       ]
     };
   }
 
   if (q.includes('corporate') || q.includes('ad') || q.includes('flight') || activeTab === 'corporate-ads') {
     return {
-      reply: `In the Corporate Advertising & Flights Console, brands book across 4 established rate tiers:
-* **Pulse (\$499)**: 25,000 verified listens (\$19.96 CPM) with audio prerolls.
-* **Amplified (\$1,499)**: 100,000 verified listens (\$14.99 CPM) with midrolls and playlist takeover (Most Popular).
-* **Culture Lead (\$3,999)**: 350,000 verified listens (\$11.43 CPM) with branded curated station.
-* **Titan (\$9,999)**: 1,000,000 verified listens (\$10.00 CPM) with roadblock & category exclusivity.
-
-All campaigns feature live impression telemetry, click-through tracking, and automatic lead injection into the Smart CRM.`,
+      reply: `In **Corporate Ads**, you can book audio ad campaigns across four tiers starting at **Pulse (\$499 / 25k listens)** up to **Titan (\$9,999 / 1M listens)**, with live impression and click tracking built in.`,
       suggestedActions: [
-        { label: 'Review Ad Rates Guide', link: '/#/help#corporate-ads-and-brand-flights' },
-        { label: 'Open Corporate Console', tab: 'corporate-ads' }
+        { label: 'Open Corporate Console', tab: 'corporate-ads' },
+        { label: 'Ad Rates Guide', link: '/#/help#corporate-ads-and-brand-flights' }
       ]
     };
   }
 
   if (q.includes('affiliate') || activeTab === 'affiliates' || activeTab === 'affiliate') {
     return {
-      reply: `The **TuneMavens Affiliate Scheme** is modeled directly on Ditto Music's global partner framework, tailored for multi-stream creator commerce:
-* **Multi-Stream Earnings (3% - 12%)**: Earn 3% on streams/tips, 5% on lossless track sales, 7% on album bundles, 8.5% on multitrack stem packs, 10% on tour passes, and 12% on sync placements.
-* **Persistent Tracking**: 90-day cross-subdomain attribution cookies ensure you receive credit for signups across TuneMavens, TuneStream, and SyncMavens.
-* **Settlement Rails**: Real-time TuneLedger accrual with instant local cashouts via M-Pesa STK (Kenya/East Africa) and Stripe direct bank deposits worldwide.`,
+      reply: `As an **Affiliate Partner**, you earn **3%–12%** on referrals across streams, tracks, albums, stems, tour passes, and sync deals (90-day tracking), with cashouts to M-Pesa or Stripe.`,
       suggestedActions: [
-        { label: 'Affiliate Scheme Guide', link: '/#/help#affiliate-program-guide' },
-        { label: 'Open Affiliate Partner Console', tab: 'affiliates' }
+        { label: 'Open Affiliate Console', tab: 'affiliates' },
+        { label: 'Affiliate Guide', link: '/#/help#affiliate-program-guide' }
       ]
     };
   }
 
   if (q.includes('broadcast') || q.includes('media house') || q.includes('cue sheet') || activeTab === 'media-house') {
     return {
-      reply: `**Broadcast Operations & Media House Syndication** automates regulatory compliance and rotation playout:
-* **Playout Routing**: Scheduled rotation feeds across Linear TV, Terrestrial FM, and Satellite channels with automated dayparting.
-* **Cryptographic Certificates**: Each playout emits an airplay certificate verified with SHA-256 hash logging to eliminate undocumented airplay disputes.
-* **Automated PRO Cue Sheets**: One-click generation of audit-ready cue sheets formatted for MCSK, ASCAP, BMI, and SAMRO requirements.
-* **Stem Management**: Fast auditioning of clean radio cuts, instrumentals, and broadcast masters.`,
+      reply: `In **Broadcast & Media House**, you can schedule TV/radio rotation, export PRO-ready cue sheets (MCSK, ASCAP, BMI, SAMRO), and audition clean/instrumental stems in one place.`,
       suggestedActions: [
-        { label: 'Media House Syndication Guide', link: '/#/help#media-house-routing-and-broadcast-syndication' },
-        { label: 'Open Broadcast Console', tab: 'media-house' }
+        { label: 'Open Broadcast Console', tab: 'media-house' },
+        { label: 'Syndication Guide', link: '/#/help#media-house-routing-and-broadcast-syndication' }
       ]
     };
   }
 
   if (q.includes('podcast') || activeTab === 'podcasts' || activeTab === 'podcaster-studio' || activeTab === 'podcaster-episodes' || activeTab === 'podcaster-monetization' || activeTab === 'podcaster-guests') {
     return {
-      reply: `**Podcaster Studio & Ad Insertion Suite** streamlines original audio/video show production and monetization:
-* **Dynamic Audio Ad Insertion**: Schedule 15s and 30s preroll, midroll, and postroll flights with quartile telemetry.
-* **Automated Co-Host Splits**: Distribute sponsor revenues and listener tips directly to co-hosts, producers, and editors via TuneLedger.
-* **Guest Booking & Release Waivers**: Capture legally binding digital broadcast waivers and collect guest metadata seamlessly.
-* **Multi-Platform RSS Syndication**: High-fidelity audio encoding with automatic chapter markers and transcript export.`,
+      reply: `In **Podcaster Studio**, you can upload episodes, insert pre/mid/post-roll ads, split sponsor or tip revenue with co-hosts, and manage guest waivers.`,
       suggestedActions: [
-        { label: 'Audio Ad Insertion Guide', link: '/#/help#ad-injection-and-conversion-telemetry' },
-        { label: 'Open Podcaster Studio', tab: 'podcaster-studio' }
+        { label: 'Open Podcaster Studio', tab: 'podcaster-studio' },
+        { label: 'Ad Insertion Guide', link: '/#/help#ad-injection-and-conversion-telemetry' }
       ]
     };
   }
 
   if (q.includes('backend admin') || q.includes('rbac') || activeTab === 'backend-admin' || activeTab === 'admin-team') {
     return {
-      reply: `**TuneMavens Operations & RBAC Admin Console** provides full administrative observability:
-* **Persona RBAC Matrix**: 11 sovereign persona roles with granular permission gates and security isolation.
-* **Multi-Domain Multi-Host Routing**: Real-time health probes and host mapping across all 5 ecosystem servers (:8001, :3000, :3001, :3002, :5000).
-* **Wall of Fame & Talent Induction**: Manage curated cultural luminary profiles, public claims, and invite tokens.
-* **CRM Lead Pipeline**: Real-time review and status approval of creator, label, brand, and investor lead submissions.`,
+      reply: `From **Backend Admin**, you can manage user roles, review incoming CRM leads, and check service health across the platform.`,
       suggestedActions: [
-        { label: 'Security & 2FA Guide', link: '/#/help#account-security-2fa-and-roles' },
-        { label: 'Launch Backend Admin App', tab: 'backend-admin' }
+        { label: 'Launch Backend Admin', tab: 'backend-admin' },
+        { label: 'Security & Roles Guide', link: '/#/help#account-security-2fa-and-roles' }
       ]
     };
   }
 
   if (q.includes('pos') || activeTab === 'pos-terminal' || activeTab === 'pos-inventory' || activeTab === 'pos-settlement') {
     return {
-      reply: `**TunePay Live Concert POS Terminal** handles high-volume live merchandise and ticket sales:
-* **Mobile & Card Sales**: Instant M-Pesa STK push and international card processing with offline cache fallback.
-* **Real-Time Inventory Decrement**: Automated inventory tracking across apparel sizes, vinyl, and tour posters.
-* **Nightly Tour Settlement**: Instant cascade calculation deducting venue door/merch concessions before artist payout.`,
+      reply: `**TunePay POS** lets you sell merch and tickets at shows via M-Pesa or card, track sizes/stock automatically, and settle nightly payouts.`,
       suggestedActions: [
-        { label: 'Live Tours & POS Architecture', link: '/#/help#global-tours-live-concerts-ticketing' },
-        { label: 'Open POS Terminal', tab: 'pos-terminal' }
+        { label: 'Open POS Terminal', tab: 'pos-terminal' },
+        { label: 'Live Tours & POS Guide', link: '/#/help#global-tours-live-concerts-ticketing' }
       ]
     };
   }
 
   if (q.includes('distribution radar') || q.includes('telemetry') || activeTab === 'distribution-tracker') {
     return {
-      reply: `**Distribution Radar & Ingestion Telemetry** tracks your releases across 150+ digital service providers:
-* **DSP Delivery Telemetry**: Real-time ingestion confirmation across Spotify, Apple Music, YouTube Music, and TuneStream Lossless.
-* **DDEX & Metadata Validation**: Automated verification of ISRC, ISWC, and UPC codes to prevent black box royalty traps.
-* **Release Timeline Monitoring**: Live status tracking from Initial Package Ingestion to Live On-Store confirmation.`,
+      reply: `**Distribution Radar** shows where your releases are live across 150+ stores and flags any missing ISRC/UPC metadata before it holds up royalties.`,
       suggestedActions: [
-        { label: 'Metadata & ISRC Guide', link: '/#/help#music-metadata-isrc-iswc-ipi-upc' },
-        { label: 'Open Distribution Radar', tab: 'distribution-tracker' }
+        { label: 'Open Distribution Radar', tab: 'distribution-tracker' },
+        { label: 'Metadata & ISRC Guide', link: '/#/help#music-metadata-isrc-iswc-ipi-upc' }
       ]
     };
   }
 
   if (q.includes('hosting') || q.includes('dns') || activeTab === 'hosting-manager') {
     return {
-      reply: `**Creator Hosting & Domains Manager** provisions dedicated custom domains for EPKs and Web Worlds:
-* **Zero-Config SSL Issuance**: Automated Let's Encrypt TLS certificate provisioning and renewal.
-* **Global DNS Cluster**: Anycast CDN routing with sub-50ms edge delivery for artist media and portfolios.
-* **Domain Verification**: Real-time DNS A-record and CNAME verification probes with instant health feedback.`,
+      reply: `In **Hosting & Domains**, connect your custom domain to your EPK, verify DNS records, and get free automatic SSL.`,
       suggestedActions: [
-        { label: 'EPK & Custom Domains Guide', link: '/#/help#epk-studio-and-custom-domains' },
-        { label: 'Open Hosting Manager', tab: 'hosting-manager' }
+        { label: 'Open Hosting Manager', tab: 'hosting-manager' },
+        { label: 'Custom Domains Guide', link: '/#/help#epk-studio-and-custom-domains' }
       ]
     };
   }
 
   if (activeTab === 'crm' || activeTab === 'inbox') {
     return {
-      reply: `You are working inside **Smart CRM & Email-Only Reachout**. Here is what you can execute right here:
-* **Step 1 — Manage Email-Only Target Groups**: Select pre-populated **All Registered Platform Users** / persona cohorts (Admin) or create/edit/delete custom Email-Only Target Groups and bulk-import **CSV, TSV, TXT, or JSON** lists (phone numbers are automatically stripped).
-* **Step 2 — Compose, Preview & Dispatch**: Promote **Live Site Events** (with the official event flyer/poster, **RSVP Now (Reserve Spot)**, and **Buy Ticket Now** automatically hidden for Free-with-RSVP events), **Products/Services**, or **10-Persona Introductory Playbooks** (with direct **Build EPK** & **Ingest Catalogue** CTAs). Insert uploaded images and custom-linked **+ CTA Button** blocks in Visual/HTML/Split mode, then use the scrollable **Preview Email** (sent from **hello@tunemavens.com**) to verify 1:1 layout before sending.
-* **Step 3 — Adaptive Attribution & Dual Alerts**: Track clicks, RSVPs, ticket buys, onboarding, and 90-day downstream spend per affiliate, with automatic notifications delivered to both the affiliate's **In-App Inbox** and **Registered Email**.`,
+      reply: `You're in **Smart CRM & Reachout**. Pick or import an email Target Group, choose an event or persona template, preview your email, and send — clicks and RSVPs track automatically.`,
       suggestedActions: [
-        { label: 'Read Email Reachout Guide', link: '/#/help?article=smart-crm-email-reachout-and-target-groups' },
-        { label: 'Self-Learning CRM Docs', link: '/#/help?article=smart-crm-affiliate-attribution-and-learning-engine' }
+        { label: 'Read Email Reachout Guide', link: '/#/help?article=smart-crm-email-reachout-and-target-groups' }
       ]
     };
   }
 
   if (q.includes('history') || q.includes('what did i do') || q.includes('activity') || q.includes('memory')) {
-    const list = memory.activities.slice(0, 5).map(a => `• **${a.action}** (${a.app}): ${a.summary}`).join('\n');
+    const list = memory.activities.slice(0, 3).map(a => `• **${a.action}** (${a.app})`).join('\n');
     return {
-      reply: `Here is a summary of your recent lifecycle activities tracked across TuneMavens:
-
-${list}
-
-I retain persistent memory of your catalog (${memory.catalogStats.registeredTracks} tracks), your 10% Publishing Administrator election, your 50/50 split configs, and your current balance of ${memory.creditsBalance} Universal Credits. How can I assist you with your current work in **${currentApp.appTitle}**?`,
+      reply: `Here's what you did recently:\n${list}\n\nYou have **${memory.creditsBalance} credits** and **${memory.catalogStats.registeredTracks} tracks** on file. What would you like to do in **${currentApp.appTitle}**?`,
       suggestedActions: [
         { label: 'View Knowledge Base', link: '/#/help' }
       ]
@@ -1347,17 +1274,9 @@ I retain persistent memory of your catalog (${memory.catalogStats.registeredTrac
 
   // Default context-aware response
   return {
-    reply: `Hi ${firstName}! I'm **Maven**, your persistent intelligence across TuneMavens, TuneStream, SyncMavens, and Intermaven.
-
-I'm tracking your live session in **${currentApp.appTitle}** (${memory.primaryRole} • ${memory.creditsBalance} credits • ${memory.catalogStats.registeredTracks} registered tracks • Latest: *${latestActivity}*). Here is what I can help you with right now:
-* **Events, Multi-EPK & Waitlists**: Featured Events, multiple EPKs per user/entity, and automated FIFO waitlist spot notifications.
-* **Smart CRM & Affiliates**: Email-only reachout (hello@tunemavens.com), target groups, and 90-day attribution.
-* **Royalties & Split Cascades**: Master (SR) + Composition (PA) split sheets and M-Pesa / Stripe / PayPal payouts.
-* **Sync & Distribution**: One-stop sync briefs on SyncMavens and 24-bit lossless distribution on TuneStream.
-
-What would you like to tackle next, ${firstName}?`,
+    reply: `Hi ${firstName}! You're in **${currentApp.appTitle}** (${memory.creditsBalance} credits). Tell me what you're trying to get done here — whether it's splits, sync, mastering, events, or CRM — and I'll point you right to it.`,
     suggestedActions: [
-      { label: `Read Docs for ${currentApp.appTitle}`, link: getRelevantDocLink(activeTab).url },
+      { label: `Read ${currentApp.appTitle} Docs`, link: getRelevantDocLink(activeTab).url },
       { label: 'Explore Knowledge Base', link: '/#/help' }
     ]
   };

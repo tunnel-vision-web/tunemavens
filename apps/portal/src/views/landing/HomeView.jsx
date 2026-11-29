@@ -15,6 +15,7 @@ import {
   RiStarFill,
 } from 'react-icons/ri'
 import { useRegion } from '../../RegionContext.jsx'
+import { useCms, CmsText } from '../../cms/CmsContext.jsx'
 import { AUTHORITATIVE_EVENTS } from '../../data/authoritativeEvents.js'
 
 // Local assets
@@ -31,6 +32,7 @@ import listenHeroImg from '../../assets/images/listen_hero.png'
 import consumerAppImg from '../../assets/images/consumer_app.png'
 import consumerAppWesternImg from '../../assets/images/consumer_app_western.png'
 import userProducerImg from '../../assets/images/user_producer.png'
+import userProducerAfricanImg from '../../assets/images/user_producer_african.png'
 import userProducerWesternImg from '../../assets/images/user_producer_western.png'
 import userManagerImg from '../../assets/images/user_manager.png'
 import appsSyncImg from '../../assets/images/apps_sync.png'
@@ -103,47 +105,73 @@ export default function HomeView({ sessionUser }) {
     return link;
   };
 
-  const isWestern = ['US', 'GB'].includes(country);
-  const producerImg = isWestern ? userProducerWesternImg : userProducerImg;
+  const isWestern = ['US', 'GB', 'EU'].includes(country);
+  const producerImg = isWestern ? userProducerWesternImg : userProducerAfricanImg;
   const localizationDashboardImg = isWestern ? creatorDashboardActualEn : creatorDashboardActualSw;
   const listenerImg = isWestern ? consumerAppWesternImg : consumerAppImg;
   const progressRef = useRef(null);
   const timerRef = useRef(null);
 
+  const slide1Badge = useCms('homepage.hero.slide1.badge', 'Music Operations & AI Suite');
+  const slide1Title = useCms('homepage.hero.slide1.title', null);
+  const slide1Sub = useCms('homepage.hero.slide1.subtitle', 'Manage split sheets, polish your sound, and pitch for sync placements—all from one simple dashboard.');
+  const slide1B1 = useCms('homepage.hero.slide1.b1', 'Explore AI Tools');
+  const slide1B1Link = useCms('homepage.hero.slide1.b1link', '/tools');
+  const slide1B2 = useCms('homepage.hero.slide1.b2', 'See Dashboard Apps');
+  const slide1B2Link = useCms('homepage.hero.slide1.b2link', '/apps');
+  const slide2Badge = useCms('homepage.hero.slide2.badge', 'Simple Royalty Splits');
+  const slide2Title = useCms('homepage.hero.slide2.title', null);
+  const slide2Sub = useCms('homepage.hero.slide2.subtitle', isWestern
+    ? "Set your percentage splits once, upload your earnings report, and send payouts automatically via ACH, PayPal, and wire."
+    : "Set your percentage splits once, upload your earnings report, and send payouts automatically to local banks and M-Pesa.");
+  const slide2B1 = useCms('homepage.hero.slide2.b1', 'Learn Split Ledgers');
+  const slide2B1Link = useCms('homepage.hero.slide2.b1link', '/apps');
+  const slide2B2 = useCms('homepage.hero.slide2.b2', 'Explore Pricing');
+  const slide2B2Link = useCms('homepage.hero.slide2.b2link', '/pricing');
+  const slide3Badge = useCms('homepage.hero.slide3.badge', 'Music Sync Placements');
+  const slide3Title = useCms('homepage.hero.slide3.title', null);
+  const slide3Sub = useCms('homepage.hero.slide3.subtitle', "Describe your song in your own words, and we'll match your music to TV shows, films, and game placements.");
+  const slide4Badge = useCms('homepage.hero.slide4.badge', 'Global Rights & Sync');
+  const slide4Title = useCms('homepage.hero.slide4.title', null);
+  const slide4Sub = useCms('homepage.hero.slide4.subtitle', isWestern
+    ? "Deliver your music to 150+ stores, pitch for TV spots, and collect your global royalties in USD or GBP."
+    : "Deliver your music to stores worldwide, pitch for TV spots, and collect your royalties straight to your mobile wallet.");
+
   const slides = [
     { 
       dot: '#22d3ee', 
-      badge: 'Music Operations & AI Suite',
+      badge: slide1Badge,
       hLine1: 'You make the\u00A0art.',
       hLine2: 'We handle the\u00A0rest.',
+      hHtml: slide1Title,
       hLine2Color: '#22d3ee',
-      s: "Manage split sheets, polish your sound, and pitch for sync placements—all from one simple dashboard.",
-      b1: 'Explore AI Tools',
-      b1link: '/tools',
-      b2: 'See Dashboard Apps',
-      b2link: '/apps'
+      s: slide1Sub,
+      b1: slide1B1,
+      b1link: slide1B1Link,
+      b2: slide1B2,
+      b2link: slide1B2Link
     },
     { 
       dot: '#8b5cf6', 
-      badge: 'Simple Royalty Splits',
+      badge: slide2Badge,
       hLine1: 'Spreadsheet split\u00A0sheets?',
       hLine2: 'Never\u00A0again.',
+      hHtml: slide2Title,
       hLine2Color: '#8b5cf6',
-      s: isWestern 
-        ? "Set your percentage splits once, upload your earnings report, and send payouts automatically via ACH, PayPal, and wire."
-        : "Set your percentage splits once, upload your earnings report, and send payouts automatically to local banks and M-Pesa.",
-      b1: 'Learn Split Ledgers',
-      b1link: '/apps',
-      b2: 'Explore Pricing',
-      b2link: '/pricing'
+      s: slide2Sub,
+      b1: slide2B1,
+      b1link: slide2B1Link,
+      b2: slide2B2,
+      b2link: slide2B2Link
     },
     { 
       dot: '#22d3ee', 
-      badge: 'Music Sync Placements',
+      badge: slide3Badge,
       hLine1: 'Pitches that\u00A0hit.',
       hLine2: 'Get\u00A0licensed.',
+      hHtml: slide3Title,
       hLine2Color: '#22d3ee',
-      s: "Describe your song in your own words, and we'll match your music to TV shows, films, and game placements.",
+      s: slide3Sub,
       b1: 'Launch SyncMavens Platform',
       b1link: syncMavensUrl,
       b2: 'Explore Sync Hub',
@@ -151,13 +179,12 @@ export default function HomeView({ sessionUser }) {
     },
     { 
       dot: '#10b981', 
-      badge: 'Global Rights & Sync',
+      badge: slide4Badge,
       hLine1: 'Distribute, sync,\u00A0publish.',
       hLine2: 'Own your\u00A0rights.',
+      hHtml: slide4Title,
       hLine2Color: '#10b981',
-      s: isWestern
-        ? "Deliver your music to 150+ stores, pitch for TV spots, and collect your global royalties in USD or GBP."
-        : "Deliver your music to stores worldwide, pitch for TV spots, and collect your royalties straight to your mobile wallet.",
+      s: slide4Sub,
       b1: 'Start Publishing Now',
       b1link: '/publishing',
       b2: 'Learn Split Ledgers',
@@ -319,13 +346,19 @@ export default function HomeView({ sessionUser }) {
             </div>
             
             <h1 className="ht htitle">
-              <span className={`ht-line ht-line-1 ${slideState}`}>{currentSlideData.hLine1}</span>
-              <span 
-                className={`ht-line ht-line-2 ${slideState}`}
-                style={{ color: currentSlideData.hLine2Color }}
-              >
-                {currentSlideData.hLine2}
-              </span>
+              {currentSlideData.hHtml ? (
+                <span className={`ht-line ht-line-1 ${slideState}`} dangerouslySetInnerHTML={{ __html: currentSlideData.hHtml }} />
+              ) : (
+                <>
+                  <span className={`ht-line ht-line-1 ${slideState}`}>{currentSlideData.hLine1}</span>
+                  <span 
+                    className={`ht-line ht-line-2 ${slideState}`}
+                    style={{ color: currentSlideData.hLine2Color }}
+                  >
+                    {currentSlideData.hLine2}
+                  </span>
+                </>
+              )}
             </h1>
             
             <p className={`hp hsub ${slideState}`}>
@@ -541,7 +574,12 @@ export default function HomeView({ sessionUser }) {
             {/* 1. Content row for EPK Builder */}
             <div className="flagship-card glass-panel" style={{ borderRadius: '3px' }}>
               <div className="flagship-visual-container" style={{ borderRadius: '3px' }}>
-                <img src={producerImg} alt="TuneMavens EPK Builder Studio" className="flagship-image" style={{ borderRadius: '3px' }} />
+                <img
+                  src={producerImg}
+                  alt={isWestern ? 'TuneMavens EPK Builder Studio' : 'TuneMavens EPK Builder Studio — African & Diaspora Creators'}
+                  className="flagship-image"
+                  style={{ borderRadius: '3px' }}
+                />
               </div>
               <div className="flagship-info">
                 <div className="flagship-badge" style={{ color: 'var(--cyan)', borderColor: 'rgba(34, 211, 238, 0.25)', borderRadius: '3px' }}>
