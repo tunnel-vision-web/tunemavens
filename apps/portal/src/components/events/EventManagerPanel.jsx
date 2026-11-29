@@ -22,6 +22,10 @@ export default function EventManagerPanel({
   sessionUser,
   persona,
   permissions,
+  liveEvents = AUTHORITATIVE_EVENTS,
+  liveTracks = [],
+  liveAssets = [],
+  onRefreshDb,
   onNotify,
   onNavigateTab,
 }) {
@@ -89,7 +93,8 @@ export default function EventManagerPanel({
         body: JSON.stringify(payload),
       });
       if (res.ok) {
-        onNotify?.('Event published with Smart CRM routing & capacity guardrails.', 'success');
+        onNotify?.('Event published to MongoDB with Smart CRM routing & capacity guardrails.', 'success');
+        onRefreshDb?.();
         onNavigateTab?.('discover');
       } else {
         const err = await res.json().catch(() => ({}));
@@ -103,7 +108,8 @@ export default function EventManagerPanel({
   };
 
   // ---------------- GUEST LISTS & WAITLIST STATE ----------------
-  const [selectedEventId, setSelectedEventId] = useState(AUTHORITATIVE_EVENTS[1]?.id || AUTHORITATIVE_EVENTS[0]?.id || '');
+  const eventDirectory = (liveEvents && liveEvents.length > 0) ? liveEvents : AUTHORITATIVE_EVENTS;
+  const [selectedEventId, setSelectedEventId] = useState(eventDirectory[1]?.id || eventDirectory[0]?.id || '');
   const [guestData, setGuestData] = useState({ invited: [], confirmed: [], waitlist: [] });
   const [loadingGuests, setLoadingGuests] = useState(false);
   const [inviteForm, setInviteForm] = useState({ name: '', email: '', role_tag: 'VIP Guest', plus_ones: 1 });
@@ -322,7 +328,7 @@ export default function EventManagerPanel({
               <RiGroupFill style={{ color: '#22d3ee' }} /> Smart CRM Guest Lists & FIFO Waitlist
             </h2>
             <select className="events-select" value={selectedEventId} onChange={e => setSelectedEventId(e.target.value)}>
-              {AUTHORITATIVE_EVENTS.map(ev => (
+              {eventDirectory.map(ev => (
                 <option key={ev.id} value={ev.id}>{ev.title}</option>
               ))}
             </select>

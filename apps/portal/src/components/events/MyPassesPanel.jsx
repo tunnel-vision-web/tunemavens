@@ -12,7 +12,7 @@ import {
 import { tokenStore } from '../../lib/api.js';
 import { AUTHORITATIVE_EVENTS } from '../../data/authoritativeEvents.js';
 
-export default function MyPassesPanel({ sessionUser, permissions, onNotify, onNavigateTab }) {
+export default function MyPassesPanel({ sessionUser, permissions, liveEvents = AUTHORITATIVE_EVENTS, onRefreshDb, onNotify, onNavigateTab }) {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(false);
   const [cancellingId, setCancellingId] = useState(null);
@@ -75,6 +75,7 @@ export default function MyPassesPanel({ sessionUser, permissions, onNotify, onNa
       });
       if (res.ok) {
         onNotify?.('Pass cancelled. Next FIFO waitlist guest has been notified.', 'success');
+        onRefreshDb?.();
         loadPasses();
       } else {
         const err = await res.json().catch(() => ({}));
@@ -131,7 +132,7 @@ export default function MyPassesPanel({ sessionUser, permissions, onNotify, onNa
         ) : (
           <div className="events-grid-2">
             {tickets.map((pass, idx) => {
-              const evt = AUTHORITATIVE_EVENTS.find(e => e.id === pass.event_id);
+              const evt = (liveEvents || AUTHORITATIVE_EVENTS).find(e => e.id === pass.event_id);
               const passKey = pass.id || pass.booking_id || idx;
               const checkedIn = pass.checked_in || pass.status === 'checked_in';
               return (

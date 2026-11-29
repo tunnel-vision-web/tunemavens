@@ -33,6 +33,9 @@ import {
   generateAiAssistantResponse,
   logUserActivity,
 } from '../../services/userLifecycleMemory.js';
+import { reconcileAllWithDatabase, syncUserPreferencesToDb } from '../../services/realtimeDbSync.js';
+import { useRegion } from '../../RegionContext.jsx';
+import { AUTHORITATIVE_EVENTS } from '../../data/authoritativeEvents.js';
 import './EventsAppView.css';
 
 const SIDEBAR_GROUPS = [
@@ -152,24 +155,66 @@ export default function EventsAppView({ sessionUser }) {
   }, [location.search]);
 
   const [simulatedRole, setSimulatedRole] = useState(null);
+  const [liveUser, setLiveUser] = useState(sessionUser);
+  const [liveEvents, setLiveEvents] = useState(AUTHORITATIVE_EVENTS);
+  const [liveTracks, setLiveTracks] = useState([]);
+  const [liveAssets, setLiveAssets] = useState([]);
+  const [dbSyncState, setDbSyncState] = useState({ connected: false, syncing: true, syncedAt: null });
+
+  const runDbReconciliation = React.useCallback(async (showFeedback = false) => {
+    setDbSyncState(prev => ({ ...prev, syncing: true }));
+    const result = await reconcileAllWithDatabase(sessionUser);
+    if (result.events && result.events.length > 0) setLiveEvents(result.events);
+    if (result.tracks) setLiveTracks(result.tracks);
+    if (result.assets) setLiveAssets(result.assets);
+    if (result.user) setLiveUser(prev => ({ ...(prev || {}), ...result.user }));
+    setDbSyncState({ connected: result.connected, syncing: false, syncedAt: result.syncedAt });
+    if (showFeedback) {
+      showToast(result.connected ? 'Reconciled events, user, tracks & assets with live database.' : 'Offline fallback active — database unreachable.', result.connected ? 'success' : 'alert');
+    }
+  }, [sessionUser]);
+
+  useEffect(() => {
+    setLiveUser(sessionUser);
+  }, [sessionUser]);
+
+  const { country, language, currencyInfo } = useRegion();
+
+  useEffect(() => {
+    if (sessionUser?.id || sessionUser?._id || sessionUser?.email) {
+      syncUserPreferencesToDb({
+        preferred_country: country,
+        preferred_language: language,
+        preferred_currency: currencyInfo?.currency || 'USD',
+      });
+    }
+  }, [country, language, currencyInfo?.currency, sessionUser?.id, sessionUser?._id, sessionUser?.email]);
+
+  useEffect(() => {
+    runDbReconciliation(false);
+    const interval = setInterval(() => runDbReconciliation(false), 30000);
+    return () => clearInterval(interval);
+  }, [runDbReconciliation]);
+
   const { personaId, persona, permissions, isAdmin } = useMemo(
-    () => getEventPermissions(sessionUser, simulatedRole),
-    [sessionUser, simulatedRole]
+    () => getEventPermissions(liveUser || sessionUser, simulatedRole),
+    [liveUser, sessionUser, simulatedRole]
   );
 
   // Effective user object passed to child components (respects admin persona simulation)
   const effectiveUser = useMemo(() => {
-    if (!sessionUser) return null;
+    const baseUser = liveUser || sessionUser;
+    if (!baseUser) return null;
     if (simulatedRole && isAdmin) {
       return {
-        ...sessionUser,
+        ...baseUser,
         role: simulatedRole,
         original_role: 'admin',
         simulated_role: simulatedRole !== 'admin' ? simulatedRole : null,
       };
     }
-    return sessionUser;
-  }, [sessionUser, simulatedRole, isAdmin]);
+    return baseUser;
+  }, [liveUser, sessionUser, simulatedRole, isAdmin]);
 
   const [activeTab, setActiveTab] = useState(initialQueryTab || persona.defaultTab || 'discover');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -367,6 +412,18 @@ export default function EventsAppView({ sessionUser }) {
           </div>
 
           <div className="events-topbar-right">
+            <button
+              type="button"
+              className="events-btn-secondary"
+              style={{ padding: '6px 10px', fontSize: '11.5px', borderColor: dbSyncState.connected ? 'rgba(16,185,129,0.45)' : 'rgba(245,158,11,0.45)', color: dbSyncState.connected ? '#10b981' : '#f59e0b' }}
+              onClick={() => runDbReconciliation(true)}
+              title="Reconcile events, user profile, preferences, tracks & assets with MongoDB"
+              data-testid="events-db-sync-btn"
+            >
+              <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: dbSyncState.connected ? '#10b981' : '#f59e0b' }} />
+              {dbSyncState.syncing ? 'Syncing DB...' : (dbSyncState.connected ? 'DB Synced' : 'Reconnect DB')}
+            </button>
+
             <div className="events-persona-pill" style={{ borderColor: `${persona.color}55` }}>
               <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: persona.color }} />
               <span>{persona.shortLabel}</span>
@@ -449,6 +506,8 @@ export default function EventsAppView({ sessionUser }) {
             <MyPassesPanel
               sessionUser={effectiveUser}
               permissions={permissions}
+              liveEvents={liveEvents}
+              onRefreshDb={() => runDbReconciliation(false)}
               onNotify={showToast}
               onNavigateTab={setActiveTab}
             />
@@ -460,6 +519,10 @@ export default function EventsAppView({ sessionUser }) {
               sessionUser={effectiveUser}
               persona={persona}
               permissions={permissions}
+              liveEvents={liveEvents}
+              liveTracks={liveTracks}
+              liveAssets={liveAssets}
+              onRefreshDb={() => runDbReconciliation(false)}
               onNotify={showToast}
               onNavigateTab={setActiveTab}
             />
