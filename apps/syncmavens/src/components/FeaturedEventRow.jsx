@@ -73,7 +73,7 @@ export default function FeaturedEventRow() {
   const rawDesc = featuredEvent.description || `${featuredEvent.title} live at ${featuredEvent.venue} in ${featuredEvent.city}.`;
   const shortDesc = rawDesc.length > 210 ? `${rawDesc.slice(0, 207).trim()}...` : rawDesc;
   const confirmUrl = `${portalBase}/#/reachout/direct?action=${isFreeRsvp ? 'rsvp' : 'ticket'}&event_id=${encodeURIComponent(featuredEvent.id)}&promo=event`;
-  const eventPageUrl = `${portalBase}/#/events?event=${encodeURIComponent(featuredEvent.id)}`;
+  const eventPageUrl = `${portalBase}/#/tours?tab=concerts&event=${encodeURIComponent(featuredEvent.id)}`;
 
   const renderTalentLinks = (rawNames, fallbackRole, color) => {
     const parts = String(rawNames || '').split(/\s*(?:,|&)\s*/).map(s => s.trim()).filter(Boolean);

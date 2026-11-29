@@ -159,6 +159,13 @@ function LegalPoliciesWrapper({ defaultPolicy = 'privacy', sessionUser, onLogout
   );
 }
 
+function ToursRouteRedirect() {
+  const loc = useLocation();
+  const sp = new URLSearchParams(loc.search || '');
+  sp.set('view', 'tours');
+  return <Navigate to={`/?${sp.toString()}`} replace />;
+}
+
 function AppContent() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -549,9 +556,9 @@ function AppContent() {
             />
           } />
           <Route path="/explore" element={<Navigate to="/?view=explore" replace />} />
-          <Route path="/concerts" element={<Navigate to="/?view=tours" replace />} />
-          <Route path="/events" element={<Navigate to="/?view=tours" replace />} />
-          <Route path="/tours" element={<Navigate to="/?view=tours" replace />} />
+          <Route path="/concerts" element={<ToursRouteRedirect />} />
+          <Route path="/events" element={<ToursRouteRedirect />} />
+          <Route path="/tours" element={<ToursRouteRedirect />} />
           <Route path="/tour-capital" element={<TourCapitalWrapper sessionUser={sessionUser} onLogout={handleLogout} />} />
           <Route path="/vc-capital" element={<Navigate to="/tour-capital" replace />} />
           <Route path="/stream" element={<PlayerDashboard sessionUser={sessionUser} onPlayGlobalTrack={handlePlayGlobalTrack} initialTab="home" onLogout={handleLogout} />} />

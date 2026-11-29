@@ -805,6 +805,30 @@ if (typeof window !== 'undefined') {
   window.splitsApi = splitsApi;
 }
 
+// --- Bug Reporting, Maven Auto-Triage & Admin Resolution ---
+export const bugsApi = {
+  report: (payload) => request('/api/bugs/report', { method: 'POST', body: payload }),
+  listMine: (email) => request(`/api/bugs/my${email ? `?email=${encodeURIComponent(email)}` : ''}`),
+  get: (bugId) => request(`/api/bugs/${encodeURIComponent(bugId)}`),
+  escalate: (bugId, reason) =>
+    request(`/api/bugs/${encodeURIComponent(bugId)}/escalate`, { method: 'POST', body: { reason } }),
+  reply: (bugId, message, senderRole) =>
+    request(`/api/bugs/${encodeURIComponent(bugId)}/reply`, {
+      method: 'POST',
+      body: { message, ...(senderRole ? { sender_role: senderRole } : {}) },
+    }),
+  adminList: (params = {}) => {
+    const q = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '' && v !== 'all') q.set(k, String(v));
+    });
+    const qs = q.toString();
+    return request(`/api/bugs/admin${qs ? `?${qs}` : ''}`);
+  },
+  adminUpdateStatus: (bugId, payload) =>
+    request(`/api/bugs/${encodeURIComponent(bugId)}/status`, { method: 'PATCH', body: payload }),
+};
+
 export default {
   authApi,
   tokenStore,
@@ -832,4 +856,5 @@ export default {
   streamApi,
   corporateAdsApi,
   mediaHouseApi,
+  bugsApi,
 };

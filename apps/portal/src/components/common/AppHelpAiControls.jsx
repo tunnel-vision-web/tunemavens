@@ -18,7 +18,8 @@ import {
   RiInformationLine,
   RiArrowLeftLine,
   RiCompass3Line,
-  RiLightbulbLine
+  RiLightbulbLine,
+  RiBugLine
 } from 'react-icons/ri'
 
 import { HELP_ARTICLES, HELP_CATEGORIES } from '../../data/helpArticles.js'
@@ -29,7 +30,8 @@ import {
 } from '../../data/howToGuides.js'
 import ArticleContentRenderer from './ArticleContentRenderer.jsx'
 import InAppDocModal from './InAppDocModal.jsx'
-export { InAppDocModal }
+import ReportBugModal from './ReportBugModal.jsx'
+export { InAppDocModal, ReportBugModal }
 import {
   getRelevantDocLink,
   loadUserLifecycleMemory,
@@ -62,6 +64,8 @@ export default function AppHelpAiControls({
   const [selectedDocArticleId, setSelectedDocArticleId] = useState(null);
   const [docFeedbackGiven, setDocFeedbackGiven] = useState(false);
   const [copiedDocLink, setCopiedDocLink] = useState(false);
+  const [bugModalOpen, setBugModalOpen] = useState(false);
+  const [bugPrefill, setBugPrefill] = useState(null);
 
   // AI assistant states
   const [memoryDrawerOpen, setMemoryDrawerOpen] = useState(false);
@@ -158,13 +162,19 @@ export default function AppHelpAiControls({
         handleSendMessage(e.detail.prompt);
       }
     };
+    const handleReportBug = (e) => {
+      setBugPrefill(e?.detail || null);
+      setBugModalOpen(true);
+    };
     window.addEventListener('tunemavens:open-help', handleOpenHelp);
     window.addEventListener('tunemavens:open-howto', handleOpenHowTo);
     window.addEventListener('tunemavens:open-ai', handleOpenAi);
+    window.addEventListener('tunemavens:report-bug', handleReportBug);
     return () => {
       window.removeEventListener('tunemavens:open-help', handleOpenHelp);
       window.removeEventListener('tunemavens:open-howto', handleOpenHowTo);
       window.removeEventListener('tunemavens:open-ai', handleOpenAi);
+      window.removeEventListener('tunemavens:report-bug', handleReportBug);
     };
   }, [currentContext, sessionUser]);
 
@@ -439,7 +449,30 @@ export default function AppHelpAiControls({
           <span>Ask AI</span>
           <span className="ai-memory-badge" title="AI Lifecycle Memory Synced" />
         </button>
+
+        <button
+          type="button"
+          className="app-help-ai-btn btn-report-bug"
+          onClick={() => {
+            setBugPrefill({ context: currentContext });
+            setBugModalOpen(true);
+          }}
+          title={`Report a Bug in ${relevantDoc.appTitle} (Maven Auto-Triage & Admin Escalation)`}
+          data-testid="btn-report-bug"
+        >
+          <RiBugLine className="bug-icon" />
+          <span>Report a Bug</span>
+        </button>
       </div>
+
+      <ReportBugModal
+        isOpen={bugModalOpen}
+        onClose={() => setBugModalOpen(false)}
+        appName="TuneMavens Portal"
+        activeContext={currentContext}
+        sessionUser={sessionUser}
+        prefill={bugPrefill}
+      />
 
       {/* ========================================================================= */}
       {/* 1. IN-APP CONTEXTUAL DOC READER MODAL OVERLAY                              */}
@@ -954,6 +987,17 @@ export function GetHelpAskAiButtons({
     }));
   };
 
+  const triggerReportBug = () => {
+    window.dispatchEvent(new CustomEvent('tunemavens:report-bug', {
+      detail: {
+        tab: activeTab || activeContext,
+        context: activeContext || activeTab,
+        role: sessionUser?.role || sessionUser?.simulated_role,
+        user: sessionUser
+      }
+    }));
+  };
+
   return (
     <div className={`topbar-help-ai-group ${className}`} style={style} data-testid="topbar-help-ai-group">
       <button
@@ -992,11 +1036,57 @@ export function GetHelpAskAiButtons({
         <span className={iconOnly ? 'topbar-item-label' : ''}>Ask AI</span>
         <span className="ai-memory-badge" title="AI Lifecycle Memory Synced" />
       </button>
+
+      <button
+        type="button"
+        className={`topbar-help-btn topbar-btn-report-bug ${compact ? 'compact' : ''} ${iconOnly ? 'topbar-nav-icon-btn' : ''}`}
+        onClick={triggerReportBug}
+        title="Report a Bug: Log an issue with Maven Auto-Triage & Admin Escalation"
+        data-tooltip="Report a Bug"
+        data-testid="topbar-btn-report-bug"
+      >
+        <RiBugLine className="topbar-bug-icon" size={iconOnly ? 16 : 14} />
+        <span className={iconOnly ? 'topbar-item-label' : ''}>Report a Bug</span>
+      </button>
     </div>
   );
 }
 
+export function ReportBugInlineButton({
+  context = 'general',
+  component = '',
+  title = '',
+  userInput = '',
+  expectedOutput = '',
+  actualOutput = '',
+  label = 'Report a Bug',
+  className = '',
+  style = {}
+}) {
+  return (
+    <button
+      type="button"
+      className={`bug-inline-trigger ${className}`}
+      style={style}
+      onClick={() =>
+        window.dispatchEvent(
+          new CustomEvent('tunemavens:report-bug', {
+            detail: { context, component, title, userInput, expectedOutput, actualOutput }
+          })
+        )
+      }
+      title="Report an unexpected output or bug here"
+      data-testid="inline-report-bug-btn"
+    >
+      <RiBugLine size={13} />
+      <span>{label}</span>
+    </button>
+  );
+}
+
 AppHelpAiControls.GetHelpAskAiButtons = GetHelpAskAiButtons;
+AppHelpAiControls.ReportBugInlineButton = ReportBugInlineButton;
 if (typeof window !== 'undefined') {
   window.GetHelpAskAiButtons = GetHelpAskAiButtons;
+  window.ReportBugInlineButton = ReportBugInlineButton;
 }

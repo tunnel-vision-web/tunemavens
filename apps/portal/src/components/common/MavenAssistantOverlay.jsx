@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, X, Send, Minimize2, MessageSquare } from 'lucide-react';
+import { Sparkles, X, Send, Minimize2, MessageSquare, Bug } from 'lucide-react';
 import {
   generateAiAssistantResponse,
   loadUserLifecycleMemory
@@ -290,6 +290,31 @@ export default function MavenAssistantOverlay({ sessionUser, appName = 'TuneMave
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('tunemavens:report-bug', {
+              detail: {
+                context: routeLabel || 'maven-assistant',
+                component: 'Maven Assistant Overlay',
+                userInput: messages.filter((m) => m.sender === 'user').slice(-1)[0]?.text || '',
+                actualOutput: messages.filter((m) => m.sender === 'maven').slice(-1)[0]?.text || ''
+              }
+            }))}
+            title="Report a Bug with Maven's response or current page"
+            data-testid="maven-report-bug-btn"
+            style={{
+              background: 'rgba(244,63,94,0.16)',
+              border: '1px solid rgba(244,63,94,0.4)',
+              color: '#fda4af',
+              borderRadius: '3px',
+              padding: '4px 6px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center'
+            }}
+          >
+            <Bug size={13} />
+          </button>
           <button
             type="button"
             onClick={() => handleToggle(false)}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, X, Send, Minimize2 } from 'lucide-react';
+import { Sparkles, X, Send, Minimize2, Bug } from 'lucide-react';
 
 function extractFirstName(user) {
   const raw =
@@ -287,6 +287,28 @@ export default function MavenAssistantOverlay({ sessionUser, appName = 'TuneStre
           </div>
         </div>
         <div style={{ display: 'flex', gap: '6px' }}>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('tunemavens:report-bug', {
+              detail: {
+                context: route || 'maven-assistant',
+                component: 'Maven Assistant Overlay',
+                userInput: messages.filter((m) => m.sender === 'user').slice(-1)[0]?.text || '',
+                actualOutput: messages.filter((m) => m.sender === 'maven').slice(-1)[0]?.text || ''
+              }
+            }))}
+            title="Report a Bug"
+            style={{
+              background: 'rgba(244,63,94,0.16)',
+              border: '1px solid rgba(244,63,94,0.4)',
+              color: '#fda4af',
+              borderRadius: '3px',
+              padding: '4px 6px',
+              cursor: 'pointer'
+            }}
+          >
+            <Bug size={13} />
+          </button>
           <button
             type="button"
             onClick={() => handleToggle(false)}

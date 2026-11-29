@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import CMSEditor from './CMSEditor.jsx';
 import AdminSEOPanel from './AdminSEOPanel.jsx';
 import SentinelPanel from './SentinelPanel.jsx';
+import AdminBugReportsPanel from './AdminBugReportsPanel.jsx';
 import ExpandableTableWrap from './common/ExpandableTableModal.jsx';
 import {
   Users, ChartBar as BarChart2, Settings, Search, Funnel as Filter,
@@ -12,7 +13,7 @@ import {
   Activity, Zap, Mail, Phone,
   ChevronLeft, ChevronRight, Star,
   UserCheck, UserX, ArrowUp, ArrowDown,
-  FileText
+  FileText, Bug
 } from 'lucide-react';
 
 const TUNEMAVENS_LOGO = '/tunemavens-logo-white.png';
@@ -1622,6 +1623,7 @@ function AdminPanel({ user, onBack, addToast, initialTab = 'users', embedded = t
     { id: 'cms', label: 'CMS Manager', icon: FileText },
     { id: 'seo', label: 'SEO Manager', icon: TrendingUp },
     { id: 'sentinel', label: 'Sentinel QA', icon: Activity },
+    { id: 'bugs', label: 'Bug Reports', icon: Bug },
     { id: 'audit', label: 'Audit Log', icon: Shield },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
@@ -1683,6 +1685,7 @@ function AdminPanel({ user, onBack, addToast, initialTab = 'users', embedded = t
           {tab === 'cms' && <CMSEditor addToast={addToast} />}
           {tab === 'seo' && <AdminSEOPanel addToast={addToast} />}
           {tab === 'sentinel' && <SentinelPanel addToast={addToast} />}
+          {tab === 'bugs' && <AdminBugReportsPanel addToast={addToast} />}
           {tab === 'audit' && <AuditPanel addToast={addToast} />}
           {tab === 'settings' && <AdminSettingsPanel addToast={addToast} />}
         </div>

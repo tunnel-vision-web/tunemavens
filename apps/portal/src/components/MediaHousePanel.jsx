@@ -16,7 +16,8 @@ import {
   RiFileCopyLine,
   RiSignalTowerLine,
   RiFolderMusicLine,
-  RiVolumeUpLine
+  RiVolumeUpLine,
+  RiBugLine
 } from 'react-icons/ri';
 import * as apiModule from '../lib/api.js';
 
@@ -294,6 +295,19 @@ export default function MediaHousePanel({ sessionUser }) {
             <RiSparklingLine size={14} />
             <span>Ask AI</span>
             <span className="ai-memory-badge" />
+          </button>
+
+          <button
+            type="button"
+            className="topbar-help-btn topbar-btn-report-bug"
+            onClick={() => window.dispatchEvent(new CustomEvent('tunemavens:report-bug', {
+              detail: { context: 'media-house', component: 'MediaHouse Broadcast & Syndication' }
+            }))}
+            title="Report a Bug in Media House Broadcast & Syndication"
+            data-testid="media-house-btn-report-bug"
+          >
+            <RiBugLine size={14} />
+            <span>Report a Bug</span>
           </button>
         </div>
       </div>

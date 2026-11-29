@@ -3294,6 +3294,7 @@ function DashboardView({
                   { id: 'cms', label: 'CMS Manager', icon: FileText, desc: 'Mother-CMS portal & region content control center' },
                   { id: 'seo', label: 'SEO Manager', icon: TrendingUp, desc: 'Global meta, per-route overrides, JSON-LD, pixels, sitemap & audit' },
                   { id: 'sentinel', label: 'Sentinel QA', icon: Activity, desc: 'Live ASGI & cross-platform QA diagnostics' },
+                  { id: 'bugs', label: 'Bug Reports', icon: AlertTriangle, desc: 'User bug reports, Maven auto-triage & resolution desk' },
                   { id: 'audit', label: 'Audit Log', icon: Shield, desc: 'Immutable admin action history' },
                   { id: 'settings', label: 'Settings', icon: SettingsIcon, desc: 'Global platform settings & maintenance controls' },
                 ].map(({ id, label, icon: Icon, desc }) => (
@@ -11405,6 +11406,16 @@ function TuneStreamNativeWrapper({ sessionUser }) {
   );
 }
 
+function EventsRouteGuard({ sessionUser }) {
+  const loc = useLocation();
+  if (!sessionUser) {
+    return <EventsAppView sessionUser={sessionUser} />;
+  }
+  const sp = new URLSearchParams(loc.search || '');
+  sp.set('tab', 'events');
+  return <Navigate to={`/dashboard?${sp.toString()}`} replace />;
+}
+
 function AppContent({ 
   sessionUser, 
   handleLogin, 
@@ -11531,8 +11542,8 @@ function AppContent({
           <Route path="/publishing" element={<PublishingView sessionUser={sessionUser} />} />
           <Route path="/distribution" element={<DistributionView sessionUser={sessionUser} />} />
           <Route path="/tours" element={<ToursView sessionUser={sessionUser} />} />
-          <Route path="/events" element={sessionUser ? <Navigate to="/dashboard?tab=events" replace /> : <EventsAppView sessionUser={sessionUser} />} />
-          <Route path="/concerts" element={sessionUser ? <Navigate to="/dashboard?tab=events" replace /> : <EventsAppView sessionUser={sessionUser} />} />
+          <Route path="/events" element={<ToursView sessionUser={sessionUser} initialTab="concerts" />} />
+          <Route path="/concerts" element={<ToursView sessionUser={sessionUser} initialTab="concerts" />} />
           <Route path="/tour-capital" element={<TourCapitalView sessionUser={sessionUser} />} />
           <Route path="/tours/capital" element={<Navigate to="/tour-capital" replace />} />
           <Route path="/vc-capital" element={<Navigate to="/tour-capital" replace />} />

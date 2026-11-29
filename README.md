@@ -233,3 +233,18 @@ npm test
 
 
 
+
+
+---
+
+## 🐞 Universal Bug Reporting, Maven Auto-Triage & Admin Resolution
+
+- **Every App & Input Surface:** A **Report a Bug** button sits alongside **Get Help**, **How to Guide**, and **Ask AI** in `AppHelpAiControls` and `GetHelpAskAiButtons` across **TuneMavens Portal**, **SyncMavens**, and **TuneStream**, as well as inside `MavenAssistantOverlay` and `MediaHousePanel` (plus `ReportBugInlineButton` / `tunemavens:report-bug` custom event for any input-to-output workflow).
+- **Structured Input vs. Expected Output Capture:** Captures the user's input, expected output, actual output, severity, app/context, and browser telemetry via `ReportBugModal.jsx`.
+- **Maven AI Auto-Triage & Self-Healing (`backend/routes/bugs_router.py`):** Automatically logs reports to `db.bug_reports`, diagnoses common session/cache, audio engine, credit/wallet sync, and validation issues, executes safe client-side remediation where applicable, and provides a 1-click **"Still Broken? Escalate to Admin"** path.
+- **Full Communication Protocols:** Dispatches confirmation, escalation, reply, and resolution emails via `send_email` (recorded in `db.communications` and `db.email_outbox`) and creates in-app alerts in `db.notifications`.
+- **Responsive Admin Bug Reports Desk (`AdminBugReportsPanel.jsx`):** Integrated into the **Admin & CMS Console** (`Bug Reports` tab) with KPI cards, search/status/severity filters, two-way communication thread, status/resolution controls, and optional goodwill Unified Credits grants.
+
+## 🎟️ Home Page Featured Event Routing
+
+- **Frontend Event Showcase:** Clicking **View Event Page** on the home page featured event content row (`HomeView.jsx` and `SyncMavens FeaturedEventRow.jsx`) routes directly to `/tours?tab=concerts&event=<id>` (`ToursView.jsx` -> `LiveEventsSection`), opening the selected event's public frontend detail page rather than the backend dashboard console.

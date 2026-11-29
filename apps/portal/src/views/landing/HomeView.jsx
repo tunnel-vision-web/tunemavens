@@ -394,7 +394,7 @@ export default function HomeView({ sessionUser }) {
           const rawDesc = featuredEvent.description || `${featuredEvent.title} live at ${featuredEvent.venue} in ${featuredEvent.city}.`;
           const shortDesc = rawDesc.length > 210 ? `${rawDesc.slice(0, 207).trim()}...` : rawDesc;
           const confirmUrl = `/reachout/direct?action=${isFreeRsvp ? 'rsvp' : 'ticket'}&event_id=${encodeURIComponent(featuredEvent.id)}&promo=event`;
-          const eventPageUrl = `/events?event=${encodeURIComponent(featuredEvent.id)}`;
+          const eventPageUrl = `/tours?tab=concerts&event=${encodeURIComponent(featuredEvent.id)}`;
           return (
             <section
               className="section-wrapper"

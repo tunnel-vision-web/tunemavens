@@ -538,3 +538,17 @@ export const corporateAdsApi = {
   trackTelemetry: (payload) => request('/api/corporate/telemetry', { method: 'POST', body: payload }),
   getTelemetryOverview: () => request('/api/corporate/telemetry/overview'),
 };
+
+// --- Bug Reporting, Maven Auto-Triage & Admin Resolution ---
+export const bugsApi = {
+  report: (payload) => request('/api/bugs/report', { method: 'POST', body: payload }),
+  listMine: (email) => request(`/api/bugs/my${email ? `?email=${encodeURIComponent(email)}` : ''}`),
+  get: (bugId) => request(`/api/bugs/${encodeURIComponent(bugId)}`),
+  escalate: (bugId, reason) =>
+    request(`/api/bugs/${encodeURIComponent(bugId)}/escalate`, { method: 'POST', body: { reason } }),
+  reply: (bugId, message, senderRole) =>
+    request(`/api/bugs/${encodeURIComponent(bugId)}/reply`, {
+      method: 'POST',
+      body: { message, ...(senderRole ? { sender_role: senderRole } : {}) },
+    }),
+};
