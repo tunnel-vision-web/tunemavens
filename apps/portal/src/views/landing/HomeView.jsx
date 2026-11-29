@@ -15,7 +15,6 @@ import {
   RiStarFill,
 } from 'react-icons/ri'
 import { useRegion } from '../../RegionContext.jsx'
-import { useCms, CmsText } from '../../cms/CmsContext.jsx'
 import { AUTHORITATIVE_EVENTS } from '../../data/authoritativeEvents.js'
 
 // Local assets
@@ -105,73 +104,47 @@ export default function HomeView({ sessionUser }) {
     return link;
   };
 
-  const isWestern = ['US', 'GB', 'EU'].includes(country);
-  const producerImg = isWestern ? userProducerWesternImg : userProducerAfricanImg;
+  const isWestern = ['US', 'GB'].includes(country);
+  const producerImg = isWestern ? userProducerWesternImg : userProducerImg;
   const localizationDashboardImg = isWestern ? creatorDashboardActualEn : creatorDashboardActualSw;
   const listenerImg = isWestern ? consumerAppWesternImg : consumerAppImg;
   const progressRef = useRef(null);
   const timerRef = useRef(null);
 
-  const slide1Badge = useCms('homepage.hero.slide1.badge', 'Music Operations & AI Suite');
-  const slide1Title = useCms('homepage.hero.slide1.title', null);
-  const slide1Sub = useCms('homepage.hero.slide1.subtitle', 'Manage split sheets, polish your sound, and pitch for sync placements—all from one simple dashboard.');
-  const slide1B1 = useCms('homepage.hero.slide1.b1', 'Explore AI Tools');
-  const slide1B1Link = useCms('homepage.hero.slide1.b1link', '/tools');
-  const slide1B2 = useCms('homepage.hero.slide1.b2', 'See Dashboard Apps');
-  const slide1B2Link = useCms('homepage.hero.slide1.b2link', '/apps');
-  const slide2Badge = useCms('homepage.hero.slide2.badge', 'Simple Royalty Splits');
-  const slide2Title = useCms('homepage.hero.slide2.title', null);
-  const slide2Sub = useCms('homepage.hero.slide2.subtitle', isWestern
-    ? "Set your percentage splits once, upload your earnings report, and send payouts automatically via ACH, PayPal, and wire."
-    : "Set your percentage splits once, upload your earnings report, and send payouts automatically to local banks and M-Pesa.");
-  const slide2B1 = useCms('homepage.hero.slide2.b1', 'Learn Split Ledgers');
-  const slide2B1Link = useCms('homepage.hero.slide2.b1link', '/apps');
-  const slide2B2 = useCms('homepage.hero.slide2.b2', 'Explore Pricing');
-  const slide2B2Link = useCms('homepage.hero.slide2.b2link', '/pricing');
-  const slide3Badge = useCms('homepage.hero.slide3.badge', 'Music Sync Placements');
-  const slide3Title = useCms('homepage.hero.slide3.title', null);
-  const slide3Sub = useCms('homepage.hero.slide3.subtitle', "Describe your song in your own words, and we'll match your music to TV shows, films, and game placements.");
-  const slide4Badge = useCms('homepage.hero.slide4.badge', 'Global Rights & Sync');
-  const slide4Title = useCms('homepage.hero.slide4.title', null);
-  const slide4Sub = useCms('homepage.hero.slide4.subtitle', isWestern
-    ? "Deliver your music to 150+ stores, pitch for TV spots, and collect your global royalties in USD or GBP."
-    : "Deliver your music to stores worldwide, pitch for TV spots, and collect your royalties straight to your mobile wallet.");
-
   const slides = [
     { 
       dot: '#22d3ee', 
-      badge: slide1Badge,
+      badge: 'Music Operations & AI Suite',
       hLine1: 'You make the\u00A0art.',
       hLine2: 'We handle the\u00A0rest.',
-      hHtml: slide1Title,
       hLine2Color: '#22d3ee',
-      s: slide1Sub,
-      b1: slide1B1,
-      b1link: slide1B1Link,
-      b2: slide1B2,
-      b2link: slide1B2Link
+      s: "Manage split sheets, polish your sound, and pitch for sync placements—all from one simple dashboard.",
+      b1: 'Explore AI Tools',
+      b1link: '/tools',
+      b2: 'See Dashboard Apps',
+      b2link: '/apps'
     },
     { 
       dot: '#8b5cf6', 
-      badge: slide2Badge,
+      badge: 'Simple Royalty Splits',
       hLine1: 'Spreadsheet split\u00A0sheets?',
       hLine2: 'Never\u00A0again.',
-      hHtml: slide2Title,
       hLine2Color: '#8b5cf6',
-      s: slide2Sub,
-      b1: slide2B1,
-      b1link: slide2B1Link,
-      b2: slide2B2,
-      b2link: slide2B2Link
+      s: isWestern 
+        ? "Set your percentage splits once, upload your earnings report, and send payouts automatically via ACH, PayPal, and wire."
+        : "Set your percentage splits once, upload your earnings report, and send payouts automatically to local banks and M-Pesa.",
+      b1: 'Learn Split Ledgers',
+      b1link: '/apps',
+      b2: 'Explore Pricing',
+      b2link: '/pricing'
     },
     { 
       dot: '#22d3ee', 
-      badge: slide3Badge,
+      badge: 'Music Sync Placements',
       hLine1: 'Pitches that\u00A0hit.',
       hLine2: 'Get\u00A0licensed.',
-      hHtml: slide3Title,
       hLine2Color: '#22d3ee',
-      s: slide3Sub,
+      s: "Describe your song in your own words, and we'll match your music to TV shows, films, and game placements.",
       b1: 'Launch SyncMavens Platform',
       b1link: syncMavensUrl,
       b2: 'Explore Sync Hub',
@@ -179,12 +152,13 @@ export default function HomeView({ sessionUser }) {
     },
     { 
       dot: '#10b981', 
-      badge: slide4Badge,
+      badge: 'Global Rights & Sync',
       hLine1: 'Distribute, sync,\u00A0publish.',
       hLine2: 'Own your\u00A0rights.',
-      hHtml: slide4Title,
       hLine2Color: '#10b981',
-      s: slide4Sub,
+      s: isWestern
+        ? "Deliver your music to 150+ stores, pitch for TV spots, and collect your global royalties in USD or GBP."
+        : "Deliver your music to stores worldwide, pitch for TV spots, and collect your royalties straight to your mobile wallet.",
       b1: 'Start Publishing Now',
       b1link: '/publishing',
       b2: 'Learn Split Ledgers',
@@ -346,19 +320,13 @@ export default function HomeView({ sessionUser }) {
             </div>
             
             <h1 className="ht htitle">
-              {currentSlideData.hHtml ? (
-                <span className={`ht-line ht-line-1 ${slideState}`} dangerouslySetInnerHTML={{ __html: currentSlideData.hHtml }} />
-              ) : (
-                <>
-                  <span className={`ht-line ht-line-1 ${slideState}`}>{currentSlideData.hLine1}</span>
-                  <span 
-                    className={`ht-line ht-line-2 ${slideState}`}
-                    style={{ color: currentSlideData.hLine2Color }}
-                  >
-                    {currentSlideData.hLine2}
-                  </span>
-                </>
-              )}
+              <span className={`ht-line ht-line-1 ${slideState}`}>{currentSlideData.hLine1}</span>
+              <span 
+                className={`ht-line ht-line-2 ${slideState}`}
+                style={{ color: currentSlideData.hLine2Color }}
+              >
+                {currentSlideData.hLine2}
+              </span>
             </h1>
             
             <p className={`hp hsub ${slideState}`}>
