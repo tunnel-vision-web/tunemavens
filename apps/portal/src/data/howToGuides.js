@@ -1,0 +1,674 @@
+/**
+ * TuneMavens Intelligent App-Specific How-To Guides
+ *
+ * Mirrors Intermaven's HOW_TO_GUIDES hybrid backbone (numbered step-by-step guides +
+ * clickable AI prompt starters + intelligent workspace personalization), adapted for
+ * every app and function across the TuneMavens music ecosystem.
+ */
+
+export const HOW_TO_GUIDES = {
+  home: {
+    appKey: 'home',
+    appTitle: 'Overview Dashboard & TuneCompanion',
+    category: 'Core Workspace',
+    accent: '#22d3ee',
+    intelligenceSummary: 'Coordinates your active persona, catalog health, split waterfall, and next-best release actions.',
+    guides: [
+      {
+        title: 'Launch Your Release & Rights Workflow in 3 Steps',
+        badge: 'Quickstart',
+        steps: [
+          'Verify your artist/creator profile and connected payout rail (M-Pesa STK or Stripe) in Settings.',
+          'Register your track metadata (ISRC, ISWC, splits) inside Catalogue / TuneLedger before distributing to DSPs.',
+          'Publish your interactive EPK and submit cleared stems to SyncMavens to unlock licensing briefs.'
+        ],
+        prompts: [
+          'Summarize my lifecycle history and recommend my next high-impact step',
+          'How do master vs composition rights work for my catalog?',
+          'How does the 7-tier split waterfall pay out?'
+        ]
+      },
+      {
+        title: 'Use TuneCompanion AI Radar & Credit Balance',
+        badge: 'AI Copilot',
+        steps: [
+          'Check your Universal Credits badge in the top bar before running MasterLab AI or DJ Pool downloads.',
+          'Open Sync Placement Radar to see briefs matched to your BPM, genre, and One-Stop clearance status.',
+          'Use Ask AI from any app to get answers grounded in your active tab and recorded catalog stats.'
+        ],
+        prompts: [
+          'How many credits do I have left and what should I spend them on?',
+          'How does the Sync Radar brief match work?'
+        ]
+      }
+    ]
+  },
+
+  epk: {
+    appKey: 'epk',
+    appTitle: 'EPK Studio & Custom Domains',
+    category: 'Creator Identity',
+    accent: '#c084fc',
+    intelligenceSummary: 'Builds booking-ready Electronic Press Kits with live TuneStream audio, riders, and custom DNS.',
+    guides: [
+      {
+        title: 'Build a Booking-Ready Interactive EPK',
+        badge: 'Core Flow',
+        steps: [
+          'Select your creator persona template (Artist, DJ, Producer, or Label Roster) in EPK Builder.',
+          'Write a crisp 2-sentence hook plus a 120-word press bio highlighting key festivals, streams, and collaborators.',
+          'Attach your top 3 One-Stop or cleared tracks, high-res press photos (300 DPI), and stage/tech rider PDF.',
+          'Click Publish EPK to generate your shareable slug and QR code for promoters and supervisors.'
+        ],
+        prompts: [
+          'Draft a punchy 120-word press bio for my EPK based on my profile',
+          'What essential elements do festival bookers look for in an EPK?',
+          'How do I add tour riders and stage plots to my press kit?'
+        ]
+      },
+      {
+        title: 'Connect a Custom Domain with Auto-SSL',
+        badge: 'Domains',
+        steps: [
+          'Open the Custom Domain / Hosting tab inside EPK Studio or Hosting Manager.',
+          'Add an A record (@) or CNAME record (www) at your registrar pointing to TuneMavens edge servers.',
+          'Click Verify DNS to trigger automatic SSL certificate provisioning and zero-downtime routing.'
+        ],
+        prompts: [
+          'How to map custom domain DNS for my EPK',
+          'How does automatic SSL certificate issuance work?'
+        ]
+      }
+    ]
+  },
+
+  catalog: {
+    appKey: 'catalog',
+    appTitle: 'Catalogue Machine & Metadata',
+    category: 'Rights & Catalog',
+    accent: '#10b981',
+    intelligenceSummary: 'Prevents black-box royalty leaks by locking ISRC, ISWC, IPI, UPC, and One-Stop flags.',
+    guides: [
+      {
+        title: 'Register a Track with Zero Royalty Leakage',
+        badge: 'Metadata',
+        steps: [
+          'Enter the exact master title, version (Original, Instrumental, Radio Edit), and release UPC.',
+          'Assign or import the 12-character ISRC for each sound recording and link the composition ISWC + writer IPIs.',
+          'Mark the track as One-Stop if you control 100% of both master and publishing rights to boost Sync selection.',
+          'Upload WAV stems (24-bit/48kHz+) and lyric sheets so SyncMavens and DSPs index cleanly.'
+        ],
+        prompts: [
+          'How do ISRC and ISWC work together to prevent black-box royalties?',
+          'Why is One-Stop licensing a major advantage for sync placements?',
+          'Audit my catalog metadata checklist before distribution'
+        ]
+      },
+      {
+        title: 'Evaluate Catalog Buyout & Acquisition Paths',
+        badge: 'Acquisitions',
+        steps: [
+          'Review your trailing 12-month net streaming & licensing ARR inside Catalogue Acquisitions.',
+          'Compare Path A/B partial advances vs. Path C 100% buyout multiples (3x to 5x ARR).',
+          'Confirm all collaborator split sheets are signed in MyContracts before initiating escrow clearance.'
+        ],
+        prompts: [
+          'How does Path C 100% buyout work?',
+          'What is the 3x to 5x ARR multiple calculation?'
+        ]
+      }
+    ]
+  },
+
+  splits: {
+    appKey: 'splits',
+    appTitle: 'TuneLedger & 7-Tier Split Cascade',
+    category: 'Royalties & Legal',
+    accent: '#f59e0b',
+    intelligenceSummary: 'Automates recoupment waterfalls, producer bonuses, and instant multi-rail payouts.',
+    guides: [
+      {
+        title: 'Set Up an Irrevocable Split Sheet & Waterfall',
+        badge: 'Royalties',
+        steps: [
+          'Select the release in TuneLedger and add all master owners and songwriters by email or TuneMavens ID.',
+          'Configure Tier 1–3 recoupment rules (studio advances, marketing spend, sample escrow) before net profit splits.',
+          'Assign exact percentages totaling 100.00% across master and publishing sides.',
+          'Send signature requests via MyContracts—payouts stay locked in escrow until every party signs.'
+        ],
+        prompts: [
+          'Explain how the 7-tier split waterfall deducts recoupable debts',
+          'When should collaborators sign split sheets relative to release day?',
+          'How do M-Pesa & Stripe cashouts clear once splits are locked?'
+        ]
+      }
+    ]
+  },
+
+  publishing: {
+    appKey: 'publishing',
+    appTitle: 'TuneMavens Publishing & PROs',
+    category: 'Rights & Catalog',
+    accent: '#a855f7',
+    intelligenceSummary: 'Collects global mechanicals (MLC) and performance royalties (ASCAP/BMI/MCSK/PRS) worldwide.',
+    guides: [
+      {
+        title: 'Choose Administrator Mode & Register Compositions',
+        badge: 'Publishing',
+        steps: [
+          'Review Publishing Election options: Administrator Mode lets TuneMavens collect globally while you retain 100% copyright.',
+          'Submit your PRO affiliation (ASCAP, BMI, PRS, MCSK, SAMRO) and IPI number.',
+          'Register every co-written composition with accurate writer/publisher share splits (50/50 standard).'
+        ],
+        prompts: [
+          'Why choose Administrator Mode over a traditional co-pub deal?',
+          'How do mechanical royalties and The MLC work?',
+          'Explain how ASCAP vs BMI performance splits are collected'
+        ]
+      }
+    ]
+  },
+
+  distribution: {
+    appKey: 'distribution',
+    appTitle: 'Music Distribution & DSP Telemetry',
+    category: 'Distribution',
+    accent: '#38bdf8',
+    intelligenceSummary: 'Delivers DDEX-compliant audio and artwork to Spotify, Apple Music, Boomplay, Audiomack, and TuneStream.',
+    guides: [
+      {
+        title: 'Deliver a Release Cleanly to Global DSPs',
+        badge: 'Release Ops',
+        steps: [
+          'Prepare 3000x3000px RGB cover art (no URLs, blurry logos, or unauthorized brand marks) and mastered WAVs.',
+          'Schedule release date at least 14–21 days ahead to qualify for Spotify for Artists & Apple editorial pitching.',
+          'Monitor DSP Metadata Delivery Telemetry in Distribution Tracker to resolve any ISRC or territory flags.'
+        ],
+        prompts: [
+          'How does DSP metadata delivery telemetry work?',
+          'How do I resolve ISRC metadata mismatches with Spotify & Apple Music?',
+          'Checklist for a 21-day DSP release rollout'
+        ]
+      }
+    ]
+  },
+
+  mastering: {
+    appKey: 'mastering',
+    appTitle: 'MasterLab AI Studio',
+    category: 'Audio Production',
+    accent: '#f43f5e',
+    intelligenceSummary: 'Calibrates masters to -14 LUFS streaming / -1.0 dBFS true peak with zero clipping.',
+    guides: [
+      {
+        title: 'Master a Track for Streaming & Club Systems',
+        badge: 'Audio AI',
+        steps: [
+          'Export your final mix at 24-bit WAV with -6 dBFS headroom and no limiter on the master bus.',
+          'Upload to MasterLab AI and pick your target profile (Streaming -14 LUFS, Apple Digital Masters -16 LUFS, or Club -9 LUFS).',
+          'A/B compare the loudness-matched preview and download the 24-bit WAV + MP3 reference.'
+        ],
+        prompts: [
+          'What is the difference between -14 LUFS and -16 LUFS for streaming?',
+          'Why is a -1.0 dBFS true peak ceiling important for DSP transcoding?',
+          'How much headroom should my unmastered mix have?'
+        ]
+      }
+    ]
+  },
+
+  sync: {
+    appKey: 'sync',
+    appTitle: 'SyncMavens Licensing & Pitching',
+    category: 'Sync & Licensing',
+    accent: '#ec4899',
+    intelligenceSummary: 'Matches cleared One-Stop tracks and stems directly to TV, film, gaming, and brand briefs.',
+    guides: [
+      {
+        title: 'Pitch & Clear a Track for Film, TV & Brand Briefs',
+        badge: 'Sync Briefs',
+        steps: [
+          'Filter active Sync Radar briefs by mood, BPM, vocal/instrumental requirement, and budget tier.',
+          'Ensure your pitched track has full WAV, Instrumental, TV Mix, and Stems uploaded in Catalogue.',
+          'Attach a pre-cleared One-Stop quote or confirm co-writer approval before submitting to the supervisor.',
+          'Once placed, verify the cue sheet metadata so backend PRO performance royalties flow automatically.'
+        ],
+        prompts: [
+          'How do I pitch effectively to music supervisors on SyncMavens?',
+          'What deliverables (stems, TV mix, instrumental) do supervisors require?',
+          'How do cue sheets generate ongoing sync backend royalties?'
+        ]
+      }
+    ]
+  },
+
+  'dj-pool': {
+    appKey: 'dj-pool',
+    appTitle: 'DJ Pool MVP & Mix Clearances',
+    category: 'DJs & Curators',
+    accent: '#06b6d4',
+    intelligenceSummary: 'Provides BPM/Camelot-indexed promo crates, 100% cleared DJ mix hosting, and CDJ exports.',
+    guides: [
+      {
+        title: 'Download Cleared Crates & Publish Legal DJ Mixes',
+        badge: 'DJ Workflow',
+        steps: [
+          'Browse DJ Pool crates filtered by BPM range, Camelot harmonic key, and intro/outro edit availability.',
+          'Redeem 1 Universal Credit per cleared high-bitrate download with 30-day dancefloor telemetry.',
+          'Upload your recorded DJ set to DJ Mixes for automatic 100% prior copyright clearance and tracklist attribution.',
+          'Export cue-tagged crates straight to Rekordbox / Serato / CDJ USB.'
+        ],
+        prompts: [
+          'Explain 100% prior copyright clearance for DJ sets on TuneMavens',
+          'How does Camelot harmonic key matching improve my set flow?',
+          'How does the 1 credit per download DJ Pool tier work?'
+        ]
+      }
+    ]
+  },
+
+  mycontracts: {
+    appKey: 'mycontracts',
+    appTitle: 'MyContracts Escrow & Legal',
+    category: 'Royalties & Legal',
+    accent: '#fbbf24',
+    intelligenceSummary: 'Enforces irrevocable split lock-in, counterparty escrow, and automated breach remedies.',
+    guides: [
+      {
+        title: 'Execute Smart Split & Work-for-Hire Contracts',
+        badge: 'Escrow',
+        steps: [
+          'Pick a verified template (Producer Agreement, Feature Split Sheet, Side-Artist Release, or Sync License).',
+          'Populate party emails, advance/fee terms, and exact royalty percentages.',
+          'Fund or link automated counterparty escrow so funds release only upon deliverable upload and signature.'
+        ],
+        prompts: [
+          'How does automated counterparty escrow protect producers and artists?',
+          'Explain irrevocable split sheet lock-in on MyContracts',
+          'How are breach remedies enforced automatically?'
+        ]
+      }
+    ]
+  },
+
+  tunestream: {
+    appKey: 'tunestream',
+    appTitle: 'TuneStream Hi-Res Player & Offline Crates',
+    category: 'Streaming & Fans',
+    accent: '#10b981',
+    intelligenceSummary: 'Delivers 24-bit/96kHz lossless playback, 8GB offline crate caching, and 0%-fee direct artist tips.',
+    guides: [
+      {
+        title: 'Stream Lossless Audio, Cache Crates & Tip Artists',
+        badge: 'Listener Hub',
+        steps: [
+          'Toggle Hi-Res 24-bit/96kHz mode in Stream Controls and customize your parametric EQ preset.',
+          'Pin playlists or DJ sets to Offline Crates (up to 8GB encrypted cache) for zero-data playback with DDEX play logging.',
+          'Send direct tips via M-Pesa STK or card—TuneStream routes 100% of fan tips to the creator.'
+        ],
+        prompts: [
+          'How does 24-bit 96kHz lossless playback work on TuneStream?',
+          'Does 8GB offline crate caching still log DDEX royalty telemetry?',
+          'How do I tip artists directly via M-Pesa?'
+        ]
+      }
+    ]
+  },
+
+  pos: {
+    appKey: 'pos',
+    appTitle: 'TunePay POS & Live Merch Settlement',
+    category: 'Live & Commerce',
+    accent: '#22c55e',
+    intelligenceSummary: 'Processes offline-resilient M-Pesa STK & card merch sales with instant concert settlement.',
+    guides: [
+      {
+        title: 'Run Venue Merch & Ticket Sales with Instant Settlement',
+        badge: 'Venue POS',
+        steps: [
+          'Load merch SKUs, sizes, and ticket tiers in POS Inventory before doors open.',
+          'Accept M-Pesa STK Push or tap-to-pay card payments from POS Terminal (queues safely if venue Wi-Fi drops).',
+          'Review automatic inventory decrement and trigger nightly concert settlement to your linked payout account.'
+        ],
+        prompts: [
+          'How does offline M-Pesa STK push work at low-signal venues?',
+          'How does real-time inventory decrement sync across devices?',
+          'How do nightly concert settlements disburse?'
+        ]
+      }
+    ]
+  },
+
+  crm: {
+    appKey: 'crm',
+    appTitle: 'Smart CRM & Email-Only Reachout Studio',
+    category: 'Growth & Marketing',
+    accent: '#a855f7',
+    intelligenceSummary: 'Combines compliant Email-Only Target Groups, live event flyers, 90-day affiliate attribution, and AI copy optimization.',
+    guides: [
+      {
+        title: 'Launch a High-Converting Email-Only Campaign',
+        badge: 'Smart CRM',
+        steps: [
+          'Select an auto-synced persona cohort or import a CSV/JSON list (phone numbers are automatically stripped for email-only compliance).',
+          'Choose your Persona Voice, Promotion Type, or Live Site Event to auto-populate flyers, subject lines, and RSVP/Ticket CTAs.',
+          'Click Smart Auto-Optimize Copy to adapt messaging from Warm Clicker telemetry, preview 1:1 HTML, and dispatch.'
+        ],
+        prompts: [
+          'How do Email-Only Target Groups & CSV imports work?',
+          'How do Event Flyers, Preview Email & RSVP/Ticket CTAs work?',
+          'How does the Self-Learning Persona CRM Engine optimize copy?'
+        ]
+      }
+    ]
+  },
+
+  podcasts: {
+    appKey: 'podcasts',
+    appTitle: 'Podcaster Studio & Dynamic Ad Insertion',
+    category: 'Broadcast & Podcasts',
+    accent: '#f97316',
+    intelligenceSummary: 'Automates RSS syndication, guest broadcast waivers, and host-read dynamic audio ad splits.',
+    guides: [
+      {
+        title: 'Publish Syndicated Episodes & Monetize Host-Read Ads',
+        badge: 'Podcast Ops',
+        steps: [
+          'Upload your edited episode WAV/MP3 in Podcaster Episodes and mark mid-roll ad cue points.',
+          'Send one-click broadcast release waivers to guests inside Podcaster Guests before publishing.',
+          'Enable Dynamic Audio Ad Insertion in Podcaster Monetization to split sponsor revenue automatically.'
+        ],
+        prompts: [
+          'How does dynamic audio ad insertion work for my episodes?',
+          'How are host-read sponsor splits calculated?',
+          'What audio format is required for global RSS syndication?'
+        ]
+      }
+    ]
+  },
+
+  tours: {
+    appKey: 'tours',
+    appTitle: 'Live Events, Tours & FIFO Waitlists',
+    category: 'Live & Commerce',
+    accent: '#eab308',
+    intelligenceSummary: 'Powers Featured Events, multi-talent EPK lineups, Free-with-RSVP reservations, and capacity waitlists.',
+    guides: [
+      {
+        title: 'Launch a Tour Date with Multi-Talent EPKs & Waitlists',
+        badge: 'Live Events',
+        steps: [
+          'Create the event with venue capacity (Seating/Standing), ticket tiers or Free-with-RSVP rules, and guest limits.',
+          'Attach Main Performers, Hosts, MCs, and Entertainers so every talent gets a classy EPK button on the event page.',
+          'Enable the capacity-gated FIFO waitlist to auto-notify fans in order when spots open.'
+        ],
+        prompts: [
+          'How does the capacity-gated FIFO waitlist work?',
+          'How do Admin Featured Events and multi-talent EPKs work?',
+          'How do Free-with-RSVP reservations and guest limits work?'
+        ]
+      }
+    ]
+  },
+
+  vc: {
+    appKey: 'vc',
+    appTitle: 'VC Tour Vault & Career Sponsorship',
+    category: 'Finance & Funding',
+    accent: '#14b8a6',
+    intelligenceSummary: 'Underwrites tour advances and career sponsorships against verified streaming yield and ticket velocity.',
+    guides: [
+      {
+        title: 'Apply for Tour Advance Underwriting',
+        badge: 'Tour Capital',
+        steps: [
+          'Connect your streaming telemetry and historical ticket sales in VC Discover / Tours Vault.',
+          'Model your advance request and inspect the career sponsorship recoupment waterfall.',
+          'Track live recoupment progress and net yield inside VC Portfolio.'
+        ],
+        prompts: [
+          'How does tour advance underwriting work?',
+          'What is the career sponsorship recoupment waterfall?',
+          'How do investors evaluate catalog streaming yield?'
+        ]
+      }
+    ]
+  },
+
+  ads: {
+    appKey: 'ads',
+    appTitle: 'Corporate Advertising & Media House',
+    category: 'Broadcast & Ads',
+    accent: '#6366f1',
+    intelligenceSummary: 'Manages Amplified Tier CPM brand flights, linear TV/FM cue clearance, and satellite stem bundles.',
+    guides: [
+      {
+        title: 'Launch a Brand Flight or Broadcast Syndication Package',
+        badge: 'Media & Ads',
+        steps: [
+          'Select your target audience flight and Amplified Tier CPM package in Corporate Ads.',
+          'Configure ad injection routing and verify brand telemetry tracking pixels.',
+          'For Media House broadcasts, package cleared satellite radio stem bundles and linear TV/FM cue sheets.'
+        ],
+        prompts: [
+          'Explain corporate ad rate packages and the Amplified Tier CPM',
+          'How does brand telemetry tracking and ad injection routing work?',
+          'How does Media House broadcast syndication routing work?'
+        ]
+      }
+    ]
+  },
+
+  affiliates: {
+    appKey: 'affiliates',
+    appTitle: 'Affiliate Commission Matrix',
+    category: 'Growth & Marketing',
+    accent: '#ec4899',
+    intelligenceSummary: 'Tracks 90-day referral cookies and pays 3%–12% commissions on onboarding, EPKs, tickets, and spend.',
+    guides: [
+      {
+        title: 'Earn & Withdraw 3%–12% Ecosystem Commissions',
+        badge: 'Affiliates',
+        steps: [
+          'Copy your unique referral link or pair it with Smart CRM Email-Only Reachout campaigns.',
+          'Every click, RSVP, ticket, EPK launch, and catalog spend within 90 days is attributed to you with dual notifications.',
+          'Withdraw cleared commissions via M-Pesa STK or Stripe from your Affiliate wallet.'
+        ],
+        prompts: [
+          'How does the 3% to 12% commission matrix calculate?',
+          'How do 90-day referral cookies and dual notifications work?',
+          'How do I withdraw affiliate commissions via M-Pesa?'
+        ]
+      }
+    ]
+  },
+
+  cms: {
+    appKey: 'cms',
+    appTitle: 'Mother-CMS Control Center',
+    category: 'Admin & CMS',
+    accent: '#10b981',
+    intelligenceSummary: 'Manages 4-tier Portal × Region copy resolution, live hero previews, media assets, AI copywriting, and rollbacks.',
+    guides: [
+      {
+        title: 'Edit Portal & Regional Copy with Live Preview & Rollback',
+        badge: 'Mother-CMS',
+        steps: [
+          'Pick a Music Ecosystem Portal pill (Global, Artists, DJs, Labels, Producers) and Target Region (e.g. KE, US, GB, NG, ZA).',
+          'Edit fields directly in the Live Hero Carousel Preview or Rich Text cards, or click Ask AI Copywriter to rewrite copy.',
+          'Click Save on any field for instant live publishing; use Revision History anytime for 1-click rollback.'
+        ],
+        prompts: [
+          'Explain how 4-tier Portal + Region CMS inheritance works',
+          'How do I localize payment callouts (M-Pesa vs Stripe) per region?'
+        ]
+      }
+    ]
+  },
+
+  seo: {
+    appKey: 'seo',
+    appTitle: 'SEO Manager & Search Visibility',
+    category: 'Admin & CMS',
+    accent: '#22d3ee',
+    intelligenceSummary: 'Controls global meta defaults, per-route overrides, music JSON-LD @graph, consent-aware pixels, dynamic sitemap.xml, and 1-click SEO audit remediation.',
+    guides: [
+      {
+        title: 'Run a Full SEO Audit & 1-Click Auto-Remediation',
+        badge: 'SEO Audit',
+        steps: [
+          'Open SEO Manager from the pinned ADMIN & CMS sidebar dock (or navigate directly to /admin/seo).',
+          'Click Run Full SEO Audit to inspect route titles, meta descriptions, canonicals, Schema.org sameAs links, JSX image alt-text coverage, and internal links.',
+          'Click Auto-Fix All Issues (or fix individual rows) to optimize route metadata, tag missing alt attributes, and refresh your score to 100/100.'
+        ],
+        prompts: [
+          'How does TuneMavens auto-generate sitemap.xml for public EPKs and events?',
+          'How do consent-aware tracking pixels work under GDPR and Kenya DPA?'
+        ]
+      },
+      {
+        title: 'Configure Global Meta, AI Suggest & Consent-Aware Pixels',
+        badge: 'Meta & Pixels',
+        steps: [
+          'Use Global Meta & Cards to set your canonical base URL (https://tunemavens.com), title template, Search Console/Bing tokens, and preview live Google SERP and Open Graph cards.',
+          'In Page Overrides & AI, select any route and click AI Suggest Meta to generate conversion-ready titles, descriptions, and music Schema.org types (MusicGroup, MusicAlbum, MusicEvent).',
+          'In Pixels & Consent, keep Require Cookie Consent enabled and configure GA4, GTM, Meta, TikTok, LinkedIn, PostHog, or Plausible IDs.'
+        ],
+        prompts: [
+          'Generate optimized SEO title and meta description for /distribute',
+          'How does Organization JSON-LD sameAs connect TuneMavens, TuneStream, SyncMavens & Intermaven?'
+        ]
+      }
+    ]
+  },
+
+  admin: {
+    appKey: 'admin',
+    appTitle: 'Admin Console & Sentinel QA',
+    category: 'Admin & CMS',
+    accent: '#ef4444',
+    intelligenceSummary: '7-module unified Admin Console (Users, Analytics, CMS Manager, SEO Manager, Sentinel QA, Audit Log, Settings) occupying the main sidebar with RBAC.',
+    guides: [
+      {
+        title: 'Navigate the Unified Admin Console, Sentinel QA & Audit Logs',
+        badge: 'Admin Ops',
+        steps: [
+          'Click Mother-CMS, SEO Manager, or Admin Console in the pinned bottom dock to switch the main sidebar into Admin & CMS mode (use Back to Dashboard at the bottom anytime to return).',
+          'Search, filter, edit, or suspend accounts in Users and issue instant Credit Grants with audit-logged notes.',
+          'Open Sentinel QA to run live local ASGI diagnostics on TuneMavens and remote HTTP health checks across Intermaven, TuneStream, and SyncMavens.'
+        ],
+        prompts: [
+          'How does RBAC (super_admin, admin, support, finance) work across TuneMavens?',
+          'How do I run Sentinel QA diagnostics across sibling platforms?',
+          'How are Wall of Fame inductees and enterprise seats managed?'
+        ]
+      }
+    ]
+  }
+};
+
+// Map every possible activeTab / context slug to a canonical HOW_TO_GUIDES key
+const CONTEXT_TO_GUIDE_KEY = {
+  home: 'home',
+  companion: 'home',
+  tunecompanion: 'home',
+  epk: 'epk',
+  'epk-builder': 'epk',
+  'hosting-manager': 'epk',
+  catalog: 'catalog',
+  catalogue: 'catalog',
+  'catalogue-acquisitions': 'catalog',
+  splits: 'splits',
+  'publishing-election': 'publishing',
+  publishing: 'publishing',
+  distribution: 'distribution',
+  'distribution-election': 'distribution',
+  'distribution-tracker': 'distribution',
+  mastering: 'mastering',
+  sync: 'sync',
+  'sync-placement': 'sync',
+  'dj-pool': 'dj-pool',
+  'dj-mixes': 'dj-pool',
+  djpool: 'dj-pool',
+  mycontracts: 'mycontracts',
+  'listener-apps': 'tunestream',
+  'device-sync': 'tunestream',
+  'stream-controls': 'tunestream',
+  library: 'tunestream',
+  radio: 'tunestream',
+  explore: 'tunestream',
+  'offline-crates': 'tunestream',
+  'pos-terminal': 'pos',
+  'pos-inventory': 'pos',
+  'pos-settlement': 'pos',
+  'pos-devices': 'pos',
+  inbox: 'crm',
+  crm: 'crm',
+  'podcaster-studio': 'podcasts',
+  'podcast-studio': 'podcasts',
+  'podcaster-episodes': 'podcasts',
+  'podcaster-monetization': 'podcasts',
+  'podcaster-guests': 'podcasts',
+  'podcaster-epk': 'podcasts',
+  podcasts: 'podcasts',
+  tours: 'tours',
+  events: 'tours',
+  concerts: 'tours',
+  discover: 'tours',
+  'my-passes': 'tours',
+  'create-event': 'tours',
+  'guest-lists': 'crm',
+  'door-scanner': 'pos',
+  'tour-capital': 'vc',
+  'global-tours-live-concerts-ticketing': 'tours',
+  'vc-discover': 'vc',
+  'vc-portfolio': 'vc',
+  'vc-sponsorship': 'vc',
+  'tours-vault': 'vc',
+  'corporate-ads': 'ads',
+  ads: 'ads',
+  'media-house': 'ads',
+  affiliates: 'affiliates',
+  affiliate: 'affiliates',
+  'mother-cms': 'cms',
+  cms: 'cms',
+  seo: 'seo',
+  'seo-manager': 'seo',
+  'admin/seo': 'seo',
+  sentinel: 'admin',
+  'sentinel-qa': 'admin',
+  'admin-console': 'admin',
+  admin: 'admin',
+  'backend-admin': 'admin',
+  'admin-team': 'admin',
+  'label-team': 'admin',
+  'wall-of-fame': 'epk',
+  localization: 'splits',
+  communications: 'admin',
+  'communications-vault': 'admin'
+};
+
+export const ALL_HOWTO_CATEGORIES = Object.values(HOW_TO_GUIDES);
+
+export function resolveHowToKey(context) {
+  const normalized = (context || 'home').toString().toLowerCase().trim();
+  return CONTEXT_TO_GUIDE_KEY[normalized] || 'home';
+}
+
+export function getRelevantHowToGuides(context, sessionUser = null) {
+  const key = resolveHowToKey(context);
+  const primary = HOW_TO_GUIDES[key] || HOW_TO_GUIDES.home;
+  const role = (sessionUser?.simulated_role || sessionUser?.role || '').toString().trim();
+
+  // Suggest 2 complementary adjacent guides based on role/context
+  const relatedKeys = Object.keys(HOW_TO_GUIDES).filter(k => k !== key).slice(0, 3);
+  return {
+    ...primary,
+    roleLabel: role || 'Creator',
+    related: relatedKeys.map(k => ({
+      appKey: k,
+      appTitle: HOW_TO_GUIDES[k].appTitle,
+      accent: HOW_TO_GUIDES[k].accent
+    }))
+  };
+}

@@ -17,7 +17,12 @@ if (typeof window !== 'undefined') {
 
 import './App.css'
 import MavenAssistantOverlay from './components/common/MavenAssistantOverlay.jsx'
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import { Globe, Shield, Settings as SettingsIcon, LogOut, ChevronDown, ChevronRight, ChevronLeft, TrendingUp, Users, BarChart2, FileText, Activity } from 'lucide-react'
+import { CmsProvider, resolveActivePortal } from './cms/CmsContext.jsx'
+import AdminPanel from './components/AdminPanel.jsx'
+import CMSEditor from './components/CMSEditor.jsx'
+import { SEORouteListener } from './components/SEO.jsx'
 import { 
   HashRouter as Router, Routes, Route, Link, useLocation, useNavigate, useParams, Navigate
 } from 'react-router-dom'
@@ -126,6 +131,7 @@ import SupportTicketsPanel from './components/community/SupportTicketsPanel.jsx'
 import PublishingView from './views/landing/PublishingView.jsx'
 import DistributionView from './views/landing/DistributionView.jsx'
 import ToursView from './views/landing/ToursView.jsx'
+import EventsAppView from './views/events/EventsAppView.jsx'
 import TourCapitalView from './views/landing/TourCapitalView.jsx'
 import SyncPlacementView from './views/landing/SyncPlacementView.jsx'
 import StreamView from './views/consumer/StreamView.jsx'
@@ -1496,7 +1502,8 @@ function DashboardView({
   ledgerRows,
   setLedgerRows,
   creatorEpk,
-  setCreatorEpk
+  setCreatorEpk,
+  initialPanel = null,
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -1612,11 +1619,31 @@ function DashboardView({
     sessionUser?.role === 'admin' ||
     activeUser?.role === 'admin' ||
     sessionUser?.is_admin === true ||
+    activeUser?.is_admin === true ||
+    ['super_admin', 'admin', 'support', 'finance'].includes(sessionUser?.admin_role) ||
+    ['super_admin', 'admin', 'support', 'finance'].includes(activeUser?.admin_role) ||
     sessionUser?.original_role === 'admin' ||
     sessionUser?.simulated_from === 'admin' ||
     (Array.isArray(sessionUser?.roles) && sessionUser.roles.includes('admin')) ||
     (Array.isArray(activeUser?.roles) && activeUser.roles.includes('admin'))
   );
+
+  const [toasts, setToasts] = useState([]);
+  const addToast = useCallback((title, msg = '', type = 'info') => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => [...prev.slice(-4), { id, title, msg, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3800);
+  }, []);
+
+  const [openCategories, setOpenCategories] = useState({ admin: true });
+  const toggleCategory = useCallback((cat) => {
+    setOpenCategories((prev) => ({
+      ...prev,
+      [cat]: prev[cat] === undefined ? false : !prev[cat],
+    }));
+  }, []);
 
   const [consumerPersonaDropdownOpen, setConsumerPersonaDropdownOpen] = useState(false);
   const consumerPersonaRef = useRef(null);
@@ -1680,6 +1707,7 @@ function DashboardView({
   }, [sessionUser, activeUser, onUpdateUser]);
 
   const [activeTab, setActiveTab] = useState(() => {
+    if (initialPanel) return initialPanel;
     if (initialTabQuery) return initialTabQuery;
     const target = sessionStorage.getItem('preferred_dashboard_tab');
     if (target) {
@@ -1688,6 +1716,12 @@ function DashboardView({
     }
     return 'home';
   });
+  const [adminSubTab, setAdminSubTab] = useState(() => {
+    if (initialPanel === 'seo' || initialTabQuery === 'seo') return 'seo';
+    if (initialPanel === 'cms' || initialTabQuery === 'cms') return 'cms';
+    return 'users';
+  });
+  const isAdminMode = activeTab === 'cms' || activeTab === 'seo' || activeTab === 'admin';
   const [djMixInitialView, setDjMixInitialView] = useState('catalog');
 
   useEffect(() => {
@@ -2397,6 +2431,18 @@ function DashboardView({
       case 'crm':
         return <CrmPanel sessionUser={activeUser} onNavigateTab={setActiveTab} />;
       case 'cms':
+      case 'seo':
+      case 'admin':
+        return (
+          <AdminPanel
+            user={activeUser}
+            onBack={() => setActiveTab('home')}
+            addToast={addToast}
+            initialTab={adminSubTab}
+            hideSidebar={true}
+          />
+        );
+      case 'legacy-cms':
         return <CmsPanel sessionUser={sessionUser} epk={creatorEpk} setEpk={setCreatorEpk} tracks={catalogTracks} initialTab={cmsInitialTab} onSwitchToWizard={() => setActiveTab('catalog')} />;
       case 'epk-builder':
         return (
@@ -2534,6 +2580,7 @@ function DashboardView({
       'listener-apps': { id: 'listener-apps', label: 'Listener Apps Suite', icon: RiApps2Fill, category: 'Listener Apps & Sync' },
       'device-sync': { id: 'device-sync', label: 'Mobile & Offline Cache', icon: RiSmartphoneFill, category: 'Listener Apps & Sync' },
       'pos-terminal': { id: 'pos-terminal', label: 'POS Terminal', icon: RiBankCardFill, category: 'Live Commerce' },
+      events: { id: 'events', label: 'Events & Live Ops', icon: RiCalendarEventFill, category: 'Live Commerce' },
       'distribution-tracker': { id: 'distribution-tracker', label: 'Distribution Radar', icon: RiBarChartFill, category: 'Distribution' },
       'hosting-manager': { id: 'hosting-manager', label: 'Hosting & Domains', icon: RiGlobalFill, category: 'Infrastructure' },
       'pos-inventory': { id: 'pos-inventory', label: 'POS Inventory', icon: RiDatabase2Fill, category: 'tunepay' },
@@ -2559,41 +2606,41 @@ function DashboardView({
     let visibleKeys = [];
     switch (role) {
       case 'admin':
-        visibleKeys = ['home', 'crm', 'backend-admin', 'dj-mixes', 'djpool', 'admin-team', 'media-house', 'podcaster-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'podcasts', 'corporate-ads', 'affiliates', 'inbox', 'communications', 'cms', 'domain-mappings', 'hosting-manager', 'promoted-acts', 'app-marketplace', 'social-ai', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'sync', 'escrow', 'library', 'tips', 'pos-inventory', 'pos-settlement', 'pos-devices', 'pos-terminal', 'profile', 'support', 'label-team', 'catalogue-acquisitions'];
+        visibleKeys = ['home', 'events', 'crm', 'backend-admin', 'dj-mixes', 'djpool', 'admin-team', 'media-house', 'podcaster-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'podcasts', 'corporate-ads', 'affiliates', 'inbox', 'communications', 'cms', 'domain-mappings', 'hosting-manager', 'promoted-acts', 'app-marketplace', 'social-ai', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'sync', 'escrow', 'library', 'tips', 'pos-inventory', 'pos-settlement', 'pos-devices', 'pos-terminal', 'profile', 'support', 'label-team', 'catalogue-acquisitions'];
         break;
       case 'affiliate':
-        visibleKeys = ['home', 'affiliates', 'affiliate-personas', 'crm', 'catalog', 'epk-builder', 'sync', 'splits', 'social-ai', 'dj-mixes', 'inbox', 'library', 'tips', 'app-marketplace', 'profile', 'support'];
+        visibleKeys = ['home', 'events', 'affiliates', 'affiliate-personas', 'crm', 'catalog', 'epk-builder', 'sync', 'splits', 'social-ai', 'dj-mixes', 'inbox', 'library', 'tips', 'app-marketplace', 'profile', 'support'];
         break;
       case 'vc':
       case 'investor':
-        visibleKeys = ['home', 'vc-discover', 'tours-vault', 'vc-portfolio', 'vc-sponsorship', 'inbox', 'splits', 'crm', 'escrow', 'affiliates', 'app-marketplace', 'profile', 'support'];
+        visibleKeys = ['home', 'events', 'vc-discover', 'tours-vault', 'vc-portfolio', 'vc-sponsorship', 'inbox', 'splits', 'crm', 'escrow', 'affiliates', 'app-marketplace', 'profile', 'support'];
         break;
       case 'corporate':
-        visibleKeys = ['home', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'escrow', 'crm', 'social-ai', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'support'];
+        visibleKeys = ['home', 'events', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'escrow', 'crm', 'social-ai', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'support'];
         break;
       case 'media_house':
       case 'media':
-        visibleKeys = ['home', 'media-house', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'stream-controls', 'social-ai', 'crm', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'support'];
+        visibleKeys = ['home', 'events', 'media-house', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'stream-controls', 'social-ai', 'crm', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'support'];
         break;
       case 'label':
-        visibleKeys = ['home', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'dj-mixes', 'djpool', 'catalogue-acquisitions', 'sync', 'escrow', 'pos-inventory', 'pos-settlement', 'pos-devices', 'pos-terminal', 'social-ai', 'crm', 'inbox', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'support', 'label-team', 'affiliates'];
+        visibleKeys = ['home', 'events', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'dj-mixes', 'djpool', 'catalogue-acquisitions', 'sync', 'escrow', 'pos-inventory', 'pos-settlement', 'pos-devices', 'pos-terminal', 'social-ai', 'crm', 'inbox', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'support', 'label-team', 'affiliates'];
         break;
       case 'dj':
-        visibleKeys = ['home', 'dj-mixes', 'djpool', 'epk-builder', 'splits', 'library', 'tips', 'inbox', 'stream-controls', 'social-ai', 'crm', 'affiliates', 'app-marketplace', 'profile', 'support'];
+        visibleKeys = ['home', 'events', 'dj-mixes', 'djpool', 'epk-builder', 'splits', 'library', 'tips', 'inbox', 'stream-controls', 'social-ai', 'crm', 'affiliates', 'app-marketplace', 'profile', 'support'];
         break;
       case 'studio':
       case 'supervisor':
-        visibleKeys = ['home', 'dj-mixes', 'sync', 'escrow', 'inbox', 'social-ai', 'crm', 'app-marketplace', 'profile', 'support', 'affiliates'];
+        visibleKeys = ['home', 'events', 'dj-mixes', 'sync', 'escrow', 'inbox', 'social-ai', 'crm', 'app-marketplace', 'profile', 'support', 'affiliates'];
         break;
       case 'podcaster':
-        visibleKeys = ['home', 'podcaster-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'podcasts', 'splits', 'corporate-ads', 'social-ai', 'crm', 'inbox', 'domain-mappings', 'hosting-manager', 'profile', 'affiliates', 'support'];
+        visibleKeys = ['home', 'events', 'podcaster-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'podcasts', 'splits', 'corporate-ads', 'social-ai', 'crm', 'inbox', 'domain-mappings', 'hosting-manager', 'profile', 'affiliates', 'support'];
         break;
       case 'consumer':
         visibleKeys = ['home', 'dj-mixes', 'podcasts', 'podcaster-studio', 'library', 'tips', 'crm', 'inbox', 'stream-controls', 'listener-apps', 'device-sync', 'profile', 'support'];
         break;
       case 'creator':
       default:
-        visibleKeys = ['home', 'catalog', 'epk-builder', 'podcaster-studio', 'podcasts', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'dj-mixes', 'djpool', 'sync', 'escrow', 'library', 'tips', 'pos-inventory', 'pos-settlement', 'pos-terminal', 'social-ai', 'crm', 'inbox', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'affiliates', 'communications', 'support'];
+        visibleKeys = ['home', 'events', 'catalog', 'epk-builder', 'podcaster-studio', 'podcasts', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'dj-mixes', 'djpool', 'sync', 'escrow', 'library', 'tips', 'pos-inventory', 'pos-settlement', 'pos-terminal', 'social-ai', 'crm', 'inbox', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'affiliates', 'communications', 'support'];
         break;
     }
 
@@ -3173,112 +3220,181 @@ function DashboardView({
       <aside 
         className={`dashboard-sidebar ${isIconMenu ? 'collapsed' : ''} ${isMobileExpanded ? 'mobile-expanded' : ''}`} 
         data-tour="sidebar"
+        style={{ height: '100vh', position: 'sticky', top: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
       >
         <div 
-          className="dashboard-sidebar-scroll" 
+          className="dashboard-sidebar-header" 
+          style={{ flexShrink: 0, flexDirection: isIconMenu ? 'column' : 'row', gap: '10px', alignItems: 'center' }}
+        >
+          <Link 
+            to={activeUser?.role === 'consumer' ? "/native-apps/tunestream" : "/"} 
+            title={!isIconMenu ? (activeUser?.role === 'consumer' ? "TuneStream - a tunemavens utility" : "Back to TuneMavens public site") : undefined} 
+            data-testid="sidebar-logo-link" 
+            onMouseEnter={(e) => handleNavItemMouseEnter('sidebar-logo', { label: activeUser?.role === 'consumer' ? "TuneStream" : "TuneMavens", category: 'Navigation', desc: 'Return to portal overview' }, e)}
+            onMouseLeave={handleNavItemMouseLeave}
+            style={{ display: 'flex', justifyContent: 'center', width: '100%', textDecoration: 'none' }}
+          >
+            {isIconMenu ? (
+              <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1 }}>
+                <img src="/favicon.png" alt="TuneMavens Icon" style={{ height: '32px', width: 'auto', display: 'block' }} />
+                <span style={{ fontSize: '8px', fontWeight: 800, letterSpacing: '0.8px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-2px', alignSelf: 'flex-end' }}>beta</span>
+              </div>
+            ) : (
+              <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1 }}>
+                <img src="/tunemavens-logo-white.png" alt="TuneMavens Logo" style={{ height: '36px', width: 'auto', display: 'block', margin: '0 auto' }} />
+                <span style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '1.2px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-3px', alignSelf: 'flex-end' }}>beta</span>
+              </div>
+            )}
+          </Link>
+        </div>
+
+        <button 
+          onClick={() => {
+            setCollapsed(!collapsed);
+            setHoveredNavItem(null);
+          }} 
+          onMouseEnter={(e) => handleNavItemMouseEnter('collapse-toggle', { label: isIconMenu ? "Expand Sidecar" : "Switch to Icon Menu", category: 'Navigation', desc: 'Toggle sidecar layout between icon menu and full labels' }, e)}
+          onMouseLeave={handleNavItemMouseLeave}
+          className="dashboard-nav-item collapse-toggle-btn"
+          style={{ flexShrink: 0, border: 'none', background: 'transparent', padding: '6px', justifyContent: 'center', width: '100%', marginBottom: '8px', color: '#94a3b8' }}
+          title={!isIconMenu ? "Collapse Sidebar" : undefined}
+        >
+          {isIconMenu ? <RiArrowRightSFill size={16} /> : <RiArrowLeftSFill size={16} />}
+        </button>
+
+        <nav
+          className="dashboard-sidebar-scroll dashboard-sidebar-nav"
           data-testid="dashboard-sidebar-scroll"
           data-tour="sidebar-scroll"
           onScroll={() => setHoveredNavItem(null)}
+          style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}
         >
-          <div className="dashboard-sidebar-header" style={{ flexDirection: isIconMenu ? 'column' : 'row', gap: '10px', alignItems: 'center' }}>
-            <Link 
-              to={activeUser?.role === 'consumer' ? "/native-apps/tunestream" : "/"} 
-              title={!isIconMenu ? (activeUser?.role === 'consumer' ? "TuneStream - a tunemavens utility" : "Back to TuneMavens public site") : undefined} 
-              data-testid="sidebar-logo-link" 
-              onMouseEnter={(e) => handleNavItemMouseEnter('sidebar-logo', { label: activeUser?.role === 'consumer' ? "TuneStream" : "TuneMavens", category: 'Navigation', desc: 'Return to portal overview' }, e)}
-              onMouseLeave={handleNavItemMouseLeave}
-              style={{ display: 'flex', justifyContent: 'center', width: '100%', textDecoration: 'none' }}
-            >
-              {isIconMenu ? (
-                activeUser?.role === 'consumer' ? (
-                  <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1 }}>
-                    <img src={ROLE_LOGOS['consumer'] || "/assets/tunestream-logo.png"} alt="TuneStream Icon" style={{ height: '28px', width: 'auto', display: 'block' }} onError={e => { e.currentTarget.src = '/favicon.png'; }} />
-                    <span style={{ fontSize: '7px', fontWeight: 800, letterSpacing: '0.8px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-2px', alignSelf: 'flex-end' }}>beta</span>
-                  </div>
-                ) : (
-                  <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1 }}>
-                    <img src="/favicon.png" alt="TuneMavens Icon" style={{ height: '32px', width: 'auto', display: 'block' }} />
-                    <span style={{ fontSize: '8px', fontWeight: 800, letterSpacing: '0.8px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-2px', alignSelf: 'flex-end' }}>beta</span>
-                  </div>
-                )
-              ) : (
-                activeUser?.role === 'consumer' ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
-                    <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1 }}>
-                      <img src={ROLE_LOGOS['consumer'] || "/assets/tunestream-logo.png"} alt="TuneStream Logo" style={{ height: '32px', width: 'auto', display: 'block', margin: '0 auto' }} onError={e => { e.currentTarget.src = '/tunemavens-logo-white.png'; }} />
-                      <span style={{ fontSize: '9px', fontWeight: 800, letterSpacing: '1px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-3px', alignSelf: 'flex-end' }}>beta</span>
-                    </div>
-                    <span data-no-i18n="true" style={{ fontSize: '10px', color: '#00f2fe', letterSpacing: '0.4px', fontWeight: 700, textTransform: 'lowercase' }}>a tunemavens utility</span>
-                  </div>
-                ) : (
-                  <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1 }}>
-                    <img src="/tunemavens-logo-white.png" alt="TuneMavens Logo" style={{ height: '36px', width: 'auto', display: 'block', margin: '0 auto' }} />
-                    <span style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '1.2px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-3px', alignSelf: 'flex-end' }}>beta</span>
-                  </div>
-                )
-              )}
-            </Link>
-          </div>
-
-          <button 
-            onClick={() => {
-              setCollapsed(!collapsed);
-              setHoveredNavItem(null);
-            }} 
-            onMouseEnter={(e) => handleNavItemMouseEnter('collapse-toggle', { label: isIconMenu ? "Expand Sidecar" : "Switch to Icon Menu", category: 'Navigation', desc: 'Toggle sidecar layout between icon menu and full labels' }, e)}
-            onMouseLeave={handleNavItemMouseLeave}
-            className="dashboard-nav-item collapse-toggle-btn"
-            style={{ border: 'none', background: 'transparent', padding: '6px', justifyContent: 'center', width: '100%', marginBottom: '16px', color: '#94a3b8' }}
-            title={!isIconMenu ? "Collapse Sidebar" : undefined}
-          >
-            {isIconMenu ? <RiArrowRightSFill size={16} /> : <RiArrowLeftSFill size={16} />}
-          </button>
-
-          {Object.entries(getCategorizedMenu()).map(([category, items]) => (
-            <div key={category} className="sidebar-category-group" data-tour="sidebar-nav" style={{ marginBottom: '12px' }}>
+          {isAdminMode ? (
+            <div className="sidebar-category-group" style={{ marginBottom: '8px' }}>
               {!isIconMenu && (
-                <div style={{ fontSize: '10px', color: '#475569', fontWeight: 'bold', letterSpacing: '1px', textTransform: 'uppercase', padding: '6px 14px 4px' }}>
-                  {category}
+                <div
+                  style={{
+                    padding: '6px 12px 8px',
+                    fontSize: '10px',
+                    color: '#10b981',
+                    fontWeight: 700,
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  ADMIN &amp; CMS CONSOLE
                 </div>
               )}
-              <ul className="dashboard-nav-list" style={{ gap: '4px' }}>
-                {items.map(item => {
-                  const Icon = item.icon;
-                  return (
-                    <li key={item.id}>
-                      <button 
-                        data-tour={`nav-${item.id}`}
-                        data-tab={item.id}
-                        onClick={() => {
-                          if (['catalog', 'epk-builder'].includes(item.id)) {
-                            setCollapsed(true);
-                          }
-                          setActiveTab(item.id);
-                          setHoveredNavItem(null);
-                          if (isTabletOrMobile) setCollapsed(true);
-                        }} 
-                        onMouseEnter={(e) => handleNavItemMouseEnter(item.id, item, e)}
-                        onMouseLeave={handleNavItemMouseLeave}
-                        className={`dashboard-nav-item ${activeTab === item.id ? 'active' : ''}`}
-                        title={!isIconMenu ? item.label : undefined}
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start' }}
-                      >
-                        <Icon size={16} />
-                        {!isIconMenu && <span>{item.label}</span>}
-                      </button>
-                    </li>
-                  );
-                })}
+              <ul className="dashboard-nav-list" style={{ gap: '3px' }}>
+                {[
+                  { id: 'users', label: 'Users', icon: Users, desc: 'Manage users, roles, credits & suspensions' },
+                  { id: 'analytics', label: 'Analytics', icon: BarChart2, desc: 'Platform signups, revenue & usage analytics' },
+                  { id: 'cms', label: 'CMS Manager', icon: FileText, desc: 'Mother-CMS portal & region content control center' },
+                  { id: 'seo', label: 'SEO Manager', icon: TrendingUp, desc: 'Global meta, per-route overrides, JSON-LD, pixels, sitemap & audit' },
+                  { id: 'sentinel', label: 'Sentinel QA', icon: Activity, desc: 'Live ASGI & cross-platform QA diagnostics' },
+                  { id: 'audit', label: 'Audit Log', icon: Shield, desc: 'Immutable admin action history' },
+                  { id: 'settings', label: 'Settings', icon: SettingsIcon, desc: 'Global platform settings & maintenance controls' },
+                ].map(({ id, label, icon: Icon, desc }) => (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      data-testid={`admin-tab-${id}`}
+                      onClick={() => {
+                        setAdminSubTab(id);
+                        setHoveredNavItem(null);
+                        if (isTabletOrMobile) setCollapsed(true);
+                      }}
+                      onMouseEnter={(e) => handleNavItemMouseEnter(`admin-${id}`, { label, category: 'ADMIN & CMS', desc }, e)}
+                      onMouseLeave={handleNavItemMouseLeave}
+                      className={`dashboard-nav-item ${adminSubTab === id ? 'active' : ''}`}
+                      title={!isIconMenu ? label : undefined}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start', fontSize: '12px' }}
+                    >
+                      <Icon size={16} />
+                      {!isIconMenu && <span>{label}</span>}
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
-          ))}
+          ) : (
+          <>
+          {Object.entries(getCategorizedMenu()).map(([category, items]) => {
+            const isCatOpen = openCategories[category] !== false;
+            return (
+              <div key={category} className="sidebar-category-group" data-tour="sidebar-nav" style={{ marginBottom: '8px' }}>
+                {!isIconMenu && (
+                  <button
+                    type="button"
+                    className="sidebar-cat-toggle"
+                    onClick={() => toggleCategory(category)}
+                    style={{
+                      width: '100%',
+                      padding: '6px 12px 4px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      background: 'transparent',
+                      border: 'none',
+                      fontSize: '10px',
+                      color: '#64748b',
+                      fontWeight: 700,
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <span>{category}</span>
+                    {isCatOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                  </button>
+                )}
+                {(isIconMenu || isCatOpen) && (
+                  <ul className="dashboard-nav-list" style={{ gap: '3px' }}>
+                    {items.map(item => {
+                      const Icon = item.icon;
+                      return (
+                        <li key={item.id}>
+                          <button 
+                            data-tour={`nav-${item.id}`}
+                            data-tab={item.id}
+                            onClick={() => {
+                              if (item.id === 'events') {
+                                setHoveredNavItem(null);
+                                if (isTabletOrMobile) setCollapsed(true);
+                                window.location.hash = '#/events';
+                                return;
+                              }
+                              if (['catalog', 'epk-builder'].includes(item.id)) {
+                                setCollapsed(true);
+                              }
+                              setActiveTab(item.id);
+                              setHoveredNavItem(null);
+                              if (isTabletOrMobile) setCollapsed(true);
+                            }} 
+                            onMouseEnter={(e) => handleNavItemMouseEnter(item.id, item, e)}
+                            onMouseLeave={handleNavItemMouseLeave}
+                            className={`dashboard-nav-item ${activeTab === item.id ? 'active' : ''}`}
+                            title={!isIconMenu ? item.label : undefined}
+                            style={{ display: 'flex', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start', fontSize: '12px' }}
+                          >
+                            <Icon size={16} />
+                            {!isIconMenu && <span>{item.label}</span>}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
 
           <ul className="dashboard-nav-list" style={{ marginTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '8px' }}>
             <li>
               <Link 
                 to="/" 
                 className="dashboard-nav-item"
-                style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start' }}
+                style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start', fontSize: '12px' }}
                 onMouseEnter={(e) => handleNavItemMouseEnter('back-to-site', { label: 'Back to Home Site', category: 'Navigation', desc: 'Exit dashboard and return to TuneMavens public landing page' }, e)}
                 onMouseLeave={handleNavItemMouseLeave}
                 title={!isIconMenu ? "Back to Home Site" : undefined}
@@ -3288,43 +3404,180 @@ function DashboardView({
               </Link>
             </li>
           </ul>
-        </div>
+          </>
+          )}
+        </nav>
 
-        <div className="dashboard-sidebar-footer" data-tour="sidebar-profile-card">
-          <div 
-            className="dashboard-profile-card"
-            onMouseEnter={(e) => handleNavItemMouseEnter('profile-card', { label: sessionUser.name || 'Sandbox User', category: 'Account', desc: `Role: ${sessionUser.role || 'creator'} • Click to toggle Admin/Creator role` }, e)}
-            onMouseLeave={handleNavItemMouseLeave}
-          >
-            <div className="dashboard-avatar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(34, 211, 238, 0.1)', color: 'var(--cyan)', fontWeight: 'bold', fontSize: '14px', flexShrink: 0 }}>
-              {sessionUser.name ? sessionUser.name.charAt(0) : 'A'}
-            </div>
-            {!isIconMenu && (
-              <div className="dashboard-profile-info">
-                <h5>{sessionUser.name || 'Sandbox User'}</h5>
-                <span 
-                  onClick={async () => {
-                    const newRole = sessionUser.role === 'admin' ? 'creator' : 'admin';
-                    try {
-                      if (newRole === 'admin') {
-                        await adminApi.becomeAdmin();
-                      }
-                    } catch (e) {
-                      console.warn('API elevation warning:', e);
-                    }
-                    const merged = { ...sessionUser, role: newRole };
-                    if (onUpdateUser) onUpdateUser(merged);
-                    sessionStorage.setItem('tunemavens_session', JSON.stringify(merged));
-                    window.location.reload();
+        {/* PINNED BOTTOM DOCK: BACK TO DASHBOARD (in Admin mode) OR ADMIN & CMS + SETTINGS + LOG OUT */}
+        <div
+          className="dashboard-sidebar-dock dashboard-sidebar-nav"
+          data-testid="sidebar-pinned-dock"
+          style={{ flexShrink: 0, borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '8px' }}
+        >
+          {isAdminMode ? (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('home');
+                setHoveredNavItem(null);
+                if (isTabletOrMobile) setCollapsed(true);
+              }}
+              data-testid="sidebar-back-to-dashboard-btn"
+              className="dashboard-nav-item"
+              onMouseEnter={(e) => handleNavItemMouseEnter('back-to-dashboard', { label: 'Back to Dashboard', category: 'Navigation', desc: 'Exit Admin & CMS Console and return to your TuneMavens dashboard' }, e)}
+              onMouseLeave={handleNavItemMouseLeave}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: isIconMenu ? 'center' : 'flex-start',
+                color: '#10b981',
+                fontWeight: 600,
+                fontSize: '12px',
+                marginBottom: '4px',
+              }}
+              title={!isIconMenu ? 'Back to Dashboard' : undefined}
+            >
+              <ChevronLeft size={16} color="#10b981" />
+              {!isIconMenu && <span>Back to Dashboard</span>}
+            </button>
+          ) : (
+            <>
+          {isAdminUser && (
+            <>
+              {!isIconMenu && (
+                <button
+                  type="button"
+                  className="sidebar-cat-toggle"
+                  onClick={() => toggleCategory('admin')}
+                  data-testid="sidebar-admin-cat-toggle"
+                  style={{
+                    width: '100%',
+                    padding: '4px 12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    background: 'transparent',
+                    border: 'none',
+                    fontSize: '10px',
+                    color: '#10b981',
+                    fontWeight: 700,
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                    cursor: 'pointer',
                   }}
-                  title="Sandbox Toggle: Click to toggle Admin/Creator role"
-                  style={{ cursor: 'pointer', background: 'rgba(255,255,255,0.06)', padding: '2px 6px', borderRadius: '3px', border: '1px solid rgba(255,255,255,0.1)', display: 'inline-block', marginTop: '2px' }}
                 >
-                  ⚙️  {sessionUser.role || 'creator'}
-                </span>
-              </div>
-            )}
-          </div>
+                  <span>ADMIN &amp; CMS</span>
+                  {openCategories.admin !== false ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                </button>
+              )}
+
+              {(isIconMenu || openCategories.admin !== false) && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdminSubTab('cms');
+                      setActiveTab('cms');
+                      setHoveredNavItem(null);
+                      if (isTabletOrMobile) setCollapsed(true);
+                    }}
+                    data-testid="sidebar-cms-btn"
+                    className={`dashboard-nav-item ${activeTab === 'cms' ? 'active' : ''}`}
+                    onMouseEnter={(e) => handleNavItemMouseEnter('cms', { label: 'Mother-CMS', category: 'ADMIN & CMS', desc: 'Portal-aware & region-aware live content control center' }, e)}
+                    onMouseLeave={handleNavItemMouseLeave}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: isIconMenu ? 'center' : 'flex-start',
+                      color: activeTab === 'cms' ? '#10b981' : '#34d399',
+                      fontWeight: 600,
+                      fontSize: '12px',
+                    }}
+                    title={!isIconMenu ? 'Mother-CMS' : undefined}
+                  >
+                    <Globe size={16} color="#10b981" />
+                    {!isIconMenu && <span>Mother-CMS</span>}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdminSubTab('seo');
+                      setActiveTab('seo');
+                      setHoveredNavItem(null);
+                      if (isTabletOrMobile) setCollapsed(true);
+                    }}
+                    data-testid="sidebar-seo-btn"
+                    className={`dashboard-nav-item ${activeTab === 'seo' ? 'active' : ''}`}
+                    onMouseEnter={(e) => handleNavItemMouseEnter('seo', { label: 'SEO Manager', category: 'ADMIN & CMS', desc: 'Global meta, per-route overrides, JSON-LD, pixels, sitemap & SEO audit' }, e)}
+                    onMouseLeave={handleNavItemMouseLeave}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: isIconMenu ? 'center' : 'flex-start',
+                      color: activeTab === 'seo' ? '#22d3ee' : undefined,
+                      fontWeight: 600,
+                      fontSize: '12px',
+                    }}
+                    title={!isIconMenu ? 'SEO Manager' : undefined}
+                  >
+                    <TrendingUp size={16} color="#22d3ee" />
+                    {!isIconMenu && <span>SEO Manager</span>}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdminSubTab('users');
+                      setActiveTab('admin');
+                      setHoveredNavItem(null);
+                      if (isTabletOrMobile) setCollapsed(true);
+                    }}
+                    data-testid="sidebar-admin-btn"
+                    className={`dashboard-nav-item ${activeTab === 'admin' ? 'active' : ''}`}
+                    onMouseEnter={(e) => handleNavItemMouseEnter('admin', { label: 'Admin Console', category: 'ADMIN & CMS', desc: 'Users, Analytics, CMS Manager, SEO Manager, Sentinel QA, Audit Log & Settings' }, e)}
+                    onMouseLeave={handleNavItemMouseLeave}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: isIconMenu ? 'center' : 'flex-start',
+                      fontSize: '12px',
+                    }}
+                    title={!isIconMenu ? 'Admin Console' : undefined}
+                  >
+                    <Shield size={16} color="#f59e0b" />
+                    {!isIconMenu && <span>Admin Console</span>}
+                  </button>
+                </>
+              )}
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('profile');
+              setHoveredNavItem(null);
+              if (isTabletOrMobile) setCollapsed(true);
+            }}
+            data-testid="sidebar-settings-btn"
+            className={`dashboard-nav-item ${activeTab === 'profile' || activeTab === 'settings' ? 'active' : ''}`}
+            onMouseEnter={(e) => handleNavItemMouseEnter('profile', { label: 'Settings', category: 'Account', desc: 'Profile, security & workspace preferences' }, e)}
+            onMouseLeave={handleNavItemMouseLeave}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isIconMenu ? 'center' : 'flex-start',
+              fontSize: '12px',
+            }}
+            title={!isIconMenu ? 'Settings' : undefined}
+          >
+            <SettingsIcon size={16} color="#94a3b8" />
+            {!isIconMenu && <span>Settings</span>}
+          </button>
+          </>
+          )}
+
           <button
             type="button"
             onClick={(e) => {
@@ -3337,14 +3590,24 @@ function DashboardView({
                 window.location.reload();
               }
             }}
-            className="dashboard-nav-item" 
-            style={{ width: '100%', border: 'none', background: 'rgba(239, 68, 68, 0.05)', color: '#ef4444', justifyContent: 'center', marginTop: '8px', padding: isIconMenu ? '10px 0' : '10px 14px' }}
+            data-testid="sidebar-logout-btn"
+            className="dashboard-nav-item"
+            style={{
+              width: '100%',
+              border: 'none',
+              background: 'rgba(239, 68, 68, 0.08)',
+              color: '#ef4444',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: isIconMenu ? 'center' : 'flex-start',
+              fontSize: '12px',
+            }}
             onMouseEnter={(e) => handleNavItemMouseEnter('logout', { label: 'Log Out', category: 'Account', desc: 'Securely sign out of your TuneMavens account session' }, e)}
             onMouseLeave={handleNavItemMouseLeave}
             title={!isIconMenu ? "Log Out" : undefined}
           >
-            <RiLogoutBoxRFill size={14} />
-            {!isIconMenu && "Log Out"}
+            <LogOut size={16} color="#ef4444" />
+            {!isIconMenu && <span>Log Out</span>}
           </button>
         </div>
       </aside>
@@ -3613,6 +3876,43 @@ function DashboardView({
 
       {/* Collapsed Sidebar Hover Tooltip */}
       {renderHoverTooltip()}
+
+      {/* Admin & Mother-CMS Toast Notifications */}
+      {toasts.length > 0 && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            zIndex: 9999,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+            maxWidth: '360px',
+          }}
+          data-testid="dashboard-toast-stack"
+        >
+          {toasts.map((t) => (
+            <div
+              key={t.id}
+              style={{
+                padding: '12px 16px',
+                borderRadius: '4px',
+                background: '#0f172a',
+                border: `1px solid ${t.type === 'error' ? '#ef4444' : t.type === 'success' ? '#10b981' : '#22d3ee'}`,
+                color: '#f8fafc',
+                boxShadow: '0 12px 30px rgba(0,0,0,0.6)',
+                fontSize: '12.5px',
+              }}
+            >
+              <div style={{ fontWeight: 700, color: t.type === 'error' ? '#f87171' : t.type === 'success' ? '#34d399' : '#22d3ee' }}>
+                {t.title}
+              </div>
+              {t.msg && <div style={{ color: '#cbd5e1', marginTop: '2px' }}>{t.msg}</div>}
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Global TuneStream Audio Player */}
       <GlobalAudioPlayer
@@ -11128,7 +11428,8 @@ function AppContent({
   playerPos,
   setPlayerPos,
   creatorEpk,
-  setCreatorEpk
+  setCreatorEpk,
+  initialPanel = null,
 }) {
   const [scrolled, setScrolled] = useState(false);
   const { country } = useRegion();
@@ -11173,10 +11474,12 @@ function AppContent({
     }
   }, [location.pathname, location.search, navigate]);
 
+  const activePortal = resolveActivePortal(location.pathname, location.search);
   const isAuthModalActive = location.pathname === '/login' || location.pathname === '/register' || location.pathname === '/set-password' || location.pathname === '/verify-email';
   const backgroundLocation = isAuthModalActive ? { pathname: lastNonAuthPath } : location;
 
   return (
+    <CmsProvider portal={activePortal}>
     <div style={{ position: 'relative', width: '100%', minHeight: '100vh' }}>
       <div 
         className={`app-landing-wrapper ${scrolled ? 'scrolled' : ''}`}
@@ -11229,8 +11532,8 @@ function AppContent({
           <Route path="/publishing" element={<PublishingView sessionUser={sessionUser} />} />
           <Route path="/distribution" element={<DistributionView sessionUser={sessionUser} />} />
           <Route path="/tours" element={<ToursView sessionUser={sessionUser} />} />
-          <Route path="/events" element={<ToursView sessionUser={sessionUser} initialTab="concerts" />} />
-          <Route path="/concerts" element={<ToursView sessionUser={sessionUser} initialTab="concerts" />} />
+          <Route path="/events" element={<EventsAppView sessionUser={sessionUser} />} />
+          <Route path="/concerts" element={<EventsAppView sessionUser={sessionUser} />} />
           <Route path="/tour-capital" element={<TourCapitalView sessionUser={sessionUser} />} />
           <Route path="/tours/capital" element={<Navigate to="/tour-capital" replace />} />
           <Route path="/vc-capital" element={<Navigate to="/tour-capital" replace />} />
@@ -11266,6 +11569,24 @@ function AppContent({
           <Route path="/wall-of-fame/claim/:token" element={<WallOfFameClaimView sessionUser={sessionUser} />} />
           <Route path="/community/claim/:token" element={<WallOfFameClaimView sessionUser={sessionUser} />} />
           <Route path="/admin" element={<BackendAdminBridge />} />
+          <Route path="/admin/seo" element={
+            sessionUser ? (
+              <DashboardView
+                sessionUser={sessionUser}
+                onLogout={handleLogout}
+                onUpdateUser={handleLogin}
+                catalogTracks={catalogTracks}
+                setCatalogTracks={setCatalogTracks}
+                ledgerRows={ledgerRows}
+                setLedgerRows={setLedgerRows}
+                creatorEpk={creatorEpk}
+                setCreatorEpk={setCreatorEpk}
+                initialPanel="seo"
+              />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          } />
           <Route path="/admin/wall-of-fame" element={<BackendAdminBridge />} />
           <Route path="/community/admin" element={<BackendAdminBridge />} />
           <Route path="/epk" element={<CreatorEpkView sessionUser={sessionUser} />} />
@@ -11513,6 +11834,7 @@ function AppContent({
         </div>
       )}
     </div>
+    </CmsProvider>
   );
 }
 
@@ -11865,6 +12187,7 @@ function App() {
   return (
     <Router>
       <ScrollToTop />
+      <SEORouteListener />
       <LocaleWelcomeBanner />
       <AppContent 
         sessionUser={sessionUser}

@@ -199,6 +199,48 @@ export const APP_DOC_MAPPINGS = {
     appTitle: 'TuneStream Audio Controls'
   },
   // Profile, Account & Tax
+  'events': {
+    articleId: 'global-tours-live-concerts-ticketing',
+    fallbackArticleId: 'live-touring-guarantees-riders-settlement',
+    label: 'Live Events, Ticketing & Free-RSVP Guide',
+    appTitle: 'TuneMavens Event App'
+  },
+  'discover': {
+    articleId: 'global-tours-live-concerts-ticketing',
+    fallbackArticleId: 'live-touring-guarantees-riders-settlement',
+    label: 'Live Events, Ticketing & Free-RSVP Guide',
+    appTitle: 'TuneMavens Event App'
+  },
+  'my-passes': {
+    articleId: 'global-tours-live-concerts-ticketing',
+    fallbackArticleId: 'how-support-ticketing-works',
+    label: 'QR Passes, Tickets & RSVP Management',
+    appTitle: 'My Event Passes'
+  },
+  'create-event': {
+    articleId: 'live-touring-guarantees-riders-settlement',
+    fallbackArticleId: 'global-tours-live-concerts-ticketing',
+    label: 'Event Setup, Capacities & Guest Limits',
+    appTitle: 'Event Creator Studio'
+  },
+  'guest-lists': {
+    articleId: 'smart-crm-email-reachout-and-target-groups',
+    fallbackArticleId: 'global-tours-live-concerts-ticketing',
+    label: 'Smart CRM Guest Lists & Invitations',
+    appTitle: 'Event Guest Lists'
+  },
+  'door-scanner': {
+    articleId: 'global-tours-live-concerts-ticketing',
+    fallbackArticleId: 'how-support-ticketing-works',
+    label: 'Door QR Check-In & Capacity Ops',
+    appTitle: 'Door QR Scanner'
+  },
+  'tour-capital': {
+    articleId: 'tour-vc-underwriting-career-sponsorship',
+    fallbackArticleId: 'corporate-ads-and-brand-flights',
+    label: 'Tour Capital, Sponsorships & Affiliates',
+    appTitle: 'Tour Capital & Sponsorships'
+  },
   'profile': {
     articleId: 'account-security-2fa-and-roles',
     fallbackArticleId: 'legal-foundations-llc-trademark-tax-w8ben',
