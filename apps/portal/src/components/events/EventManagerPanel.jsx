@@ -122,6 +122,9 @@ export default function EventManagerPanel({
   const [loadingGroups, setLoadingGroups] = useState(false);
   const [syncingGroupToEvent, setSyncingGroupToEvent] = useState(false);
   const [savingListToCrm, setSavingListToCrm] = useState(false);
+  const [showNewGroupForm, setShowNewGroupForm] = useState(false);
+  const [newGroupForm, setNewGroupForm] = useState({ name: '', description: '', contactsText: '' });
+  const [creatingGroup, setCreatingGroup] = useState(false);
 
   const loadTargetGroups = useCallback(async () => {
     setLoadingGroups(true);
@@ -225,6 +228,58 @@ export default function EventManagerPanel({
       onNotify?.('Failed to sync Smart CRM Target Group to guest list.', 'alert');
     } finally {
       setSyncingGroupToEvent(false);
+    }
+  };
+
+  const handleCreateNewTargetGroup = async (e) => {
+    e.preventDefault();
+    const cleanName = newGroupForm.name.trim();
+    if (!cleanName) {
+      onNotify?.('Please enter a Target Group name.', 'alert');
+      return;
+    }
+    const entries = [];
+    const seen = new Set();
+    const lines = (newGroupForm.contactsText || '').split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+    for (const line of lines) {
+      const angleMatch = line.match(/^(.*?)\s*<([^>\s]+@[^>\s]+)>$/);
+      const rawEmail = angleMatch ? angleMatch[2].trim().toLowerCase() : (line.includes('@') ? line.trim().toLowerCase() : '');
+      if (!rawEmail || seen.has(rawEmail)) continue;
+      seen.add(rawEmail);
+      const rawName = angleMatch && angleMatch[1].trim() ? angleMatch[1].trim() : rawEmail.split('@')[0];
+      entries.push({ name: rawName, email: rawEmail });
+    }
+    setCreatingGroup(true);
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      const tok = tokenStore?.get?.();
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
+      const res = await fetch('/api/crm/target-groups', {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          name: cleanName,
+          description: newGroupForm.description.trim() || 'Created from TuneEvents Guest List',
+          entries,
+        }),
+      });
+      if (res.ok) {
+        const created = await res.json();
+        const createdId = created.id || created._id || '';
+        setTargetGroups(prev => [created, ...prev]);
+        if (createdId) setSelectedGroupId(createdId);
+        setShowNewGroupForm(false);
+        setNewGroupForm({ name: '', description: '', contactsText: '' });
+        onNotify?.(`Smart CRM Target Group "${cleanName}" created (${entries.length} contacts).`, 'success');
+      } else {
+        const err = await res.json().catch(() => ({}));
+        onNotify?.(err.detail || 'Could not create Target Group.', 'alert');
+      }
+    } catch (_) {
+      onNotify?.('Network error creating Target Group.', 'alert');
+    } finally {
+      setCreatingGroup(false);
     }
   };
 
@@ -482,13 +537,22 @@ export default function EventManagerPanel({
               <select
                 className="events-select"
                 style={{ flex: '1 1 260px', minWidth: '220px' }}
-                value={selectedGroupId}
-                onChange={e => setSelectedGroupId(e.target.value)}
+                value={showNewGroupForm ? '__NEW_TARGET_GROUP__' : selectedGroupId}
+                onChange={e => {
+                  const val = e.target.value;
+                  if (val === '__NEW_TARGET_GROUP__') {
+                    setShowNewGroupForm(true);
+                  } else {
+                    setShowNewGroupForm(false);
+                    setSelectedGroupId(val);
+                  }
+                }}
                 disabled={loadingGroups}
                 data-testid="crm-target-group-select"
               >
+                <option value="__NEW_TARGET_GROUP__">+ New Target Group...</option>
                 {targetGroups.length === 0 ? (
-                  <option value="">{loadingGroups ? 'Loading Smart CRM Target Groups...' : 'No Smart CRM Target Groups found'}</option>
+                  <option value="">{loadingGroups ? 'Loading Smart CRM Target Groups...' : 'No existing Target Groups'}</option>
                 ) : (
                   targetGroups.map(g => {
                     const gid = g.id || g._id;
@@ -522,6 +586,71 @@ export default function EventManagerPanel({
                 <RiUserAddFill /> {savingListToCrm ? 'Saving...' : 'Save Guest List as CRM Target Group'}
               </button>
             </div>
+
+            {showNewGroupForm && (
+              <form
+                onSubmit={handleCreateNewTargetGroup}
+                style={{
+                  marginTop: '14px',
+                  padding: '14px',
+                  background: '#060813',
+                  border: '1px solid rgba(34, 211, 238, 0.35)',
+                  borderRadius: '3px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+                data-testid="new-target-group-form"
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong style={{ fontSize: '13px', color: '#22d3ee' }}>Create New Smart CRM Target Group</strong>
+                  <button
+                    type="button"
+                    className="events-btn-secondary"
+                    style={{ padding: '4px 10px', fontSize: '11.5px' }}
+                    onClick={() => setShowNewGroupForm(false)}
+                  >
+                    Cancel
+                  </button>
+                </div>
+                <div className="events-grid-2">
+                  <div>
+                    <label className="events-field-label">Target Group Name *</label>
+                    <input
+                      className="events-input"
+                      required
+                      placeholder="e.g., Nairobi VIP Press & Promoters"
+                      value={newGroupForm.name}
+                      onChange={e => setNewGroupForm(prev => ({ ...prev, name: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="events-field-label">Description</label>
+                    <input
+                      className="events-input"
+                      placeholder="Optional description"
+                      value={newGroupForm.description}
+                      onChange={e => setNewGroupForm(prev => ({ ...prev, description: e.target.value }))}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="events-field-label">Contacts (one per line: email or Name &lt;email&gt;)</label>
+                  <textarea
+                    rows={3}
+                    className="events-textarea"
+                    placeholder={"Aisha Mwangi <aisha@example.com>\nbooking@kenyalive.ke"}
+                    value={newGroupForm.contactsText}
+                    onChange={e => setNewGroupForm(prev => ({ ...prev, contactsText: e.target.value }))}
+                  />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+                  <button type="submit" className="events-btn-primary" disabled={creatingGroup}>
+                    <RiAddCircleFill /> {creatingGroup ? 'Creating Group...' : 'Create & Select Target Group'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
 
           <form onSubmit={handleSendInvite} className="events-card" style={{ marginBottom: '18px' }}>
