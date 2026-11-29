@@ -147,7 +147,7 @@ const SIDEBAR_GROUPS = [
 
 const FLAT_NAV_ITEMS = SIDEBAR_GROUPS.flatMap(g => g.items);
 
-export default function EventsAppView({ sessionUser }) {
+export default function EventsAppView({ sessionUser, embeddedInDashboard = false }) {
   const location = useLocation();
   const initialQueryTab = useMemo(() => {
     const params = new URLSearchParams(location.search);
@@ -272,7 +272,7 @@ export default function EventsAppView({ sessionUser }) {
   const activeNavMeta = FLAT_NAV_ITEMS.find(i => i.id === activeTab) || FLAT_NAV_ITEMS[0];
 
   return (
-    <div className="events-app-shell" data-testid="events-app-shell">
+    <div className={`events-app-shell ${embeddedInDashboard ? 'embedded' : ''}`} data-testid="events-app-shell">
       <SEO
         title="TuneMavens Event App | Live Concerts, Free-RSVP & Tour Operations"
         description="Persona-driven event management, live concert ticketing, M-Pesa & TunePay passes, Smart CRM guest lists, and AI-Assisted event guides."
