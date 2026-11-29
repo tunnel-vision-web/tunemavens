@@ -32,7 +32,7 @@ import {
   RiSubtractLine, RiExternalLinkLine, RiSparklingLine, RiPaletteLine, RiImageAddLine, RiArrowUpSLine, RiArrowDownSLine, RiStarLine, RiMusic2Line, RiSearchLine,
   RiPriceTag3Fill, RiLayoutMasonryFill, RiMegaphoneFill, RiUserSharedFill, RiTeamFill,
   RiShieldCheckFill, RiCustomerService2Fill, RiFundsBoxFill, RiSparklingFill, RiCompass3Fill,
-  RiMailSendLine, RiInboxArchiveLine
+  RiMailSendLine, RiInboxArchiveLine, RiCalendarEventFill
 } from 'react-icons/ri'
 
 // Local assets
