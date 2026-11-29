@@ -8,6 +8,7 @@ import {
 } from 'react-icons/ri'
 import EmailReachoutManager from './EmailReachoutManager.jsx'
 import AppHelpAiControls from './common/AppHelpAiControls.jsx'
+import ExpandableTableWrap from './common/ExpandableTableModal.jsx'
 
 const CREATOR_PROFILES = {
   admin: {
@@ -940,6 +941,30 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
             {syncing ? 'Syncing...' : 'Sync Central CRM'}
           </button>
 
+          {typeof onNavigateTab === 'function' && (
+            <button
+              type="button"
+              onClick={() => onNavigateTab('events')}
+              style={{
+                background: 'rgba(34,211,238,0.1)',
+                border: '1px solid rgba(34,211,238,0.35)',
+                color: '#22d3ee',
+                padding: '6px 12px',
+                borderRadius: '3px',
+                fontSize: '0.78rem',
+                fontWeight: 800,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+              title="Open Event Guest Lists & Live Ops"
+            >
+              <RiExternalLinkLine size={14} />
+              Event Guest Lists
+            </button>
+          )}
+
           <div style={{ display: 'flex', alignItems: 'center', background: '#04060d', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '3px', padding: '4px 10px' }}>
             <span style={{ fontSize: '0.75rem', color: '#64748b', marginRight: '6px', fontWeight: 700 }}>ACCOUNT / CREATOR:</span>
             <select
@@ -1259,6 +1284,7 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
                 No fans matching current filter criteria.
               </div>
             ) : (
+              <ExpandableTableWrap title="Smart CRM Contacts & Outreach">
               <div style={{ background: '#0a0f1d', borderRadius: '3px', border: '1px solid rgba(255,255,255,0.08)', overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.82rem' }}>
                   <thead>
@@ -1405,6 +1431,7 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
                   </tbody>
                 </table>
               </div>
+              </ExpandableTableWrap>
             )}
           </div>
         )}

@@ -28,6 +28,7 @@ export default function EventManagerPanel({
   onRefreshDb,
   onNotify,
   onNavigateTab,
+  onOpenCrm,
 }) {
   // ---------------- CREATE EVENT STATE ----------------
   const [form, setForm] = useState({
@@ -115,6 +116,35 @@ export default function EventManagerPanel({
   const [inviteForm, setInviteForm] = useState({ name: '', email: '', role_tag: 'VIP Guest', plus_ones: 1 });
   const [sendingInvite, setSendingInvite] = useState(false);
 
+  // Smart CRM Target Groups Bridge State
+  const [targetGroups, setTargetGroups] = useState([]);
+  const [selectedGroupId, setSelectedGroupId] = useState('');
+  const [loadingGroups, setLoadingGroups] = useState(false);
+  const [syncingGroupToEvent, setSyncingGroupToEvent] = useState(false);
+  const [savingListToCrm, setSavingListToCrm] = useState(false);
+
+  const loadTargetGroups = useCallback(async () => {
+    setLoadingGroups(true);
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      const tok = tokenStore?.get?.();
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
+      const res = await fetch('/api/crm/target-groups', { headers, credentials: 'include' });
+      if (res.ok) {
+        const data = await res.json();
+        const groups = Array.isArray(data?.groups) ? data.groups : [];
+        setTargetGroups(groups);
+        if (groups.length > 0 && !selectedGroupId) {
+          setSelectedGroupId(groups[0].id || groups[0]._id || '');
+        }
+      }
+    } catch (_) {
+      // ignore
+    } finally {
+      setLoadingGroups(false);
+    }
+  }, [selectedGroupId]);
+
   const loadGuestList = useCallback(async (evtId) => {
     if (!evtId || !permissions.canManageGuestList) return;
     setLoadingGuests(true);
@@ -144,8 +174,104 @@ export default function EventManagerPanel({
   useEffect(() => {
     if (mode === 'guest-lists') {
       loadGuestList(selectedEventId);
+      loadTargetGroups();
     }
-  }, [mode, selectedEventId, loadGuestList]);
+  }, [mode, selectedEventId, loadGuestList, loadTargetGroups]);
+
+  const selectedTargetGroup = targetGroups.find(g => (g.id || g._id) === selectedGroupId) || null;
+
+  const handleInviteTargetGroup = async () => {
+    if (!selectedEventId || !selectedTargetGroup) return;
+    const entries = Array.isArray(selectedTargetGroup.entries) ? selectedTargetGroup.entries : [];
+    if (entries.length === 0) {
+      onNotify?.(`Target Group "${selectedTargetGroup.name}" has no contacts to invite.`, 'alert');
+      return;
+    }
+    setSyncingGroupToEvent(true);
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      const tok = tokenStore?.get?.();
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
+
+      const existingEmails = new Set([
+        ...guestData.invited.map(g => (g.email || '').toLowerCase()),
+        ...guestData.confirmed.map(g => (g.email || '').toLowerCase()),
+      ]);
+      const toInvite = entries.filter(e => e.email && !existingEmails.has(e.email.toLowerCase()));
+      if (toInvite.length === 0) {
+        onNotify?.(`All ${entries.length} contacts from "${selectedTargetGroup.name}" are already on this guest list.`, 'success');
+        setSyncingGroupToEvent(false);
+        return;
+      }
+
+      let invitedCount = 0;
+      for (const entry of toInvite.slice(0, 50)) {
+        const res = await fetch(`/api/events/${encodeURIComponent(selectedEventId)}/invitations`, {
+          method: 'POST',
+          headers,
+          credentials: 'include',
+          body: JSON.stringify({
+            name: entry.name || entry.email.split('@')[0],
+            email: entry.email,
+            role_tag: `CRM: ${selectedTargetGroup.name}`,
+            plus_ones: 1,
+          }),
+        });
+        if (res.ok) invitedCount += 1;
+      }
+      onNotify?.(`Invited ${invitedCount} contact(s) from Smart CRM Target Group "${selectedTargetGroup.name}".`, 'success');
+      loadGuestList(selectedEventId);
+    } catch (_) {
+      onNotify?.('Failed to sync Smart CRM Target Group to guest list.', 'alert');
+    } finally {
+      setSyncingGroupToEvent(false);
+    }
+  };
+
+  const handleSaveGuestListToCrm = async () => {
+    const activeEvent = eventDirectory.find(ev => ev.id === selectedEventId);
+    const combined = [...guestData.confirmed, ...guestData.invited];
+    const seen = new Set();
+    const entries = [];
+    for (const g of combined) {
+      const em = (g.email || '').trim().toLowerCase();
+      if (!em || seen.has(em)) continue;
+      seen.add(em);
+      entries.push({ name: g.name || em.split('@')[0], email: em });
+    }
+    if (entries.length === 0) {
+      onNotify?.('No invited or confirmed guests with emails to export to Smart CRM.', 'alert');
+      return;
+    }
+    setSavingListToCrm(true);
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      const tok = tokenStore?.get?.();
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
+      const groupName = `Event Guests: ${activeEvent?.title || selectedEventId}`;
+      const res = await fetch('/api/crm/target-groups', {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({
+          name: groupName,
+          description: `Synced from Event Guest List (${entries.length} guests)`,
+          entries,
+        }),
+      });
+      if (res.ok) {
+        onNotify?.(`Created Smart CRM Target Group "${groupName}" with ${entries.length} contacts.`, 'success');
+        loadTargetGroups();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        onNotify?.(err.detail || 'Could not create Smart CRM Target Group.', 'alert');
+      }
+    } catch (_) {
+      onNotify?.('Network error saving guest list to Smart CRM.', 'alert');
+    } finally {
+      setSavingListToCrm(false);
+    }
+  };
 
   const handleSendInvite = async (e) => {
     e.preventDefault();
@@ -332,6 +458,70 @@ export default function EventManagerPanel({
                 <option key={ev.id} value={ev.id}>{ev.title}</option>
               ))}
             </select>
+          </div>
+
+          {/* Smart CRM Target Groups Bidirectional Bridge */}
+          <div className="events-card" style={{ marginBottom: '18px', borderColor: 'rgba(34, 211, 238, 0.3)', background: 'rgba(34, 211, 238, 0.04)' }} data-testid="crm-target-group-bridge">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+              <div>
+                <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#22d3ee', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <RiGroupFill /> Connected Smart CRM Target Groups
+                </div>
+                <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>
+                  Invite an entire Smart CRM Target Group to this event in one click, or push this guest list back to Smart CRM for Reachout campaigns.
+                </div>
+              </div>
+              {onOpenCrm && (
+                <button type="button" className="events-btn-secondary" onClick={onOpenCrm} data-testid="open-smart-crm-btn">
+                  <RiShareForwardFill /> Open Smart CRM &amp; Reachout
+                </button>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+              <select
+                className="events-select"
+                style={{ flex: '1 1 260px', minWidth: '220px' }}
+                value={selectedGroupId}
+                onChange={e => setSelectedGroupId(e.target.value)}
+                disabled={loadingGroups}
+                data-testid="crm-target-group-select"
+              >
+                {targetGroups.length === 0 ? (
+                  <option value="">{loadingGroups ? 'Loading Smart CRM Target Groups...' : 'No Smart CRM Target Groups found'}</option>
+                ) : (
+                  targetGroups.map(g => {
+                    const gid = g.id || g._id;
+                    const count = Array.isArray(g.entries) ? g.entries.length : (g.member_count || 0);
+                    return (
+                      <option key={gid} value={gid}>
+                        {g.name} ({count} contacts)
+                      </option>
+                    );
+                  })
+                )}
+              </select>
+
+              <button
+                type="button"
+                className="events-btn-primary"
+                onClick={handleInviteTargetGroup}
+                disabled={syncingGroupToEvent || !selectedTargetGroup}
+                data-testid="invite-target-group-btn"
+              >
+                <RiSendPlaneFill /> {syncingGroupToEvent ? 'Inviting Group...' : 'Invite Target Group'}
+              </button>
+
+              <button
+                type="button"
+                className="events-btn-secondary"
+                onClick={handleSaveGuestListToCrm}
+                disabled={savingListToCrm}
+                data-testid="save-guest-list-to-crm-btn"
+              >
+                <RiUserAddFill /> {savingListToCrm ? 'Saving...' : 'Save Guest List as CRM Target Group'}
+              </button>
+            </div>
           </div>
 
           <form onSubmit={handleSendInvite} className="events-card" style={{ marginBottom: '18px' }}>

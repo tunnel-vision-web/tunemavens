@@ -2134,7 +2134,7 @@ function DashboardView({
 
     switch (activeTab) {
       case 'events':
-        return <EventsAppView sessionUser={activeUser} embeddedInDashboard={true} />;
+        return <EventsAppView sessionUser={activeUser} embeddedInDashboard={true} onNavigateDashboardTab={setActiveTab} />;
       case 'vc-discover':
         return (
           <VcDiscoverCreatorsApp 

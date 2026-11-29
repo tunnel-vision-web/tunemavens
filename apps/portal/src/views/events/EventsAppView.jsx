@@ -147,7 +147,7 @@ const SIDEBAR_GROUPS = [
 
 const FLAT_NAV_ITEMS = SIDEBAR_GROUPS.flatMap(g => g.items);
 
-export default function EventsAppView({ sessionUser, embeddedInDashboard = false }) {
+export default function EventsAppView({ sessionUser, embeddedInDashboard = false, onNavigateDashboardTab = null }) {
   const location = useLocation();
   const initialQueryTab = useMemo(() => {
     const params = new URLSearchParams(location.search);
@@ -539,6 +539,7 @@ export default function EventsAppView({ sessionUser, embeddedInDashboard = false
               onRefreshDb={() => runDbReconciliation(false)}
               onNotify={showToast}
               onNavigateTab={setActiveTab}
+              onOpenCrm={onNavigateDashboardTab ? () => onNavigateDashboardTab('crm') : null}
             />
           )}
 
@@ -554,6 +555,7 @@ export default function EventsAppView({ sessionUser, embeddedInDashboard = false
               onRefreshDb={() => runDbReconciliation(false)}
               onNotify={showToast}
               onNavigateTab={setActiveTab}
+              onOpenCrm={onNavigateDashboardTab ? () => onNavigateDashboardTab('crm') : null}
             />
           )}
 
