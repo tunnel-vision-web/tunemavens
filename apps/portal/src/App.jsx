@@ -3155,7 +3155,7 @@ function DashboardView({
             </div>
           </header>
 
-          <div className="dashboard-main-scroll" data-testid="dashboard-main-scroll" data-tour="main-content">
+          <div className="dashboard-main-scroll" data-testid="dashboard-main-scroll" data-tour="main-content" style={activeTab === 'events' ? { padding: 0 } : undefined}>
             {renderActivePanel()}
           </div>
 
@@ -3624,7 +3624,7 @@ function DashboardView({
           onToggleSidebar={() => setCollapsed(prev => !prev)}
           isSidebarCollapsed={isIconMenu}
         />
-        <div className="dashboard-main-scroll" data-testid="dashboard-main-scroll" data-tour="main-content">
+        <div className="dashboard-main-scroll" data-testid="dashboard-main-scroll" data-tour="main-content" style={activeTab === 'events' ? { padding: 0 } : undefined}>
           {/* Low unified credits prompt banner - Excludes admins, affiliates, and VCs since administrators and institutional accounts are credit-exempt */}
           {(sessionUser?.credits ?? userCredits) < 50 && 
             sessionUser?.role !== 'affiliate' && 
