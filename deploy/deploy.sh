@@ -9,50 +9,66 @@ set -euo pipefail
 
 APP_DIR="/opt/tunemavens"
 APP_USER="tunemavens"
-REPO_DIR="$APP_DIR/repo"
+HBUILDS_DIR="$APP_DIR/domains/tunemavens.com/hbuilds/last-source"
+if [ -d "$HBUILDS_DIR/.git" ]; then
+  REPO_DIR="$HBUILDS_DIR"
+else
+  REPO_DIR="$APP_DIR/repo"
+fi
 SHARED_DIR="$APP_DIR/shared"
 
-echo "==> Deploying commit ${GIT_SHA:-unknown}"
+run_as_app() {
+  if id "$APP_USER" >/dev/null 2>&1; then
+    sudo -u "$APP_USER" "$@"
+  else
+    "$@"
+  fi
+}
+
+echo "==> Deploying commit ${GIT_SHA:-unknown} (repo=$REPO_DIR)"
 
 # --------------------------------------------------------------------------
 # 1. Pull latest code
 # --------------------------------------------------------------------------
 if [ ! -d "$REPO_DIR/.git" ]; then
   echo "==> Cloning repo for the first time"
-  sudo -u "$APP_USER" git clone https://github.com/tunnel-vision-web/tunemavens.git "$REPO_DIR"
+  run_as_app git clone https://github.com/tunnel-vision-web/tunemavens.git "$REPO_DIR"
 else
   echo "==> Pulling latest from main"
-  sudo -u "$APP_USER" git -C "$REPO_DIR" fetch --prune origin
-  sudo -u "$APP_USER" git -C "$REPO_DIR" reset --hard origin/main
+  run_as_app git -C "$REPO_DIR" fetch --prune origin
+  run_as_app git -C "$REPO_DIR" reset --hard origin/main
 fi
 
 # --------------------------------------------------------------------------
 # 2. Build the Vite frontend workspaces
 # --------------------------------------------------------------------------
 echo "==> Installing frontend workspace dependencies"
-sudo -u "$APP_USER" bash -c "cd '$REPO_DIR' && npm install --silent"
+run_as_app bash -c "cd '$REPO_DIR' && npm install --silent"
 
 echo "==> Building frontend workspace bundles (VITE_API_BASE_URL=https://api.tunemavens.com)"
-sudo -u "$APP_USER" bash -c "cd '$REPO_DIR' && VITE_API_BASE_URL='https://api.tunemavens.com' npm run build:portal && VITE_API_BASE_URL='https://api.tunemavens.com' npm run build:tunestream && VITE_API_BASE_URL='https://api.tunemavens.com' npm run build:syncmavens"
+run_as_app bash -c "cd '$REPO_DIR' && VITE_API_BASE_URL='https://api.tunemavens.com' npm run build:portal && VITE_API_BASE_URL='https://api.tunemavens.com' npm run build:tunestream && VITE_API_BASE_URL='https://api.tunemavens.com' npm run build:syncmavens"
 
 echo "==> Deploying frontend static sites atomically"
 
 sync_dir_atomically() {
   local src_dist=$1
   local target_dir=$2
+  if [ "$src_dist" = "$target_dir" ]; then
+    return 0
+  fi
   local new_dir="${target_dir}_new"
   local old_dir="${target_dir}_old"
 
-  sudo -u "$APP_USER" mkdir -p "$(dirname "$target_dir")"
-  sudo -u "$APP_USER" rm -rf "$new_dir"
-  sudo -u "$APP_USER" mkdir -p "$new_dir"
-  sudo -u "$APP_USER" cp -r "$src_dist/"* "$new_dir/"
+  run_as_app mkdir -p "$(dirname "$target_dir")"
+  run_as_app rm -rf "$new_dir"
+  run_as_app mkdir -p "$new_dir"
+  run_as_app cp -r "$src_dist/"* "$new_dir/"
 
   if [ -d "$target_dir" ]; then
-    sudo -u "$APP_USER" mv "$target_dir" "$old_dir"
+    run_as_app mv "$target_dir" "$old_dir"
   fi
-  sudo -u "$APP_USER" mv "$new_dir" "$target_dir"
-  sudo -u "$APP_USER" rm -rf "$old_dir"
+  run_as_app mv "$new_dir" "$target_dir"
+  run_as_app rm -rf "$old_dir"
 }
 
 deploy_app_atomically() {
@@ -63,7 +79,7 @@ deploy_app_atomically() {
   # 1. Standard /opt/tunemavens/dist/<app> path
   sync_dir_atomically "$src_dist" "$APP_DIR/dist/$app_name"
   # 2. Live Nginx hbuilds path served by /etc/nginx/conf.d/tunemavens.conf
-  sync_dir_atomically "$src_dist" "$APP_DIR/domains/tunemavens.com/hbuilds/last-source/apps/$app_name/dist"
+  sync_dir_atomically "$src_dist" "$HBUILDS_DIR/apps/$app_name/dist"
 }
 
 deploy_app_atomically "portal" "$REPO_DIR/apps/portal/dist"
@@ -77,11 +93,11 @@ BACKEND_DIR="$REPO_DIR/backend"
 
 if [ ! -d "$BACKEND_DIR/.venv" ]; then
   echo "==> Creating Python venv"
-  sudo -u "$APP_USER" python3.11 -m venv "$BACKEND_DIR/.venv"
+  run_as_app python3.11 -m venv "$BACKEND_DIR/.venv"
 fi
 
 echo "==> Installing backend dependencies"
-sudo -u "$APP_USER" "$BACKEND_DIR/.venv/bin/pip" install -q -r "$BACKEND_DIR/requirements.txt"
+run_as_app "$BACKEND_DIR/.venv/bin/pip" install -q -r "$BACKEND_DIR/requirements.txt"
 
 # --------------------------------------------------------------------------
 # 4. Write backend env file (idempotent)
@@ -106,7 +122,9 @@ COOKIE_SAMESITE=lax
 JWT_ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=10080
 ENV
-chown "$APP_USER:$APP_USER" "$SHARED_DIR/backend.env"
+if id "$APP_USER" >/dev/null 2>&1; then
+  chown "$APP_USER:$APP_USER" "$SHARED_DIR/backend.env"
+fi
 chmod 600 "$SHARED_DIR/backend.env"
 
 # --------------------------------------------------------------------------
@@ -127,7 +145,13 @@ fi
 # 6. Restart backend + reload nginx
 # --------------------------------------------------------------------------
 echo "==> Restarting backend service"
-systemctl restart tunemavens-backend
+if systemctl list-unit-files tunemavens-backend.service 2>/dev/null | grep -q tunemavens-backend.service; then
+  systemctl restart tunemavens-backend
+elif systemctl list-unit-files intermaven.service 2>/dev/null | grep -q intermaven.service; then
+  systemctl restart intermaven
+else
+  echo "Warning: neither tunemavens-backend.service nor intermaven.service found"
+fi
 
 echo "==> Reloading nginx"
 systemctl reload nginx || systemctl restart nginx
