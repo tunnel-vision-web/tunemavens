@@ -121,6 +121,11 @@ jobs:
             code=$(curl -sk -o /dev/null -w "%{http_code}" "https://$APP_DOMAIN/api/") || true
             if [ "$code" = "200" ]; then
               echo "Backend healthy (HTTP $code)"
+              if curl -sk "https://api.$APP_DOMAIN/openapi.json" | grep -q "/api/crm/campaigns/preview"; then
+                echo "Verified latest backend routes are live on api.$APP_DOMAIN"
+              else
+                echo "Warning: api.$APP_DOMAIN/openapi.json does not yet show /api/crm/campaigns/preview"
+              fi
               exit 0
             fi
             echo "Attempt $i: got $code, retrying in 5s..."

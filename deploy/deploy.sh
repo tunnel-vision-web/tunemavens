@@ -165,14 +165,39 @@ fi
 # --------------------------------------------------------------------------
 # 6. Restart backend + reload nginx
 # --------------------------------------------------------------------------
-echo "==> Restarting backend service"
-if systemctl list-unit-files tunemavens-backend.service 2>/dev/null | grep -q tunemavens-backend.service; then
-  systemctl restart tunemavens-backend
-elif systemctl list-unit-files intermaven.service 2>/dev/null | grep -q intermaven.service; then
-  systemctl restart intermaven
-else
-  echo "Warning: neither tunemavens-backend.service nor intermaven.service found"
+echo "==> Ensuring tunemavens-backend.service points to $APP_DIR/repo/backend"
+cat >/etc/systemd/system/tunemavens-backend.service <<UNIT
+[Unit]
+Description=TuneMavens FastAPI backend
+After=network.target mongod.service
+
+[Service]
+Type=simple
+User=$APP_USER
+Group=$APP_USER
+WorkingDirectory=$APP_DIR/repo/backend
+EnvironmentFile=$APP_DIR/shared/backend.env
+ExecStart=$APP_DIR/repo/backend/.venv/bin/uvicorn server:app --host 127.0.0.1 --port 8001 --workers 2
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable tunemavens-backend || true
+
+# If an older intermaven.service or stray uvicorn is holding port 8001, stop it first
+if systemctl is-active --quiet intermaven 2>/dev/null; then
+  echo "==> Stopping legacy intermaven.service so tunemavens-backend can bind :8001"
+  systemctl stop intermaven || true
 fi
+fuser -k 8001/tcp >/dev/null 2>&1 || true
+
+echo "==> Restarting tunemavens-backend"
+systemctl restart tunemavens-backend
 
 echo "==> Reloading nginx"
 systemctl reload nginx || systemctl restart nginx
