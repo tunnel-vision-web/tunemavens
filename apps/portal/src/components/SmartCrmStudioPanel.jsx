@@ -9,6 +9,7 @@ import {
 import EmailReachoutManager from './EmailReachoutManager.jsx'
 import AppHelpAiControls from './common/AppHelpAiControls.jsx'
 import ExpandableTableWrap from './common/ExpandableTableModal.jsx'
+import { BASE } from '../lib/api.js'
 
 const CREATOR_PROFILES = {
   admin: {
@@ -497,14 +498,14 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
         } catch (_) {}
       }
 
-      // 2. Fetch from TuneMavens Backend CRM on Port 8001
+      // 2. Fetch from TuneMavens Backend CRM
       try {
-        const res8001 = await fetch(`/api/crm/contacts?creator_username=${selectedSubdomain}`)
-        if (res8001.ok) {
-          const data8001 = await res8001.json()
-          if (Array.isArray(data8001.contacts)) {
-            data8001.contacts.forEach(contact => {
-              const norm = normalizeContact(contact, 'TuneMavens Ecosystem CRM (8001)')
+        const resCrm = await fetch(`${BASE}/api/crm/contacts?creator_username=${encodeURIComponent(selectedSubdomain)}`)
+        if (resCrm.ok) {
+          const dataCrm = await resCrm.json()
+          if (Array.isArray(dataCrm.contacts)) {
+            dataCrm.contacts.forEach(contact => {
+              const norm = normalizeContact(contact, 'TuneMavens Ecosystem CRM')
               if (norm.email && !seenEmails.has(norm.email.toLowerCase())) {
                 seenEmails.add(norm.email.toLowerCase())
                 combined.push(norm)
@@ -512,8 +513,8 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
             })
           }
         }
-      } catch (err8001) {
-        console.warn('TuneMavens 8001 CRM fetch warning:', err8001)
+      } catch (errCrm) {
+        console.warn('TuneMavens CRM fetch warning:', errCrm)
       }
 
       // 3. Fetch from Local Storage Creator Fans for this specific creator
