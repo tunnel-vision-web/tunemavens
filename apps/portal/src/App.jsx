@@ -12089,14 +12089,9 @@ function App() {
       ]);
     } catch (_) {}
 
-    // 4. Propagate logout to Intermaven SSO or navigate to /login
+    // 4. Navigate to /login locally (intermaven.io does not expose /api/auth/sso/logout;
+    //    authApi.logout() already revokes the shared session via logged_out_at in MongoDB).
     if (typeof window !== 'undefined') {
-      const intermavenBase = getIntermavenApiBase();
-      if (intermavenBase) {
-        const postLogoutUri = `${window.location.origin}/#/login`;
-        window.location.href = `${intermavenBase}/api/auth/sso/logout?post_logout_redirect_uri=${encodeURIComponent(postLogoutUri)}`;
-        return;
-      }
       window.location.hash = '/login';
       window.location.reload();
     }

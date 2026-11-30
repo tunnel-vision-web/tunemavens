@@ -469,13 +469,9 @@ function AppContent() {
         new Promise((resolve) => setTimeout(resolve, 800)),
       ]);
     } catch (_) {}
-    if (typeof window !== 'undefined') {
-      const intermavenBase = getIntermavenApiBase();
-      if (intermavenBase) {
-        const postLogoutUri = `${window.location.origin}/#/`;
-        window.location.href = `${intermavenBase}/api/auth/sso/logout?post_logout_redirect_uri=${encodeURIComponent(postLogoutUri)}`;
-      }
-    }
+    // Navigate home locally (intermaven.io does not expose /api/auth/sso/logout;
+    // authApi.logout() already revokes the shared session via logged_out_at in MongoDB).
+    navigate('/');
   };
 
   useEffect(() => {
