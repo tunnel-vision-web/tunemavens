@@ -3856,6 +3856,10 @@ esend_response metadata fields, enabling real-time inspection of delivery attemp
     - **Full Flyer Views & 30% Larger Featured Drag-to-Frame**: Event Detail and Reservation Confirmation receipts (`Free RSVP Confirmed!` & `Pass Minted & Confirmed!`) render the entire uncropped flyer (`object-fit: contain`); Featured Showcase poster area is 30% larger (`416px` min-height, `1.35fr 1fr`) with interactive drag-to-position framing (`featured_pos_x`, `featured_pos_y`).
     - **`@mention` Talent & Conditional EPK Linking**: Added `GET /api/events/talent-search` and `<TalentMentionInput />` so typing `@` in Artist/Hosts/MC/Entertainers picks registered users/EPKs; registered talent link to their EPK while unregistered names render as plain text.
     - **Live Dashboard Scroll & Admin Links**: `handleOpenEventPage` scrolls `.dashboard-main-scroll` as well as `window`, and `BackendAdminBridge.jsx` / `backend/admin_app/index.html` resolve live production origins instead of hardcoding `localhost`.
+  - **Production VPS Deploy, Reachout Flyers & CRM Contacts Origin Fixes (`deploy/deploy.sh`, `EmailReachoutManager.jsx`, `reachout_service.py`, `SmartCrmStudioPanel.jsx`)**:
+    - Updated `deploy/deploy.sh` to sync `/opt/tunemavens/repo` alongside `hbuilds/last-source`, explicitly configure `tunemavens-backend.service` on port `8001` (replacing any legacy `intermaven.service` holding `:8001`), and verify `/api/crm/campaigns/preview` in `deploy.yml`.
+    - Resolved `/api/uploads/...` event flyer URLs against `PUBLIC_API_URL` (`https://api.tunemavens.com`) in `reachout_service.py` and via `normalizeMediaUrl(...)` in `EmailReachoutManager.jsx` with uncropped `object-fit: contain`.
+    - Routed `SmartCrmStudioPanel.jsx` `/api/crm/contacts` fetch through `${BASE}` and ensured `LiveEventsSection.jsx` syncs `events` whenever `Array.isArray(data.events)`.
 
 
 
