@@ -3,8 +3,11 @@
 Handles multi-domain API routing, Sentry monitoring, CORS policies,
 health check probes, and SEO sitemap routing.
 """
-import os
 import logging
+import mimetypes
+import os
+
+mimetypes.add_type("image/webp", ".webp")
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware

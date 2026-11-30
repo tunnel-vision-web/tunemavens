@@ -11,16 +11,19 @@ Handles:
 """
 
 from datetime import datetime, timezone
+import io
 import logging
 import os
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from pydantic import BaseModel, Field
 
 from auth import get_optional_user
 from config import db
+from services.s3_storage import LOCAL_UPLOADS_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -655,6 +658,8 @@ class EventCreateRequest(BaseModel):
     mc: Optional[str] = Field(default=None)
     entertainers: Optional[str] = Field(default=None)
     is_featured: bool = Field(default=False)
+    featured_pos_x: float = Field(default=50.0, ge=0.0, le=100.0)
+    featured_pos_y: float = Field(default=50.0, ge=0.0, le=100.0)
     epk_links: Optional[List[Dict[str, Any]]] = Field(default=None)
     tiers: Optional[List[Dict[str, Any]]] = Field(default_factory=list)
 
@@ -669,15 +674,26 @@ class EventConfigUpdateRequest(BaseModel):
     )
     max_additional_guests: Optional[int] = Field(default=None, ge=0)
     title: Optional[str] = None
+    artist: Optional[str] = None
+    genre: Optional[str] = None
+    status: Optional[str] = None
     venue: Optional[str] = None
     city: Optional[str] = None
+    country: Optional[str] = None
+    country_code: Optional[str] = None
     date_display: Optional[str] = None
+    date_iso: Optional[str] = None
+    time: Optional[str] = None
+    image_url: Optional[str] = None
     description: Optional[str] = None
     hosts: Optional[str] = None
     mc: Optional[str] = None
     entertainers: Optional[str] = None
     is_featured: Optional[bool] = None
+    featured_pos_x: Optional[float] = Field(default=None, ge=0.0, le=100.0)
+    featured_pos_y: Optional[float] = Field(default=None, ge=0.0, le=100.0)
     epk_links: Optional[List[Dict[str, Any]]] = None
+    tiers: Optional[List[Dict[str, Any]]] = None
 
 
 class GuestInviteItem(BaseModel):
@@ -759,11 +775,42 @@ def _slugify_epk(name: str) -> str:
     return clean or "artist"
 
 
-def _build_default_epk_links(doc: Dict[str, Any]) -> List[Dict[str, str]]:
-    """Build deduplicated EPK links for Main Performer, Hosts, MC, and Entertainers."""
+def _resolve_registered_epk_for_name(name_str: str) -> Optional[Dict[str, Any]]:
+    """Look up a registered user/EPK by display name, username, or subdomain."""
+    nm = (name_str or "").strip()
+    if not nm or db is None:
+        return None
+    import re as _re
+    rx = {"$regex": f"^{_re.escape(nm)}$", "$options": "i"}
+    try:
+        epk = db.epks.find_one({"$or": [{"artist_name": rx}, {"subdomain": rx}]}, {"_id": 0, "subdomain": 1, "user_id": 1, "artist_name": 1})
+        if epk and epk.get("subdomain"):
+            return {
+                "user_id": str(epk.get("user_id") or ""),
+                "epk_url": f"/epk/{epk['subdomain']}",
+                "registered": True,
+            }
+        usr = db.users.find_one(
+            {"$or": [{"brand_name": rx}, {"name": rx}, {"username": rx}, {"subdomain": rx}, {"first_name": rx}]},
+            {"_id": 1, "subdomain": 1, "username": 1, "name": 1, "brand_name": 1, "first_name": 1, "last_name": 1}
+        )
+        if usr:
+            slug = usr.get("subdomain") or usr.get("username") or _slugify_epk(usr.get("brand_name") or f"{usr.get('first_name','')} {usr.get('last_name','')}") or str(usr["_id"])
+            return {
+                "user_id": str(usr["_id"]),
+                "epk_url": f"/epk/{slug}",
+                "registered": True,
+            }
+    except Exception:
+        pass
+    return None
+
+
+def _build_default_epk_links(doc: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Build deduplicated EPK links for Main Performer, Hosts, MC, and Entertainers (linking only registered users/EPKs)."""
     explicit = doc.get("epk_links")
     if isinstance(explicit, list) and len(explicit) > 0:
-        cleaned = []
+        cleaned: List[Dict[str, Any]] = []
         for item in explicit:
             if not isinstance(item, dict):
                 continue
@@ -771,14 +818,22 @@ def _build_default_epk_links(doc: Dict[str, Any]) -> List[Dict[str, str]]:
             if not nm:
                 continue
             role = str(item.get("role") or "Entertainer").strip()
-            url = str(item.get("epk_url") or f"/epk/{_slugify_epk(nm)}").strip().lstrip("#")
-            if not url.startswith("/"):
-                url = f"/epk/{_slugify_epk(url)}"
-            cleaned.append({"name": nm, "role": role, "epk_url": url})
+            is_reg = item.get("registered")
+            raw_url = item.get("epk_url")
+            if is_reg is False or not raw_url:
+                cleaned.append({"name": nm, "role": role, "epk_url": None, "registered": False})
+            else:
+                url = str(raw_url).strip().lstrip("#")
+                if not url.startswith("/"):
+                    url = f"/epk/{_slugify_epk(url)}"
+                entry: Dict[str, Any] = {"name": nm, "role": role, "epk_url": url, "registered": True}
+                if item.get("user_id"):
+                    entry["user_id"] = str(item["user_id"])
+                cleaned.append(entry)
         if cleaned:
             return cleaned
 
-    links: List[Dict[str, str]] = []
+    links: List[Dict[str, Any]] = []
     seen = set()
 
     def _add(name_str: str, role_label: str, custom_url: Optional[str] = None):
@@ -789,10 +844,16 @@ def _build_default_epk_links(doc: Dict[str, Any]) -> List[Dict[str, str]]:
         if key in seen:
             return
         seen.add(key)
-        url = (custom_url or f"/epk/{_slugify_epk(nm)}").strip().lstrip("#")
-        if not url.startswith("/"):
-            url = f"/epk/{_slugify_epk(url)}"
-        links.append({"name": nm, "role": role_label, "epk_url": url})
+        resolved = _resolve_registered_epk_for_name(nm)
+        if resolved:
+            links.append({"name": nm, "role": role_label, **resolved})
+        elif custom_url:
+            url = str(custom_url).strip().lstrip("#")
+            if not url.startswith("/"):
+                url = f"/epk/{_slugify_epk(url)}"
+            links.append({"name": nm, "role": role_label, "epk_url": url, "registered": True})
+        else:
+            links.append({"name": nm, "role": role_label, "epk_url": None, "registered": False})
 
     _add(doc.get("artist") or "", "Main Performer", doc.get("epk_url"))
     for raw_part in str(doc.get("hosts") or "").replace("&", ",").split(","):
@@ -884,11 +945,14 @@ def get_or_seed_events() -> List[Dict[str, Any]]:
         existing_ids = {
             doc["id"] for doc in db.live_events.find({}, {"_id": 0, "id": 1}) if doc.get("id")
         }
+        deleted_ids = {
+            doc["id"] for doc in db.deleted_events.find({}, {"_id": 0, "id": 1}) if doc.get("id")
+        }
         now_iso = datetime.now(timezone.utc).isoformat()
         missing = [
             dict(_normalize_event_fields(item), created_at=now_iso)
             for item in INITIAL_EVENTS
-            if item["id"] not in existing_ids
+            if item["id"] not in existing_ids and item["id"] not in deleted_ids
         ]
         if missing:
             db.live_events.insert_many(missing)
@@ -1425,6 +1489,94 @@ def get_featured_event():
     return {"status": "success", "featured_event": featured_ev}
 
 
+@router.get("/talent-search", summary="Search registered TuneMavens users & EPKs for @mention tagging")
+def search_registered_talent(q: str = Query("", description="Search query after @")):
+    """Returns registered users and their EPK URLs for @mention autocomplete in event forms."""
+    if db is None:
+        return {"status": "success", "users": []}
+    import re as _re
+
+    query_str = (q or "").strip().lstrip("@")
+    results: List[Dict[str, Any]] = []
+    seen_ids = set()
+
+    try:
+        # Prefer EPKs first so creators with published EPKs appear at the top
+        epk_filter: Dict[str, Any] = {}
+        if query_str:
+            epk_rx = {"$regex": _re.escape(query_str), "$options": "i"}
+            epk_filter = {"$or": [{"artist_name": epk_rx}, {"subdomain": epk_rx}]}
+        for epk in db.epks.find(epk_filter, {"_id": 0, "user_id": 1, "artist_name": 1, "subdomain": 1, "profilePhoto": 1}).limit(8):
+            uid = str(epk.get("user_id") or epk.get("subdomain") or "")
+            if not epk.get("subdomain") or uid in seen_ids:
+                continue
+            seen_ids.add(uid)
+            nm = (epk.get("artist_name") or epk["subdomain"]).strip()
+            results.append({
+                "id": uid,
+                "name": nm,
+                "handle": epk["subdomain"],
+                "role": "creator",
+                "epk_url": f"/epk/{epk['subdomain']}",
+                "avatar_url": epk.get("profilePhoto") or "",
+                "registered": True,
+            })
+
+        user_filter: Dict[str, Any] = {}
+        if query_str:
+            rx = {"$regex": _re.escape(query_str), "$options": "i"}
+            user_filter = {
+                "$or": [
+                    {"brand_name": rx}, {"first_name": rx}, {"last_name": rx},
+                    {"name": rx}, {"username": rx}, {"subdomain": rx}, {"email": rx},
+                ]
+            }
+
+        user_docs = list(db.users.find(
+            user_filter,
+            {
+                "_id": 1, "first_name": 1, "last_name": 1, "brand_name": 1,
+                "name": 1, "username": 1, "subdomain": 1, "email": 1, "role": 1, "avatar_url": 1,
+            }
+        ).limit(10))
+
+        user_ids = [str(u["_id"]) for u in user_docs]
+        epk_by_uid: Dict[str, str] = {}
+        if user_ids:
+            for epk in db.epks.find({"user_id": {"$in": user_ids}}, {"_id": 0, "user_id": 1, "subdomain": 1}):
+                if epk.get("user_id") and epk.get("subdomain"):
+                    epk_by_uid[str(epk["user_id"])] = epk["subdomain"]
+
+        for u in user_docs:
+            uid = str(u["_id"])
+            if uid in seen_ids:
+                continue
+            seen_ids.add(uid)
+            full_name = f"{u.get('first_name') or ''} {u.get('last_name') or ''}".strip()
+            display_name = (
+                u.get("brand_name") or u.get("name") or full_name or
+                u.get("username") or u.get("subdomain") or
+                (str(u.get("email") or "").split("@")[0])
+            ).strip()
+            if not display_name:
+                continue
+            handle = (u.get("subdomain") or u.get("username") or _slugify_epk(display_name)).strip()
+            epk_slug = epk_by_uid.get(uid) or handle
+            results.append({
+                "id": uid,
+                "name": display_name,
+                "handle": handle,
+                "role": u.get("role") or "creator",
+                "epk_url": f"/epk/{epk_slug}",
+                "avatar_url": u.get("avatar_url") or "",
+                "registered": True,
+            })
+    except Exception as exc:
+        logger.warning("talent-search failed: %s", exc)
+
+    return {"status": "success", "users": results[:10]}
+
+
 @router.post("/{event_id}/feature", summary="Admin-only: Set an event as the single Featured Event")
 def set_featured_event(event_id: str, user=Depends(get_optional_user)):
     """Set `event_id` as the sole featured event across the Home landing page and all Event pages (Admin-only)."""
@@ -1520,6 +1672,8 @@ def create_live_event(payload: EventCreateRequest, user=Depends(get_optional_use
         "entertainers": payload.entertainers or payload.artist.strip(),
         "epk_links": payload.epk_links or [],
         "is_featured": bool(payload.is_featured),
+        "featured_pos_x": float(payload.featured_pos_x),
+        "featured_pos_y": float(payload.featured_pos_y),
         "description": payload.description or "",
         "tiers": tiers,
         "created_at": now_iso,
@@ -1532,6 +1686,62 @@ def create_live_event(payload: EventCreateRequest, user=Depends(get_optional_use
         "status": "success",
         "event": _enrich_event_with_rsvp(doc, include_lists=(payment_mode == "free_rsvp"))
     }
+
+
+@router.post("/upload-image", summary="Upload and Retina-optimize an event cover image")
+async def upload_event_image(
+    file: UploadFile = File(...),
+    user=Depends(get_optional_user),
+):
+    """Compresses and proportionally scales an uploaded event flyer/poster for 2x Retina WebP without cropping."""
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Empty image file uploaded.")
+
+    events_dir = LOCAL_UPLOADS_DIR / "events"
+    events_dir.mkdir(parents=True, exist_ok=True)
+
+    max_dim = 1600
+    try:
+        from PIL import Image, ImageOps
+
+        with Image.open(io.BytesIO(raw_bytes)) as img:
+            img = ImageOps.exif_transpose(img)
+            if img.mode in ("RGBA", "LA", "P"):
+                bg = Image.new("RGBA", img.size, (15, 23, 42, 255))
+                rgba = img.convert("RGBA")
+                bg.paste(rgba, mask=rgba.split()[-1])
+                img = bg.convert("RGB")
+            elif img.mode != "RGB":
+                img = img.convert("RGB")
+
+            # Scale proportionally up to 1600px on the longest side (preserves entire flyer uncropped)
+            img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+            out_w, out_h = img.size
+            out_buf = io.BytesIO()
+            img.save(out_buf, format="WEBP", quality=84, method=6)
+            out_bytes = out_buf.getvalue()
+
+        filename = f"{uuid.uuid4().hex}.webp"
+        (events_dir / filename).write_bytes(out_bytes)
+        return {
+            "status": "success",
+            "url": f"/api/uploads/events/{filename}",
+            "width": out_w,
+            "height": out_h,
+            "size_bytes": len(out_bytes),
+            "format": "webp",
+        }
+    except Exception as exc:
+        logger.warning("Pillow optimization fallback for %s: %s", file.filename, exc)
+        ext = Path(file.filename or "cover.jpg").suffix.lower() or ".jpg"
+        filename = f"{uuid.uuid4().hex}{ext}"
+        (events_dir / filename).write_bytes(raw_bytes)
+        return {
+            "status": "success",
+            "url": f"/api/uploads/events/{filename}",
+            "size_bytes": len(raw_bytes),
+        }
 
 
 @router.get("/{event_id}", summary="Get single concert, masterclass, or Free RSVP event details")
@@ -1565,6 +1775,9 @@ def update_event_config(event_id: str, payload: EventConfigUpdateRequest, user=D
         if pm == "free_rsvp":
             updates["status_label"] = "FREE · RSVP"
             updates["badge_color"] = "#00f2fe"
+        else:
+            updates["status_label"] = "TICKETS LIVE"
+            updates["badge_color"] = "#10b981"
 
     seating_cap = payload.seating_capacity if payload.seating_capacity is not None else event.get("seating_capacity", 0)
     standing_cap = payload.standing_capacity if payload.standing_capacity is not None else event.get("standing_capacity", 0)
@@ -1583,7 +1796,11 @@ def update_event_config(event_id: str, payload: EventConfigUpdateRequest, user=D
         updates["guest_limit_policy"] = policy
         updates["max_additional_guests"] = max_add
 
-    for field in ("title", "venue", "city", "date_display", "description", "hosts", "mc", "entertainers", "epk_links"):
+    for field in (
+        "title", "artist", "genre", "status", "venue", "city", "country", "country_code",
+        "date_display", "date_iso", "time", "image_url", "featured_pos_x", "featured_pos_y",
+        "description", "hosts", "mc", "entertainers", "epk_links", "tiers",
+    ):
         val = getattr(payload, field, None)
         if val is not None:
             updates[field] = val
@@ -1644,6 +1861,13 @@ def bulk_delete_events(payload: BulkDeleteEventsRequest, user=Depends(get_option
     if db is not None and deletable_ids:
         db.live_events.delete_many({"id": {"$in": deletable_ids}})
         db.event_waitlist.delete_many({"event_id": {"$in": deletable_ids}})
+        now_iso = datetime.now(timezone.utc).isoformat()
+        for eid in deletable_ids:
+            db.deleted_events.update_one(
+                {"id": eid},
+                {"$set": {"id": eid, "deleted_at": now_iso}},
+                upsert=True,
+            )
 
     return {"status": "success", "deleted_ids": deletable_ids, "deleted_count": len(deletable_ids)}
 
@@ -1659,6 +1883,11 @@ def delete_live_event(event_id: str, user=Depends(get_optional_user)):
     if db is not None:
         db.live_events.delete_one({"id": event_id})
         db.event_waitlist.delete_many({"event_id": event_id})
+        db.deleted_events.update_one(
+            {"id": event_id},
+            {"$set": {"id": event_id, "deleted_at": datetime.now(timezone.utc).isoformat()}},
+            upsert=True,
+        )
 
     return {"status": "success", "deleted_id": event_id}
 

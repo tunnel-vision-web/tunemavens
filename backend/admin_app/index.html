@@ -782,11 +782,11 @@
       <button class="btn" onclick="openRbacMatrixModal()">
         <span>RBAC Matrix</span>
       </button>
-      <a href="http://localhost:3000/#/community" target="_blank" class="btn">
+      <a href="#" onclick="window.open(getPortalOrigin() + '/#/community', '_blank'); return false;" class="btn">
         <span>Public Wall ↗</span>
       </a>
-      <a href="http://localhost:3000" target="_blank" class="btn btn-primary">
-        <span>Portal (:3000) ↗</span>
+      <a href="#" onclick="window.open(getPortalOrigin(), '_blank'); return false;" class="btn btn-primary">
+        <span>Live Portal ↗</span>
       </a>
     </div>
   </nav>
@@ -2202,6 +2202,11 @@
       renderUsersTable();
       loadArticles();
       showToast(`Switched active persona to ${cfg.name}. Permissions & recommended readings updated.`, 'info');
+    }
+
+    function getPortalOrigin() {
+      const h = window.location.hostname;
+      return (h === 'localhost' || h === '127.0.0.1') ? 'http://localhost:3000' : 'https://www.tunemavens.com';
     }
 
     let currentActiveTab = 'wall-of-fame';

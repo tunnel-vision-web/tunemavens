@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import { RiShieldFill, RiExternalLinkLine, RiLockPasswordLine, RiArrowRightLine } from 'react-icons/ri';
+import { BASE } from '../../lib/api.js';
 
 export default function BackendAdminBridge() {
-  const backendAdminUrl = 'http://localhost:8002/admin';
+  const backendAdminUrl = `${(BASE || 'https://api.tunemavens.com').replace(/\/$/, '')}/admin`;
 
   return (
     <div style={{
@@ -75,7 +76,7 @@ export default function BackendAdminBridge() {
           lineHeight: '1.6',
           marginBottom: '24px'
         }}>
-          In accordance with security architecture standards, the administration console is hosted completely in the backend operations environment (<code style={{ color: '#00f0ff' }}>http://localhost:8002/admin</code>) with persona-based permissions and security isolation.
+          In accordance with security architecture standards, the administration console is hosted completely in the backend operations environment (<code style={{ color: '#00f0ff' }}>{backendAdminUrl}</code>) with persona-based permissions and security isolation.
         </p>
 
         <div style={{

@@ -28,10 +28,128 @@ import {
   RiCheckboxMultipleLine
 } from 'react-icons/ri'
 import { useRegion } from '../../RegionContext.jsx'
-import { BASE, tokenStore } from '../../lib/api.js'
+import { BASE, tokenStore, normalizeMediaUrl } from '../../lib/api.js'
 import InAppDocModal from '../common/InAppDocModal.jsx'
 import { AUTHORITATIVE_EVENTS, AUTHORITATIVE_MACRO_TELEMETRY } from '../../data/authoritativeEvents.js'
 import './LiveEventsSection.css'
+
+function TalentMentionInput({ value, onChange, placeholder, roleLabel, onSelectRegisteredUser }) {
+  const [suggestions, setSuggestions] = useState([]);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [mentionMatch, setMentionMatch] = useState(null);
+
+  useEffect(() => {
+    const str = String(value || '');
+    const m = str.match(/(?:^|[\s,&])@([a-zA-Z0-9_.-]*)$/);
+    if (!m) {
+      setMentionMatch(null);
+      setSuggestions([]);
+      setShowDropdown(false);
+      return;
+    }
+    const query = m[1] || '';
+    const startIdx = str.lastIndexOf('@');
+    setMentionMatch({ startIdx, query });
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${BASE}/api/events/talent-search?q=${encodeURIComponent(query)}`);
+        const data = await res.json().catch(() => ({}));
+        if (!cancelled && Array.isArray(data.users)) {
+          setSuggestions(data.users);
+          setShowDropdown(data.users.length > 0);
+        }
+      } catch (_) {
+        if (!cancelled) {
+          setSuggestions([]);
+          setShowDropdown(false);
+        }
+      }
+    }, 150);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [value]);
+
+  const handlePickUser = (usr) => {
+    const str = String(value || '');
+    const prefix = mentionMatch ? str.slice(0, mentionMatch.startIdx) : str;
+    const nextVal = `${prefix}${usr.name}`;
+    onChange(nextVal);
+    onSelectRegisteredUser?.(usr, roleLabel);
+    setShowDropdown(false);
+    setSuggestions([]);
+  };
+
+  return (
+    <div style={{ position: 'relative' }}>
+      <input
+        className="events-input"
+        placeholder={placeholder || 'Type name or @ to pick registered user'}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={() => setTimeout(() => setShowDropdown(false), 180)}
+        onFocus={() => {
+          if (suggestions.length > 0) setShowDropdown(true);
+        }}
+      />
+      {showDropdown && suggestions.length > 0 && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 'calc(100% + 4px)',
+            zIndex: 10020,
+            background: '#0b1224',
+            border: '1px solid rgba(56,189,248,0.45)',
+            borderRadius: '4px',
+            boxShadow: '0 10px 28px rgba(0,0,0,0.65)',
+            maxHeight: '200px',
+            overflowY: 'auto',
+          }}
+        >
+          {suggestions.map((u) => (
+            <button
+              key={u.id}
+              type="button"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                handlePickUser(u);
+              }}
+              style={{
+                width: '100%',
+                textAlign: 'left',
+                background: 'transparent',
+                border: 'none',
+                borderBottom: '1px solid rgba(255,255,255,0.06)',
+                padding: '8px 10px',
+                cursor: 'pointer',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '8px',
+                color: '#e2e8f0',
+                fontSize: '12px',
+              }}
+            >
+              <div>
+                <strong style={{ color: '#fff' }}>{u.name}</strong>{' '}
+                <span style={{ color: '#38bdf8', fontSize: '11px' }}>@{u.handle}</span>
+              </div>
+              <span style={{ fontSize: '10px', color: '#10b981', background: 'rgba(16,185,129,0.12)', padding: '2px 6px', borderRadius: '3px', fontWeight: 700 }}>
+                EPK Linked
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function LiveEventsSection({ sessionUser }) {
   const { currencyInfo, formatPrice } = useRegion();
@@ -66,15 +184,32 @@ export default function LiveEventsSection({ sessionUser }) {
   const [editingEvent, setEditingEvent] = useState(null);
   const [editForm, setEditForm] = useState({
     title: '',
+    artist: '',
+    genre: '',
+    status: 'upcoming',
+    image_url: '',
+    featured_pos_x: 50,
+    featured_pos_y: 50,
     venue: '',
     city: '',
+    country: '',
+    country_code: '',
     date_display: '',
+    date_iso: '',
+    time: '',
+    hosts: '',
+    mc: '',
+    entertainers: '',
+    epk_links: [],
     description: '',
     payment_mode: 'paid',
     seating_capacity: 100,
     standing_capacity: 150,
     guest_limit_policy: 'open_party',
   });
+  const [uploadingEditImage, setUploadingEditImage] = useState(false);
+  const [draggingPoster, setDraggingPoster] = useState(false);
+  const [dragStartRef, setDragStartRef] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [deletingEventId, setDeletingEventId] = useState(null);
   const [bulkDeleting, setBulkDeleting] = useState(false);
@@ -110,15 +245,158 @@ export default function LiveEventsSection({ sessionUser }) {
     setEditingEvent(evt);
     setEditForm({
       title: evt.title || '',
+      artist: evt.artist || '',
+      genre: evt.genre || '',
+      status: evt.status || 'upcoming',
+      image_url: evt.image_url || '',
+      featured_pos_x: Number(evt.featured_pos_x ?? 50),
+      featured_pos_y: Number(evt.featured_pos_y ?? 50),
       venue: evt.venue || '',
       city: evt.city || '',
+      country: evt.country || '',
+      country_code: evt.country_code || '',
       date_display: evt.date_display || '',
+      date_iso: evt.date_iso || '',
+      time: evt.time || '',
+      hosts: evt.hosts || '',
+      mc: evt.mc || '',
+      entertainers: evt.entertainers || '',
+      epk_links: Array.isArray(evt.epk_links) ? evt.epk_links : [],
       description: evt.description || '',
       payment_mode: evt.payment_mode || 'paid',
       seating_capacity: Number(evt.seating_capacity ?? 100),
       standing_capacity: Number(evt.standing_capacity ?? 150),
       guest_limit_policy: evt.guest_limit_policy || 'open_party',
     });
+  };
+
+  const optimizeEventImageForRetina = (file, maxDimension = 1600) =>
+    new Promise((resolve) => {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const longest = Math.max(img.width, img.height);
+          const scale = longest > maxDimension ? maxDimension / longest : 1;
+          const targetWidth = Math.max(1, Math.round(img.width * scale));
+          const targetHeight = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = targetWidth;
+          canvas.height = targetHeight;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            URL.revokeObjectURL(objectUrl);
+            resolve(file);
+            return;
+          }
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+          canvas.toBlob(
+            (blob) => {
+              URL.revokeObjectURL(objectUrl);
+              if (!blob) {
+                resolve(file);
+                return;
+              }
+              const baseName = (file.name || 'event-cover').replace(/\.[^.]+$/, '');
+              resolve(new File([blob], `${baseName}.webp`, { type: 'image/webp' }));
+            },
+            'image/webp',
+            0.86
+          );
+        } catch (_) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(file);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      };
+      img.src = objectUrl;
+    });
+
+  const handleEditImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingEditImage(true);
+    try {
+      const optimizedFile = await optimizeEventImageForRetina(file, 1600);
+      const formData = new FormData();
+      formData.append('file', optimizedFile);
+      const tok = tokenStore?.get?.();
+      const res = await fetch(`${BASE}/api/events/upload-image`, {
+        method: 'POST',
+        headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+        credentials: 'include',
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.url) {
+        throw new Error(data?.detail || `Upload failed (${res.status})`);
+      }
+      setEditForm(p => ({ ...p, image_url: data.url }));
+      showEventNotice('success', 'Event flyer compressed (Retina WebP) and uploaded.');
+    } catch (err) {
+      showEventNotice('error', err?.message || 'Failed to upload image. You can paste an image URL instead.');
+    } finally {
+      setUploadingEditImage(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleRegisterTalentMention = (usr, roleLabel) => {
+    setEditForm(prev => {
+      const existing = Array.isArray(prev.epk_links) ? prev.epk_links : [];
+      const filtered = existing.filter(
+        x => String(x?.name || '').trim().toLowerCase() !== String(usr.name || '').trim().toLowerCase()
+      );
+      return {
+        ...prev,
+        epk_links: [
+          ...filtered,
+          {
+            name: usr.name,
+            role: roleLabel || 'Talent',
+            user_id: usr.id,
+            epk_url: usr.epk_url,
+            registered: true,
+          },
+        ],
+      };
+    });
+  };
+
+  const buildSubmittedEpkLinks = () => {
+    const known = Array.isArray(editForm.epk_links) ? editForm.epk_links : [];
+    const seen = new Set();
+    const out = [];
+    const groups = [
+      { raw: editForm.artist, role: 'Main Performer' },
+      { raw: editForm.hosts, role: 'Host' },
+      { raw: editForm.mc, role: 'MC' },
+      { raw: editForm.entertainers, role: 'Entertainer' },
+    ];
+    groups.forEach(({ raw, role }) => {
+      String(raw || '')
+        .split(/\s*(?:,|&)\s*/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .forEach((nm) => {
+          const key = nm.toLowerCase();
+          if (seen.has(key)) return;
+          seen.add(key);
+          const matched = known.find(x => String(x?.name || '').trim().toLowerCase() === key && x?.registered !== false && x?.epk_url);
+          if (matched) {
+            out.push({ name: nm, role, user_id: matched.user_id, epk_url: matched.epk_url, registered: true });
+          } else {
+            out.push({ name: nm, role, epk_url: null, registered: false });
+          }
+        });
+    });
+    return out;
   };
 
   const handleSaveEventEdit = async (e) => {
@@ -135,9 +413,23 @@ export default function LiveEventsSection({ sessionUser }) {
         credentials: 'include',
         body: JSON.stringify({
           title: editForm.title,
+          artist: editForm.artist,
+          genre: editForm.genre,
+          status: editForm.status,
+          image_url: editForm.image_url,
+          featured_pos_x: Number(editForm.featured_pos_x ?? 50),
+          featured_pos_y: Number(editForm.featured_pos_y ?? 50),
           venue: editForm.venue,
           city: editForm.city,
+          country: editForm.country,
+          country_code: editForm.country_code,
           date_display: editForm.date_display,
+          date_iso: editForm.date_iso,
+          time: editForm.time,
+          hosts: editForm.hosts,
+          mc: editForm.mc,
+          entertainers: editForm.entertainers,
+          epk_links: buildSubmittedEpkLinks(),
           description: editForm.description,
           payment_mode: editForm.payment_mode,
           seating_capacity: Number(editForm.seating_capacity),
@@ -482,6 +774,10 @@ export default function LiveEventsSection({ sessionUser }) {
       setEventGuestList(null);
     }
     window.scrollTo({ top: 120, behavior: 'smooth' });
+    if (typeof document !== 'undefined') {
+      const dashScroll = document.querySelector('.dashboard-main-scroll');
+      if (dashScroll) dashScroll.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   // Submit Free-with-RSVP Attendance (Event Detail Page)
@@ -734,10 +1030,12 @@ export default function LiveEventsSection({ sessionUser }) {
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            {((evt.epk_links && evt.epk_links.length > 0) ? evt.epk_links : [{ name: evt.artist, role: 'Main Performer', epk_url: `/epk/${artistSlug}` }]).map((epkItem, idx) => (
+            {(evt.epk_links || [])
+              .filter(epkItem => epkItem?.registered !== false && epkItem?.epk_url)
+              .map((epkItem, idx) => (
               <Link
                 key={`${epkItem.name}-${idx}`}
-                to={epkItem.epk_url || `/epk/${artistSlug}`}
+                to={String(epkItem.epk_url).replace(/^#/, '')}
                 data-testid={`event-epk-link-${idx}`}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '7px 12px', background: 'rgba(0,242,254,0.08)', color: '#e2e8f0', border: '1px solid rgba(0,242,254,0.32)', borderRadius: '3px', fontSize: '12px', fontWeight: 700, textDecoration: 'none' }}
               >
@@ -762,16 +1060,16 @@ export default function LiveEventsSection({ sessionUser }) {
           </div>
         </div>
 
-        {/* Hero Banner Card */}
+        {/* Hero Banner Card (shows entire uncropped flyer/poster) */}
         <div style={{ background: '#090c16', border: '1px solid rgba(0,240,255,0.22)', borderRadius: '3px', overflow: 'hidden', marginBottom: '24px' }}>
-          <div style={{ position: 'relative', height: '320px', width: '100%', background: '#050811' }}>
+          <div style={{ position: 'relative', width: '100%', background: '#050811', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
             <img
-              src={evt.image_url}
+              src={normalizeMediaUrl(evt.image_url) || evt.image_url}
               alt={evt.title}
-              style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.75 }}
+              style={{ width: '100%', maxHeight: '640px', objectFit: 'contain', display: 'block' }}
             />
-            <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, rgba(6,8,19,0.25) 0%, rgba(6,8,19,0.96) 100%)' }} />
-            <div style={{ position: 'absolute', bottom: '24px', left: '24px', right: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
+          </div>
+          <div style={{ padding: '22px 24px', borderTop: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
                   <span className={`event-badge ${evt.status}`} style={{ borderRadius: '3px' }}>
@@ -821,7 +1119,6 @@ export default function LiveEventsSection({ sessionUser }) {
                 )}
               </div>
             </div>
-          </div>
         </div>
 
         {/* 2-Column Comprehensive Event Details + Integrated Ticket Purchase */}
@@ -850,15 +1147,20 @@ export default function LiveEventsSection({ sessionUser }) {
                     <div key={item.label} style={{ color: '#94a3b8' }}>
                       <strong style={{ color: '#e2e8f0' }}>{item.label}:</strong>{' '}
                       {parts.map((nm, i) => {
-                        const matched = (evt.epk_links || []).find(x => String(x?.name || '').trim().toLowerCase() === nm.toLowerCase());
-                        const slug = nm.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'artist';
-                        const url = (matched?.epk_url || `/epk/${slug}`).replace(/^#/, '');
+                        const matched = (evt.epk_links || []).find(
+                          x => String(x?.name || '').trim().toLowerCase() === nm.toLowerCase() && x?.registered !== false && x?.epk_url
+                        );
+                        const url = matched?.epk_url ? String(matched.epk_url).replace(/^#/, '') : null;
                         return (
                           <React.Fragment key={`${nm}-${i}`}>
                             {i > 0 && ' & '}
-                            <Link to={url} style={{ color: item.color, fontWeight: 700, textDecoration: 'underline', textDecorationColor: `${item.color}66` }}>
-                              {nm}
-                            </Link>
+                            {url ? (
+                              <Link to={url} style={{ color: item.color, fontWeight: 700, textDecoration: 'underline', textDecorationColor: `${item.color}66` }}>
+                                {nm}
+                              </Link>
+                            ) : (
+                              <span style={{ color: '#e2e8f0', fontWeight: 600 }}>{nm}</span>
+                            )}
                           </React.Fragment>
                         );
                       })}
@@ -1317,6 +1619,15 @@ export default function LiveEventsSection({ sessionUser }) {
                   <p style={{ color: '#94a3b8', fontSize: '13px', margin: '0 0 16px 0' }}>
                     {rsvpDetailReceipt.message}
                   </p>
+                  {evt.image_url && (
+                    <div style={{ background: '#050811', borderRadius: '4px', overflow: 'hidden', marginBottom: '16px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                      <img
+                        src={normalizeMediaUrl(evt.image_url) || evt.image_url}
+                        alt={evt.title}
+                        style={{ width: '100%', maxHeight: '420px', objectFit: 'contain', display: 'block' }}
+                      />
+                    </div>
+                  )}
                   <div className="qr-placeholder">
                     <RiQrCodeFill size={80} color="#090d1f" />
                     <span className="qr-code-pattern">{rsvpDetailReceipt.qr_code_hash}</span>
@@ -1510,6 +1821,15 @@ export default function LiveEventsSection({ sessionUser }) {
                 <p style={{ color: '#94a3b8', fontSize: '13px', margin: '0 0 16px 0' }}>
                   {bookingReceipt.message}
                 </p>
+                {evt.image_url && (
+                  <div style={{ background: '#050811', borderRadius: '4px', overflow: 'hidden', marginBottom: '16px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                    <img
+                      src={normalizeMediaUrl(evt.image_url) || evt.image_url}
+                      alt={evt.title}
+                      style={{ width: '100%', maxHeight: '420px', objectFit: 'contain', display: 'block' }}
+                    />
+                  </div>
+                )}
 
                 <div className="qr-placeholder">
                   <RiQrCodeFill size={80} color="#090d1f" />
@@ -1681,7 +2001,11 @@ export default function LiveEventsSection({ sessionUser }) {
             style={{ cursor: 'pointer' }}
           >
             <div className="featured-carousel-media">
-              <img src={activeFeatured.image_url} alt={activeFeatured.title} />
+              <img
+                src={normalizeMediaUrl(activeFeatured.image_url) || activeFeatured.image_url}
+                alt={activeFeatured.title}
+                style={{ objectPosition: `${activeFeatured.featured_pos_x ?? 50}% ${activeFeatured.featured_pos_y ?? 50}%` }}
+              />
               <div className="featured-carousel-media-overlay" />
             </div>
 
@@ -2036,7 +2360,7 @@ export default function LiveEventsSection({ sessionUser }) {
                         />
                       </label>
                     )}
-                    <img src={evt.image_url} alt={evt.title} className="event-card-img" />
+                    <img src={normalizeMediaUrl(evt.image_url) || evt.image_url} alt={evt.title} className="event-card-img" />
                     <div className="event-card-badge-row" style={isManageable ? { paddingLeft: '34px' } : undefined}>
                       <span className={`event-badge ${evt.status}`} style={isFreeRsvp ? { background: 'rgba(0,242,254,0.2)', color: '#00f2fe', border: '1px solid rgba(0,242,254,0.45)' } : undefined}>
                         {isLive && <span className="events-pulse-dot" style={{ width: '6px', height: '6px' }}></span>}
@@ -2438,7 +2762,7 @@ export default function LiveEventsSection({ sessionUser }) {
           <div
             className="events-modal-card"
             onClick={e => e.stopPropagation()}
-            style={{ maxWidth: '560px', width: '92%' }}
+            style={{ maxWidth: '640px', width: '94%', maxHeight: '90vh', overflowY: 'auto' }}
             data-testid="grid-edit-event-modal"
           >
             <button
@@ -2455,13 +2779,161 @@ export default function LiveEventsSection({ sessionUser }) {
             </div>
             <form onSubmit={handleSaveEventEdit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label className="events-field-label">Event Title *</label>
-                <input
-                  className="events-input"
-                  required
-                  value={editForm.title}
-                  onChange={e => setEditForm(p => ({ ...p, title: e.target.value }))}
-                />
+                <label className="events-field-label">Cover Image (URL or Upload)</label>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {editForm.image_url && (
+                    <img
+                      src={normalizeMediaUrl(editForm.image_url) || editForm.image_url}
+                      alt={editForm.title || 'Event preview'}
+                      style={{ width: '80px', height: '45px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #1e293b' }}
+                    />
+                  )}
+                  <input
+                    className="events-input"
+                    style={{ flex: 1, minWidth: '200px' }}
+                    placeholder="https://..."
+                    value={editForm.image_url}
+                    onChange={e => setEditForm(p => ({ ...p, image_url: e.target.value }))}
+                  />
+                  <label className="events-btn-secondary" style={{ cursor: 'pointer', margin: 0, whiteSpace: 'nowrap' }}>
+                    {uploadingEditImage ? 'Uploading...' : 'Upload Image'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      disabled={uploadingEditImage}
+                      onChange={handleEditImageUpload}
+                    />
+                  </label>
+                </div>
+              </div>
+              {editForm.image_url && (
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                    <label className="events-field-label" style={{ margin: 0 }}>
+                      Featured Section Framing (Drag poster to select featured area)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setEditForm(p => ({ ...p, featured_pos_x: 50, featured_pos_y: 50 }))}
+                      style={{ background: 'none', border: 'none', color: '#38bdf8', fontSize: '11px', cursor: 'pointer', padding: 0 }}
+                    >
+                      Reset Center ({Math.round(editForm.featured_pos_x)}%, {Math.round(editForm.featured_pos_y)}%)
+                    </button>
+                  </div>
+                  <div
+                    style={{
+                      position: 'relative',
+                      width: '100%',
+                      height: '190px',
+                      borderRadius: '4px',
+                      overflow: 'hidden',
+                      border: '1px solid rgba(56,189,248,0.45)',
+                      background: '#050811',
+                      cursor: draggingPoster ? 'grabbing' : 'grab',
+                      userSelect: 'none',
+                      touchAction: 'none',
+                    }}
+                    onPointerDown={(e) => {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setDraggingPoster(true);
+                      setDragStartRef({
+                        x: e.clientX,
+                        y: e.clientY,
+                        posX: Number(editForm.featured_pos_x ?? 50),
+                        posY: Number(editForm.featured_pos_y ?? 50),
+                      });
+                    }}
+                    onPointerMove={(e) => {
+                      if (!draggingPoster || !dragStartRef) return;
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const dx = ((e.clientX - dragStartRef.x) / Math.max(1, rect.width)) * -100;
+                      const dy = ((e.clientY - dragStartRef.y) / Math.max(1, rect.height)) * -100;
+                      const nextX = Math.max(0, Math.min(100, dragStartRef.posX + dx));
+                      const nextY = Math.max(0, Math.min(100, dragStartRef.posY + dy));
+                      setEditForm(p => ({ ...p, featured_pos_x: nextX, featured_pos_y: nextY }));
+                    }}
+                    onPointerUp={() => {
+                      setDraggingPoster(false);
+                      setDragStartRef(null);
+                    }}
+                    onPointerCancel={() => {
+                      setDraggingPoster(false);
+                      setDragStartRef(null);
+                    }}
+                  >
+                    <img
+                      src={normalizeMediaUrl(editForm.image_url) || editForm.image_url}
+                      alt="Featured framing preview"
+                      draggable={false}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        objectPosition: `${editForm.featured_pos_x ?? 50}% ${editForm.featured_pos_y ?? 50}%`,
+                        pointerEvents: 'none',
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        bottom: '8px',
+                        left: '8px',
+                        background: 'rgba(6,8,19,0.78)',
+                        color: '#e2e8f0',
+                        fontSize: '11px',
+                        padding: '3px 8px',
+                        borderRadius: '3px',
+                        pointerEvents: 'none',
+                      }}
+                    >
+                      Drag to position featured crop
+                    </div>
+                  </div>
+                </div>
+              )}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label className="events-field-label">Event Title *</label>
+                  <input
+                    className="events-input"
+                    required
+                    value={editForm.title}
+                    onChange={e => setEditForm(p => ({ ...p, title: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="events-field-label">Artist / Headliner (type @ to pick registered)</label>
+                  <TalentMentionInput
+                    value={editForm.artist}
+                    onChange={(val) => setEditForm(p => ({ ...p, artist: val }))}
+                    roleLabel="Main Performer"
+                    onSelectRegisteredUser={handleRegisterTalentMention}
+                    placeholder="Type name or @user"
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label className="events-field-label">Genre / Category</label>
+                  <input
+                    className="events-input"
+                    value={editForm.genre}
+                    onChange={e => setEditForm(p => ({ ...p, genre: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="events-field-label">Event Status</label>
+                  <select
+                    className="events-select"
+                    value={editForm.status}
+                    onChange={e => setEditForm(p => ({ ...p, status: e.target.value }))}
+                  >
+                    <option value="upcoming">Upcoming</option>
+                    <option value="in-progress">In Progress / Live</option>
+                    <option value="workshop">Workshop / Masterclass</option>
+                  </select>
+                </div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                 <div>
@@ -2483,9 +2955,29 @@ export default function LiveEventsSection({ sessionUser }) {
                   />
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '10px' }}>
                 <div>
-                  <label className="events-field-label">Date / Time Display *</label>
+                  <label className="events-field-label">Country</label>
+                  <input
+                    className="events-input"
+                    value={editForm.country}
+                    onChange={e => setEditForm(p => ({ ...p, country: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="events-field-label">Country Code</label>
+                  <input
+                    className="events-input"
+                    maxLength={4}
+                    placeholder="KE"
+                    value={editForm.country_code}
+                    onChange={e => setEditForm(p => ({ ...p, country_code: e.target.value.toUpperCase() }))}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label className="events-field-label">Date Display *</label>
                   <input
                     className="events-input"
                     required
@@ -2493,6 +2985,26 @@ export default function LiveEventsSection({ sessionUser }) {
                     onChange={e => setEditForm(p => ({ ...p, date_display: e.target.value }))}
                   />
                 </div>
+                <div>
+                  <label className="events-field-label">Date (ISO)</label>
+                  <input
+                    className="events-input"
+                    placeholder="2026-12-15"
+                    value={editForm.date_iso}
+                    onChange={e => setEditForm(p => ({ ...p, date_iso: e.target.value }))}
+                  />
+                </div>
+                <div>
+                  <label className="events-field-label">Time</label>
+                  <input
+                    className="events-input"
+                    placeholder="19:00 EAT"
+                    value={editForm.time}
+                    onChange={e => setEditForm(p => ({ ...p, time: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '10px' }}>
                 <div>
                   <label className="events-field-label">Payment Mode</label>
                   <select
@@ -2504,8 +3016,6 @@ export default function LiveEventsSection({ sessionUser }) {
                     <option value="free_rsvp">Free · RSVP</option>
                   </select>
                 </div>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
                 <div>
                   <label className="events-field-label">Seating Cap</label>
                   <input
@@ -2539,6 +3049,38 @@ export default function LiveEventsSection({ sessionUser }) {
                   </select>
                 </div>
               </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label className="events-field-label">Hosts (@ to tag)</label>
+                  <TalentMentionInput
+                    value={editForm.hosts}
+                    onChange={(val) => setEditForm(p => ({ ...p, hosts: val }))}
+                    roleLabel="Host"
+                    onSelectRegisteredUser={handleRegisterTalentMention}
+                    placeholder="Type name or @user"
+                  />
+                </div>
+                <div>
+                  <label className="events-field-label">MC (@ to tag)</label>
+                  <TalentMentionInput
+                    value={editForm.mc}
+                    onChange={(val) => setEditForm(p => ({ ...p, mc: val }))}
+                    roleLabel="MC"
+                    onSelectRegisteredUser={handleRegisterTalentMention}
+                    placeholder="Type name or @user"
+                  />
+                </div>
+                <div>
+                  <label className="events-field-label">Entertainers (@ to tag)</label>
+                  <TalentMentionInput
+                    value={editForm.entertainers}
+                    onChange={(val) => setEditForm(p => ({ ...p, entertainers: val }))}
+                    roleLabel="Entertainer"
+                    onSelectRegisteredUser={handleRegisterTalentMention}
+                    placeholder="Type name or @user"
+                  />
+                </div>
+              </div>
               <div>
                 <label className="events-field-label">Description</label>
                 <textarea
@@ -2552,7 +3094,7 @@ export default function LiveEventsSection({ sessionUser }) {
                 <button type="button" className="events-btn-secondary" onClick={() => setEditingEvent(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn-book-ticket" disabled={savingEdit} data-testid="grid-edit-event-save">
+                <button type="submit" className="btn-book-ticket" disabled={savingEdit || uploadingEditImage} data-testid="grid-edit-event-save">
                   {savingEdit ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
