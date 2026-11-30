@@ -39,7 +39,7 @@ import {
   RiLayoutColumnLine,
   RiCheckboxCircleFill,
 } from 'react-icons/ri'
-import { API_BASE, tokenStore } from '../lib/api.js'
+import { API_BASE, tokenStore, normalizeMediaUrl } from '../lib/api.js'
 import { AUTHORITATIVE_EVENTS } from '../data/authoritativeEvents.js'
 
 const PERSONA_VISUAL_BANNERS = {
@@ -474,12 +474,13 @@ function composeDynamicCampaign({
       image_url: '/headers/header_tours.png',
     }
     const angle = PERSONA_EVENT_ANGLES[personaKey] || PERSONA_EVENT_ANGLES.all
-    const flyerSrc = ev.image_url || personaBanner
+    const rawFlyer = ev.image_url || personaBanner
+    const flyerSrc = normalizeMediaUrl(rawFlyer) || rawFlyer
     const subject = `{{name}}, ${angle.subjectPrefix}: ${ev.title}`
     const bulletsHtml = angle.bullets.map(b => `<li style="margin-bottom: 6px; color: #e2e8f0;">${escapeHtml(b)}</li>`).join('')
 
     const body = `<div style="margin-bottom: 16px;">
-  <img src="${flyerSrc}" alt="${escapeHtml(ev.title)} Official Event Poster" style="width: 100%; max-width: 100%; max-height: 280px; object-fit: cover; border-radius: 3px; display: block; border: 1px solid rgba(34,211,238,0.3);" />
+  <img src="${flyerSrc}" alt="${escapeHtml(ev.title)} Official Event Poster" style="width: 100%; max-width: 100%; max-height: 420px; object-fit: contain; background: #050811; border-radius: 3px; display: block; border: 1px solid rgba(34,211,238,0.3);" />
 </div>
 <p style="margin: 0 0 12px 0;">Hi {{name}},</p>
 <p style="margin: 0 0 12px 0;">${escapeHtml(angle.hook)}</p>

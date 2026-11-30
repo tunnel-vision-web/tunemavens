@@ -29,6 +29,7 @@ logger = logging.getLogger("tunemavens.reachout")
 EMAIL_REGEX = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 FORBIDDEN_CHANNELS = {"sms", "text", "whatsapp", "phone", "call"}
 PUBLIC_APP_URL = os.environ.get("PUBLIC_APP_URL", "http://localhost:3000").rstrip("/")
+PUBLIC_API_URL = os.environ.get("PUBLIC_API_URL", "https://api.tunemavens.com").rstrip("/")
 
 # Intelligent Persona Playbooks: tailored onboarding, EPK creation & catalogue ingestion
 PERSONA_PLAYBOOKS: Dict[str, Dict[str, Any]] = {
@@ -709,7 +710,9 @@ def build_reachout_email_html(
             or event_doc.get("banner_url")
             or ""
         ).strip()
-        if raw_flyer.startswith("/"):
+        if raw_flyer.startswith("/api/"):
+            flyer_url = f"{PUBLIC_API_URL}{raw_flyer}"
+        elif raw_flyer.startswith("/"):
             flyer_url = raw_flyer if is_preview else f"{PUBLIC_APP_URL}{raw_flyer}"
         else:
             flyer_url = raw_flyer
@@ -729,7 +732,7 @@ def build_reachout_email_html(
             flyer_html = (
                 f'<div style="margin-bottom: 14px;">'
                 f'<img src="{flyer_url}" alt="{ev_title} Official Event Poster" '
-                f'style="width: 100%; max-height: 300px; object-fit: cover; display: block; border-radius: 3px; border: 1px solid rgba(34,211,238,0.28);" />'
+                f'style="width: 100%; max-height: 420px; object-fit: contain; background: #050811; display: block; border-radius: 3px; border: 1px solid rgba(34,211,238,0.28);" />'
                 f'</div>'
                 if flyer_url
                 else ""
