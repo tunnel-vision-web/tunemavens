@@ -866,10 +866,10 @@ def get_personas_matrix():
 def get_system_telemetry():
     """Probes status of all 5 ecosystem services and MongoDB."""
     services = {
-        "8001": {
+        "8002": {
             "name": "FastAPI Operations Engine",
             "protocol": "HTTP / REST",
-            "status": "online" if check_port_listening(8001) else "degraded",
+            "status": "online" if check_port_listening(8002) else "degraded",
             "health": "FastAPI 0.115 + PyMongo",
             "pid": os.getpid()
         },

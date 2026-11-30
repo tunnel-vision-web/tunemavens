@@ -9,7 +9,7 @@
  *   automatically once cross-subdomain cookies are configured in production.
  */
 const PRODUCTION_API_URL = 'https://api.tunemavens.com';
-const LOCAL_DEV_API_URL = 'http://localhost:8001';
+const LOCAL_DEV_API_URL = 'http://localhost:8002';
 
 export const getApiBase = () => {
   const envUrl =
@@ -413,13 +413,13 @@ export const affiliatesApi = {
 export function normalizeMediaUrl(url) {
   if (!url || typeof url !== 'string') return '';
   let trimmed = url.trim();
-  if (trimmed.includes(':8001/api/uploads/')) {
+  if (trimmed.includes(':8002/api/uploads/') || trimmed.includes(':8001/api/uploads/')) {
     trimmed = trimmed.substring(trimmed.indexOf('/api/uploads/'));
-  } else if (trimmed.includes(':8001/uploads/')) {
+  } else if (trimmed.includes(':8002/uploads/') || trimmed.includes(':8001/uploads/')) {
     trimmed = `/api${trimmed.substring(trimmed.indexOf('/uploads/'))}`;
-  } else if (trimmed.includes(':8001/heroes/')) {
+  } else if (trimmed.includes(':8002/heroes/') || trimmed.includes(':8001/heroes/')) {
     trimmed = `/api${trimmed.substring(trimmed.indexOf('/heroes/'))}`;
-  } else if (trimmed.includes(':8001/headers/')) {
+  } else if (trimmed.includes(':8002/headers/') || trimmed.includes(':8001/headers/')) {
     trimmed = `/api${trimmed.substring(trimmed.indexOf('/headers/'))}`;
   } else if (trimmed.startsWith('/uploads/') || trimmed.startsWith('/heroes/') || trimmed.startsWith('/headers/')) {
     trimmed = `/api${trimmed}`;
@@ -485,7 +485,7 @@ export function resolveAudioStreamUrl(trackOrUrl) {
 
   // 3. If candidate is an absolute stream API path, sanitize any localhost references
   if (candidate.includes('/api/stream/track/')) {
-    if (candidate.includes('localhost:8001') || candidate.includes('127.0.0.1:8001')) {
+    if (candidate.includes('localhost:8002') || candidate.includes('127.0.0.1:8002') || candidate.includes('localhost:8001') || candidate.includes('127.0.0.1:8001')) {
       const pathOnly = candidate.substring(candidate.indexOf('/api/stream/'));
       return `${backendBase || ''}${pathOnly}`;
     }
@@ -499,7 +499,7 @@ export function resolveAudioStreamUrl(trackOrUrl) {
 
   // 5. If valid external HTTP/HTTPS audio URL (exclude soundhelix which rejects CORS)
   if ((candidate.startsWith('http://') || candidate.startsWith('https://')) && !candidate.includes('soundhelix.com')) {
-    if (candidate.includes('localhost:8001') || candidate.includes('127.0.0.1:8001')) {
+    if (candidate.includes('localhost:8002') || candidate.includes('127.0.0.1:8002') || candidate.includes('localhost:8001') || candidate.includes('127.0.0.1:8001')) {
       const cleanPath = candidate.replace(/^https?:\/\/[^/]+/, '');
       return `${backendBase || ''}${cleanPath}`;
     }

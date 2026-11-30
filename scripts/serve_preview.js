@@ -82,7 +82,7 @@ function proxyRequest(req, res, targetPort) {
   req.pipe(proxyReq, { end: true });
 }
 
-function createAppServer(appName, distPath, port, proxyPrefixes, targetPort = 8001) {
+function createAppServer(appName, distPath, port, proxyPrefixes, targetPort = 8002) {
   const server = http.createServer((req, res) => {
     try {
       let pathname = '/';
@@ -237,7 +237,7 @@ createAppServer(
   path.join(root, 'apps', 'portal', 'dist'),
   3000,
   ['/api', '/uploads', '/heroes', '/headers'],
-  8001
+  8002
 );
 
 // 2. TuneStream (3001)
@@ -246,7 +246,7 @@ createAppServer(
   path.join(root, 'apps', 'tunestream', 'dist'),
   3001,
   ['/api', '/uploads', '/heroes', '/headers'],
-  8001
+  8002
 );
 
 // 3. SyncMavens (3002)
@@ -255,5 +255,5 @@ createAppServer(
   path.join(root, 'apps', 'syncmavens', 'dist'),
   3002,
   ['/api', '/uploads'],
-  8001
+  8002
 );

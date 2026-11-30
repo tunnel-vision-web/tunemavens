@@ -1,5 +1,5 @@
 # Launch all 5 TuneMavens ecosystem services via background supervisor
-$targetPorts = @(3000, 3001, 3002, 5000, 8001)
+$targetPorts = @(3000, 3001, 3002, 5000, 8002)
 $root = "c:\BOCM\Apps\tunemavens"
 $logDir = "$root\logs"
 
@@ -54,7 +54,7 @@ if ($scheduledTask) {
 Write-Host "`nWaiting for services to become available..." -ForegroundColor Cyan
 
 $services = @(
-    @{ Name = "FastAPI Backend"; Port = 8001; Url = "http://localhost:8001" },
+    @{ Name = "FastAPI Backend"; Port = 8002; Url = "http://localhost:8002" },
     @{ Name = "Portal";          Port = 3000; Url = "http://localhost:3000" },
     @{ Name = "TuneStream";      Port = 3001; Url = "http://localhost:3001" },
     @{ Name = "SyncMavens";      Port = 3002; Url = "http://localhost:3002" },

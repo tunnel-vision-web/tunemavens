@@ -163,7 +163,7 @@ export default function MavenAssistantOverlay({ sessionUser, appName = 'SyncMave
     try {
       const apiBase =
         typeof window !== 'undefined' && window.location.hostname === 'localhost'
-          ? 'http://127.0.0.1:8001'
+          ? 'http://127.0.0.1:8002'
           : '';
       const res = await fetch(`${apiBase}/api/admin/console/ask-ai`, {
         method: 'POST',

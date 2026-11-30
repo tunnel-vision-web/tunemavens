@@ -1,8 +1,8 @@
 @echo off
 cd /d "c:\BOCM\Apps\tunemavens"
 
-rem 1. FastAPI Backend (8001)
-start "FastAPI_Backend" /min python -m uvicorn server:app --app-dir backend --port 8001 --host 0.0.0.0 --reload
+rem 1. FastAPI Backend (8002)
+start "FastAPI_Backend" /min python -m uvicorn server:app --app-dir backend --port 8002 --host 0.0.0.0 --reload
 
 rem 2. Portal (3000)
 start "Portal_3000" /min cmd.exe /c "npm.cmd run dev --workspace=portal"

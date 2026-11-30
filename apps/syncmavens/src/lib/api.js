@@ -9,7 +9,7 @@
  *   automatically once cross-subdomain cookies are configured in production.
  */
 const PRODUCTION_API_URL = 'https://api.tunemavens.com';
-const LOCAL_DEV_API_URL = 'http://localhost:8001';
+const LOCAL_DEV_API_URL = 'http://localhost:8002';
 
 export const getApiBase = () => {
   const envUrl =

@@ -1,5 +1,5 @@
 # TuneMavens Ecosystem Background Supervisor
-$targetPorts = @(3000, 3001, 3002, 5000, 8001)
+$targetPorts = @(3000, 3001, 3002, 5000, 8002)
 $root = "c:\BOCM\Apps\tunemavens"
 $logDir = "$root\logs"
 
@@ -32,10 +32,10 @@ Start-Sleep -Seconds 2
 
 function Start-FastApiBackend {
     $existing = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
-        $_.Name -eq 'python.exe' -and $_.CommandLine -like '*uvicorn*server:app*'
+        $_.Name -eq 'python.exe' -and $_.CommandLine -like '*uvicorn*server:app*--port 8002*'
     }
     if (-not $existing) {
-        Start-Process -FilePath "python" -ArgumentList "-m", "uvicorn", "server:app", "--app-dir", "backend", "--port", "8001", "--host", "0.0.0.0" -WorkingDirectory $root -RedirectStandardOutput "$logDir\backend.log" -RedirectStandardError "$logDir\backend_err.log" -WindowStyle Hidden
+        Start-Process -FilePath "python" -ArgumentList "-m", "uvicorn", "server:app", "--app-dir", "backend", "--port", "8002", "--host", "0.0.0.0" -WorkingDirectory $root -RedirectStandardOutput "$logDir\backend.log" -RedirectStandardError "$logDir\backend_err.log" -WindowStyle Hidden
     }
 }
 
@@ -58,7 +58,7 @@ while ($true) {
     $activeConns = Get-NetTCPConnection -LocalPort $targetPorts -State Listen -ErrorAction SilentlyContinue
     $activePorts = @($activeConns | ForEach-Object { $_.LocalPort })
 
-    if ($activePorts -notcontains 8001) {
+    if ($activePorts -notcontains 8002) {
         Start-FastApiBackend
     }
     if ($activePorts -notcontains 5000) {

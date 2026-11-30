@@ -1,7 +1,7 @@
 # Stop all 5 TuneMavens ecosystem services and the supervisor
 Stop-ScheduledTask -TaskName "TuneMavensServers" -ErrorAction SilentlyContinue
 
-$targetPorts = @(3000, 3001, 3002, 5000, 8001)
+$targetPorts = @(3000, 3001, 3002, 5000, 8002)
 Write-Host "Stopping all TuneMavens services on ports: $($targetPorts -join ', ')..." -ForegroundColor Yellow
 
 foreach ($port in $targetPorts) {
