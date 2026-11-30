@@ -673,7 +673,7 @@ export default function LiveEventsSection({ sessionUser }) {
       const res = await fetch(`${BASE}/api/events`);
       if (res.ok) {
         const data = await res.json();
-        if (data.events && Array.isArray(data.events) && data.events.length > 0) {
+        if (Array.isArray(data.events)) {
           setEvents(data.events);
         }
         if (data.macro_telemetry) {
