@@ -28,15 +28,26 @@ run_as_app() {
 echo "==> Deploying commit ${GIT_SHA:-unknown} (repo=$REPO_DIR)"
 
 # --------------------------------------------------------------------------
-# 1. Pull latest code
+# 1. Pull latest code (and keep /opt/tunemavens/repo in sync for systemd)
 # --------------------------------------------------------------------------
 if [ ! -d "$REPO_DIR/.git" ]; then
   echo "==> Cloning repo for the first time"
   run_as_app git clone https://github.com/tunnel-vision-web/tunemavens.git "$REPO_DIR"
 else
-  echo "==> Pulling latest from main"
+  echo "==> Pulling latest from main in $REPO_DIR"
   run_as_app git -C "$REPO_DIR" fetch --prune origin
   run_as_app git -C "$REPO_DIR" reset --hard origin/main
+fi
+
+if [ "$REPO_DIR" != "$APP_DIR/repo" ]; then
+  if [ ! -d "$APP_DIR/repo/.git" ]; then
+    echo "==> Cloning $APP_DIR/repo for systemd backend"
+    run_as_app git clone https://github.com/tunnel-vision-web/tunemavens.git "$APP_DIR/repo"
+  else
+    echo "==> Syncing $APP_DIR/repo to origin/main for systemd backend"
+    run_as_app git -C "$APP_DIR/repo" fetch --prune origin
+    run_as_app git -C "$APP_DIR/repo" reset --hard origin/main
+  fi
 fi
 
 # --------------------------------------------------------------------------
@@ -89,16 +100,25 @@ deploy_app_atomically "syncmavens" "$REPO_DIR/apps/syncmavens/dist"
 # --------------------------------------------------------------------------
 # 3. Backend Python venv + dependencies
 # --------------------------------------------------------------------------
-BACKEND_DIR="$REPO_DIR/backend"
+sync_backend_venv() {
+  local bdir="$1/backend"
+  if [ ! -d "$bdir" ]; then
+    return 0
+  fi
+  if [ ! -d "$bdir/.venv" ]; then
+    echo "==> Creating Python venv in $bdir/.venv"
+    local PYTHON_BIN
+    PYTHON_BIN="$(command -v python3.11 || command -v python3.12 || command -v python3)"
+    run_as_app "$PYTHON_BIN" -m venv "$bdir/.venv"
+  fi
+  echo "==> Installing backend dependencies in $bdir/.venv"
+  run_as_app "$bdir/.venv/bin/pip" install -q -r "$bdir/requirements.txt"
+}
 
-if [ ! -d "$BACKEND_DIR/.venv" ]; then
-  echo "==> Creating Python venv"
-  PYTHON_BIN="$(command -v python3.11 || command -v python3.12 || command -v python3)"
-  run_as_app "$PYTHON_BIN" -m venv "$BACKEND_DIR/.venv"
+sync_backend_venv "$REPO_DIR"
+if [ "$REPO_DIR" != "$APP_DIR/repo" ]; then
+  sync_backend_venv "$APP_DIR/repo"
 fi
-
-echo "==> Installing backend dependencies"
-run_as_app "$BACKEND_DIR/.venv/bin/pip" install -q -r "$BACKEND_DIR/requirements.txt"
 
 # --------------------------------------------------------------------------
 # 4. Write backend env file (idempotent)
