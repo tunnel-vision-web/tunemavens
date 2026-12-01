@@ -223,6 +223,18 @@ Invite counterparties by email + shareable link (WhatsApp / SMS / email).
 Propose edits, accept/reject, e-sign. Implemented in
 `backend/services/contract_templates.py` and `backend/routes/contracts.py`.
 
+### 9.8.8 TuneMavens App Marketplace & Persona AI Path (Intermaven Parity)
+Implements the unified TuneMavens App Marketplace with search, category/persona filtering, 1-click persona-suggested paths, and Maven AI Stack Recommender (`backend/routes/marketplace.py`, `apps/portal/src/components/AppMarketplacePanel.jsx`, `apps/portal/src/App.css`, `apps/portal/src/lib/api.js::marketplaceApi`):
+- **Categories**: `Songwriting & AI Studio`, `Distribution & Rights`, `Live, Tours & Events`, `CRM, Fan Growth & Brand`, `Web & Productivity`.
+- **Personas (`PERSONA_LABELS` / `PERSONA_SUGGESTED_PATHS`)**: `creator`, `podcaster`, `label`, `dj`, `supervisor`, `media_house`, `consumer`, enriched with `db.business_profiles` / `db.onboarding_responses` assessment `strategy.recommended_apps`.
+- **14 Canonical Apps (`MARKETPLACE_APPS`)**: `lyrichook`, `musicbio`, `brandkit`, `distro`, `royalties`, `syncpitch`, `epk`, `tours`, `pos`, `crm`, `social`, `channels`, `filemanager`, `outputs`.
+- **Endpoints**:
+  - `GET /api/marketplace/apps` (`q`, `category`, `persona`, `selected_only`, `suggested_only`)
+  - `POST /api/marketplace/apps/{app_id}/select` (persists `db.users.installed_apps`)
+  - `POST /api/marketplace/apps/select-suggested` (1-click persona path selection)
+  - `POST /api/marketplace/ai-recommend` (`gpt-4o-mini` with deterministic keyword+persona fallback)
+- **Verification**: `backend/tests/test_marketplace.py` (4/4 passing) and `npm run build:portal`.
+
 ---
 
 ## §9.9 — Identity & Roles  🟠 P1 (Phase 2.5)

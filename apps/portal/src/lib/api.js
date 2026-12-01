@@ -829,6 +829,35 @@ export const bugsApi = {
     request(`/api/bugs/${encodeURIComponent(bugId)}/status`, { method: 'PATCH', body: payload }),
 };
 
+export const marketplaceApi = {
+  listApps: (params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set('q', params.q);
+    if (params.category && params.category !== 'all' && params.category !== 'All Categories') {
+      qs.set('category', params.category);
+    }
+    if (params.persona && params.persona !== 'all') qs.set('persona', params.persona);
+    if (params.selected_only) qs.set('selected_only', 'true');
+    if (params.suggested_only) qs.set('suggested_only', 'true');
+    const query = qs.toString();
+    return request(`/api/marketplace/apps${query ? `?${query}` : ''}`);
+  },
+  selectApp: (appId, selected) =>
+    request(`/api/marketplace/apps/${encodeURIComponent(appId)}/select`, {
+      method: 'POST',
+      body: selected === undefined ? {} : { selected: Boolean(selected) },
+    }),
+  selectSuggested: (persona) => {
+    const qs = persona && persona !== 'all' ? `?persona=${encodeURIComponent(persona)}` : '';
+    return request(`/api/marketplace/apps/select-suggested${qs}`, { method: 'POST' });
+  },
+  aiRecommend: (goal, persona) =>
+    request('/api/marketplace/ai-recommend', {
+      method: 'POST',
+      body: { goal, ...(persona && persona !== 'all' ? { persona } : {}) },
+    }),
+};
+
 export default {
   authApi,
   tokenStore,
@@ -857,4 +886,5 @@ export default {
   corporateAdsApi,
   mediaHouseApi,
   bugsApi,
+  marketplaceApi,
 };

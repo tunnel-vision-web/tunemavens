@@ -167,8 +167,9 @@ import { getRelevantDocLink } from './services/userLifecycleMemory.js'
 import {
   OnboardingStripe, OnboardingWizardModal, RecommendationHero,
   PublishingElectionPanel, DistributionElectionPanel, ContractDrawer,
-  AppMarketplacePanel, PanelHeader,
+  PanelHeader,
 } from './components/phase3.jsx'
+import AppMarketplacePanel from './components/AppMarketplacePanel.jsx'
 import CatalogueAcquisitionLedger from './components/label/CatalogueAcquisitionLedger.jsx';
 import LabelTeamRosterPanel from './components/label/LabelTeamRosterPanel.jsx'
 import AdminTeamRosterPanel from './components/admin/AdminTeamRosterPanel.jsx'
