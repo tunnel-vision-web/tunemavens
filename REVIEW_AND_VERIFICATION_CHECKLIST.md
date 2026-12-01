@@ -178,6 +178,28 @@ backend/tests/test_track_e.py::test_nginx_configuration_file_exists PASSED [ 100
     - Purchase actions dynamically display *"Buy DJ Mix (500 Credits)"* instead of generic singles, routing seamlessly to credit and checkout workflows.
     - Full discography view adapts seamlessly to DJ mix albums and compilation sets.
 
+---
+
+## 6. Phase 11: Smart CRM 5-Step Reachout Wizard & Live Campaign Tracking (December 2026)
+
+### ✅ Track K: Guided Reachout Wizard, Campaign Tracking & Design Standards Compliance
+- **5-Step Guided Reachout Wizard (`apps/portal/src/components/EmailReachoutManager.jsx`)**:
+  - Modeled after `EpkWizard.jsx` with clickable `ReachoutStepIndicator` and **Back / Next** navigation:
+    1. **Audience**: Initiating affiliate account scope + Email-Only Target Group selection, creation, CSV/JSON import, and inline contact management.
+    2. **Theme**: Campaign goal (`persona_intro`, `event`, `product_service`), persona voice, live event flyer/CTAs, or product theme.
+    3. **Compose**: Subject line, alternate hooks, Smart Auto-Optimize Copy, and Visual/HTML/Split rich editor with image gallery and CTA builder.
+    4. **Launch**: Pre-flight readiness checklist + inline live email render preview + dispatch trigger.
+    5. **Tracking**: Live campaign tracking dashboard with Smart CRM Adaptive Learning Engine, warm unconverted lead segmentation, dispatched campaigns table, per-campaign drill-down, and global attribution stream.
+- **Full Campaign Tracking Integration (`backend/routes/crm_router.py` & `SmartCrmStudioPanel.jsx`)**:
+  - `GET /api/crm/campaigns` supports `affiliate_ref_code` filtering, RBAC scoping, and computed `tracking_rates` (`ctr_pct`, `rsvp_rate_pct`, `onboard_rate_pct`, `conversion_rate_pct`).
+  - `GET /api/crm/campaigns/{campaign_id}/tracking` returns campaign `summary`, per-recipient engagement `recipients` (clicks, RSVP, onboarded, spend, status), and `activities`.
+  - Added `GET /api/crm/contacts`, `POST /api/crm/contacts`, `GET /api/seo/public` (`seo_router.py`), and `GET /api/cms/bulk/lookup` (`cms_router.py`) for zero-404 portal hydration.
+  - `SmartCrmStudioPanel.jsx` adds a dedicated **Campaign Tracking** tab and connects **Omnichannel Broadcasts** and **Pipeline & Conversion Funnel** to live backend telemetry.
+- **Design Standards (`docs/DESIGN_STANDARDS.md`)**:
+  - Removed prohibited lightning icons (`RiFlashlightFill`, `RiLightbulbFlashFill`) and enforced flat solid button/icon colors, `3px`–`4px` radii, and Remix Icons (`react-icons/ri`).
+- **Verification**:
+  - `backend/tests/test_crm_reachout.py::test_campaign_tracking_drilldown_and_affiliate_filtering` verified passing via `pytest`.
+
 
 
 

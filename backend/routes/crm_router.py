@@ -311,22 +311,160 @@ def list_audience_segments():
 # ======================================================================
 # CRM Campaigns Endpoints
 # ======================================================================
+def _serialize_campaign(doc: Dict[str, Any]) -> Dict[str, Any]:
+    """Serialize a CRM campaign document and compute live funnel conversion rates."""
+    out = dict(doc)
+    out["id"] = str(out.pop("_id", out.get("id", "")))
+    if isinstance(out.get("created_at"), datetime):
+        out["created_at"] = out["created_at"].isoformat()
+    if isinstance(out.get("dispatched_at"), datetime):
+        out["dispatched_at"] = out["dispatched_at"].isoformat()
+
+    stats = dict(out.get("stats") or {})
+    sent = int(stats.get("sent") or out.get("recipient_count") or 0)
+    clicked = int(stats.get("clicked") or 0)
+    rsvps = int(stats.get("rsvps") or 0)
+    onboarded = int(stats.get("onboarded") or 0)
+    conversions = int(stats.get("conversions") or 0)
+
+    denom = sent if sent > 0 else 1
+    out["tracking_rates"] = {
+        "ctr_pct": round((clicked / denom) * 100, 1) if sent > 0 else 0.0,
+        "rsvp_rate_pct": round((rsvps / denom) * 100, 1) if sent > 0 else 0.0,
+        "onboard_rate_pct": round((onboarded / denom) * 100, 1) if sent > 0 else 0.0,
+        "conversion_rate_pct": round((conversions / denom) * 100, 1) if sent > 0 else 0.0,
+    }
+    return out
+
+
 @router.get("/api/crm/campaigns")
 @router.get("/api/admin/console/crm-campaigns")
-def list_campaigns():
-    """Retrieve all outreach campaigns with live performance telemetry."""
+def list_campaigns(
+    affiliate_ref_code: Optional[str] = None,
+    current_user: Optional[dict] = Depends(get_optional_user),
+):
+    """Retrieve outreach campaigns with live performance telemetry (RBAC & affiliate scoped)."""
     seed_crm_campaigns_if_empty()
-    cursor = db.crm_campaigns.find().sort("created_at", -1)
-    campaigns = []
-    for doc in cursor:
-        doc["id"] = str(doc["_id"])
-        doc.pop("_id", None)
-        if isinstance(doc.get("created_at"), datetime):
-            doc["created_at"] = doc["created_at"].isoformat()
-        if isinstance(doc.get("dispatched_at"), datetime):
-            doc["dispatched_at"] = doc["dispatched_at"].isoformat()
-        campaigns.append(doc)
+    query: Dict[str, Any] = {}
+    if current_user and not _is_admin_user(current_user):
+        own_ref = _resolve_user_own_affiliate_ref(current_user)
+        query["affiliate_ref_code"] = own_ref.upper() if own_ref else "__NONE__"
+    elif affiliate_ref_code and affiliate_ref_code.strip().upper() != "ALL":
+        query["affiliate_ref_code"] = affiliate_ref_code.strip().upper()
+
+    cursor = db.crm_campaigns.find(query).sort("created_at", -1)
+    campaigns = [_serialize_campaign(doc) for doc in cursor]
     return {"campaigns": campaigns, "total": len(campaigns)}
+
+
+@router.get("/api/crm/campaigns/{campaign_id}/tracking")
+@router.get("/api/admin/console/crm-campaigns/{campaign_id}/tracking")
+def get_campaign_tracking(
+    campaign_id: str,
+    current_user: Optional[dict] = Depends(get_optional_user),
+):
+    """Return full campaign tracking telemetry: summary, per-recipient engagement, and activity feed."""
+    try:
+        oid = ObjectId(campaign_id)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid campaign ID format")
+
+    doc = db.crm_campaigns.find_one({"_id": oid})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Campaign not found")
+
+    if current_user and not _is_admin_user(current_user):
+        own_ref = _resolve_user_own_affiliate_ref(current_user)
+        if not own_ref or (doc.get("affiliate_ref_code") or "").upper() != own_ref.upper():
+            raise HTTPException(status_code=403, detail="Not authorized to view this campaign's tracking")
+
+    campaign = _serialize_campaign(doc)
+
+    # Fetch per-recipient tracked reachout links
+    links = list(db.crm_reachout_links.find({"campaign_id": campaign_id}))
+    links_by_token = {l.get("token"): l for l in links if l.get("token")}
+
+    # Fetch per-recipient send logs
+    sends = list(db.campaign_sends.find({"campaign_id": campaign_id}).sort("created_at", -1).limit(200))
+
+    recipients = []
+    seen_tokens = set()
+    for s in sends:
+        tok = s.get("reachout_token")
+        link = links_by_token.get(tok) if tok else None
+        if tok:
+            seen_tokens.add(tok)
+        created_at = s.get("created_at")
+        last_clicked = link.get("last_clicked_at") if link else None
+        recipients.append({
+            "send_id": str(s.get("_id")),
+            "name": s.get("recipient_name") or (link.get("recipient_name") if link else "Guest"),
+            "email": s.get("recipient_email") or (link.get("recipient_email") if link else ""),
+            "channel": s.get("channel") or "email",
+            "status": s.get("status") or "sent",
+            "reachout_token": tok,
+            "clicks": int(link.get("clicks") or 0) if link else 0,
+            "rsvped": bool(link.get("rsvped")) if link else False,
+            "onboarded": bool(link.get("onboarded")) if link else False,
+            "spend_usd": round(float(link.get("total_spend_usd") or 0.0), 2) if link else 0.0,
+            "commission_usd": round(float(link.get("total_commission_usd") or 0.0), 2) if link else 0.0,
+            "cta_url": s.get("cta_url"),
+            "sent_at": created_at.isoformat() if isinstance(created_at, datetime) else created_at,
+            "last_clicked_at": last_clicked.isoformat() if isinstance(last_clicked, datetime) else last_clicked,
+        })
+
+    # Include any reachout links without a matching send log
+    for tok, link in links_by_token.items():
+        if tok in seen_tokens:
+            continue
+        last_clicked = link.get("last_clicked_at")
+        recipients.append({
+            "send_id": str(link.get("_id")),
+            "name": link.get("recipient_name") or "Guest",
+            "email": link.get("recipient_email") or "",
+            "channel": "email",
+            "status": "sent",
+            "reachout_token": tok,
+            "clicks": int(link.get("clicks") or 0),
+            "rsvped": bool(link.get("rsvped")),
+            "onboarded": bool(link.get("onboarded")),
+            "spend_usd": round(float(link.get("total_spend_usd") or 0.0), 2),
+            "commission_usd": round(float(link.get("total_commission_usd") or 0.0), 2),
+            "cta_url": (link.get("tracked_urls") or {}).get("primary"),
+            "sent_at": None,
+            "last_clicked_at": last_clicked.isoformat() if isinstance(last_clicked, datetime) else last_clicked,
+        })
+
+    # Activity feed for this campaign
+    act_docs = list(
+        db.crm_reachout_activity.find({"campaign_id": campaign_id}).sort("created_at", -1).limit(100)
+    )
+    activities = []
+    for a in act_docs:
+        a_out = dict(a)
+        a_out.pop("_id", None)
+        if isinstance(a_out.get("created_at"), datetime):
+            a_out["created_at"] = a_out["created_at"].isoformat()
+        activities.append(a_out)
+
+    stats = campaign.get("stats") or {}
+    summary = {
+        "sent": int(stats.get("sent") or len(recipients)),
+        "delivered": int(stats.get("delivered") or len(recipients)),
+        "clicks": max(int(stats.get("clicked") or 0), sum(1 for a in activities if a.get("action_type") == "click")),
+        "rsvps": max(int(stats.get("rsvps") or 0), sum(1 for a in activities if a.get("action_type") == "rsvp")),
+        "onboardings": max(int(stats.get("onboarded") or 0), sum(1 for a in activities if a.get("action_type") == "onboarding")),
+        "purchases": max(int(stats.get("conversions") or 0), sum(1 for a in activities if a.get("action_type") == "spend")),
+        "total_spend_usd": round(float(stats.get("total_spend_usd") or sum(a.get("amount_usd", 0.0) for a in activities if a.get("action_type") == "spend")), 2),
+        "total_commission_usd": round(float(stats.get("commission_earned_usd") or sum(a.get("commission_usd", 0.0) for a in activities if a.get("action_type") == "spend")), 2),
+    }
+
+    return {
+        "campaign": campaign,
+        "summary": summary,
+        "recipients": recipients,
+        "activities": activities,
+    }
 
 
 def _validate_target_group_entry(entry: TargetGroupEntryInput) -> Dict[str, Any]:
@@ -2192,3 +2330,53 @@ def delete_inbox_message(message_id: str):
 
     db.user_inbox.delete_one({"$or": [{"_id": oid}, {"id": message_id}]})
     return {"status": "success", "deleted": message_id}
+
+
+# ======================================================================
+# Smart CRM Contacts Endpoint (used by SmartCrmStudioPanel)
+# ======================================================================
+@router.get("/api/crm/contacts")
+@router.get("/api/admin/console/crm-contacts")
+def list_crm_contacts(
+    creator_username: Optional[str] = None,
+    limit: int = Query(100, ge=1, le=500),
+):
+    """Return CRM contacts & leads scoped optionally by creator_username."""
+    query: Dict[str, Any] = {}
+    if creator_username and creator_username.strip().lower() not in ("all", "admin"):
+        query["creator_username"] = creator_username.strip().lower()
+
+    docs = list(db.crm_leads.find(query).sort("created_at", -1).limit(limit))
+    contacts = []
+    for d in docs:
+        c = dict(d)
+        c["id"] = str(c.pop("_id", c.get("id", "")))
+        if isinstance(c.get("created_at"), datetime):
+            c["created_at"] = c["created_at"].isoformat()
+        contacts.append(c)
+
+    return {"contacts": contacts, "total": len(contacts)}
+
+
+@router.post("/api/crm/contacts", status_code=status.HTTP_201_CREATED)
+def create_crm_contact(payload: Dict[str, Any]):
+    """Create a new contact/lead in Smart CRM."""
+    doc = {
+        "creator_username": (payload.get("creator_username") or "admin").strip().lower(),
+        "first_name": (payload.get("first_name") or "").strip(),
+        "last_name": (payload.get("last_name") or "").strip(),
+        "name": (payload.get("name") or f"{payload.get('first_name', '')} {payload.get('last_name', '')}".strip() or "Fan Lead"),
+        "email": (payload.get("email") or "").strip().lower(),
+        "phone": (payload.get("phone") or "").strip(),
+        "preferred_comm_method": (payload.get("preferred_comm_method") or "email").strip().lower(),
+        "message": (payload.get("message") or "").strip(),
+        "source": payload.get("source") or "Smart CRM Studio",
+        "status": payload.get("status") or "Subscribed",
+        "tags": payload.get("tags") or ["fan"],
+        "created_at": datetime.now(timezone.utc),
+    }
+    res = db.crm_leads.insert_one(doc)
+    doc["id"] = str(res.inserted_id)
+    doc.pop("_id", None)
+    doc["created_at"] = doc["created_at"].isoformat()
+    return {"contact": doc, "status": "created"}

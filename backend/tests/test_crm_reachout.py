@@ -748,3 +748,95 @@ def test_free_rsvp_hides_buy_ticket_and_preview_resolves_event():
     assert resolved["event"]["payment_mode"] == "free_rsvp"
     assert "rsvp_summary" in resolved["event"]
     assert "guest_limit_policy" in resolved["event"]
+
+
+def test_campaign_tracking_drilldown_and_affiliate_filtering():
+    """Verify GET /api/crm/campaigns (with tracking_rates & affiliate filter) and
+    GET /api/crm/campaigns/{campaign_id}/tracking (summary, per-recipient engagement, activities).
+    """
+    uid = uuid.uuid4().hex[:6]
+    aff_ref = f"TRACKTEST-{uid.upper()}"
+    r1_email = f"track1.{uid}@example.com"
+    r2_email = f"track2.{uid}@example.com"
+
+    db.affiliates.insert_one({
+        "id": f"aff_track_{uid}",
+        "name": f"Tracker Partner {uid}",
+        "email": f"partner.{uid}@example.com",
+        "handle": f"@tracker_{uid}",
+        "ref_code": aff_ref,
+        "tier": "partner",
+        "status": "active",
+        "payout_method": "mpesa",
+        "clicks_count": 0,
+        "conversions_count": 0,
+        "onboardings_count": 0,
+        "rsvps_count": 0,
+        "total_gmv": 0.0,
+        "total_earnings": 0.0,
+        "pending_payout": 0.0,
+        "paid_payout": 0.0,
+    })
+
+    # 1. Create 2-recipient target group
+    tg_res = client.post(
+        "/api/crm/target-groups",
+        json={
+            "name": f"Tracking Cohort {uid}",
+            "affiliate_ref_code": aff_ref,
+            "entries": [
+                {"name": "Clicker One", "email": r1_email},
+                {"name": "Silent Two", "email": r2_email},
+            ],
+        },
+    )
+    assert tg_res.status_code == 201
+    group_id = tg_res.json()["id"]
+
+    # 2. Dispatch campaign
+    camp_res = client.post(
+        "/api/crm/campaigns",
+        json={
+            "title": f"Tracking Verification Blast {uid}",
+            "target_group_id": group_id,
+            "affiliate_ref_code": aff_ref,
+            "promotion_type": "persona_intro",
+            "target_persona": "creator",
+            "subject": "Welcome {{name}} to TuneMavens",
+            "body": "Hi {{name}}, claim your EPK today.",
+            "channels": ["email"],
+            "dispatch_now": True,
+        },
+    )
+    assert camp_res.status_code == 200
+    camp_data = camp_res.json()
+    campaign_id = camp_data["campaign_id"]
+    tokens = {t["email"]: t["token"] for t in camp_data["reachout_tokens"]}
+    assert r1_email in tokens and r2_email in tokens
+
+    # 3. Recipient 1 clicks tracked link
+    res_click = client.get(f"/api/crm/reachout/resolve/{tokens[r1_email]}")
+    assert res_click.status_code == 200
+
+    # 4. List campaigns filtered by affiliate_ref_code -> verify tracking_rates
+    list_res = client.get(f"/api/crm/campaigns?affiliate_ref_code={aff_ref}")
+    assert list_res.status_code == 200
+    listed = list_res.json()["campaigns"]
+    assert len(listed) >= 1
+    matched = next((c for c in listed if c["id"] == campaign_id), None)
+    assert matched is not None
+    assert matched["tracking_rates"]["ctr_pct"] == 50.0
+
+    # 5. Fetch per-campaign drill-down tracking
+    track_res = client.get(f"/api/crm/campaigns/{campaign_id}/tracking")
+    assert track_res.status_code == 200, track_res.text
+    tracking = track_res.json()
+    assert tracking["campaign"]["id"] == campaign_id
+    assert tracking["summary"]["sent"] == 2
+    assert tracking["summary"]["clicks"] >= 1
+    assert len(tracking["recipients"]) == 2
+
+    rec_map = {r["email"]: r for r in tracking["recipients"]}
+    assert rec_map[r1_email]["clicks"] >= 1
+    assert rec_map[r2_email]["clicks"] == 0
+    assert any(a["action_type"] == "click" for a in tracking["activities"])

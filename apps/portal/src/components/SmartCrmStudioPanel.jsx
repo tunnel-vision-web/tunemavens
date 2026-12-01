@@ -406,6 +406,16 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
   const [campaignHistory, setCampaignHistory] = useState(() => {
     return (CREATOR_PROFILES[selectedSubdomain] || CREATOR_PROFILES.ndufo).campaigns
   })
+  const [reachoutInitialStep, setReachoutInitialStep] = useState(1)
+  const [liveCampaigns, setLiveCampaigns] = useState([])
+  const [liveActivitySummary, setLiveActivitySummary] = useState({
+    clicks: 0,
+    rsvps: 0,
+    onboardings: 0,
+    purchases: 0,
+    total_spend_usd: 0,
+    total_commission_usd: 0,
+  })
 
   // New Lead Modal State
   const [addLeadModalOpen, setAddLeadModalOpen] = useState(false)
@@ -578,9 +588,25 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
     } catch (_) {}
   }
 
+  const loadLiveCampaignTelemetry = async () => {
+    try {
+      const [cRes, aRes] = await Promise.all([
+        fetch(`${BASE}/api/crm/campaigns`, { credentials: 'include' }).then(r => (r.ok ? r.json() : { campaigns: [] })).catch(() => ({ campaigns: [] })),
+        fetch(`${BASE}/api/crm/reachout/activity`, { credentials: 'include' }).then(r => (r.ok ? r.json() : { summary: {} })).catch(() => ({ summary: {} })),
+      ])
+      if (Array.isArray(cRes.campaigns)) {
+        setLiveCampaigns(cRes.campaigns)
+      }
+      if (aRes.summary) {
+        setLiveActivitySummary(aRes.summary)
+      }
+    } catch (_) {}
+  }
+
   useEffect(() => {
     loadContacts()
     loadFanPlaylists()
+    loadLiveCampaignTelemetry()
   }, [selectedSubdomain])
 
   // Filtered contacts
@@ -1167,9 +1193,10 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
         gap: '4px'
       }}>
         {[
-          { id: 'reachout', label: 'Email-Only Target Groups & Reachout', icon: RiMailSendFill },
+          { id: 'reachout', label: 'Reachout Wizard', icon: RiMailSendFill },
+          { id: 'tracking', label: 'Campaign Tracking', icon: RiBarChartFill, count: liveCampaigns.length },
           { id: 'contacts', label: 'Audience & Fan Leads', icon: RiUserHeartLine, count: filteredContacts.length },
-          { id: 'broadcasts', label: 'Omnichannel Broadcasts', icon: RiSendPlaneFill, count: campaignHistory.length },
+          { id: 'broadcasts', label: 'Omnichannel Broadcasts', icon: RiSendPlaneFill, count: liveCampaigns.length + campaignHistory.length },
           { id: 'playlists', label: 'Fan Playlists & Curations', icon: RiDiscFill, count: fanPlaylists.length },
           { id: 'pipeline', label: 'Pipeline & Conversion Funnel', icon: RiBarChartFill }
         ].map(tab => {
@@ -1179,7 +1206,11 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                if (tab.id === 'reachout') setReachoutInitialStep(1)
+                if (tab.id === 'tracking') setReachoutInitialStep(5)
+                setActiveTab(tab.id)
+              }}
               style={{
                 background: 'none',
                 border: 'none',
@@ -1215,12 +1246,13 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
 
       {/* Main Content Area */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
-        {/* ================= TAB 0: EMAIL-ONLY TARGET GROUPS & REACHOUT ================= */}
-        {activeTab === 'reachout' && (
+        {/* ================= TAB 0 & 1: GUIDED REACHOUT WIZARD & CAMPAIGN TRACKING ================= */}
+        {(activeTab === 'reachout' || activeTab === 'tracking') && (
           <EmailReachoutManager
             sessionUser={sessionUser}
             selectedAccountKey={selectedSubdomain}
             selectedAccountLabel={allProfiles[selectedSubdomain]?.name || selectedSubdomain}
+            initialStep={activeTab === 'tracking' ? 5 : reachoutInitialStep}
           />
         )}
 
@@ -1559,10 +1591,42 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
 
             {/* Campaign Dispatch History */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 900, color: '#fff' }}>
-                Broadcast Dispatch Log
-              </h4>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 900, color: '#fff' }}>
+                  Broadcast Dispatch Log
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => { setReachoutInitialStep(5); setActiveTab('tracking') }}
+                  style={{ background: 'rgba(34,211,238,0.12)', border: '1px solid rgba(34,211,238,0.35)', color: '#22d3ee', padding: '5px 10px', borderRadius: '3px', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}
+                >
+                  Open Full Campaign Tracker
+                </button>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '460px', overflowY: 'auto' }}>
+                {liveCampaigns.map(cmp => {
+                  const st = cmp.stats || {}
+                  const rates = cmp.tracking_rates || {}
+                  return (
+                    <div key={cmp.id} style={{ background: '#0a0f1d', border: '1px solid rgba(34,211,238,0.22)', borderRadius: '3px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                        <strong style={{ color: '#fff', fontSize: '0.88rem' }}>{cmp.title || cmp.name}</strong>
+                        <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: '3px', background: 'rgba(16,185,129,0.15)', color: '#10b981', border: '1px solid rgba(16,185,129,0.3)', fontWeight: 800, textTransform: 'uppercase' }}>
+                          {cmp.status || 'dispatched'}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', color: '#94a3b8' }}>
+                        <span>Affiliate: <strong style={{ color: '#10b981', fontFamily: 'monospace' }}>{cmp.affiliate_ref_code || 'TM-ADMIN'}</strong></span>
+                        <span>Channel: <strong style={{ color: '#00f0ff' }}>{(cmp.channels || ['email']).join(', ').toUpperCase()}</strong></span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', color: '#cbd5e1', borderTop: '1px solid rgba(255,255,255,0.04)', paddingTop: '6px' }}>
+                        <span>Sent: {st.sent || cmp.recipient_count || 0}</span>
+                        <span>Clicks: <strong style={{ color: '#22d3ee' }}>{st.clicked || 0} ({rates.ctr_pct || 0}%)</strong></span>
+                        <span>RSVPs: <strong style={{ color: '#10b981' }}>{st.rsvps || 0}</strong></span>
+                      </div>
+                    </div>
+                  )
+                })}
                 {campaignHistory.map(cmp => (
                   <div key={cmp.id} style={{ background: '#0a0f1d', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -1669,28 +1733,35 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
             </div>
 
             <div className="crm-pipeline-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '14px' }}>
-              {[
-                { stage: '1. INBOUND INQUIRIES', count: 4, desc: 'EPK Contact form submissions & sync licensing leads', color: '#3b82f6' },
-                { stage: '2. VIP FAN VAULT', count: contacts.length, desc: 'Subscribed fans with preferred comms and verified mobile numbers', color: '#00f0ff' },
-                { stage: '3. TICKET PRE-SALES', count: 3, desc: 'Fans with reserved passes for live tour dates', color: '#a855f7' },
-                { stage: '4. STEM & MERCH BUYERS', count: 2, desc: 'Priced vinyl collectors and industry stem practitioners', color: '#10b981' }
-              ].map((col, idx) => (
-                <div key={idx} style={{ background: '#0a0f1d', border: `1px solid ${col.color}40`, borderRadius: '3px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ color: col.color, fontSize: '0.8rem', letterSpacing: '0.04em' }}>{col.stage}</strong>
-                    <span style={{ background: `${col.color}20`, color: col.color, fontWeight: 900, padding: '2px 8px', borderRadius: '3px', fontSize: '0.8rem' }}>
-                      {col.count}
-                    </span>
+              {(() => {
+                const totalLeads = Math.max(contacts.length, 1)
+                const clicks = liveActivitySummary.clicks || 0
+                const rsvps = liveActivitySummary.rsvps || 0
+                const onboarded = liveActivitySummary.onboardings || 0
+                const purchases = liveActivitySummary.purchases || 0
+                return [
+                  { stage: '1. AUDIENCE & LEADS', count: contacts.length, rate: '100%', desc: 'Verified contacts in Smart CRM & Target Groups', color: '#3b82f6' },
+                  { stage: '2. REACHOUT CLICKS', count: clicks, rate: `${Math.min(100, Math.round((clicks / totalLeads) * 100))}%`, desc: 'Tracked link clicks from Email Reachout campaigns', color: '#22d3ee' },
+                  { stage: '3. RSVPS & ONBOARDED', count: rsvps + onboarded, rate: `${clicks > 0 ? Math.min(100, Math.round(((rsvps + onboarded) / clicks) * 100)) : 0}%`, desc: 'Event RSVPs and newly onboarded ecosystem users', color: '#8b5cf6' },
+                  { stage: '4. PAID CONVERSIONS', count: purchases, rate: `${clicks > 0 ? Math.min(100, Math.round((purchases / clicks) * 100)) : 0}%`, desc: `Attributed spend $${Number(liveActivitySummary.total_spend_usd || 0).toFixed(2)} (Comm: $${Number(liveActivitySummary.total_commission_usd || 0).toFixed(2)})`, color: '#10b981' }
+                ].map((col, idx) => (
+                  <div key={idx} style={{ background: '#0a0f1d', border: `1px solid ${col.color}40`, borderRadius: '3px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <strong style={{ color: col.color, fontSize: '0.8rem', letterSpacing: '0.04em' }}>{col.stage}</strong>
+                      <span style={{ background: `${col.color}20`, color: col.color, fontWeight: 900, padding: '2px 8px', borderRadius: '3px', fontSize: '0.8rem' }}>
+                        {col.count}
+                      </span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.74rem', color: '#94a3b8', lineHeight: 1.4 }}>
+                      {col.desc}
+                    </p>
+                    <div style={{ marginTop: 'auto', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#64748b' }}>
+                      <span>Stage Rate</span>
+                      <strong style={{ color: '#fff' }}>{col.rate}</strong>
+                    </div>
                   </div>
-                  <p style={{ margin: 0, fontSize: '0.74rem', color: '#94a3b8', lineHeight: 1.4 }}>
-                    {col.desc}
-                  </p>
-                  <div style={{ marginTop: 'auto', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#64748b' }}>
-                    <span>Conversion Rate</span>
-                    <strong style={{ color: '#fff' }}>{idx === 0 ? '100%' : `${Math.round(100 / (idx + 1))}%`}</strong>
-                  </div>
-                </div>
-              ))}
+                ))
+              })()}
             </div>
           </div>
         )}

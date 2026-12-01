@@ -317,3 +317,27 @@ for legacy_path, target_path in LEGACY_REDIRECT_MAP.items():
         methods=["GET"],
         include_in_schema=False
     )
+
+
+@router.get("/api/seo/public")
+def get_public_seo_bundle():
+    """Return global SEO configuration, page overrides, and Organization JSON-LD."""
+    cfg = db.seo_config.find_one({"_id": "global"}, {"_id": 0}) or {
+        "site_name": "TuneMavens",
+        "base_url": "https://tunemavens.com",
+        "default_title": "TuneMavens — Unified Audio, Sync & Creator Ecosystem",
+    }
+    pages_by_path = {}
+    for p in db.seo_pages.find({}, {"_id": 0}).limit(200):
+        if p.get("path"):
+            pages_by_path[p["path"]] = p
+    return {
+        "global": cfg,
+        "pages": pages_by_path,
+        "organization_json_ld": {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "name": cfg.get("site_name", "TuneMavens"),
+            "url": cfg.get("base_url", "https://tunemavens.com"),
+        },
+    }

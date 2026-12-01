@@ -17,8 +17,12 @@ import {
   RiBrainLine,
   RiShieldUserFill,
   RiEyeLine,
-  RiFlashlightFill,
-  RiLightbulbFlashFill,
+  RiSparklingFill,
+  RiLightbulbFill,
+  RiGroupFill,
+  RiBarChart2Fill,
+  RiArrowLeftSLine,
+  RiArrowRightSLine,
   RiImage2Fill,
   RiDatabase2Fill,
   RiBold,
@@ -655,7 +659,144 @@ const TOOLBAR_BTN_STYLE = {
   gap: '4px',
 }
 
-export default function EmailReachoutManager({ sessionUser, selectedAccountKey }) {
+const REACHOUT_STEPS = [
+  { id: 1, label: 'Audience', subtitle: 'Account & Target Group', Icon: RiGroupFill },
+  { id: 2, label: 'Theme', subtitle: 'Goal, Persona & Offer', Icon: RiSparkling2Fill },
+  { id: 3, label: 'Compose', subtitle: 'Subject & Rich Email', Icon: RiEditLine },
+  { id: 4, label: 'Launch', subtitle: 'Preview & Dispatch', Icon: RiSendPlaneFill },
+  { id: 5, label: 'Tracking', subtitle: 'Live Campaign Telemetry', Icon: RiBarChart2Fill },
+]
+
+function ReachoutStepIndicator({ current, onSelectStep, onRefresh, onPreview, campGroupId, campaignsCount }) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 0,
+        marginBottom: 8,
+        overflowX: 'auto',
+        padding: '14px 18px',
+        background: '#080e1c',
+        border: '1px solid rgba(255,255,255,0.08)',
+        borderRadius: '4px',
+      }}
+    >
+      {REACHOUT_STEPS.map(({ id, label, subtitle, Icon }, i) => {
+        const done = id < current
+        const active = id === current
+        return (
+          <React.Fragment key={id}>
+            <button
+              type="button"
+              onClick={() => onSelectStep(id)}
+              title={`Step ${id}: ${label} — ${subtitle}`}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                flexShrink: 0,
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                padding: '0 4px',
+                outline: 'none',
+              }}
+            >
+              <div
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: '4px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: done ? '#10b981' : active ? '#22d3ee' : '#0f172a',
+                  border: `1.5px solid ${done ? '#10b981' : active ? '#22d3ee' : 'rgba(255,255,255,0.14)'}`,
+                  color: done || active ? '#04141a' : '#94a3b8',
+                  fontWeight: 900,
+                  fontSize: 13,
+                  transition: 'all 0.2s',
+                  boxShadow: active ? '0 4px 14px rgba(34,211,238,0.28)' : 'none',
+                }}
+              >
+                {done ? <RiCheckLine size={16} color="#04141a" /> : <Icon size={15} color={active ? '#04141a' : '#94a3b8'} />}
+              </div>
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  marginTop: 5,
+                  fontWeight: active ? 800 : 600,
+                  color: active ? '#22d3ee' : done ? '#10b981' : '#94a3b8',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {id}. {label}
+                {id === 5 && campaignsCount > 0 ? ` (${campaignsCount})` : ''}
+              </span>
+              <span style={{ fontSize: '0.62rem', color: '#64748b', whiteSpace: 'nowrap' }}>{subtitle}</span>
+            </button>
+            {i < REACHOUT_STEPS.length - 1 && (
+              <div
+                style={{
+                  flex: 1,
+                  minWidth: 18,
+                  height: 2,
+                  background: done ? '#10b981' : 'rgba(255,255,255,0.09)',
+                  margin: '0 6px',
+                  marginBottom: 24,
+                  transition: 'background 0.25s',
+                }}
+              />
+            )}
+          </React.Fragment>
+        )
+      })}
+      <div style={{ marginLeft: 14, display: 'flex', gap: 8, flexShrink: 0, alignItems: 'center' }}>
+        {campGroupId && (
+          <button
+            type="button"
+            onClick={onPreview}
+            style={{
+              background: 'transparent',
+              border: '1px solid #22d3ee',
+              color: '#22d3ee',
+              padding: '7px 12px',
+              borderRadius: '4px',
+              fontSize: '0.74rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+            }}
+          >
+            <RiEyeLine size={14} color="#22d3ee" /> Preview
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onRefresh}
+          title="Refresh CRM & Tracking Data"
+          style={{
+            background: 'rgba(255,255,255,0.06)',
+            border: '1px solid rgba(255,255,255,0.14)',
+            color: '#22d3ee',
+            padding: '7px 10px',
+            borderRadius: '4px',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+          }}
+        >
+          <RiRefreshLine size={15} color="#22d3ee" />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default function EmailReachoutManager({ sessionUser, selectedAccountKey, initialStep = 1 }) {
   const isAdmin = Boolean(
     !sessionUser ||
       sessionUser.role === 'admin' ||
@@ -693,6 +834,20 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
   const [activities, setActivities] = useState([])
   const [loading, setLoading] = useState(true)
   const [toast, setToast] = useState(null)
+
+  // Wizard Step & Campaign Tracking state
+  const [wizardStep, setWizardStep] = useState(() => Number(initialStep) || 1)
+  const [campaigns, setCampaigns] = useState([])
+  const [selectedCampaignId, setSelectedCampaignId] = useState('')
+  const [campaignTracking, setCampaignTracking] = useState(null)
+  const [loadingTracking, setLoadingTracking] = useState(false)
+  const [trackingSearch, setTrackingSearch] = useState('')
+
+  useEffect(() => {
+    if (initialStep && Number(initialStep) >= 1 && Number(initialStep) <= 5) {
+      setWizardStep(Number(initialStep))
+    }
+  }, [initialStep])
 
   // Create Target Group state
   const [showNewGroup, setShowNewGroup] = useState(false)
@@ -1152,7 +1307,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
         affFilter && affFilter !== 'ALL' ? `affiliate_ref_code=${encodeURIComponent(affFilter)}` : ''
       const intelPersona = personaFilter === 'all' ? 'creator' : personaFilter
 
-      const [gRes, actRes, intelRes] = await Promise.all([
+      const [gRes, actRes, intelRes, campRes] = await Promise.all([
         fetch(`${API_BASE}/api/crm/target-groups`, {
           headers: authHeaders(),
           credentials: 'include',
@@ -1171,6 +1326,12 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
         )
           .then(r => (r.ok ? r.json() : null))
           .catch(() => null),
+        fetch(`${API_BASE}/api/crm/campaigns${telemetryRefParam ? `?${telemetryRefParam}` : ''}`, {
+          headers: authHeaders(),
+          credentials: 'include',
+        })
+          .then(r => (r.ok ? r.json() : { campaigns: [] }))
+          .catch(() => ({ campaigns: [] })),
       ])
 
       const loadedGroups = gRes.groups || []
@@ -1178,6 +1339,16 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
       setActivitySummary(actRes.summary || {})
       setActivities(actRes.activities || [])
       if (intelRes) setIntelligence(intelRes)
+
+      const loadedCampaigns = campRes.campaigns || []
+      setCampaigns(loadedCampaigns)
+      if (loadedCampaigns.length > 0 && (!selectedCampaignId || !loadedCampaigns.some(c => c.id === selectedCampaignId))) {
+        const firstId = loadedCampaigns[0].id
+        setSelectedCampaignId(firstId)
+        loadCampaignTracking(firstId)
+      } else if (selectedCampaignId) {
+        loadCampaignTracking(selectedCampaignId)
+      }
 
       if (loadedGroups.length > 0 && !loadedGroups.some(g => g.id === campGroupId)) {
         const defaultGrp = loadedGroups[0]
@@ -1332,10 +1503,11 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
     }
   }
 
-  const handleOpenEmailPreview = async () => {
+  const handleOpenEmailPreview = async (inlineOnly = false) => {
+    const isInline = inlineOnly === true
     const latestBody = getLiveEditorBody()
     if (!campSubject.trim() || !hasMeaningfulBody(latestBody)) {
-      notify('Enter an Email Subject and Message Body to preview.', 'error')
+      if (!isInline) notify('Enter an Email Subject and Message Body to preview.', 'error')
       return
     }
     const event_ctas = []
@@ -1347,7 +1519,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
     const dispatchAffiliateRef = effectiveInitiatorRef || 'TM-ADMIN'
 
     setPreviewLoading(true)
-    setPreviewOpen(true)
+    if (!isInline) setPreviewOpen(true)
     try {
       const res = await fetch(`${API_BASE}/api/crm/campaigns/preview`, {
         method: 'POST',
@@ -1620,6 +1792,75 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
     }
   }
 
+  const loadCampaignTracking = async (campaignId) => {
+    if (!campaignId) {
+      setCampaignTracking(null)
+      return
+    }
+    setLoadingTracking(true)
+    try {
+      const res = await fetch(`${API_BASE}/api/crm/campaigns/${encodeURIComponent(campaignId)}/tracking`, {
+        headers: authHeaders(),
+        credentials: 'include',
+      })
+      if (res.ok) {
+        const data = await res.json()
+        setCampaignTracking(data)
+      }
+    } catch (err) {
+      console.warn('Campaign tracking fetch warning:', err)
+    } finally {
+      setLoadingTracking(false)
+    }
+  }
+
+  const handleDeleteCampaign = async (campaignId) => {
+    if (!window.confirm('Delete this campaign record and its tracking view?')) return
+    try {
+      const res = await fetch(`${API_BASE}/api/crm/campaigns/${encodeURIComponent(campaignId)}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+        credentials: 'include',
+      })
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}))
+        throw new Error(d.detail || 'Failed to delete campaign')
+      }
+      notify('Campaign deleted.')
+      if (selectedCampaignId === campaignId) {
+        setSelectedCampaignId('')
+        setCampaignTracking(null)
+      }
+      await loadScopedData()
+    } catch (err) {
+      notify(err.message, 'error')
+    }
+  }
+
+  const handleMarkSocialSent = async (sendId) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/crm/sends/${encodeURIComponent(sendId)}/mark-social-sent`, {
+        method: 'POST',
+        headers: authHeaders(),
+        credentials: 'include',
+      })
+      if (res.ok && selectedCampaignId) {
+        notify('Marked send as sent.')
+        await loadCampaignTracking(selectedCampaignId)
+      }
+    } catch (err) {
+      notify(err.message || 'Failed to mark send', 'error')
+    }
+  }
+
+  useEffect(() => {
+    if (wizardStep === 4 && campSubject.trim() && hasMeaningfulBody(getLiveEditorBody())) {
+      // Auto-render inline live preview when stepping into Launch
+      handleOpenEmailPreview(true)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wizardStep])
+
   const handleLaunchReachout = async (e) => {
     if (e && e.preventDefault) e.preventDefault()
     const latestBody = getLiveEditorBody()
@@ -1681,10 +1922,19 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
       if (!res.ok) throw new Error(data.detail || 'Failed to dispatch email reachout')
       setPreviewOpen(false)
       notify(
-        `Dispatched to ${data.recipient_count || 0} recipient(s) under affiliate ${data.affiliate_ref_code || 'TM-ADMIN'}! Learning engine armed.`
+        `Dispatched to ${data.recipient_count || 0} recipient(s) under affiliate ${data.affiliate_ref_code || 'TM-ADMIN'}! Tracking armed.`
       )
       setCampTitle('')
-      await loadScopedData()
+      const newCampaignId = data.campaign_id || data.id
+      if (newCampaignId) {
+        setSelectedCampaignId(newCampaignId)
+        setWizardStep(5)
+        await loadScopedData()
+        await loadCampaignTracking(newCampaignId)
+      } else {
+        setWizardStep(5)
+        await loadScopedData()
+      }
     } catch (err) {
       notify(err.message, 'error')
     } finally {
@@ -1726,125 +1976,87 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
         </div>
       )}
 
-      {/* TOP BAR: Initiating Affiliate Account Workspace Scope */}
-      <div
-        style={{
-          background: '#080e1c',
-          border: '1px solid rgba(34,211,238,0.32)',
-          borderLeft: '4px solid #22d3ee',
-          borderRadius: '3px',
-          padding: '14px 18px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '14px',
+      {/* GUIDED 5-STEP REACHOUT & TRACKING WIZARD STEPPER */}
+      <ReachoutStepIndicator
+        current={wizardStep}
+        onSelectStep={setWizardStep}
+        onRefresh={() => {
+          loadBootstrap()
+          loadScopedData()
         }}
-      >
-        <div style={{ flex: '1 1 340px' }}>
-          <div style={{ fontWeight: 900, color: '#22d3ee', fontSize: '0.92rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <RiShieldUserFill size={17} color="#22d3ee" />
-            {isAdmin
-              ? 'Admin Global Affiliate & Target Email Group Reachout Hub'
-              : 'Affiliate Partner Reachout Workspace (Isolated to Your Account)'}
-          </div>
-          <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '3px' }}>
-            {isAdmin
-              ? 'Choose Admin Account (TM-ADMIN) or any registered affiliate to initiate reachouts. Selecting a Target Email Group, Persona, or Campaign Theme dynamically updates the email subject, banner visual, message body, and CTAs.'
-              : 'Your Target Groups, imported contacts, and conversion commissions are strictly scoped to what your account has access to.'}
-          </div>
-        </div>
+        onPreview={() => handleOpenEmailPreview(false)}
+        campGroupId={campGroupId}
+        campaignsCount={campaigns.length}
+      />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          <div style={{ minWidth: '310px' }}>
-            <label style={{ display: 'block', fontSize: '0.7rem', color: '#22d3ee', fontWeight: 800, marginBottom: '3px', textTransform: 'uppercase' }}>
-              Initiating Affiliate Account *
-            </label>
-            {isAdmin ? (
-              <select
-                value={selectedAffiliateFilter}
-                onChange={e => setSelectedAffiliateFilter(e.target.value)}
-                style={{ ...INPUT_STYLE, border: '1px solid #22d3ee', fontWeight: 700, fontSize: '0.8rem' }}
-              >
-                {renderInitiatorSelectOptions()}
-              </select>
-            ) : (
-              <div style={{ padding: '8px 12px', background: '#04070f', border: '1px solid #10b981', borderRadius: '3px', color: '#10b981', fontWeight: 800, fontSize: '0.8rem' }}>
-                {affiliates[0] ? `${affiliates[0].name} (${affiliates[0].ref_code})` : sessionUser?.email || 'My Affiliate Account'}
+      {/* ==================== STEP 1: ACCOUNT & AUDIENCE ==================== */}
+      {wizardStep === 1 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* TOP BAR: Initiating Affiliate Account Workspace Scope */}
+          <div
+            style={{
+              background: '#080e1c',
+              border: '1px solid rgba(34,211,238,0.32)',
+              borderLeft: '4px solid #22d3ee',
+              borderRadius: '4px',
+              padding: '14px 18px',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '14px',
+            }}
+          >
+            <div style={{ flex: '1 1 340px' }}>
+              <div style={{ fontWeight: 900, color: '#22d3ee', fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <RiShieldUserFill size={17} color="#22d3ee" />
+                Step 1: Select Initiating Account &amp; Target Email Group
               </div>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', gap: '8px', alignSelf: 'flex-end' }}>
-            <button
-              type="button"
-              onClick={() => { setShowImportPanel(v => !v); setShowNewGroup(false) }}
-              style={{ background: '#10b981', border: 'none', color: '#04141a', padding: '8px 13px', borderRadius: '3px', fontSize: '0.78rem', fontWeight: 900, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-            >
-              <RiUpload2Line size={15} color="#04141a" /> Import CSV / JSON
-            </button>
-            <button
-              type="button"
-              onClick={() => { setShowNewGroup(v => !v); setShowImportPanel(false) }}
-              style={{ background: '#22d3ee', border: 'none', color: '#04141a', padding: '8px 13px', borderRadius: '3px', fontSize: '0.78rem', fontWeight: 900, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-            >
-              <RiAddLine size={16} color="#04141a" /> New Target Group
-            </button>
-            <button
-              type="button"
-              onClick={() => { loadBootstrap(); loadScopedData() }}
-              style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', padding: '8px 10px', borderRadius: '3px', cursor: 'pointer' }}
-              title="Refresh CRM Data"
-            >
-              <RiRefreshLine size={15} color="#22d3ee" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* SELF-LEARNING SMART CRM INTELLIGENCE BAR */}
-      {intelligence && (
-        <div style={{ background: '#071322', border: '1px solid rgba(168,85,247,0.35)', borderRadius: '3px', padding: '14px 18px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 900, fontSize: '0.86rem', color: '#e9d5ff' }}>
-              <RiBrainLine color="#a855f7" size={18} />
-              Smart CRM Adaptive Learning Engine (Continuously Learns Subject, Persona, EPK &amp; Catalogue Outcomes)
+              <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginTop: '3px' }}>
+                {isAdmin
+                  ? 'Choose Admin Account (TM-ADMIN) or any registered affiliate, then pick, create, or import an Email-Only Target Group.'
+                  : 'Your Target Groups, imported contacts, and conversion commissions are strictly scoped to your affiliate account.'}
+              </div>
             </div>
-            {(intelligence.warm_unconverted_leads || []).length > 0 && (
-              <button
-                type="button"
-                onClick={handleCreateWarmFollowupGroup}
-                style={{ background: '#a855f7', border: 'none', color: '#ffffff', padding: '6px 12px', borderRadius: '3px', fontSize: '0.74rem', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-              >
-                <RiFlashlightFill size={14} color="#ffffff" />
-                Segment {intelligence.warm_unconverted_leads.length} Warm Unconverted Clicker(s) into Follow-Up Group
-              </button>
-            )}
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '10px', marginBottom: '10px' }}>
-            {[
-              { label: 'Click-Through Rate', val: `${intelligence.metrics?.click_through_rate_pct || 0}%`, color: '#22d3ee' },
-              { label: 'Click to Onboard', val: `${intelligence.metrics?.click_to_onboard_rate_pct || 0}%`, color: '#10b981' },
-              { label: 'EPKs Activated', val: intelligence.metrics?.epks_activated || 0, color: '#a855f7' },
-              { label: 'Catalogue Ingested', val: intelligence.metrics?.catalog_items_ingested || 0, color: '#f59e0b' },
-              { label: 'Warm Unconverted', val: intelligence.metrics?.warm_unconverted_leads_count || 0, color: '#ef4444' },
-            ].map(m => (
-              <div key={m.label} style={{ background: '#040812', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '3px', padding: '8px 10px' }}>
-                <div style={{ fontSize: '0.66rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>{m.label}</div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 900, color: m.color, marginTop: '2px' }}>{m.val}</div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <div style={{ minWidth: '280px' }}>
+                <label style={{ display: 'block', fontSize: '0.7rem', color: '#22d3ee', fontWeight: 800, marginBottom: '3px', textTransform: 'uppercase' }}>
+                  Initiating Affiliate Account *
+                </label>
+                {isAdmin ? (
+                  <select
+                    value={selectedAffiliateFilter}
+                    onChange={e => setSelectedAffiliateFilter(e.target.value)}
+                    style={{ ...INPUT_STYLE, border: '1px solid #22d3ee', fontWeight: 700, fontSize: '0.8rem' }}
+                  >
+                    {renderInitiatorSelectOptions()}
+                  </select>
+                ) : (
+                  <div style={{ padding: '8px 12px', background: '#04070f', border: '1px solid #10b981', borderRadius: '4px', color: '#10b981', fontWeight: 800, fontSize: '0.8rem' }}>
+                    {affiliates[0] ? `${affiliates[0].name} (${affiliates[0].ref_code})` : sessionUser?.email || 'My Affiliate Account'}
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
-          <div style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>
-            {(intelligence.recommendations || []).map((rec, i) => (
-              <div key={i} style={{ marginTop: i > 0 ? '4px' : 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <RiLightbulbFlashFill size={14} color="#f59e0b" />
-                <span>{rec}</span>
+
+              <div style={{ display: 'flex', gap: '8px', alignSelf: 'flex-end' }}>
+                <button
+                  type="button"
+                  onClick={() => { setShowImportPanel(v => !v); setShowNewGroup(false) }}
+                  style={{ background: '#10b981', border: 'none', color: '#04141a', padding: '8px 13px', borderRadius: '4px', fontSize: '0.78rem', fontWeight: 900, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <RiUpload2Line size={15} color="#04141a" /> Import CSV / JSON
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowNewGroup(v => !v); setShowImportPanel(false) }}
+                  style={{ background: '#22d3ee', border: 'none', color: '#04141a', padding: '8px 13px', borderRadius: '4px', fontSize: '0.78rem', fontWeight: 900, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <RiAddLine size={16} color="#04141a" /> New Target Group
+                </button>
               </div>
-            ))}
+            </div>
           </div>
-        </div>
-      )}
 
       {/* IMPORT TARGET GROUP PANEL */}
       {showImportPanel && (
@@ -2115,25 +2327,52 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
         </div>
       )}
 
-      {/* SMART REACHOUT COMPOSER */}
+          {/* STEP 1 NAVIGATION FOOTER */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '12px 16px', background: '#080e1c', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px' }}>
+            <div style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
+              Selected Audience:{' '}
+              <strong style={{ color: campGroupId ? '#10b981' : '#f59e0b' }}>
+                {groups.find(g => g.id === campGroupId)?.name || 'None selected yet'}
+              </strong>
+              {campGroupId && (
+                <span style={{ color: '#94a3b8' }}>
+                  {' '}({groups.find(g => g.id === campGroupId)?.member_count || 0} email contacts)
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                if (!campGroupId) {
+                  notify('Please select or create a Target Email Group first.', 'error')
+                  return
+                }
+                setWizardStep(2)
+              }}
+              style={{ background: '#22d3ee', border: 'none', color: '#04141a', padding: '9px 18px', borderRadius: '4px', fontWeight: 900, fontSize: '0.82rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              Next: Goal &amp; Theme <RiArrowRightSLine size={16} color="#04141a" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* SMART REACHOUT COMPOSER (STEPS 2, 3 & 4) */}
+      {(wizardStep === 2 || wizardStep === 3 || wizardStep === 4) && (
       <form
         onSubmit={handleLaunchReachout}
-        style={{ background: '#080c18', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}
+        style={{ background: '#080c18', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '14px' }}
       >
+        {wizardStep === 2 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
           <div style={{ fontWeight: 900, fontSize: '0.94rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <RiMailSendFill color="#22d3ee" size={18} />
-            Intelligent Email Reachout Composer
+            <RiSparkling2Fill color="#22d3ee" size={18} />
+            Step 2: Choose Campaign Goal, Persona &amp; Offer
           </div>
-          <button
-            type="button"
-            onClick={handleSmartOptimize}
-            disabled={optimizing}
-            style={{ background: '#a855f7', border: 'none', color: '#fff', padding: '6px 12px', borderRadius: '3px', fontSize: '0.76rem', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
-          >
-            <RiSparkling2Fill size={14} color="#ffffff" />
-            {optimizing ? 'Optimizing...' : 'Smart Auto-Optimize Copy (Learned Weights)'}
-          </button>
+          <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
+            Target: <strong style={{ color: '#22d3ee' }}>{groups.find(g => g.id === campGroupId)?.name || 'Selected Group'}</strong>
+          </span>
         </div>
 
         {/* TOP CAMPAIGN TARGETING & THEME CONTROLS — Dynamically Drive Subject, Visuals, Body & CTAs */}
@@ -2339,6 +2578,44 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
             </div>
           </div>
         )}
+
+          {/* STEP 2 NAVIGATION FOOTER */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+            <button
+              type="button"
+              onClick={() => setWizardStep(1)}
+              style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.18)', color: '#e2e8f0', padding: '8px 16px', borderRadius: '4px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+            >
+              <RiArrowLeftSLine size={16} /> Back to Audience
+            </button>
+            <button
+              type="button"
+              onClick={() => setWizardStep(3)}
+              style={{ background: '#22d3ee', border: 'none', color: '#04141a', padding: '9px 18px', borderRadius: '4px', fontWeight: 900, fontSize: '0.82rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              Next: Compose Email <RiArrowRightSLine size={16} color="#04141a" />
+            </button>
+          </div>
+        </div>
+        )}
+
+        {wizardStep === 3 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+          <div style={{ fontWeight: 900, fontSize: '0.94rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <RiMailSendFill color="#22d3ee" size={18} />
+            Step 3: Compose &amp; Personalize Message
+          </div>
+          <button
+            type="button"
+            onClick={handleSmartOptimize}
+            disabled={optimizing}
+            style={{ background: '#7c3aed', border: 'none', color: '#fff', padding: '6px 12px', borderRadius: '4px', fontSize: '0.76rem', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+          >
+            <RiSparkling2Fill size={14} color="#ffffff" />
+            {optimizing ? 'Optimizing...' : 'Smart Auto-Optimize Copy (Learned Weights)'}
+          </button>
+        </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
           <div>
@@ -2689,28 +2966,131 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
-            Tracking under affiliate: <strong style={{ color: '#22d3ee' }}>{effectiveInitiatorRef || 'TM-ADMIN'}</strong> · Dual alerts sent to In-App Inbox + Registered Email.
-          </span>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          {/* STEP 3 NAVIGATION FOOTER */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
             <button
               type="button"
-              onClick={handleOpenEmailPreview}
-              style={{ background: '#131b2e', border: '1px solid #22d3ee', color: '#22d3ee', padding: '10px 16px', borderRadius: '3px', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              onClick={() => setWizardStep(2)}
+              style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.18)', color: '#e2e8f0', padding: '8px 16px', borderRadius: '4px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
             >
-              <RiEyeLine size={16} color="#22d3ee" /> Preview Email
+              <RiArrowLeftSLine size={16} /> Back to Theme
             </button>
-            <button
-              type="submit"
-              disabled={dispatching}
-              style={{ background: '#22d3ee', border: 'none', color: '#04141a', padding: '10px 18px', borderRadius: '3px', fontWeight: 900, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-            >
-              <RiSendPlaneFill size={15} color="#04141a" /> {dispatching ? 'Dispatching...' : 'Dispatch Intelligent Email Reachout'}
-            </button>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => handleOpenEmailPreview(false)}
+                style={{ background: 'transparent', border: '1px solid #22d3ee', color: '#22d3ee', padding: '8px 14px', borderRadius: '4px', fontWeight: 800, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                <RiEyeLine size={15} color="#22d3ee" /> Modal Preview
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!campSubject.trim() || !hasMeaningfulBody(getLiveEditorBody())) {
+                    notify('Please enter an Email Subject and Message Body before continuing.', 'error')
+                    return
+                  }
+                  setWizardStep(4)
+                }}
+                style={{ background: '#22d3ee', border: 'none', color: '#04141a', padding: '9px 18px', borderRadius: '4px', fontWeight: 900, fontSize: '0.82rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+              >
+                Next: Preview &amp; Launch <RiArrowRightSLine size={16} color="#04141a" />
+              </button>
+            </div>
           </div>
         </div>
+        )}
+
+        {/* ==================== STEP 4: PREVIEW & LAUNCH ==================== */}
+        {wizardStep === 4 && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ fontWeight: 900, fontSize: '0.94rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <RiSendPlaneFill color="#22d3ee" size={18} />
+                Step 4: Pre-Flight Review &amp; Launch
+              </div>
+              <button
+                type="button"
+                onClick={() => handleOpenEmailPreview(true)}
+                style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.16)', color: '#22d3ee', padding: '6px 12px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+              >
+                <RiRefreshLine size={14} color="#22d3ee" /> Refresh Live Preview
+              </button>
+            </div>
+
+            {/* Pre-Flight Readiness Summary */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+              {[
+                { label: 'Initiating Account', val: effectiveInitiatorRef || 'TM-ADMIN', ok: true },
+                { label: 'Target Email Group', val: groups.find(g => g.id === campGroupId)?.name || 'Not selected', ok: Boolean(campGroupId) },
+                { label: 'Recipients', val: `${groups.find(g => g.id === campGroupId)?.member_count || 0} email(s)`, ok: (groups.find(g => g.id === campGroupId)?.member_count || 0) > 0 },
+                { label: 'Campaign Theme', val: campPromoType.replace('_', ' ').toUpperCase(), ok: true },
+                { label: 'Subject & Body', val: campSubject.trim() ? 'Ready' : 'Missing', ok: Boolean(campSubject.trim()) },
+              ].map(item => (
+                <div key={item.label} style={{ background: '#040812', border: `1px solid ${item.ok ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.4)'}`, borderRadius: '4px', padding: '10px 12px' }}>
+                  <div style={{ fontSize: '0.66rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>{item.label}</div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 800, color: item.ok ? '#10b981' : '#ef4444', marginTop: '3px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {item.val}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Inline Live Email Render */}
+            <div style={{ background: '#04070f', border: '1px solid rgba(34,211,238,0.28)', borderRadius: '4px', overflow: 'hidden' }}>
+              <div style={{ padding: '10px 14px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', fontSize: '0.76rem', color: '#cbd5e1' }}>
+                <span>
+                  <strong style={{ color: '#94a3b8' }}>Subject:</strong>{' '}
+                  <span style={{ color: '#fff', fontWeight: 700 }}>{previewData?.subject || campSubject}</span>
+                </span>
+                <span style={{ color: '#10b981', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  <RiCheckboxCircleFill size={13} color="#10b981" /> 90-Day Attribution &amp; Dual Alerts Armed
+                </span>
+              </div>
+              {previewLoading ? (
+                <div style={{ padding: '36px', textAlign: 'center', color: '#94a3b8', fontSize: '0.84rem' }}>
+                  Rendering live email preview...
+                </div>
+              ) : previewData?.html ? (
+                <div
+                  onClick={e => {
+                    const anchor = e.target.closest?.('a')
+                    if (anchor && anchor.href) {
+                      e.preventDefault()
+                      window.open(anchor.href, '_blank', 'noopener,noreferrer')
+                    }
+                  }}
+                  style={{ maxHeight: '420px', overflowY: 'auto', overflowX: 'auto' }}
+                  dangerouslySetInnerHTML={{ __html: previewData.html }}
+                />
+              ) : (
+                <div style={{ padding: '28px', textAlign: 'center', color: '#94a3b8', fontSize: '0.82rem' }}>
+                  Click &quot;Refresh Live Preview&quot; above to inspect the rendered email before dispatching.
+                </div>
+              )}
+            </div>
+
+            {/* STEP 4 NAVIGATION & DISPATCH FOOTER */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+              <button
+                type="button"
+                onClick={() => setWizardStep(3)}
+                style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.18)', color: '#e2e8f0', padding: '8px 16px', borderRadius: '4px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+              >
+                <RiArrowLeftSLine size={16} /> Back to Compose
+              </button>
+              <button
+                type="submit"
+                disabled={dispatching}
+                style={{ background: '#22d3ee', border: 'none', color: '#04141a', padding: '10px 22px', borderRadius: '4px', fontWeight: 900, fontSize: '0.86rem', cursor: dispatching ? 'not-allowed' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', boxShadow: '0 4px 14px rgba(34,211,238,0.3)' }}
+              >
+                <RiSendPlaneFill size={15} color="#04141a" /> {dispatching ? 'Dispatching Campaign...' : 'Dispatch Reachout Campaign Now'}
+              </button>
+            </div>
+          </div>
+        )}
       </form>
+      )}
 
       {/* EMAIL PREVIEW MODAL */}
       {previewOpen && (
@@ -2775,60 +3155,303 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey }
         </div>
       )}
 
-      {/* AFFILIATE REACHOUT FUNNEL TELEMETRY */}
-      <div style={{ background: '#080c18', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px', padding: '16px' }}>
-        <div style={{ fontWeight: 900, fontSize: '0.88rem', color: '#fff', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <RiLinksLine color="#10b981" size={16} /> Affiliate Reachout Funnel &amp; Attribution Telemetry
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px', marginBottom: '14px' }}>
-          {[
-            { label: 'Link Clicks', val: activitySummary.clicks || 0, color: '#22d3ee' },
-            { label: 'Event RSVPs', val: activitySummary.rsvps || 0, color: '#10b981' },
-            { label: 'Onboarded Users', val: activitySummary.onboardings || 0, color: '#a855f7' },
-            { label: 'Attributed Spend', val: `$${Number(activitySummary.total_spend_usd || 0).toFixed(2)}`, color: '#f59e0b' },
-            { label: 'Commissions', val: `$${Number(activitySummary.total_commission_usd || 0).toFixed(2)}`, color: '#10b981' },
-          ].map(card => (
-            <div key={card.label} style={{ background: '#04070f', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px', padding: '10px 12px' }}>
-              <div style={{ fontSize: '0.68rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>{card.label}</div>
-              <div style={{ fontSize: '1.25rem', fontWeight: 900, color: card.color, marginTop: '3px' }}>{card.val}</div>
+      {/* ==================== STEP 5: CAMPAIGN TRACKING & ATTRIBUTION TELEMETRY ==================== */}
+      {wizardStep === 5 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* SELF-LEARNING SMART CRM INTELLIGENCE BAR */}
+          {intelligence && (
+            <div style={{ background: '#071322', border: '1px solid rgba(168,85,247,0.35)', borderRadius: '4px', padding: '14px 18px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '10px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 900, fontSize: '0.86rem', color: '#e9d5ff' }}>
+                  <RiBrainLine color="#a855f7" size={18} />
+                  Smart CRM Adaptive Learning Engine
+                </div>
+                {(intelligence.warm_unconverted_leads || []).length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleCreateWarmFollowupGroup}
+                    style={{ background: '#7c3aed', border: 'none', color: '#ffffff', padding: '6px 12px', borderRadius: '4px', fontSize: '0.74rem', fontWeight: 800, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <RiSparklingFill size={14} color="#ffffff" />
+                    Segment {intelligence.warm_unconverted_leads.length} Warm Unconverted Clicker(s) into Follow-Up Group
+                  </button>
+                )}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '10px', marginBottom: '10px' }}>
+                {[
+                  { label: 'Click-Through Rate', val: `${intelligence.metrics?.click_through_rate_pct || 0}%`, color: '#22d3ee' },
+                  { label: 'Click to Onboard', val: `${intelligence.metrics?.click_to_onboard_rate_pct || 0}%`, color: '#10b981' },
+                  { label: 'EPKs Activated', val: intelligence.metrics?.epks_activated || 0, color: '#a855f7' },
+                  { label: 'Catalogue Ingested', val: intelligence.metrics?.catalog_items_ingested || 0, color: '#f59e0b' },
+                  { label: 'Warm Unconverted', val: intelligence.metrics?.warm_unconverted_leads_count || 0, color: '#ef4444' },
+                ].map(m => (
+                  <div key={m.label} style={{ background: '#040812', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '4px', padding: '8px 10px' }}>
+                    <div style={{ fontSize: '0.66rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>{m.label}</div>
+                    <div style={{ fontSize: '1.1rem', fontWeight: 900, color: m.color, marginTop: '2px' }}>{m.val}</div>
+                  </div>
+                ))}
+              </div>
+              <div style={{ fontSize: '0.76rem', color: '#cbd5e1' }}>
+                {(intelligence.recommendations || []).map((rec, i) => (
+                  <div key={i} style={{ marginTop: i > 0 ? '4px' : 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <RiLightbulbFill size={14} color="#f59e0b" />
+                    <span>{rec}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
-          <thead>
-            <tr style={{ color: '#94a3b8', textAlign: 'left', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-              <th style={{ padding: '8px' }}>Action</th>
-              <th style={{ padding: '8px' }}>Affiliate Ref</th>
-              <th style={{ padding: '8px' }}>Recipient / User</th>
-              <th style={{ padding: '8px' }}>Spend &amp; Commission</th>
-              <th style={{ padding: '8px' }}>Time</th>
-            </tr>
-          </thead>
-          <tbody>
-            {activities.length === 0 ? (
-              <tr><td colSpan={5} style={{ padding: '14px', textAlign: 'center', color: '#64748b' }}>No reachout activity recorded yet for this scope.</td></tr>
-            ) : (
-              activities.slice(0, 15).map(a => (
-                <tr key={a.id} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                  <td style={{ padding: '8px' }}>
-                    <span style={{ background: 'rgba(34,211,238,0.14)', color: '#22d3ee', padding: '2px 7px', borderRadius: '3px', fontSize: '0.7rem', fontWeight: 800 }}>
-                      {(a.action_type || '').toUpperCase()}
-                    </span>
-                  </td>
-                  <td style={{ padding: '8px', fontFamily: 'monospace', color: '#10b981' }}>{a.affiliate_ref_code || '--'}</td>
-                  <td style={{ padding: '8px', color: '#fff' }}>{a.actor_name || a.actor_email || 'Guest'}</td>
-                  <td style={{ padding: '8px', color: '#cbd5e1' }}>
-                    {a.amount_usd > 0 ? `$${Number(a.amount_usd).toFixed(2)} (+$${Number(a.commission_usd || 0).toFixed(2)})` : '--'}
-                  </td>
-                  <td style={{ padding: '8px', color: '#64748b', fontSize: '0.72rem' }}>
-                    {a.created_at ? new Date(a.created_at).toLocaleString() : ''}
-                  </td>
+          )}
+
+          {/* DISPATCHED CAMPAIGNS TRACKER TABLE */}
+          <div style={{ background: '#080c18', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px', overflow: 'hidden' }}>
+            <div style={{ padding: '12px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <div style={{ fontWeight: 900, fontSize: '0.9rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <RiBarChart2Fill color="#22d3ee" size={17} />
+                Dispatched Campaigns ({campaigns.length})
+              </div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <input
+                  value={trackingSearch}
+                  onChange={e => setTrackingSearch(e.target.value)}
+                  placeholder="Filter campaigns..."
+                  style={{ ...INPUT_STYLE, width: '210px', padding: '6px 10px', fontSize: '0.76rem' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => { loadScopedData(); if (selectedCampaignId) loadCampaignTracking(selectedCampaignId) }}
+                  style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)', color: '#22d3ee', padding: '6px 10px', borderRadius: '4px', cursor: 'pointer', fontSize: '0.74rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <RiRefreshLine size={14} color="#22d3ee" /> Refresh
+                </button>
+              </div>
+            </div>
+            <div style={{ overflowX: 'auto', maxHeight: '280px', overflowY: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
+                <thead>
+                  <tr style={{ background: 'rgba(255,255,255,0.03)', color: '#94a3b8', textAlign: 'left' }}>
+                    <th style={{ padding: '9px 12px' }}>Campaign</th>
+                    <th style={{ padding: '9px 12px' }}>Affiliate Ref</th>
+                    <th style={{ padding: '9px 12px' }}>Sent</th>
+                    <th style={{ padding: '9px 12px' }}>Clicks (CTR)</th>
+                    <th style={{ padding: '9px 12px' }}>RSVPs / Onboard</th>
+                    <th style={{ padding: '9px 12px' }}>Status</th>
+                    <th style={{ padding: '9px 12px' }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {campaigns.filter(c => !trackingSearch.trim() || `${c.title || c.name || ''} ${c.subject || ''} ${c.affiliate_ref_code || ''}`.toLowerCase().includes(trackingSearch.toLowerCase())).length === 0 ? (
+                    <tr><td colSpan={7} style={{ padding: '18px', textAlign: 'center', color: '#64748b' }}>No campaigns found for this scope yet. Launch your first reachout in Steps 1–4!</td></tr>
+                  ) : (
+                    campaigns
+                      .filter(c => !trackingSearch.trim() || `${c.title || c.name || ''} ${c.subject || ''} ${c.affiliate_ref_code || ''}`.toLowerCase().includes(trackingSearch.toLowerCase()))
+                      .map(c => {
+                        const isSelected = selectedCampaignId === c.id
+                        const st = c.stats || {}
+                        const rates = c.tracking_rates || {}
+                        return (
+                          <tr
+                            key={c.id}
+                            onClick={() => { setSelectedCampaignId(c.id); loadCampaignTracking(c.id) }}
+                            style={{ borderTop: '1px solid rgba(255,255,255,0.06)', background: isSelected ? 'rgba(34,211,238,0.08)' : 'transparent', cursor: 'pointer' }}
+                          >
+                            <td style={{ padding: '9px 12px' }}>
+                              <div style={{ fontWeight: 800, color: '#fff' }}>{c.title || c.name || 'Untitled Campaign'}</div>
+                              <div style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '2px' }}>{c.subject}</div>
+                            </td>
+                            <td style={{ padding: '9px 12px', fontFamily: 'monospace', color: '#10b981', fontWeight: 700 }}>{c.affiliate_ref_code || 'TM-ADMIN'}</td>
+                            <td style={{ padding: '9px 12px', color: '#e2e8f0', fontWeight: 700 }}>{st.sent || c.recipient_count || 0}</td>
+                            <td style={{ padding: '9px 12px', color: '#22d3ee', fontWeight: 800 }}>
+                              {st.clicked || 0} <span style={{ color: '#94a3b8', fontWeight: 600 }}>({rates.ctr_pct || 0}%)</span>
+                            </td>
+                            <td style={{ padding: '9px 12px', color: '#cbd5e1' }}>
+                              <span style={{ color: '#10b981', fontWeight: 700 }}>{st.rsvps || 0}</span> / <span style={{ color: '#a855f7', fontWeight: 700 }}>{st.onboarded || 0}</span>
+                            </td>
+                            <td style={{ padding: '9px 12px' }}>
+                              <span style={{ background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.3)', color: '#10b981', padding: '2px 7px', borderRadius: '3px', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase' }}>
+                                {c.status || 'dispatched'}
+                              </span>
+                            </td>
+                            <td style={{ padding: '9px 12px' }} onClick={e => e.stopPropagation()}>
+                              <div style={{ display: 'flex', gap: '6px' }}>
+                                <button
+                                  type="button"
+                                  onClick={() => { setSelectedCampaignId(c.id); loadCampaignTracking(c.id) }}
+                                  style={{ background: isSelected ? '#22d3ee' : 'rgba(255,255,255,0.08)', border: 'none', color: isSelected ? '#04141a' : '#fff', padding: '4px 9px', borderRadius: '3px', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer' }}
+                                >
+                                  {isSelected ? 'Tracking' : 'Inspect'}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCampaign(c.id)}
+                                  style={{ background: 'rgba(239,68,68,0.14)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444', padding: '4px 7px', borderRadius: '3px', cursor: 'pointer' }}
+                                  title="Delete Campaign"
+                                >
+                                  <RiDeleteBinLine size={13} color="#ef4444" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        )
+                      })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* SELECTED CAMPAIGN LIVE DRILL-DOWN */}
+          {selectedCampaignId && (
+            <div style={{ background: '#080c18', border: '1px solid rgba(34,211,238,0.28)', borderRadius: '4px', padding: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ fontWeight: 900, fontSize: '0.9rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <RiLinksLine color="#10b981" size={16} />
+                  Campaign Drill-Down: {campaignTracking?.campaign?.title || campaignTracking?.campaign?.name || 'Loading...'}
+                </div>
+                {loadingTracking && <span style={{ fontSize: '0.74rem', color: '#22d3ee' }}>Syncing live telemetry...</span>}
+              </div>
+
+              {campaignTracking && (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
+                    {[
+                      { label: 'Delivered', val: campaignTracking.summary?.delivered || 0, color: '#e2e8f0' },
+                      { label: 'Link Clicks', val: campaignTracking.summary?.clicks || 0, color: '#22d3ee' },
+                      { label: 'Event RSVPs', val: campaignTracking.summary?.rsvps || 0, color: '#10b981' },
+                      { label: 'Onboarded', val: campaignTracking.summary?.onboardings || 0, color: '#a855f7' },
+                      { label: 'Attributed Spend', val: `$${Number(campaignTracking.summary?.total_spend_usd || 0).toFixed(2)}`, color: '#f59e0b' },
+                      { label: 'Commissions', val: `$${Number(campaignTracking.summary?.total_commission_usd || 0).toFixed(2)}`, color: '#10b981' },
+                    ].map(card => (
+                      <div key={card.label} style={{ background: '#04070f', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px', padding: '10px 12px' }}>
+                        <div style={{ fontSize: '0.66rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>{card.label}</div>
+                        <div style={{ fontSize: '1.15rem', fontWeight: 900, color: card.color, marginTop: '3px' }}>{card.val}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Per-Recipient Engagement Table */}
+                  <div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#cbd5e1', marginBottom: '8px' }}>
+                      Per-Recipient Delivery &amp; Engagement ({(campaignTracking.recipients || []).length})
+                    </div>
+                    <div style={{ overflowX: 'auto', maxHeight: '240px', overflowY: 'auto', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '4px' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
+                        <thead>
+                          <tr style={{ background: 'rgba(255,255,255,0.03)', color: '#94a3b8', textAlign: 'left' }}>
+                            <th style={{ padding: '8px 10px' }}>Recipient</th>
+                            <th style={{ padding: '8px 10px' }}>Channel</th>
+                            <th style={{ padding: '8px 10px' }}>Clicks</th>
+                            <th style={{ padding: '8px 10px' }}>RSVP</th>
+                            <th style={{ padding: '8px 10px' }}>Onboarded</th>
+                            <th style={{ padding: '8px 10px' }}>Spend</th>
+                            <th style={{ padding: '8px 10px' }}>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(campaignTracking.recipients || []).length === 0 ? (
+                            <tr><td colSpan={7} style={{ padding: '14px', textAlign: 'center', color: '#64748b' }}>No recipient dispatch logs recorded for this campaign.</td></tr>
+                          ) : (
+                            (campaignTracking.recipients || []).map((r, idx) => (
+                              <tr key={r.send_id || r.reachout_token || idx} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                                <td style={{ padding: '8px 10px' }}>
+                                  <div style={{ color: '#fff', fontWeight: 700 }}>{r.name || 'Guest'}</div>
+                                  <div style={{ color: '#94a3b8', fontSize: '0.7rem' }}>{r.email}</div>
+                                </td>
+                                <td style={{ padding: '8px 10px', color: '#22d3ee', fontWeight: 700, textTransform: 'uppercase' }}>{r.channel}</td>
+                                <td style={{ padding: '8px 10px', color: r.clicks > 0 ? '#22d3ee' : '#64748b', fontWeight: 800 }}>{r.clicks || 0}</td>
+                                <td style={{ padding: '8px 10px' }}>{r.rsvped ? <span style={{ color: '#10b981', fontWeight: 800 }}>Yes</span> : <span style={{ color: '#64748b' }}>—</span>}</td>
+                                <td style={{ padding: '8px 10px' }}>{r.onboarded ? <span style={{ color: '#a855f7', fontWeight: 800 }}>Yes</span> : <span style={{ color: '#64748b' }}>—</span>}</td>
+                                <td style={{ padding: '8px 10px', color: '#cbd5e1' }}>{r.spend_usd > 0 ? `$${Number(r.spend_usd).toFixed(2)}` : '—'}</td>
+                                <td style={{ padding: '8px 10px' }}>
+                                  {r.status === 'pending_manual_send' ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleMarkSocialSent(r.send_id)}
+                                      style={{ background: '#22d3ee', border: 'none', color: '#04141a', padding: '3px 8px', borderRadius: '3px', fontSize: '0.7rem', fontWeight: 800, cursor: 'pointer' }}
+                                    >
+                                      Mark Sent
+                                    </button>
+                                  ) : (
+                                    <span style={{ color: '#10b981', fontWeight: 700, textTransform: 'uppercase', fontSize: '0.7rem' }}>{r.status}</span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* OVERALL AFFILIATE FUNNEL ACTIVITY LOG */}
+          <div style={{ background: '#080c18', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px', padding: '16px' }}>
+            <div style={{ fontWeight: 900, fontSize: '0.88rem', color: '#fff', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <RiLinksLine color="#10b981" size={16} /> Global Affiliate Attribution Stream
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px', marginBottom: '14px' }}>
+              {[
+                { label: 'Total Clicks', val: activitySummary.clicks || 0, color: '#22d3ee' },
+                { label: 'Total RSVPs', val: activitySummary.rsvps || 0, color: '#10b981' },
+                { label: 'Onboarded Users', val: activitySummary.onboardings || 0, color: '#a855f7' },
+                { label: 'Attributed Spend', val: `$${Number(activitySummary.total_spend_usd || 0).toFixed(2)}`, color: '#f59e0b' },
+                { label: 'Commissions', val: `$${Number(activitySummary.total_commission_usd || 0).toFixed(2)}`, color: '#10b981' },
+              ].map(card => (
+                <div key={card.label} style={{ background: '#04070f', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px', padding: '10px 12px' }}>
+                  <div style={{ fontSize: '0.68rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>{card.label}</div>
+                  <div style={{ fontSize: '1.2rem', fontWeight: 900, color: card.color, marginTop: '3px' }}>{card.val}</div>
+                </div>
+              ))}
+            </div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
+              <thead>
+                <tr style={{ color: '#94a3b8', textAlign: 'left', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                  <th style={{ padding: '8px' }}>Action</th>
+                  <th style={{ padding: '8px' }}>Affiliate Ref</th>
+                  <th style={{ padding: '8px' }}>Recipient / User</th>
+                  <th style={{ padding: '8px' }}>Spend &amp; Commission</th>
+                  <th style={{ padding: '8px' }}>Time</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {activities.length === 0 ? (
+                  <tr><td colSpan={5} style={{ padding: '14px', textAlign: 'center', color: '#64748b' }}>No reachout activity recorded yet for this scope.</td></tr>
+                ) : (
+                  activities.slice(0, 15).map((a, idx) => (
+                    <tr key={a.id || idx} style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                      <td style={{ padding: '8px' }}>
+                        <span style={{ background: 'rgba(34,211,238,0.14)', color: '#22d3ee', padding: '2px 7px', borderRadius: '3px', fontSize: '0.7rem', fontWeight: 800 }}>
+                          {(a.action_type || '').toUpperCase()}
+                        </span>
+                      </td>
+                      <td style={{ padding: '8px', fontFamily: 'monospace', color: '#10b981' }}>{a.affiliate_ref_code || '--'}</td>
+                      <td style={{ padding: '8px', color: '#fff' }}>{a.actor_name || a.actor_email || 'Guest'}</td>
+                      <td style={{ padding: '8px', color: '#cbd5e1' }}>
+                        {a.amount_usd > 0 ? `$${Number(a.amount_usd).toFixed(2)} (+$${Number(a.commission_usd || 0).toFixed(2)})` : '--'}
+                      </td>
+                      <td style={{ padding: '8px', color: '#64748b', fontSize: '0.72rem' }}>
+                        {a.created_at ? new Date(a.created_at).toLocaleString() : ''}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '6px' }}>
+            <button
+              type="button"
+              onClick={() => setWizardStep(1)}
+              style={{ background: 'transparent', border: '1px solid #22d3ee', color: '#22d3ee', padding: '8px 16px', borderRadius: '4px', fontWeight: 800, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+            >
+              <RiAddLine size={15} color="#22d3ee" /> Start New Reachout Campaign
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

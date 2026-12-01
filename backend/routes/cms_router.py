@@ -9,7 +9,7 @@ import logging
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel
 
 from auth import get_current_user
@@ -497,4 +497,32 @@ def list_epk_themes():
         {"id": "pop_vibrant", "name": "Pop Vibrant Gradient", "bg": "linear-gradient(135deg, #18002e 0%, #3a0057 100%)", "accent": "#ff00aa", "secondary": "#00fff0"},
         {"id": "acoustic_wood", "name": "Acoustic Studio Wood", "bg": "linear-gradient(135deg, #1a1410 0%, #291c14 100%)", "accent": "#d4a373", "secondary": "#faedcd"}
     ]
+
+
+@router.get("/bulk/lookup")
+def cms_bulk_lookup(
+    keys: str = Query("", description="Comma-separated CMS keys"),
+    region: Optional[str] = Query(None),
+    portal: Optional[str] = Query(None),
+):
+    """Resolve multiple Mother-CMS keys in a single request for portal hydration."""
+    key_list = [k.strip() for k in keys.split(",") if k.strip()]
+    if not key_list:
+        return {"values": {}, "resolved_for": {"region": (region or "").upper(), "portal": portal}}
+    docs = {d["_id"]: d for d in db.cms_keys.find({"_id": {"$in": key_list}})}
+    reg_key = (region or "").strip().upper()
+    out = {}
+    for k in key_list:
+        doc = docs.get(k)
+        if not doc:
+            out[k] = None
+            continue
+        overrides = doc.get("overrides") or {}
+        if portal and isinstance(overrides.get(portal), dict) and reg_key and reg_key in overrides[portal]:
+            out[k] = overrides[portal][reg_key]
+        elif reg_key and reg_key in overrides:
+            out[k] = overrides[reg_key]
+        else:
+            out[k] = doc.get("value")
+    return {"values": out, "resolved_for": {"region": reg_key, "portal": portal}}
 
