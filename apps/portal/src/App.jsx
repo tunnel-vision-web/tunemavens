@@ -22,6 +22,9 @@ import { Globe, Shield, Settings as SettingsIcon, LogOut, ChevronDown, ChevronRi
 import { CmsProvider, resolveActivePortal } from './cms/CmsContext.jsx'
 import AdminPanel from './components/AdminPanel.jsx'
 import CMSEditor from './components/CMSEditor.jsx'
+import SocialAI from './components/SocialAI.jsx'
+import BrandKitAI from './components/BrandKitAI.jsx'
+import { WizardProvider } from './components/wizard/WizardContext.jsx'
 import { SEORouteListener } from './components/SEO.jsx'
 import { 
   HashRouter as Router, Routes, Route, Link, useLocation, useNavigate, useParams, Navigate
@@ -1336,6 +1339,11 @@ const NAV_ITEM_DESCRIPTIONS = {
     desc: 'AI marketing suite for promotional copy, social captions, marketing strategy, and release artwork',
     category: 'Creator Tools'
   },
+  'brandkit-ai': {
+    title: 'BrandKit AI',
+    desc: 'Generate brand logos, visual identity marks, color palettes, and reusable brand assets',
+    category: 'Creator Tools'
+  },
   crm: {
     title: 'Smart CRM',
     desc: 'Fan relationship management, VIP subscriber lists, direct email blasts & live engagement',
@@ -1726,6 +1734,14 @@ function DashboardView({
   const [djMixInitialView, setDjMixInitialView] = useState('catalog');
 
   useEffect(() => {
+    const onNavigateTab = (e) => {
+      if (e?.detail?.tab) setActiveTab(e.detail.tab);
+    };
+    window.addEventListener('tunemavens:navigate-tab', onNavigateTab);
+    return () => window.removeEventListener('tunemavens:navigate-tab', onNavigateTab);
+  }, []);
+
+  useEffect(() => {
     const params = new URLSearchParams(location.search);
     const t = params.get('tab');
     if (t && t !== activeTab) {
@@ -2105,18 +2121,18 @@ function DashboardView({
     const roleAllowed = {
       vc: ['home', 'events', 'dj-mixes', 'vc-discover', 'vc-portfolio', 'vc-sponsorship', 'tours-vault', 'splits', 'crm', 'escrow', 'inbox', 'app-marketplace', 'affiliates', 'profile', 'settings', 'support'],
       investor: ['home', 'events', 'dj-mixes', 'vc-discover', 'vc-portfolio', 'vc-sponsorship', 'tours-vault', 'splits', 'crm', 'escrow', 'inbox', 'app-marketplace', 'affiliates', 'profile', 'settings', 'support'],
-      admin: ['home', 'events', 'backend-admin', 'dj-mixes', 'podcasts', 'podcaster-studio', 'podcaster-overview', 'podcast-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'corporate-ads', 'affiliates', 'affiliate-personas', 'communications', 'communications-vault', 'cms', 'domain-mappings', 'hosting-manager', 'promoted-acts', 'app-marketplace', 'social-ai', 'crm', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'djpool', 'sync', 'escrow', 'library', 'tips', 'pos-inventory', 'pos-settlement', 'pos-devices', 'pos-terminal', 'profile', 'mastering', 'stream-controls', 'settings', 'label-team', 'admin-team', 'support', 'media-house', 'media', 'broadcast', 'syndication', 'inbox', 'catalogue-acquisitions'],
-      corporate: ['home', 'events', 'dj-mixes', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'escrow', 'crm', 'social-ai', 'app-marketplace', 'profile', 'settings', 'support', 'domain-mappings', 'hosting-manager'],
-      media_house: ['home', 'events', 'media-house', 'media', 'broadcast', 'syndication', 'dj-mixes', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'crm', 'stream-controls', 'social-ai', 'app-marketplace', 'profile', 'settings', 'support', 'domain-mappings', 'hosting-manager'],
-      media: ['home', 'events', 'media-house', 'media', 'broadcast', 'syndication', 'dj-mixes', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'crm', 'stream-controls', 'social-ai', 'app-marketplace', 'profile', 'settings', 'support', 'domain-mappings', 'hosting-manager'],
-      label: ['home', 'events', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'dj-mixes', 'djpool', 'sync', 'escrow', 'pos-inventory', 'pos-settlement', 'pos-devices', 'pos-terminal', 'social-ai', 'crm', 'inbox', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'settings', 'label-team', 'affiliates', 'support', 'catalogue-acquisitions'],
-      dj: ['home', 'events', 'dj-mixes', 'djpool', 'epk-builder', 'splits', 'library', 'tips', 'inbox', 'stream-controls', 'social-ai', 'crm', 'affiliates', 'app-marketplace', 'profile', 'settings', 'support'],
-      studio: ['home', 'events', 'dj-mixes', 'sync', 'escrow', 'inbox', 'social-ai', 'crm', 'app-marketplace', 'profile', 'settings', 'affiliates', 'support'],
-      supervisor: ['home', 'events', 'dj-mixes', 'sync', 'escrow', 'inbox', 'social-ai', 'crm', 'app-marketplace', 'profile', 'settings', 'affiliates', 'support'],
-      podcaster: ['home', 'events', 'dj-mixes', 'podcasts', 'podcaster-studio', 'podcaster-overview', 'podcast-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'catalog', 'epk-builder', 'splits', 'corporate-ads', 'social-ai', 'crm', 'inbox', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'settings', 'affiliates', 'support'],
+      admin: ['home', 'events', 'backend-admin', 'dj-mixes', 'podcasts', 'podcaster-studio', 'podcaster-overview', 'podcast-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'corporate-ads', 'affiliates', 'affiliate-personas', 'communications', 'communications-vault', 'cms', 'domain-mappings', 'hosting-manager', 'promoted-acts', 'app-marketplace', 'social-ai', 'brandkit-ai', 'crm', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'djpool', 'sync', 'escrow', 'library', 'tips', 'pos-inventory', 'pos-settlement', 'pos-devices', 'pos-terminal', 'profile', 'mastering', 'stream-controls', 'settings', 'label-team', 'admin-team', 'support', 'media-house', 'media', 'broadcast', 'syndication', 'inbox', 'catalogue-acquisitions'],
+      corporate: ['home', 'events', 'dj-mixes', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'escrow', 'crm', 'social-ai', 'brandkit-ai', 'app-marketplace', 'profile', 'settings', 'support', 'domain-mappings', 'hosting-manager'],
+      media_house: ['home', 'events', 'media-house', 'media', 'broadcast', 'syndication', 'dj-mixes', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'crm', 'stream-controls', 'social-ai', 'brandkit-ai', 'app-marketplace', 'profile', 'settings', 'support', 'domain-mappings', 'hosting-manager'],
+      media: ['home', 'events', 'media-house', 'media', 'broadcast', 'syndication', 'dj-mixes', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'crm', 'stream-controls', 'social-ai', 'brandkit-ai', 'app-marketplace', 'profile', 'settings', 'support', 'domain-mappings', 'hosting-manager'],
+      label: ['home', 'events', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'dj-mixes', 'djpool', 'sync', 'escrow', 'pos-inventory', 'pos-settlement', 'pos-devices', 'pos-terminal', 'social-ai', 'brandkit-ai', 'crm', 'inbox', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'settings', 'label-team', 'affiliates', 'support', 'catalogue-acquisitions'],
+      dj: ['home', 'events', 'dj-mixes', 'djpool', 'epk-builder', 'splits', 'library', 'tips', 'inbox', 'stream-controls', 'social-ai', 'brandkit-ai', 'crm', 'affiliates', 'app-marketplace', 'profile', 'settings', 'support'],
+      studio: ['home', 'events', 'dj-mixes', 'sync', 'escrow', 'inbox', 'social-ai', 'brandkit-ai', 'crm', 'app-marketplace', 'profile', 'settings', 'affiliates', 'support'],
+      supervisor: ['home', 'events', 'dj-mixes', 'sync', 'escrow', 'inbox', 'social-ai', 'brandkit-ai', 'crm', 'app-marketplace', 'profile', 'settings', 'affiliates', 'support'],
+      podcaster: ['home', 'events', 'dj-mixes', 'podcasts', 'podcaster-studio', 'podcaster-overview', 'podcast-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'catalog', 'epk-builder', 'splits', 'corporate-ads', 'social-ai', 'brandkit-ai', 'crm', 'inbox', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'settings', 'affiliates', 'support'],
       consumer: ['home', 'events', 'dj-mixes', 'explore', 'podcasts', 'podcaster-studio', 'podcaster-overview', 'podcast-studio', 'radio', 'concerts', 'library', 'tips', 'crm', 'inbox', 'stream-controls', 'listener-apps', 'device-sync', 'profile', 'settings', 'support'],
-      affiliate: ['home', 'events', 'affiliates', 'affiliate-personas', 'crm', 'catalog', 'epk-builder', 'sync', 'splits', 'social-ai', 'dj-mixes', 'podcasts', 'inbox', 'library', 'tips', 'app-marketplace', 'profile', 'settings', 'support'],
-      creator: ['home', 'events', 'dj-mixes', 'podcasts', 'podcaster-studio', 'podcaster-overview', 'podcast-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'djpool', 'sync', 'escrow', 'library', 'tips', 'pos-inventory', 'pos-settlement', 'pos-terminal', 'mastering', 'social-ai', 'crm', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'settings', 'affiliates', 'communications', 'communications-vault', 'inbox', 'support']
+      affiliate: ['home', 'events', 'affiliates', 'affiliate-personas', 'crm', 'catalog', 'epk-builder', 'sync', 'splits', 'social-ai', 'brandkit-ai', 'dj-mixes', 'podcasts', 'inbox', 'library', 'tips', 'app-marketplace', 'profile', 'settings', 'support'],
+      creator: ['home', 'events', 'dj-mixes', 'podcasts', 'podcaster-studio', 'podcaster-overview', 'podcast-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'djpool', 'sync', 'escrow', 'library', 'tips', 'pos-inventory', 'pos-settlement', 'pos-terminal', 'mastering', 'social-ai', 'brandkit-ai', 'crm', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'settings', 'affiliates', 'communications', 'communications-vault', 'inbox', 'support']
     };
     const allowedTabs = roleAllowed[userRole] || roleAllowed.creator;
     // Platform administrators enjoy sovereign unrestricted access to all ecosystem apps
@@ -2425,11 +2441,22 @@ function DashboardView({
         return <PublishingTrackerApp sessionUser={activeUser} initialTab="setup" />;
       case 'social-ai':
         return (
-          <SocialAiPanel 
-            setActiveTab={setActiveTab} 
-            sessionUser={sessionUser}
-            onPlayTrack={handlePlayGlobalTrack}
-          />
+          <WizardProvider>
+            <SocialAI
+              setActiveTab={setActiveTab}
+              onNavigateTab={setActiveTab}
+              sessionUser={activeUser || sessionUser}
+            />
+          </WizardProvider>
+        );
+      case 'brandkit-ai':
+        return (
+          <WizardProvider>
+            <BrandKitAI
+              setActiveTab={setActiveTab}
+              sessionUser={activeUser || sessionUser}
+            />
+          </WizardProvider>
         );
       case 'crm':
         return <CrmPanel sessionUser={activeUser} onNavigateTab={setActiveTab} />;
@@ -2593,6 +2620,7 @@ function DashboardView({
       'distribution-election': { id: 'distribution-election', label: 'Distribution Election', icon: RiGlobalFill, category: 'Royalty Ledgers' },
       'app-marketplace': { id: 'app-marketplace', label: 'App Marketplace', icon: RiApps2Fill, category: 'Apps & Marketplace' },
       'social-ai': { id: 'social-ai', label: 'Social AI Studio', icon: RiCpuFill, category: 'Creator Tools' },
+      'brandkit-ai': { id: 'brandkit-ai', label: 'BrandKit AI', icon: RiPaletteLine, category: 'Creator Tools' },
       crm: { id: 'crm', label: 'Smart CRM & Reachout', icon: RiMessage2Fill, category: role === 'admin' ? 'Admin' : 'Creator Tools' },
       'backend-admin': { id: 'backend-admin', label: 'Backend Admin Console', icon: RiShieldFill, category: 'Admin' },
       'admin-team': { id: 'admin-team', label: 'Site Admin Team & Seats', icon: RiShieldCheckFill, category: 'Admin' },
@@ -2609,41 +2637,41 @@ function DashboardView({
     let visibleKeys = [];
     switch (role) {
       case 'admin':
-        visibleKeys = ['home', 'events', 'crm', 'backend-admin', 'dj-mixes', 'djpool', 'admin-team', 'media-house', 'podcaster-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'podcasts', 'corporate-ads', 'affiliates', 'inbox', 'communications', 'cms', 'domain-mappings', 'hosting-manager', 'promoted-acts', 'app-marketplace', 'social-ai', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'sync', 'escrow', 'library', 'tips', 'pos-inventory', 'pos-settlement', 'pos-devices', 'pos-terminal', 'profile', 'support', 'label-team', 'catalogue-acquisitions'];
+        visibleKeys = ['app-marketplace', 'home', 'social-ai', 'brandkit-ai', 'events', 'crm', 'backend-admin', 'dj-mixes', 'djpool', 'admin-team', 'media-house', 'podcaster-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'podcasts', 'corporate-ads', 'affiliates', 'inbox', 'communications', 'cms', 'domain-mappings', 'hosting-manager', 'promoted-acts', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'sync', 'escrow', 'library', 'tips', 'pos-inventory', 'pos-settlement', 'pos-devices', 'pos-terminal', 'profile', 'support', 'label-team', 'catalogue-acquisitions'];
         break;
       case 'affiliate':
-        visibleKeys = ['home', 'events', 'affiliates', 'affiliate-personas', 'crm', 'catalog', 'epk-builder', 'sync', 'splits', 'social-ai', 'dj-mixes', 'inbox', 'library', 'tips', 'app-marketplace', 'profile', 'support'];
+        visibleKeys = ['app-marketplace', 'home', 'social-ai', 'brandkit-ai', 'events', 'affiliates', 'affiliate-personas', 'crm', 'catalog', 'epk-builder', 'sync', 'splits', 'dj-mixes', 'inbox', 'library', 'tips', 'profile', 'support'];
         break;
       case 'vc':
       case 'investor':
-        visibleKeys = ['home', 'events', 'vc-discover', 'tours-vault', 'vc-portfolio', 'vc-sponsorship', 'inbox', 'splits', 'crm', 'escrow', 'affiliates', 'app-marketplace', 'profile', 'support'];
+        visibleKeys = ['app-marketplace', 'home', 'events', 'vc-discover', 'tours-vault', 'vc-portfolio', 'vc-sponsorship', 'inbox', 'splits', 'crm', 'escrow', 'affiliates', 'profile', 'support'];
         break;
       case 'corporate':
-        visibleKeys = ['home', 'events', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'escrow', 'crm', 'social-ai', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'support'];
+        visibleKeys = ['app-marketplace', 'home', 'social-ai', 'brandkit-ai', 'events', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'escrow', 'crm', 'domain-mappings', 'hosting-manager', 'profile', 'support'];
         break;
       case 'media_house':
       case 'media':
-        visibleKeys = ['home', 'events', 'media-house', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'stream-controls', 'social-ai', 'crm', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'support'];
+        visibleKeys = ['app-marketplace', 'home', 'social-ai', 'brandkit-ai', 'events', 'media-house', 'corporate-ads', 'affiliates', 'inbox', 'sync', 'stream-controls', 'crm', 'domain-mappings', 'hosting-manager', 'profile', 'support'];
         break;
       case 'label':
-        visibleKeys = ['home', 'events', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'dj-mixes', 'djpool', 'catalogue-acquisitions', 'sync', 'escrow', 'pos-inventory', 'pos-settlement', 'pos-devices', 'pos-terminal', 'social-ai', 'crm', 'inbox', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'support', 'label-team', 'affiliates'];
+        visibleKeys = ['app-marketplace', 'home', 'social-ai', 'brandkit-ai', 'events', 'catalog', 'epk-builder', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'dj-mixes', 'djpool', 'catalogue-acquisitions', 'sync', 'escrow', 'pos-inventory', 'pos-settlement', 'pos-devices', 'pos-terminal', 'crm', 'inbox', 'domain-mappings', 'hosting-manager', 'profile', 'support', 'label-team', 'affiliates'];
         break;
       case 'dj':
-        visibleKeys = ['home', 'events', 'dj-mixes', 'djpool', 'epk-builder', 'splits', 'library', 'tips', 'inbox', 'stream-controls', 'social-ai', 'crm', 'affiliates', 'app-marketplace', 'profile', 'support'];
+        visibleKeys = ['app-marketplace', 'home', 'social-ai', 'brandkit-ai', 'events', 'dj-mixes', 'djpool', 'epk-builder', 'splits', 'library', 'tips', 'inbox', 'stream-controls', 'crm', 'affiliates', 'profile', 'support'];
         break;
       case 'studio':
       case 'supervisor':
-        visibleKeys = ['home', 'events', 'dj-mixes', 'sync', 'escrow', 'inbox', 'social-ai', 'crm', 'app-marketplace', 'profile', 'support', 'affiliates'];
+        visibleKeys = ['app-marketplace', 'home', 'social-ai', 'brandkit-ai', 'events', 'dj-mixes', 'sync', 'escrow', 'inbox', 'crm', 'profile', 'support', 'affiliates'];
         break;
       case 'podcaster':
-        visibleKeys = ['home', 'events', 'podcaster-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'podcasts', 'splits', 'corporate-ads', 'social-ai', 'crm', 'inbox', 'domain-mappings', 'hosting-manager', 'profile', 'affiliates', 'support'];
+        visibleKeys = ['app-marketplace', 'home', 'social-ai', 'brandkit-ai', 'events', 'podcaster-studio', 'podcaster-episodes', 'podcaster-epk', 'podcaster-monetization', 'podcaster-guests', 'podcasts', 'splits', 'corporate-ads', 'crm', 'inbox', 'domain-mappings', 'hosting-manager', 'profile', 'affiliates', 'support'];
         break;
       case 'consumer':
         visibleKeys = ['home', 'dj-mixes', 'podcasts', 'podcaster-studio', 'library', 'tips', 'crm', 'inbox', 'stream-controls', 'listener-apps', 'device-sync', 'profile', 'support'];
         break;
       case 'creator':
       default:
-        visibleKeys = ['home', 'events', 'catalog', 'epk-builder', 'podcaster-studio', 'podcasts', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'dj-mixes', 'djpool', 'sync', 'escrow', 'library', 'tips', 'pos-inventory', 'pos-settlement', 'pos-terminal', 'social-ai', 'crm', 'inbox', 'app-marketplace', 'domain-mappings', 'hosting-manager', 'profile', 'affiliates', 'communications', 'support'];
+        visibleKeys = ['app-marketplace', 'home', 'social-ai', 'brandkit-ai', 'events', 'catalog', 'epk-builder', 'podcaster-studio', 'podcasts', 'splits', 'publishing-election', 'distribution-election', 'distribution-tracker', 'dj-mixes', 'djpool', 'sync', 'escrow', 'library', 'tips', 'pos-inventory', 'pos-settlement', 'pos-terminal', 'crm', 'inbox', 'domain-mappings', 'hosting-manager', 'profile', 'affiliates', 'communications', 'support'];
         break;
     }
 
@@ -2662,14 +2690,15 @@ function DashboardView({
       'pos-devices': 'tunepay-devices',
       'epk-builder': 'epk-builder',
       'social-ai': 'intermaven-social-ai',
+      'brandkit-ai': 'intermaven-brandkit-ai',
       crm: 'intermaven-smart-crm',
       'domain-mappings': 'domain-mappings'
     };
 
     const categories = {};
     visibleKeys.forEach(k => {
-      // Check if this tab is a marketplace app, and if so, only show if activated (CRM, Corporate Ads, and core Affiliate/Partner tools are always available). Admin sees all platform apps sovereignly.
-      if (role !== 'consumer' && role !== 'admin' && role !== 'affiliate' && APP_SLUGS[k] && k !== 'crm' && k !== 'corporate-ads' && k !== 'pos-terminal' && k !== 'distribution-tracker' && k !== 'hosting-manager') {
+      // Check if this tab is a marketplace app, and if so, only show if activated (CRM, Social AI, BrandKit AI, Corporate Ads, and core Affiliate/Partner tools are always available). Admin sees all platform apps sovereignly.
+      if (role !== 'consumer' && role !== 'admin' && role !== 'affiliate' && APP_SLUGS[k] && k !== 'crm' && k !== 'social-ai' && k !== 'brandkit-ai' && k !== 'corporate-ads' && k !== 'pos-terminal' && k !== 'distribution-tracker' && k !== 'hosting-manager') {
         const activeApps = sessionUser?.apps || getStoredActivatedApps(sessionUser) || [];
         if (!activeApps.includes(APP_SLUGS[k])) {
           return;

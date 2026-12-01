@@ -24,6 +24,7 @@ export const INTERMAVEN_PLATFORM_APPS = [
     icon: RiPaletteFill,
     accent: '#a78bfa', // purple
     launchUrl: 'https://intermaven.io/brandkit',
+    tab: 'brandkit-ai',
     status: 'live',
   },
   {

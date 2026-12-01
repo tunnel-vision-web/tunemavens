@@ -241,6 +241,12 @@ export const adminApi = {
 
 // --- Social AI (creators & admins) ---
 export const socialAiApi = {
+  generateCopy: (payload) =>
+    request('/api/ai/generate', { method: 'POST', body: payload }),
+  assistField: (inputs) =>
+    request('/api/ai/generate', { method: 'POST', body: { tool_id: 'social_field', inputs } }),
+  suggestCalendar: (payload) =>
+    request('/api/social-ai/suggest-calendar', { method: 'POST', body: payload }),
   generateArt: (prompt, aspect_ratio = "1:1") =>
     request('/api/social-ai/generate-art', { method: 'POST', body: { prompt, aspect_ratio } }),
   generateVideo: (prompt, duration_seconds = 5) =>
@@ -251,6 +257,26 @@ export const socialAiApi = {
     request(`/api/social-ai/assets/${id}`, { method: 'PUT', body: { prompt } }),
   deleteAsset: (id) =>
     request(`/api/social-ai/assets/${id}`, { method: 'DELETE' }),
+  listStyles: () =>
+    request('/api/social-ai/styles'),
+  createStyle: (payload) =>
+    request('/api/social-ai/styles', { method: 'POST', body: payload }),
+  updateStyle: (id, payload) =>
+    request(`/api/social-ai/styles/${encodeURIComponent(id)}`, { method: 'PUT', body: payload }),
+  deleteStyle: (id) =>
+    request(`/api/social-ai/styles/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  listScheduled: () =>
+    request('/api/social-ai/scheduled'),
+  createScheduled: (payload) =>
+    request('/api/social-ai/scheduled', { method: 'POST', body: payload }),
+  updateScheduled: (id, payload) =>
+    request(`/api/social-ai/scheduled/${id}`, { method: 'PATCH', body: payload }),
+  deleteScheduled: (id) =>
+    request(`/api/social-ai/scheduled/${id}`, { method: 'DELETE' }),
+  getRecommendations: (payload) =>
+    request('/api/social-ai/recommendations', { method: 'POST', body: payload }),
+  getYoutubeStats: (urlOrId) =>
+    request(`/api/social-ai/youtube/stats?url=${encodeURIComponent(urlOrId)}`),
 };
 
 // --- CRM (admins only) ---

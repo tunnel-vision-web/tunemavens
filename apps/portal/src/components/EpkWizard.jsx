@@ -776,19 +776,12 @@ function Step4Logo({ data, onChange, sessionUser }) {
   }
 
   const handleBrandKit = () => {
-    const s = sessionStorage.getItem('brandkit_logo_url') || sessionStorage.getItem('ported_asset_url')
-    if (s) {
-      onChange({ ...data, logoUrl: s, logoName: 'brandkit-logo.png' })
-      return
-    }
-    setAiGen(true)
-    setTimeout(() => {
-      const seed = (sessionUser?.name || 'artist').replace(/\s+/g, '_')
-      const url = `https://picsum.photos/seed/${seed}_logo/200`
-      onChange({ ...data, logoUrl: url, logoName: `${seed}_brandkit_logo.png` })
-      sessionStorage.setItem('brandkit_logo_url', url)
-      setAiGen(false)
-    }, 1600)
+    sessionStorage.setItem(
+      'brandkit_return_target',
+      JSON.stringify({ returnTab: 'epk-builder', label: 'EPK Builder (Logo Step)' })
+    )
+    sessionStorage.setItem('epk_wizard_return_step', '4')
+    window.dispatchEvent(new CustomEvent('tunemavens:navigate-tab', { detail: { tab: 'brandkit-ai' } }))
   }
 
   const displayLogoVal = data.logoName || (data.logoUrl?.startsWith('data:') ? 'uploaded-logo.png' : (data.logoUrl || ''))
@@ -801,11 +794,11 @@ function Step4Logo({ data, onChange, sessionUser }) {
       </div>
 
       <div style={{ display:'flex', gap:10 }}>
-        <button type="button" onClick={() => fileRef.current?.click()} style={{ flex:1, padding:'14px 16px', borderRadius:8, cursor:'pointer', border:`1px dashed rgba(255,255,255,0.2)`, background:'rgba(255,255,255,0.02)', color:C.text, fontSize:13, fontWeight:600, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
+        <button type="button" onClick={() => fileRef.current?.click()} style={{ flex:1, padding:'14px 16px', borderRadius:3, cursor:'pointer', border:`1px dashed rgba(255,255,255,0.2)`, background:'rgba(255,255,255,0.02)', color:C.text, fontSize:13, fontWeight:600, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
           <RiUploadFill size={15} /> Upload from Computer
         </button>
-        <button type="button" onClick={handleBrandKit} disabled={aiGen} style={{ flex:1, padding:'14px 16px', borderRadius:8, cursor:aiGen?'wait':'pointer', border:`1px solid rgba(0,240,255,0.3)`, background:'rgba(0,240,255,0.05)', color:C.cyan, fontSize:13, fontWeight:700, display:'flex', alignItems:'center', justifyContent:'center', gap:8, opacity:aiGen?0.7:1 }}>
-          <RiSparklingFill size={15} />{aiGen ? 'Generating...' : 'Asset Library / BrandKit AI'}
+        <button type="button" onClick={handleBrandKit} style={{ flex:1, padding:'14px 16px', borderRadius:3, cursor:'pointer', border:`1px solid rgba(167,139,250,0.45)`, background:'rgba(167,139,250,0.1)', color:'#ddd6fe', fontSize:13, fontWeight:700, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
+          <RiSparklingFill size={15} /> Launch BrandKit AI
         </button>
         <input ref={fileRef} type="file" accept="image/png, image/jpeg, image/svg+xml, image/webp" style={{ display:'none' }} onChange={handleFile} />
       </div>
@@ -2291,9 +2284,28 @@ class EpkErrorBoundary extends React.Component {
 // ── Main Wizard ─────────────────────────────────────────────────────────────
 function EpkWizardInner({ tracks = [], epk, setEpk, sessionUser, activeArtist }) {
   const safeEpk = epk || {}
-  const [step, setStep] = useState(1)
+  const [step, setStep] = useState(() => {
+    const ret = sessionStorage.getItem('epk_wizard_return_step')
+    if (ret) {
+      sessionStorage.removeItem('epk_wizard_return_step')
+      const n = Number(ret)
+      if (n >= 1 && n <= 10) return n
+    }
+    return 1
+  })
   const [saving, setSaving] = useState(false)
   const [data, setData] = useState(() => {
+    let pendingLogo = null
+    try {
+      const rawPending = sessionStorage.getItem('brandkit_pending_insert')
+      if (rawPending) {
+        const parsed = JSON.parse(rawPending)
+        if (parsed?.target?.returnTab === 'epk-builder' && parsed?.url) {
+          pendingLogo = parsed
+          sessionStorage.removeItem('brandkit_pending_insert')
+        }
+      }
+    } catch (_) {}
     const activeSub = activeArtist?.subdomain || (epk?.subdomain && epk.subdomain !== 'aisha' ? epk.subdomain : null) || (typeof localStorage !== 'undefined' ? localStorage.getItem('last_saved_epk_subdomain') : null) || 'ndufo'
     let localData = null
     try {
@@ -2308,7 +2320,8 @@ function EpkWizardInner({ tracks = [], epk, setEpk, sessionUser, activeArtist })
       customDomain: base.customDomain || '',
       layoutWidth: base.layoutWidth || '1280px',
       layoutVariant: base.layoutVariant || 'logo-left',
-      logoUrl: base.logoUrl || '',
+      logoUrl: pendingLogo?.url || base.logoUrl || '',
+      logoName: pendingLogo?.name || base.logoName || '',
       accentColor: base.accentColor || '#00f0ff',
       secondaryColor: base.secondaryColor || '#8b5cf6',
       themeMode: base.themeMode || 'dark',

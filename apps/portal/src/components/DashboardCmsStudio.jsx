@@ -754,6 +754,20 @@ export default function DashboardCmsStudio({ sessionUser, epk, setEpk, tracks: i
   const editorRef = useRef(null)
 
   useEffect(() => {
+    try {
+      const rawPending = sessionStorage.getItem('brandkit_pending_insert')
+      if (rawPending) {
+        const parsed = JSON.parse(rawPending)
+        if (parsed?.target?.returnTab === 'cms' && parsed?.url) {
+          updateField('logoUrl', parsed.url)
+          updateField('logoName', parsed.name || 'brandkit-logo.jpg')
+          sessionStorage.removeItem('brandkit_pending_insert')
+        }
+      }
+    } catch (_) {}
+  }, [])
+
+  useEffect(() => {
     const clean = (activeSubdomain || 'ndufo').toLowerCase().trim().replace(/[^a-z0-9_-]/g, '')
     if (!clean) return
 
@@ -1797,13 +1811,26 @@ export default function DashboardCmsStudio({ sessionUser, epk, setEpk, tracks: i
                           accept="image/*"
                           style={{ display: 'none' }}
                         />
-                        <div style={{ display: 'flex', gap: '8px' }}>
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                           <button
                             type="button"
                             onClick={() => logoFileRef.current?.click()}
                             style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', padding: '8px 14px', borderRadius: '3px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
                           >
                             <RiUploadFill /> Upload New Logo
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sessionStorage.setItem(
+                                'brandkit_return_target',
+                                JSON.stringify({ returnTab: 'cms', label: 'Mother-CMS Logo' })
+                              );
+                              window.dispatchEvent(new CustomEvent('tunemavens:navigate-tab', { detail: { tab: 'brandkit-ai' } }));
+                            }}
+                            style={{ background: 'rgba(167,139,250,0.12)', border: '1px solid rgba(167,139,250,0.45)', color: '#ddd6fe', padding: '8px 14px', borderRadius: '3px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                          >
+                            <RiSparklingFill /> Launch BrandKit AI
                           </button>
                           {formData.logoUrl && (
                             <button

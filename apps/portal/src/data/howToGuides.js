@@ -564,12 +564,38 @@ export const HOW_TO_GUIDES = {
         ]
       }
     ]
+  },
+
+  social: {
+    appKey: 'social',
+    appTitle: 'Social AI Studio',
+    category: 'Creator Growth',
+    accent: '#f43f5e',
+    intelligenceSummary: '5-tab multi-platform campaign copywriter (7 platforms, 23+ formats), Retina AI visuals, Content Calendar, Brand Styles, and AI Recommendations.',
+    guides: [
+      {
+        title: 'Launch a Multi-Platform Campaign in 3 Steps',
+        badge: 'Campaign Wizard',
+        steps: [
+          'Pick platforms & formats in Step 1 (or apply 1-click Meta Suite, Short-Form Video, or Persona-Matched presets).',
+          'Set your Content Goal, Tones, Caption Length, Topic, and Smart Links in Step 2.',
+          'Generate platform-native copy in Step 3 and click 1-Click Schedule to push posts directly to your Content Calendar.'
+        ],
+        prompts: [
+          'Which platforms and formats convert best for a new single release?',
+          'Write a scroll-stopping TikTok hook for my upcoming TuneStream drop',
+          'What aspect ratios should I generate in AI Visuals Studio?'
+        ]
+      }
+    ]
   }
 };
 
 // Map every possible activeTab / context slug to a canonical HOW_TO_GUIDES key
 const CONTEXT_TO_GUIDE_KEY = {
   home: 'home',
+  social: 'social',
+  'social-ai': 'social',
   companion: 'home',
   tunecompanion: 'home',
   epk: 'epk',
