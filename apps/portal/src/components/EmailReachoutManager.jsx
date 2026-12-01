@@ -23,6 +23,7 @@ import {
   RiBarChart2Fill,
   RiArrowLeftSLine,
   RiArrowRightSLine,
+  RiSaveFill,
   RiImage2Fill,
   RiDatabase2Fill,
   RiBold,
@@ -667,7 +668,7 @@ const REACHOUT_STEPS = [
   { id: 5, label: 'Tracking', subtitle: 'Live Campaign Telemetry', Icon: RiBarChart2Fill },
 ]
 
-function ReachoutStepIndicator({ current, onSelectStep, onRefresh, onPreview, campGroupId, campaignsCount }) {
+function ReachoutStepIndicator({ current, onSelectStep, onRefresh, onPreview, onSaveSession, lastSavedTime, campGroupId, campaignsCount }) {
   return (
     <div
       style={{
@@ -753,6 +754,27 @@ function ReachoutStepIndicator({ current, onSelectStep, onRefresh, onPreview, ca
         )
       })}
       <div style={{ marginLeft: 14, display: 'flex', gap: 8, flexShrink: 0, alignItems: 'center' }}>
+        <button
+          type="button"
+          onClick={onSaveSession}
+          title={lastSavedTime ? `Last saved at ${lastSavedTime}` : 'Save current campaign setup to resume later'}
+          style={{
+            background: 'rgba(16,185,129,0.14)',
+            border: '1px solid rgba(16,185,129,0.45)',
+            color: '#10b981',
+            padding: '7px 12px',
+            borderRadius: '4px',
+            fontSize: '0.74rem',
+            fontWeight: 800,
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '5px',
+          }}
+        >
+          <RiSaveFill size={14} color="#10b981" />
+          {lastSavedTime ? `Saved (${lastSavedTime})` : 'Save Session'}
+        </button>
         {campGroupId && (
           <button
             type="button"
@@ -842,12 +864,35 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
   const [campaignTracking, setCampaignTracking] = useState(null)
   const [loadingTracking, setLoadingTracking] = useState(false)
   const [trackingSearch, setTrackingSearch] = useState('')
+  const [lastSavedTime, setLastSavedTime] = useState('')
+  const [savedDraftInfo, setSavedDraftInfo] = useState(null)
 
   useEffect(() => {
     if (initialStep && Number(initialStep) >= 1 && Number(initialStep) <= 5) {
       setWizardStep(Number(initialStep))
     }
   }, [initialStep])
+
+  const getDraftStorageKey = () => {
+    const scope = (selectedAffiliateFilter || selectedAccountKey || sessionUser?.email || 'default').toString().toUpperCase()
+    return `tm_reachout_wizard_draft_${scope}`
+  }
+
+  // Check for saved session draft on mount / account switch
+  useEffect(() => {
+    try {
+      const raw = window.localStorage?.getItem(getDraftStorageKey())
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (parsed && parsed.savedAt) {
+          setSavedDraftInfo(parsed)
+        }
+      } else {
+        setSavedDraftInfo(null)
+      }
+    } catch (_) {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedAffiliateFilter, selectedAccountKey])
 
   // Create Target Group state
   const [showNewGroup, setShowNewGroup] = useState(false)
@@ -1004,13 +1049,14 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
     setBodyRevision(r => r + 1)
   }
 
-  // Reliably write programmatic updates into the Visual Rich Editor DOM
+  // Reliably write programmatic updates into the Visual Rich Editor DOM (and hydrate whenever Step 3 mounts)
   useEffect(() => {
-    if (editorMode === 'html') return
+    if (wizardStep !== 3 || editorMode === 'html') return
     const el = visualEditorRef.current
     if (!el) return
     el.innerHTML = toVisualHtml(campBody)
-  }, [bodyRevision, editorMode])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bodyRevision, editorMode, wizardStep])
 
   const saveVisualSelection = () => {
     try {
@@ -1028,12 +1074,103 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
   }
 
   const getLiveEditorBody = () => {
-    if (editorMode !== 'html' && visualEditorRef.current) {
+    if (wizardStep === 3 && editorMode !== 'html' && visualEditorRef.current) {
       const domHtml = visualEditorRef.current.innerHTML
-      if (domHtml !== campBody) setCampBody(domHtml)
-      return domHtml
+      if (hasMeaningfulBody(domHtml) || !hasMeaningfulBody(campBody)) {
+        if (domHtml !== campBody) setCampBody(domHtml)
+        return domHtml
+      }
     }
     return campBody
+  }
+
+  const saveReachoutSession = (silent = false) => {
+    try {
+      const latestBody = getLiveEditorBody()
+      const nowLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      const snapshot = {
+        wizardStep: wizardStep === 5 ? 4 : wizardStep,
+        selectedAffiliateFilter,
+        campGroupId,
+        campPromoType,
+        campPersona,
+        campIncludeEpk,
+        campIncludeCatalog,
+        campEventId,
+        campProductThemeKey,
+        campProductName,
+        campCtaRsvp,
+        campCtaTicket,
+        campCtaLabel,
+        campCtaUrl,
+        campTitle,
+        campSubject,
+        campBody: latestBody,
+        editorMode,
+        savedAt: new Date().toISOString(),
+        savedLabel: nowLabel,
+      }
+      window.localStorage?.setItem(getDraftStorageKey(), JSON.stringify(snapshot))
+      setLastSavedTime(nowLabel)
+      setSavedDraftInfo(null)
+      if (!silent) {
+        notify(`Campaign session saved (${nowLabel}). You can safely resume anytime.`)
+      }
+    } catch (err) {
+      if (!silent) notify('Could not save session to browser storage.', 'error')
+    }
+  }
+
+  const restoreReachoutSession = () => {
+    if (!savedDraftInfo) return
+    try {
+      const d = savedDraftInfo
+      if (d.selectedAffiliateFilter) setSelectedAffiliateFilter(d.selectedAffiliateFilter)
+      if (d.campGroupId) setCampGroupId(d.campGroupId)
+      if (d.campPromoType) setCampPromoType(d.campPromoType)
+      if (d.campPersona) setCampPersona(d.campPersona)
+      if (typeof d.campIncludeEpk === 'boolean') setCampIncludeEpk(d.campIncludeEpk)
+      if (typeof d.campIncludeCatalog === 'boolean') setCampIncludeCatalog(d.campIncludeCatalog)
+      if (d.campEventId) setCampEventId(d.campEventId)
+      if (d.campProductThemeKey) setCampProductThemeKey(d.campProductThemeKey)
+      if (d.campProductName !== undefined) setCampProductName(d.campProductName)
+      if (typeof d.campCtaRsvp === 'boolean') setCampCtaRsvp(d.campCtaRsvp)
+      if (typeof d.campCtaTicket === 'boolean') setCampCtaTicket(d.campCtaTicket)
+      if (d.campCtaLabel !== undefined) setCampCtaLabel(d.campCtaLabel)
+      if (d.campCtaUrl !== undefined) setCampCtaUrl(d.campCtaUrl)
+      if (d.campTitle !== undefined) setCampTitle(d.campTitle)
+      if (d.campSubject !== undefined) setCampSubject(d.campSubject)
+      if (d.campBody !== undefined) setCampBody(d.campBody)
+      if (d.editorMode) setEditorMode(d.editorMode)
+      setBodyRevision(r => r + 1)
+      setWizardStep(Number(d.wizardStep) || 3)
+      setLastSavedTime(d.savedLabel || 'Restored')
+      setSavedDraftInfo(null)
+      notify('Saved campaign session restored!')
+    } catch (err) {
+      notify('Failed to restore saved session.', 'error')
+    }
+  }
+
+  const discardReachoutSession = () => {
+    try {
+      window.localStorage?.removeItem(getDraftStorageKey())
+    } catch (_) {}
+    setSavedDraftInfo(null)
+    notify('Saved session draft discarded.')
+  }
+
+  const goToStep = (nextStep) => {
+    if (wizardStep === 3 && editorMode !== 'html' && visualEditorRef.current) {
+      const domHtml = visualEditorRef.current.innerHTML
+      if (hasMeaningfulBody(domHtml) || !hasMeaningfulBody(campBody)) {
+        setCampBody(domHtml)
+      }
+    }
+    if (wizardStep >= 1 && wizardStep <= 4) {
+      saveReachoutSession(true)
+    }
+    setWizardStep(nextStep)
   }
 
   const execVisualCommand = (cmd, value = null) => {
@@ -1921,6 +2058,11 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
       const data = await res.json()
       if (!res.ok) throw new Error(data.detail || 'Failed to dispatch email reachout')
       setPreviewOpen(false)
+      try {
+        window.localStorage?.removeItem(getDraftStorageKey())
+      } catch (_) {}
+      setLastSavedTime('')
+      setSavedDraftInfo(null)
       notify(
         `Dispatched to ${data.recipient_count || 0} recipient(s) under affiliate ${data.affiliate_ref_code || 'TM-ADMIN'}! Tracking armed.`
       )
@@ -1979,15 +2121,58 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
       {/* GUIDED 5-STEP REACHOUT & TRACKING WIZARD STEPPER */}
       <ReachoutStepIndicator
         current={wizardStep}
-        onSelectStep={setWizardStep}
+        onSelectStep={goToStep}
         onRefresh={() => {
           loadBootstrap()
           loadScopedData()
         }}
         onPreview={() => handleOpenEmailPreview(false)}
+        onSaveSession={() => saveReachoutSession(false)}
+        lastSavedTime={lastSavedTime}
         campGroupId={campGroupId}
         campaignsCount={campaigns.length}
       />
+
+      {/* RESUME SAVED SESSION BANNER */}
+      {savedDraftInfo && (
+        <div
+          style={{
+            background: 'rgba(34,211,238,0.08)',
+            border: '1px solid rgba(34,211,238,0.4)',
+            borderRadius: '4px',
+            padding: '10px 16px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '10px',
+          }}
+        >
+          <div style={{ fontSize: '0.8rem', color: '#e2e8f0' }}>
+            <strong style={{ color: '#22d3ee' }}>Saved Session Found</strong>{' '}
+            ({savedDraftInfo.savedLabel || new Date(savedDraftInfo.savedAt).toLocaleTimeString()}):{' '}
+            <span style={{ color: '#94a3b8' }}>
+              {savedDraftInfo.campTitle || savedDraftInfo.campSubject || 'Untitled Campaign'} — Step {savedDraftInfo.wizardStep || 1}
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={restoreReachoutSession}
+              style={{ background: '#22d3ee', border: 'none', color: '#04141a', padding: '6px 12px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 900, cursor: 'pointer' }}
+            >
+              Resume Session
+            </button>
+            <button
+              type="button"
+              onClick={discardReachoutSession}
+              style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#94a3b8', padding: '6px 10px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* ==================== STEP 1: ACCOUNT & AUDIENCE ==================== */}
       {wizardStep === 1 && (
@@ -2347,7 +2532,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
                   notify('Please select or create a Target Email Group first.', 'error')
                   return
                 }
-                setWizardStep(2)
+                goToStep(2)
               }}
               style={{ background: '#22d3ee', border: 'none', color: '#04141a', padding: '9px 18px', borderRadius: '4px', fontWeight: 900, fontSize: '0.82rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
@@ -2583,14 +2768,14 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
             <button
               type="button"
-              onClick={() => setWizardStep(1)}
+              onClick={() => goToStep(1)}
               style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.18)', color: '#e2e8f0', padding: '8px 16px', borderRadius: '4px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
             >
               <RiArrowLeftSLine size={16} /> Back to Audience
             </button>
             <button
               type="button"
-              onClick={() => setWizardStep(3)}
+              onClick={() => goToStep(3)}
               style={{ background: '#22d3ee', border: 'none', color: '#04141a', padding: '9px 18px', borderRadius: '4px', fontWeight: 900, fontSize: '0.82rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
               Next: Compose Email <RiArrowRightSLine size={16} color="#04141a" />
@@ -2970,7 +3155,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
             <button
               type="button"
-              onClick={() => setWizardStep(2)}
+              onClick={() => goToStep(2)}
               style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.18)', color: '#e2e8f0', padding: '8px 16px', borderRadius: '4px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
             >
               <RiArrowLeftSLine size={16} /> Back to Theme
@@ -2990,7 +3175,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
                     notify('Please enter an Email Subject and Message Body before continuing.', 'error')
                     return
                   }
-                  setWizardStep(4)
+                  goToStep(4)
                 }}
                 style={{ background: '#22d3ee', border: 'none', color: '#04141a', padding: '9px 18px', borderRadius: '4px', fontWeight: 900, fontSize: '0.82rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               >
@@ -3074,7 +3259,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
               <button
                 type="button"
-                onClick={() => setWizardStep(3)}
+                onClick={() => goToStep(3)}
                 style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.18)', color: '#e2e8f0', padding: '8px 16px', borderRadius: '4px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
               >
                 <RiArrowLeftSLine size={16} /> Back to Compose
@@ -3444,7 +3629,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '6px' }}>
             <button
               type="button"
-              onClick={() => setWizardStep(1)}
+              onClick={() => goToStep(1)}
               style={{ background: 'transparent', border: '1px solid #22d3ee', color: '#22d3ee', padding: '8px 16px', borderRadius: '4px', fontWeight: 800, fontSize: '0.8rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
               <RiAddLine size={15} color="#22d3ee" /> Start New Reachout Campaign
