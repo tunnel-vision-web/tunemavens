@@ -195,6 +195,10 @@ backend/tests/test_track_e.py::test_nginx_configuration_file_exists PASSED [ 100
   - `GET /api/crm/campaigns/{campaign_id}/tracking` returns campaign `summary`, per-recipient engagement `recipients` (clicks, RSVP, onboarded, spend, status), and `activities`.
   - Added `GET /api/crm/contacts`, `POST /api/crm/contacts`, `GET /api/seo/public` (`seo_router.py`), and `GET /api/cms/bulk/lookup` (`cms_router.py`) for zero-404 portal hydration.
   - `SmartCrmStudioPanel.jsx` adds a dedicated **Campaign Tracking** tab and connects **Omnichannel Broadcasts** and **Pipeline & Conversion Funnel** to live backend telemetry.
+- **Session Persistence, Preview & Email Delivery Reliability**:
+  - **Visual Editor & Preview Sync**: `EmailReachoutManager.jsx` hydrates `visualEditorRef` whenever Step 3 mounts and guards `getLiveEditorBody()` + `goToStep()` so message body content is preserved across steps and previews.
+  - **Save & Resume Session**: Added `Save Session` control in `ReachoutStepIndicator`, auto-save on step transitions, and a `Saved Session Found` resume/discard banner persisted in `localStorage`.
+  - **Resend Delivery & CI/VPS Env Propagation**: `dispatch_crm_campaign` records and returns actual `send_email` delivery statuses (`sent`, `not_configured`, `failed`, `simulated`) and surfaces warnings in the UI. `.github/workflows/deploy.yml` and `deploy/deploy.sh` pass and preserve `RESEND_API_KEY` and `RESEND_FROM` in `shared/backend.env`.
 - **Design Standards (`docs/DESIGN_STANDARDS.md`)**:
   - Removed prohibited lightning icons (`RiFlashlightFill`, `RiLightbulbFlashFill`) and enforced flat solid button/icon colors, `3px`–`4px` radii, and Remix Icons (`react-icons/ri`).
 - **Verification**:
