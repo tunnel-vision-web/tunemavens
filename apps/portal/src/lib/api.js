@@ -247,8 +247,20 @@ export const socialAiApi = {
     request('/api/ai/generate', { method: 'POST', body: { tool_id: 'social_field', inputs } }),
   suggestCalendar: (payload) =>
     request('/api/social-ai/suggest-calendar', { method: 'POST', body: payload }),
-  generateArt: (prompt, aspect_ratio = "1:1") =>
-    request('/api/social-ai/generate-art', { method: 'POST', body: { prompt, aspect_ratio } }),
+  generateArt: (prompt, aspect_ratio = "1:1", mode = "art", extra = {}) =>
+    request('/api/social-ai/generate-art', { method: 'POST', body: { prompt, aspect_ratio, mode, ...extra } }),
+  removeBackground: (payload) =>
+    request('/api/social-ai/remove-background', { method: 'POST', body: payload }),
+  listFonts: () =>
+    request('/api/social-ai/fonts'),
+  searchFonts: (query) =>
+    request('/api/social-ai/fonts/search', { method: 'POST', body: { query } }),
+  addFont: (font_name, font_style = 'Modern Sans') =>
+    request('/api/social-ai/fonts/add', { method: 'POST', body: { font_name, font_style } }),
+  getBrandkitHistory: () =>
+    request('/api/social-ai/brandkit/history'),
+  saveBrandkitHistory: (payload) =>
+    request('/api/social-ai/brandkit/history', { method: 'POST', body: payload }),
   generateVideo: (prompt, duration_seconds = 5) =>
     request('/api/social-ai/generate-video', { method: 'POST', body: { prompt, duration_seconds } }),
   listAssets: () =>
@@ -257,6 +269,8 @@ export const socialAiApi = {
     request(`/api/social-ai/assets/${id}`, { method: 'PUT', body: { prompt } }),
   deleteAsset: (id) =>
     request(`/api/social-ai/assets/${id}`, { method: 'DELETE' }),
+  bulkDeleteAssets: (asset_ids) =>
+    request('/api/social-ai/assets/bulk-delete', { method: 'POST', body: { asset_ids } }),
   listStyles: () =>
     request('/api/social-ai/styles'),
   createStyle: (payload) =>
@@ -388,6 +402,7 @@ export const storageApi = {
   },
   listAssets: (mediaType = '') => request(`/api/storage/assets${mediaType ? `?media_type=${mediaType}` : ''}`),
   deleteAsset: (id) => request(`/api/storage/assets/${id}`, { method: 'DELETE' }),
+  bulkDeleteAssets: (asset_ids) => request('/api/storage/assets/bulk-delete', { method: 'POST', body: { asset_ids } }),
 };
 
 // --- Catalogue & Artwork Management ---

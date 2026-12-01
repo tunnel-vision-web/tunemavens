@@ -23,6 +23,8 @@ export default function CmsAssetsStudio({
   const [uploading, setUploading] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [replacingAssetId, setReplacingAssetId] = useState(null);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   // Storage Quota & Top-Up States
   const [quota, setQuota] = useState(null);
@@ -193,9 +195,43 @@ export default function CmsAssetsStudio({
       const res = await fetch(`/api/storage/assets/${assetId}`, { method: 'DELETE' });
       if (res.ok) {
         setAssets(prev => prev.filter(a => a.id !== assetId));
+        setSelectedIds(prev => prev.filter(id => id !== assetId));
       }
     } catch (err) {
       alert(`Delete failed: ${err.message}`);
+    }
+  };
+
+  const toggleSelectId = (id) => {
+    setSelectedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === sorted.length && sorted.length > 0) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(sorted.map(a => a.id).filter(Boolean));
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.length === 0) return;
+    if (!window.confirm(`Delete ${selectedIds.length} selected asset(s) from the media library?`)) return;
+    setBulkDeleting(true);
+    try {
+      const res = await fetch('/api/storage/assets/bulk-delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ asset_ids: selectedIds }),
+      });
+      if (res.ok) {
+        setAssets(prev => prev.filter(a => !selectedIds.includes(a.id)));
+        setSelectedIds([]);
+      }
+    } catch (err) {
+      alert(`Bulk delete failed: ${err.message}`);
+    } finally {
+      setBulkDeleting(false);
     }
   };
 
@@ -496,6 +532,43 @@ export default function CmsAssetsStudio({
             <option value="name">Name (A-Z)</option>
             <option value="size">Size (Largest)</option>
           </select>
+          {sorted.length > 0 && (
+            <button
+              type="button"
+              onClick={toggleSelectAll}
+              style={{
+                padding: '7px 12px',
+                borderRadius: '3px',
+                border: '1px solid rgba(255,255,255,0.16)',
+                background: 'rgba(255,255,255,0.06)',
+                color: '#e2e8f0',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {selectedIds.length === sorted.length ? 'Deselect All' : 'Select All'}
+            </button>
+          )}
+          {selectedIds.length > 0 && (
+            <button
+              type="button"
+              onClick={handleBulkDelete}
+              disabled={bulkDeleting}
+              style={{
+                padding: '7px 12px',
+                borderRadius: '3px',
+                border: '1px solid rgba(244,63,94,0.5)',
+                background: 'rgba(244,63,94,0.15)',
+                color: '#fda4af',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {bulkDeleting ? 'Deleting...' : `Delete Selected (${selectedIds.length})`}
+            </button>
+          )}
         </div>
       </div>
 
@@ -523,14 +596,15 @@ export default function CmsAssetsStudio({
           {sorted.map(asset => {
             const isAudio = asset.media_type === 'audio';
             const isVideo = asset.media_type === 'video';
+            const isSelected = selectedIds.includes(asset.id);
 
             return (
               <div
                 key={asset.id}
                 style={{
                   background: 'rgba(15, 23, 42, 0.75)',
-                  border: asset.in_use_on_epk ? '1px solid rgba(34,211,238,0.35)' : '1px solid rgba(255,255,255,0.08)',
-                  borderRadius: '5px',
+                  border: isSelected ? '1px solid #f43f5e' : (asset.in_use_on_epk ? '1px solid rgba(34,211,238,0.35)' : '1px solid rgba(255,255,255,0.08)'),
+                  borderRadius: '3px',
                   overflow: 'hidden',
                   display: 'flex',
                   flexDirection: 'column',
@@ -539,6 +613,32 @@ export default function CmsAssetsStudio({
                   transition: 'transform 0.15s ease, border-color 0.15s ease'
                 }}
               >
+                <label
+                  style={{
+                    position: 'absolute',
+                    top: '8px',
+                    left: '8px',
+                    zIndex: 4,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    padding: '3px 6px',
+                    borderRadius: '3px',
+                    background: 'rgba(2, 6, 23, 0.85)',
+                    border: '1px solid rgba(255,255,255,0.2)',
+                    color: isSelected ? '#fda4af' : '#e2e8f0',
+                    fontSize: '10px',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelectId(asset.id)}
+                  />
+                  <span>{isSelected ? 'Selected' : 'Select'}</span>
+                </label>
                 {/* Media Preview Stage */}
                 <div style={{
                   height: '140px',

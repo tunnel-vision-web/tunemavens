@@ -363,6 +363,8 @@ export default function SocialAI({ sessionUser, setActiveTab, onNavigateTab }) {
   // Assets & Brand Styles State
   const [assets, setAssets] = useState([]);
   const [assetFilter, setAssetFilter] = useState('all');
+  const [selectedAssetIds, setSelectedAssetIds] = useState([]);
+  const [bulkDeletingAssets, setBulkDeletingAssets] = useState(false);
   const [editingAssetId, setEditingAssetId] = useState(null);
   const [editingPrompt, setEditingPrompt] = useState('');
   const [uploadingMedia, setUploadingMedia] = useState(false);
@@ -629,9 +631,38 @@ export default function SocialAI({ sessionUser, setActiveTab, onNavigateTab }) {
     try {
       await socialAiApi.deleteAsset(assetId);
       if (latestAsset?.id === assetId) setLatestAsset(null);
+      setSelectedAssetIds((prev) => prev.filter((id) => id !== assetId));
       await loadAssets();
     } catch (err) {
       alert(err?.message || 'Failed to delete asset');
+    }
+  };
+
+  const toggleSelectAsset = (assetId) => {
+    setSelectedAssetIds((prev) => (prev.includes(assetId) ? prev.filter((id) => id !== assetId) : [...prev, assetId]));
+  };
+
+  const toggleSelectAllAssets = () => {
+    if (selectedAssetIds.length === filteredAssets.length && filteredAssets.length > 0) {
+      setSelectedAssetIds([]);
+    } else {
+      setSelectedAssetIds(filteredAssets.map((a) => a.id).filter(Boolean));
+    }
+  };
+
+  const handleBulkDeleteAssets = async () => {
+    if (selectedAssetIds.length === 0) return;
+    if (!window.confirm(`Delete ${selectedAssetIds.length} selected asset(s) from Creative Asset Vault?`)) return;
+    setBulkDeletingAssets(true);
+    try {
+      await socialAiApi.bulkDeleteAssets(selectedAssetIds);
+      if (latestAsset && selectedAssetIds.includes(latestAsset.id)) setLatestAsset(null);
+      setSelectedAssetIds([]);
+      await loadAssets();
+    } catch (err) {
+      alert(err?.data?.detail || err?.message || 'Bulk delete failed');
+    } finally {
+      setBulkDeletingAssets(false);
     }
   };
 
@@ -1546,6 +1577,22 @@ export default function SocialAI({ sessionUser, setActiveTab, onNavigateTab }) {
                     {f.toUpperCase()}
                   </button>
                 ))}
+                {filteredAssets.length > 0 && (
+                  <button type="button" onClick={toggleSelectAllAssets} style={secondaryBtnStyle}>
+                    <span>{selectedAssetIds.length === filteredAssets.length ? 'Deselect All' : 'Select All'}</span>
+                  </button>
+                )}
+                {selectedAssetIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleBulkDeleteAssets}
+                    disabled={bulkDeletingAssets}
+                    style={{ ...secondaryBtnStyle, borderColor: 'rgba(244,63,94,0.5)', color: '#fda4af', background: 'rgba(244,63,94,0.14)' }}
+                  >
+                    <RiDeleteBinLine size={14} />
+                    <span>{bulkDeletingAssets ? 'Deleting...' : `Delete Selected (${selectedAssetIds.length})`}</span>
+                  </button>
+                )}
                 <input ref={mediaInputRef} type="file" onChange={handleUploadMedia} style={{ display: 'none' }} />
                 <button
                   type="button"
@@ -1563,12 +1610,14 @@ export default function SocialAI({ sessionUser, setActiveTab, onNavigateTab }) {
               <div style={{ color: '#94a3b8', fontSize: '13px' }}>No assets yet. Generate artwork in AI Visuals Studio.</div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '12px' }}>
-                {filteredAssets.map((asset) => (
+                {filteredAssets.map((asset) => {
+                  const isSelected = selectedAssetIds.includes(asset.id);
+                  return (
                   <div
                     key={asset.id}
                     style={{
                       background: 'rgba(2, 6, 23, 0.55)',
-                      border: '1px solid rgba(255,255,255,0.08)',
+                      border: isSelected ? `1px solid ${ROSE}` : '1px solid rgba(255,255,255,0.08)',
                       borderRadius: '3px',
                       padding: '10px',
                       display: 'flex',
@@ -1576,6 +1625,14 @@ export default function SocialAI({ sessionUser, setActiveTab, onNavigateTab }) {
                       gap: '8px',
                     }}
                   >
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: isSelected ? '#fda4af' : '#94a3b8', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => toggleSelectAsset(asset.id)}
+                      />
+                      <span>{isSelected ? 'Selected' : 'Select'}</span>
+                    </label>
                     {asset.media_type === 'video' ? (
                       <video src={normalizeMediaUrl(asset.media_url)} controls style={{ width: '100%', height: '140px', borderRadius: '3px', objectFit: 'cover' }} />
                     ) : asset.media_type === 'audio' ? (
@@ -1630,7 +1687,8 @@ export default function SocialAI({ sessionUser, setActiveTab, onNavigateTab }) {
                       </div>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

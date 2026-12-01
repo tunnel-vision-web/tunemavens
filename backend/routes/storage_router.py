@@ -365,6 +365,34 @@ def delete_storage_asset(
     return {"status": "success", "deleted_id": asset_id}
 
 
+class BulkStorageDeleteRequest(BaseModel):
+    asset_ids: List[str]
+
+
+@router.post("/assets/bulk-delete")
+def bulk_delete_storage_assets(
+    payload: BulkStorageDeleteRequest,
+    current_user: Optional[dict] = Depends(get_optional_user),
+):
+    """Bulk deletes multiple assets from the storage asset manager."""
+    oids = []
+    str_ids = []
+    for raw_id in payload.asset_ids or []:
+        s = str(raw_id or "").strip()
+        if not s:
+            continue
+        str_ids.append(s)
+        try:
+            oids.append(ObjectId(s))
+        except Exception:
+            pass
+    if not str_ids:
+        return {"status": "success", "deleted_count": 0}
+    query = {"$or": [{"_id": {"$in": oids}}, {"id": {"$in": str_ids}}]} if oids else {"id": {"$in": str_ids}}
+    res = db.assets.delete_many(query)
+    return {"status": "success", "deleted_count": res.deleted_count}
+
+
 class StorageTopUpRequest(BaseModel):
     package_id: str  # "storage_500mb" | "storage_1gb" | "storage_5gb" | "starter_topup" | "pro_topup" | "enterprise_topup"
     subdomain: Optional[str] = None

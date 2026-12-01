@@ -460,7 +460,43 @@ async def ai_generate(
 
         suggestion = ""
         title_suggestion = ""
-        if os.environ.get("OPENAI_API_KEY"):
+        font_assessment = None
+        if field == "font_assessment":
+            s_id = str(inputs.get("style_id") or "minimal_monogram").lower()
+            b_name = str(inputs.get("brand_name") or topic or "TuneMavens").strip()
+            p_low = f"{topic} {context} {style_name}".lower()
+            if s_id == "3d_metallic" or "3d" in p_low or "metal" in p_low or "heavy" in p_low:
+                font_assessment = {
+                    "font_style": "Bold Display",
+                    "font_family": "Bebas Neue",
+                    "rationale": f"Bold Display (Bebas Neue) maximizes surface area for 3D metallic bevel facets and specular highlights on '{b_name}'.",
+                }
+            elif s_id == "editorial_wordmark" or "luxury" in p_low or "classic" in p_low or "record" in p_low:
+                font_assessment = {
+                    "font_style": "Editorial Serif",
+                    "font_family": "Playfair Display",
+                    "rationale": f"Editorial Serif (Playfair Display) conveys timeless label authority and refined serif contrast for '{b_name}'.",
+                }
+            elif s_id == "neon_synth" or "cyber" in p_low or "synth" in p_low or "electronic" in p_low:
+                font_assessment = {
+                    "font_style": "Geometric Tech",
+                    "font_family": "Orbitron",
+                    "rationale": f"Geometric Tech (Orbitron) pairs cleanly with neon synth geometry and futuristic grid aesthetics for '{b_name}'.",
+                }
+            elif s_id == "afro_futurist" or "afro" in p_low or "tribal" in p_low or "future" in p_low:
+                font_assessment = {
+                    "font_style": "Bold Display",
+                    "font_family": "Syne",
+                    "rationale": f"Bold Display (Syne) gives wide, sculpted letterforms that anchor Afro-futurist geometric crests for '{b_name}'.",
+                }
+            else:
+                font_assessment = {
+                    "font_style": "Modern Sans",
+                    "font_family": "Montserrat",
+                    "rationale": f"Modern Sans (Montserrat) keeps minimalist monograms crisp and legible at every scale for '{b_name}'.",
+                }
+            suggestion = font_assessment["rationale"]
+        elif os.environ.get("OPENAI_API_KEY"):
             sys_msg = (
                 "You are TuneMavens Central Intelligence for creators, DJs, labels, and brands. "
                 "Generate concise, high-converting field content. Return ONLY the suggested text."
@@ -468,7 +504,10 @@ async def ai_generate(
             usr_msg = (
                 f"Field: {field}\nPersona: {persona}\nGoal: {goal_label}\n"
                 f"Platforms: {platforms_list}\nCurrent Topic: {topic}\n"
-                f"Context: {context}\nAspect Ratio: {aspect_ratio}\nStyle: {style_name}"
+                f"Current Input Value: {inputs.get('current_value', '')}\n"
+                f"Brand Name: {inputs.get('brand_name', '')}\n"
+                f"Context: {context}\nAspect Ratio: {aspect_ratio}\nStyle: {style_name}\n"
+                f"Font Style: {inputs.get('font_style', '')}\nBackground: {inputs.get('background_mode', 'solid')}"
             )
             ai_text = await _try_openai_completion(sys_msg, usr_msg)
             if ai_text:
@@ -496,6 +535,28 @@ async def ai_generate(
                 )
             elif field == "links":
                 suggestion = f"https://tunemavens.com/epk/{brand_slug}"
+            elif field == "logo_prompt":
+                b_name = str(inputs.get("brand_name") or topic or "TuneMavens").strip()
+                s_name = style_name or "Minimalist Monogram"
+                f_style = str(inputs.get("font_style") or "Modern Sans").strip()
+                bg_mode = str(inputs.get("background_mode") or "solid").lower()
+                cur_val = str(inputs.get("current_value") or "").strip()
+                bg_desc = "transparent background" if bg_mode == "transparent" else "clean dark studio backdrop"
+                if cur_val and b_name.lower() in cur_val.lower():
+                    suggestion = (
+                        f"{cur_val.rstrip('.')}, refined in {s_name} style with {f_style} typography, "
+                        f"sharp vector geometry, {bg_desc}"
+                    )
+                elif cur_val:
+                    suggestion = (
+                        f"{cur_val.rstrip('.')} for '{b_name}', {s_name} style, {f_style} lettering, "
+                        f"centered iconic emblem, {bg_desc}"
+                    )
+                else:
+                    suggestion = (
+                        f"Vector brand logo for '{b_name}', {s_name} style with {f_style} typography, "
+                        f"geometric soundwave crest, centered silhouette on {bg_desc}"
+                    )
             elif field == "visual_prompt":
                 style_clause = f", {style_name} aesthetic" if style_name and style_name.lower() != "none" else ", Afro-futurist neon studio aesthetic"
                 base_subj = topic if topic and topic != "New TuneMavens Release" else f"{goal_label} music campaign artwork"
@@ -534,6 +595,7 @@ async def ai_generate(
             "field": field,
             "suggestion": suggestion,
             "title": title_suggestion or f"{goal_label} Post",
+            "font_assessment": font_assessment,
             "blocks": [],
         }
     else:
