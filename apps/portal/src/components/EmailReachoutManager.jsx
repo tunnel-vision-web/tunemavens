@@ -863,6 +863,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
   const [selectedCampaignId, setSelectedCampaignId] = useState('')
   const [campaignTracking, setCampaignTracking] = useState(null)
   const [loadingTracking, setLoadingTracking] = useState(false)
+  const [resendingCampaignId, setResendingCampaignId] = useState('')
   const [trackingSearch, setTrackingSearch] = useState('')
   const [lastSavedTime, setLastSavedTime] = useState('')
   const [savedDraftInfo, setSavedDraftInfo] = useState(null)
@@ -1971,6 +1972,40 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
       await loadScopedData()
     } catch (err) {
       notify(err.message, 'error')
+    }
+  }
+
+  const handleResendCampaign = async (campaign) => {
+    if (!campaign?.id) return
+    setResendingCampaignId(campaign.id)
+    try {
+      const res = await fetch(`${API_BASE}/api/crm/campaigns/${encodeURIComponent(campaign.id)}/dispatch`, {
+        method: 'POST',
+        headers: authHeaders(true),
+        credentials: 'include',
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.detail || 'Failed to resend campaign')
+      if ((data.not_configured_count || 0) > 0) {
+        notify(
+          `Email provider (RESEND_API_KEY) is not configured on the server — ${data.not_configured_count} email(s) logged to outbox only.`,
+          'error'
+        )
+      } else if ((data.failed_count || 0) > 0) {
+        notify(
+          `Resend complete: ${data.sent_count || 0} sent, ${data.failed_count} failed.`,
+          'error'
+        )
+      } else {
+        notify(`Campaign "${campaign.title || campaign.name}" resent to ${data.sent_count ?? data.recipient_count ?? 0} recipient(s)!`)
+      }
+      setSelectedCampaignId(campaign.id)
+      await loadScopedData()
+      await loadCampaignTracking(campaign.id)
+    } catch (err) {
+      notify(err.message || 'Failed to resend campaign', 'error')
+    } finally {
+      setResendingCampaignId('')
     }
   }
 
@@ -3464,12 +3499,26 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
                               <span style={{ color: '#10b981', fontWeight: 700 }}>{st.rsvps || 0}</span> / <span style={{ color: '#a855f7', fontWeight: 700 }}>{st.onboarded || 0}</span>
                             </td>
                             <td style={{ padding: '9px 12px' }}>
-                              <span style={{ background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.3)', color: '#10b981', padding: '2px 7px', borderRadius: '3px', fontSize: '0.68rem', fontWeight: 800, textTransform: 'uppercase' }}>
-                                {c.status || 'dispatched'}
-                              </span>
+                              {(() => {
+                                const hasErr = c.status === 'not_configured' || c.status === 'failed' || (st.failed || 0) > 0 || (st.not_configured || 0) > 0
+                                return (
+                                  <span style={{
+                                    background: hasErr ? 'rgba(239,68,68,0.14)' : 'rgba(16,185,129,0.14)',
+                                    border: `1px solid ${hasErr ? 'rgba(239,68,68,0.35)' : 'rgba(16,185,129,0.3)'}`,
+                                    color: hasErr ? '#ef4444' : '#10b981',
+                                    padding: '2px 7px',
+                                    borderRadius: '3px',
+                                    fontSize: '0.68rem',
+                                    fontWeight: 800,
+                                    textTransform: 'uppercase'
+                                  }}>
+                                    {c.status || 'dispatched'}
+                                  </span>
+                                )
+                              })()}
                             </td>
                             <td style={{ padding: '9px 12px' }} onClick={e => e.stopPropagation()}>
-                              <div style={{ display: 'flex', gap: '6px' }}>
+                              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                                 <button
                                   type="button"
                                   onClick={() => { setSelectedCampaignId(c.id); loadCampaignTracking(c.id) }}
@@ -3477,6 +3526,35 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
                                 >
                                   {isSelected ? 'Tracking' : 'Inspect'}
                                 </button>
+                                {(() => {
+                                  const hasErr = c.status === 'not_configured' || c.status === 'failed' || (st.failed || 0) > 0 || (st.not_configured || 0) > 0
+                                  const isResending = resendingCampaignId === c.id
+                                  return (
+                                    <button
+                                      type="button"
+                                      disabled={isResending}
+                                      onClick={() => handleResendCampaign(c)}
+                                      title={hasErr ? 'Retry sending this failed campaign' : 'Resend this campaign to its target audience'}
+                                      style={{
+                                        background: hasErr ? '#f59e0b' : 'rgba(34,211,238,0.14)',
+                                        border: hasErr ? 'none' : '1px solid rgba(34,211,238,0.35)',
+                                        color: hasErr ? '#04141a' : '#22d3ee',
+                                        padding: '4px 9px',
+                                        borderRadius: '3px',
+                                        fontSize: '0.72rem',
+                                        fontWeight: 800,
+                                        cursor: isResending ? 'not-allowed' : 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '4px',
+                                        opacity: isResending ? 0.6 : 1,
+                                      }}
+                                    >
+                                      <RiSendPlaneFill size={12} color={hasErr ? '#04141a' : '#22d3ee'} />
+                                      {isResending ? 'Sending...' : hasErr ? 'Retry' : 'Resend'}
+                                    </button>
+                                  )
+                                })()}
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteCampaign(c.id)}

@@ -1723,6 +1723,10 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
     if inbox_docs:
         db.user_inbox.insert_many(inbox_docs)
     if sends_docs:
+        db.campaign_sends.delete_many({
+            "campaign_id": campaign_id,
+            "status": {"$in": ["not_configured", "failed"]},
+        })
         db.campaign_sends.insert_many(sends_docs)
 
     recipient_count = len(cohort)
