@@ -671,12 +671,14 @@ const REACHOUT_STEPS = [
 function ReachoutStepIndicator({ current, onSelectStep, onRefresh, onPreview, onSaveSession, lastSavedTime, campGroupId, campaignsCount }) {
   return (
     <div
+      className="reachout-wizard-stepper"
       style={{
         display: 'flex',
         alignItems: 'center',
         gap: 0,
         marginBottom: 8,
         overflowX: 'auto',
+        WebkitOverflowScrolling: 'touch',
         padding: '14px 18px',
         background: '#080e1c',
         border: '1px solid rgba(255,255,255,0.08)',
@@ -753,7 +755,7 @@ function ReachoutStepIndicator({ current, onSelectStep, onRefresh, onPreview, on
           </React.Fragment>
         )
       })}
-      <div style={{ marginLeft: 14, display: 'flex', gap: 8, flexShrink: 0, alignItems: 'center' }}>
+      <div className="reachout-stepper-actions" style={{ marginLeft: 14, display: 'flex', gap: 8, flexShrink: 0, alignItems: 'center' }}>
         <button
           type="button"
           onClick={onSaveSession}
@@ -2226,6 +2228,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {/* TOP BAR: Initiating Affiliate Account Workspace Scope */}
           <div
+            className="reachout-scope-bar"
             style={{
               background: '#080e1c',
               border: '1px solid rgba(34,211,238,0.32)',
@@ -2239,7 +2242,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
               gap: '14px',
             }}
           >
-            <div style={{ flex: '1 1 340px' }}>
+            <div style={{ flex: '1 1 280px', minWidth: 0 }}>
               <div style={{ fontWeight: 900, color: '#22d3ee', fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <RiShieldUserFill size={17} color="#22d3ee" />
                 Step 1: Select Initiating Account &amp; Target Email Group
@@ -2251,8 +2254,8 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <div style={{ minWidth: '280px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', width: '100%', flex: '1 1 300px' }}>
+              <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                 <label style={{ display: 'block', fontSize: '0.7rem', color: '#22d3ee', fontWeight: 800, marginBottom: '3px', textTransform: 'uppercase' }}>
                   Initiating Affiliate Account *
                 </label>
@@ -2507,14 +2510,14 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
               <RiCloseFill size={20} color="#94a3b8" />
             </button>
           </div>
-          <form onSubmit={handleAddEntry} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '10px', marginBottom: '14px' }}>
+          <form onSubmit={handleAddEntry} className="reachout-inline-form-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '10px', marginBottom: '14px' }}>
             <input value={newEntryName} onChange={e => setNewEntryName(e.target.value)} placeholder="Contact Full Name" required style={INPUT_STYLE} />
             <input type="email" value={newEntryEmail} onChange={e => setNewEntryEmail(e.target.value)} placeholder="email@domain.com (no phone numbers)" required style={INPUT_STYLE} />
             <button type="submit" style={{ background: '#10b981', border: 'none', color: '#04141a', padding: '8px 14px', borderRadius: '3px', fontWeight: 900, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
               <RiAddLine size={15} color="#04141a" /> Add Contact
             </button>
           </form>
-          <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
+          <div className="dashboard-table-responsive" style={{ maxHeight: '260px', overflowY: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
               <thead>
                 <tr style={{ color: '#94a3b8', textAlign: 'left', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
@@ -2560,7 +2563,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
       )}
 
           {/* STEP 1 NAVIGATION FOOTER */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '12px 16px', background: '#080e1c', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px' }}>
+          <div className="reachout-step-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '12px 16px', background: '#080e1c', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px' }}>
             <div style={{ fontSize: '0.78rem', color: '#cbd5e1' }}>
               Selected Audience:{' '}
               <strong style={{ color: campGroupId ? '#10b981' : '#f59e0b' }}>
@@ -2812,7 +2815,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
         )}
 
           {/* STEP 2 NAVIGATION FOOTER */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="reachout-step-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
             <button
               type="button"
               onClick={() => goToStep(1)}
@@ -3144,7 +3147,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
             )}
 
             {/* Editor Surface(s) */}
-            <div style={{ display: 'grid', gridTemplateColumns: editorMode === 'split' ? '1fr 1fr' : '1fr' }}>
+            <div className="reachout-editor-split" style={{ display: 'grid', gridTemplateColumns: editorMode === 'split' ? '1fr 1fr' : '1fr' }}>
               {(editorMode === 'html' || editorMode === 'split') && (
                 <textarea
                   ref={htmlTextareaRef}
@@ -3199,7 +3202,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
         </div>
 
           {/* STEP 3 NAVIGATION FOOTER */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+          <div className="reachout-step-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
             <button
               type="button"
               onClick={() => goToStep(2)}
@@ -3303,7 +3306,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
             </div>
 
             {/* STEP 4 NAVIGATION & DISPATCH FOOTER */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+            <div className="reachout-step-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
               <button
                 type="button"
                 onClick={() => goToStep(3)}
@@ -3441,12 +3444,12 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
                 <RiBarChart2Fill color="#22d3ee" size={17} />
                 Dispatched Campaigns ({campaigns.length})
               </div>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', flex: '1 1 220px', justifyContent: 'flex-end' }}>
                 <input
                   value={trackingSearch}
                   onChange={e => setTrackingSearch(e.target.value)}
                   placeholder="Filter campaigns..."
-                  style={{ ...INPUT_STYLE, width: '210px', padding: '6px 10px', fontSize: '0.76rem' }}
+                  style={{ ...INPUT_STYLE, flex: '1 1 160px', maxWidth: '240px', padding: '6px 10px', fontSize: '0.76rem' }}
                 />
                 <button
                   type="button"
@@ -3457,8 +3460,8 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
                 </button>
               </div>
             </div>
-            <div style={{ overflowX: 'auto', maxHeight: '280px', overflowY: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
+            <div className="dashboard-table-responsive" style={{ overflowX: 'auto', maxHeight: '280px', overflowY: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
                 <thead>
                   <tr style={{ background: 'rgba(255,255,255,0.03)', color: '#94a3b8', textAlign: 'left' }}>
                     <th style={{ padding: '9px 12px' }}>Campaign</th>
@@ -3680,6 +3683,7 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
                 </div>
               ))}
             </div>
+            <div className="dashboard-table-responsive">
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
               <thead>
                 <tr style={{ color: '#94a3b8', textAlign: 'left', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
@@ -3714,9 +3718,10 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
                 )}
               </tbody>
             </table>
+            </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '6px' }}>
+          <div className="reachout-step-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '6px' }}>
             <button
               type="button"
               onClick={() => goToStep(1)}

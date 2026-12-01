@@ -892,7 +892,7 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
       )}
 
       {/* Top Header Bar */}
-      <div style={{
+      <div className="crm-header-bar" style={{
         padding: '16px 24px',
         background: '#080c18',
         borderBottom: '1px solid rgba(255,255,255,0.08)',
@@ -1126,7 +1126,7 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
           </button>
         </div>
       ) : (
-        <div style={{
+        <div className="crm-kpi-grid" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
           gap: '14px',
@@ -1185,7 +1185,7 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
       )}
 
       {/* Tabs Navigation */}
-      <div style={{
+      <div className="crm-tabs-bar" style={{
         display: 'flex',
         padding: '0 24px',
         background: '#090d1a',
@@ -1206,6 +1206,7 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
             <button
               key={tab.id}
               type="button"
+              className="crm-tab-btn"
               onClick={() => {
                 if (tab.id === 'reachout') setReachoutInitialStep(1)
                 if (tab.id === 'tracking') setReachoutInitialStep(5)
@@ -1245,7 +1246,7 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
       </div>
 
       {/* Main Content Area */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
+      <div className="crm-content-area" style={{ flex: 1, overflowY: 'auto', padding: '24px' }}>
         {/* ================= TAB 0 & 1: GUIDED REACHOUT WIZARD & CAMPAIGN TRACKING ================= */}
         {(activeTab === 'reachout' || activeTab === 'tracking') && (
           <EmailReachoutManager
@@ -1502,7 +1503,7 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="crm-form-row-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 800, color: '#94a3b8', marginBottom: '6px' }}>
                     PRIMARY CHANNEL
@@ -1816,7 +1817,7 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="crm-form-row-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '4px', fontWeight: 700 }}>First Name</label>
                 <input
@@ -1837,7 +1838,7 @@ export default function SmartCrmStudioPanel({ sessionUser, onClose, onNavigateTa
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="crm-form-row-2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '4px', fontWeight: 700 }}>Email Address</label>
                 <input

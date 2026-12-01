@@ -5351,6 +5351,20 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/* Smart CRM & Reachout Wizard Responsive Classes */
+.crm-tabs-bar {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.crm-tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+.crm-tab-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 @media (max-width: 900px) {
   .dashboard-app-pane-container {
     padding: 16px 12px !important;
@@ -5359,13 +5373,21 @@
   .catalogue-table-layout,
   .publishing-analytics-grid,
   .split-cascade-waterfall-grid,
-  .crm-broadcast-grid {
+  .crm-broadcast-grid,
+  .reachout-editor-split {
     grid-template-columns: 1fr !important;
     gap: 16px !important;
   }
-  .crm-pipeline-grid {
+  .crm-pipeline-grid,
+  .crm-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 12px !important;
+  }
+  .crm-header-bar {
+    padding: 14px 16px !important;
+  }
+  .crm-content-area {
+    padding: 16px !important;
   }
 }
 
@@ -5382,6 +5404,9 @@
   .sync-briefs-grid,
   .crm-broadcast-grid,
   .crm-pipeline-grid,
+  .crm-form-row-2,
+  .reachout-inline-form-3,
+  .reachout-editor-split,
   .pos-terminal-grid,
   .epk-grid-3,
   .epk-grid-2,
@@ -5393,6 +5418,44 @@
   .podcaster-cards-grid {
     grid-template-columns: 1fr !important;
     gap: 12px !important;
+  }
+  .crm-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    padding: 12px !important;
+  }
+  .crm-header-bar {
+    padding: 12px !important;
+  }
+  .crm-tabs-bar {
+    padding: 0 8px !important;
+  }
+  .crm-tab-btn {
+    padding: 10px 12px !important;
+    font-size: 0.78rem !important;
+  }
+  .crm-content-area {
+    padding: 12px 8px !important;
+  }
+  .reachout-wizard-stepper {
+    padding: 10px 10px !important;
+  }
+  .reachout-stepper-actions {
+    width: 100%;
+    margin-left: 0 !important;
+    margin-top: 8px;
+    justify-content: flex-end;
+  }
+  .reachout-scope-bar {
+    padding: 12px !important;
+  }
+  .reachout-step-footer {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+  .reachout-step-footer button {
+    width: 100%;
+    justify-content: center;
   }
   .pos-terminal-widget {
     padding: 12px 8px !important;
