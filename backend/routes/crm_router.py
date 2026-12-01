@@ -1634,6 +1634,7 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
 
         # 2. Email Dispatch (Resend API + full HTML audit in email_outbox)
         if "email" in channels:
+            email_send_status = "failed"
             try:
                 is_test_env = bool(os.environ.get("PYTEST_CURRENT_TEST"))
                 is_sandbox_recipient = (
@@ -1643,7 +1644,7 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
                     r_email.endswith("@syncmavens.com")
                 )
                 if send_email_fn and not is_test_env and not is_sandbox_recipient:
-                    send_email_fn(
+                    email_send_status = send_email_fn(
                         to=r_email,
                         subject=rendered_subject,
                         html=wrapped_html,
@@ -1658,8 +1659,9 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
                             "promotion_type": promotion_type,
                             "event_id": event_id,
                         }
-                    )
+                    ) or "failed"
                 else:
+                    email_send_status = "simulated"
                     db.email_outbox.insert_one({
                         "to": r_email,
                         "recipient_name": r_name,
@@ -1681,6 +1683,7 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
                         }
                     })
             except Exception as e:
+                email_send_status = "failed"
                 logger.warning(f"Email dispatch error for {r_email}: {e}")
 
             sends_docs.append({
@@ -1689,7 +1692,7 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
                 "recipient_name": r_name,
                 "recipient_email": r_email,
                 "channel": "email",
-                "status": "sent",
+                "status": email_send_status,
                 "reachout_token": token,
                 "affiliate_ref_code": affiliate_ref_code,
                 "cta_url": tracked_urls["rsvp"] if promotion_type == "event" else tracked_urls["primary"],
@@ -1723,9 +1726,14 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
         db.campaign_sends.insert_many(sends_docs)
 
     recipient_count = len(cohort)
+    sent_count = len([s for s in sends_docs if s["status"] in ("sent", "delivered", "simulated")])
+    not_configured_count = len([s for s in sends_docs if s["status"] == "not_configured"])
+    failed_count = len([s for s in sends_docs if s["status"] == "failed"])
     stats = {
-        "sent": len(sends_docs),
-        "delivered": len([s for s in sends_docs if s["status"] in ["delivered", "sent"]]),
+        "sent": sent_count,
+        "delivered": sent_count,
+        "not_configured": not_configured_count,
+        "failed": failed_count,
         "opened": 0 if target_group_id else int(recipient_count * 0.72),
         "clicked": 0 if target_group_id else int(recipient_count * 0.48),
         "replied": 0 if target_group_id else int(recipient_count * 0.15),
@@ -1736,10 +1744,13 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
         "commission_earned_usd": 0.0,
     }
 
+    campaign_status = "not_configured" if (not_configured_count > 0 and sent_count == 0) else (
+        "failed" if (failed_count > 0 and sent_count == 0) else "dispatched"
+    )
     db.crm_campaigns.update_one(
         {"_id": oid},
         {"$set": {
-            "status": "dispatched",
+            "status": campaign_status,
             "dispatched_at": dispatch_time,
             "recipient_count": recipient_count,
             "stats": stats
@@ -1747,10 +1758,13 @@ def dispatch_crm_campaign(campaign_id: str, current_user: Optional[dict] = Depen
     )
 
     return {
-        "status": "dispatched",
+        "status": campaign_status,
         "id": campaign_id,
         "campaign_id": campaign_id,
         "recipient_count": recipient_count,
+        "sent_count": sent_count,
+        "not_configured_count": not_configured_count,
+        "failed_count": failed_count,
         "channels": channels,
         "affiliate_ref_code": affiliate_ref_code,
         "reachout_tokens": [

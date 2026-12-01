@@ -2063,9 +2063,21 @@ export default function EmailReachoutManager({ sessionUser, selectedAccountKey, 
       } catch (_) {}
       setLastSavedTime('')
       setSavedDraftInfo(null)
-      notify(
-        `Dispatched to ${data.recipient_count || 0} recipient(s) under affiliate ${data.affiliate_ref_code || 'TM-ADMIN'}! Tracking armed.`
-      )
+      if ((data.not_configured_count || 0) > 0) {
+        notify(
+          `Email provider (RESEND_API_KEY) is not configured on the server — ${data.not_configured_count} email(s) were logged to outbox only and NOT delivered.`,
+          'error'
+        )
+      } else if ((data.failed_count || 0) > 0) {
+        notify(
+          `Sent ${data.sent_count || 0} email(s), ${data.failed_count} failed. Check Campaign Tracking for per-recipient status.`,
+          'error'
+        )
+      } else {
+        notify(
+          `Dispatched to ${data.sent_count ?? data.recipient_count ?? 0} recipient(s) under affiliate ${data.affiliate_ref_code || 'TM-ADMIN'}! Tracking armed.`
+        )
+      }
       setCampTitle('')
       const newCampaignId = data.campaign_id || data.id
       if (newCampaignId) {

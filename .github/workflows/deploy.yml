@@ -100,6 +100,8 @@ jobs:
           DB_NAME: ${{ vars.DB_NAME || secrets.DB_NAME }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           EMERGENT_LLM_KEY: ${{ secrets.EMERGENT_LLM_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ vars.RESEND_FROM || secrets.RESEND_FROM }}
           GIT_SHA: ${{ github.sha }}
         run: |
           scp deploy/deploy.sh "$VPS_USER@$VPS_HOST":/tmp/tm_deploy.sh
@@ -109,6 +111,8 @@ jobs:
              DB_NAME='$DB_NAME' \
              JWT_SECRET='$JWT_SECRET' \
              EMERGENT_LLM_KEY='$EMERGENT_LLM_KEY' \
+             RESEND_API_KEY='$RESEND_API_KEY' \
+             RESEND_FROM='$RESEND_FROM' \
              GIT_SHA='$GIT_SHA' \
              bash /tmp/tm_deploy.sh"
 

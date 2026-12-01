@@ -125,6 +125,13 @@ fi
 # --------------------------------------------------------------------------
 echo "==> Writing backend environment file"
 mkdir -p "$SHARED_DIR"
+# Preserve existing RESEND_API_KEY / RESEND_FROM on VPS if not passed by CI
+if [ -z "${RESEND_API_KEY:-}" ] && [ -f "$SHARED_DIR/backend.env" ]; then
+  RESEND_API_KEY=$(grep -E '^RESEND_API_KEY=' "$SHARED_DIR/backend.env" | head -n1 | cut -d= -f2- || true)
+fi
+if [ -z "${RESEND_FROM:-}" ] && [ -f "$SHARED_DIR/backend.env" ]; then
+  RESEND_FROM=$(grep -E '^RESEND_FROM=' "$SHARED_DIR/backend.env" | head -n1 | cut -d= -f2- || true)
+fi
 cat > "$SHARED_DIR/backend.env" <<ENV
 MONGO_URL=${MONGO_URL:-}
 MONGO_USER=${MONGO_USER:-}
@@ -135,6 +142,8 @@ MONGO_OPTIONS=${MONGO_OPTIONS:-retryWrites=true&w=majority}
 DB_NAME=${DB_NAME:-intermaven}
 JWT_SECRET=${JWT_SECRET}
 EMERGENT_LLM_KEY=${EMERGENT_LLM_KEY:-}
+RESEND_API_KEY=${RESEND_API_KEY:-}
+RESEND_FROM=${RESEND_FROM:-TuneMavens <hello@tunemavens.com>}
 APP_DOMAIN=${APP_DOMAIN}
 CORS_ORIGINS=https://${APP_DOMAIN},https://www.${APP_DOMAIN},https://tunestream.co,https://www.tunestream.co,https://syncmavens.com,https://www.syncmavens.com,https://intermaven.io,https://www.intermaven.io
 COOKIE_DOMAIN=.${APP_DOMAIN}
