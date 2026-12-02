@@ -131,8 +131,15 @@ def stream_catalog_track(
         if not allowed:
             raise HTTPException(status_code=status_code, detail={"error": err_code, "message": f"Playback prohibited: {err_code}"})
 
-    # If track has an audio URL, attempt to stream it
-    audio_url = target_track.get("audioUrl") or target_track.get("fileUrl") if target_track else None
+    # If track has an audio URL, attempt to stream it (ignore self-referential /api/stream/track/ URLs)
+    audio_url = (
+        target_track.get("audioUrl")
+        or target_track.get("fileUrl")
+        or target_track.get("audio_url")
+        or target_track.get("file_url")
+    ) if target_track else None
+    if audio_url and "/api/stream/track/" in str(audio_url):
+        audio_url = None
 
     # If no audio_url, try to find matching audio file on disk in uploads/audio
     search_dirs = [
@@ -1349,6 +1356,68 @@ class TrackPurchaseRequest(BaseModel):
     payment_method: Optional[str] = "wallet"
 
 
+def _is_track_audio_available(target: Optional[Dict[str, Any]], clean_id: str) -> bool:
+    """Checks whether a playable audio master exists on disk, S3/R2, or valid external HTTPS."""
+    audio_url = ""
+    if target:
+        audio_url = (
+            target.get("audioUrl")
+            or target.get("fileUrl")
+            or target.get("audio_url")
+            or target.get("file_url")
+            or ""
+        )
+    if audio_url and "/api/stream/track/" in str(audio_url):
+        audio_url = ""
+
+    search_dirs = [
+        os.path.join(os.environ.get("LOCAL_UPLOADS_DIR", "uploads"), "audio"),
+        os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads", "audio"),
+        "uploads/audio",
+        "backend/uploads/audio",
+    ]
+    if audio_url:
+        if "/uploads/" in audio_url:
+            rel_path = audio_url.split("/uploads/")[-1].replace("\\", "/")
+            for base in [
+                os.environ.get("LOCAL_UPLOADS_DIR", "uploads"),
+                os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads"),
+                "uploads",
+                "backend/uploads",
+            ]:
+                p = os.path.join(base, rel_path)
+                if os.path.exists(p) and os.path.isfile(p) and os.path.getsize(p) > 1024:
+                    return True
+            try:
+                from services.s3_storage import storage as _s3_storage
+                if _s3_storage.get_stream_url(rel_path):
+                    return True
+            except Exception:
+                pass
+            return False
+        if audio_url.startswith(("http://", "https://")):
+            if any(bad in audio_url for bad in ("soundhelix.com", "example.com", "localhost", "127.0.0.1")):
+                return False
+            return True
+
+    clean_name = clean_id.lower().replace("_", "").replace("-", "").replace(" ", "").split(".")[0]
+    for s_dir in search_dirs:
+        if os.path.exists(s_dir):
+            for fname in os.listdir(s_dir):
+                fname_clean = fname.lower().replace("_", "").replace("-", "").replace(" ", "").split(".")[0]
+                if clean_name and clean_name == fname_clean:
+                    return True
+    try:
+        from services.s3_storage import storage as _s3_storage
+        if _s3_storage.use_s3:
+            for ext in ("", ".mp3", ".MP3", ".wav", ".WAV", ".flac", ".m4a"):
+                if _s3_storage.get_stream_url(f"audio/{clean_id}{ext}"):
+                    return True
+    except Exception:
+        pass
+    return False
+
+
 @router.post("/purchase/{identifier}")
 def purchase_track_or_mix(
     identifier: str,
@@ -1373,13 +1442,16 @@ def purchase_track_or_mix(
     clean_id = identifier.strip()
     target = get_track_or_release(clean_id)
     if not target:
-        target = {
-            "id": clean_id,
-            "isrc": clean_id,
-            "title": clean_id,
-            "artist": "TuneMavens Creator",
-            "priceCredits": 50,
-        }
+        raise HTTPException(status_code=404, detail=f"Track or mix '{clean_id}' not found in catalog.")
+
+    if not _is_track_audio_available(target, clean_id):
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "error": "AUDIO_FILE_MISSING",
+                "message": f"Audio master file for '{target.get('title', clean_id)}' is missing. Creator must re-upload before purchase.",
+            },
+        )
 
     uid = str(current_user["_id"])
     is_exempt = current_user.get("role") in ("admin", "vc", "investor", "supervisor") or current_user.get("is_admin") is True
@@ -1394,7 +1466,10 @@ def purchase_track_or_mix(
     price_credits = int(target.get("priceCredits") or round(float(target.get("priceUsd") or 0.50) * 100) or 50)
     price_usd = round(price_credits / 100.0, 2)
 
-    prior = db.track_purchases.find_one({"track_id": clean_id, "buyer_id": uid})
+    id_candidates = list({c for c in (clean_id, str(target.get("id") or ""), str(target.get("isrc") or "")) if c})
+    prior = db.track_purchases.find_one({"track_id": {"$in": id_candidates}, "buyer_id": uid})
+    if not prior and target.get("is_dj_mix"):
+        prior = db.dj_mix_sales.find_one({"mix_id": str(target.get("id") or clean_id), "buyer_id": uid})
     if prior:
         return {
             "status": "success",
@@ -1436,18 +1511,81 @@ def purchase_track_or_mix(
             raise HTTPException(status_code=402, detail=str(e))
 
     order_ref = f"TM-DL-{datetime.now(timezone.utc).year}-{secrets.token_hex(4).upper()}"
+
+    # Distribute IP split cascade payouts via TuneLedger when credits were charged
+    split_cascade = {}
+    if credits_charged > 0:
+        if target.get("is_dj_mix"):
+            dj_pct = float(target.get("dj_split_percentage") or 40.0)
+            owners_pct = float(target.get("track_owners_split_percentage") or 50.0)
+            plat_pct = float(target.get("platform_fee_percentage") or 10.0)
+            dj_payout_credits = round(credits_charged * (dj_pct / 100.0))
+            owners_pool_credits = round(credits_charged * (owners_pct / 100.0))
+            plat_credits = max(0, credits_charged - dj_payout_credits - owners_pool_credits)
+            split_cascade = {
+                "dj_payout": round(dj_payout_credits / 100.0, 2),
+                "track_owners_pool": round(owners_pool_credits / 100.0, 2),
+                "platform_fee": round(plat_credits / 100.0, 2),
+            }
+            if target.get("user_id") and dj_payout_credits > 0:
+                try:
+                    ledger_service.record_transaction(
+                        user_id=target["user_id"],
+                        amount=dj_payout_credits,
+                        entry_type="ROYALTY_DJ_MIX_PAYOUT",
+                        provider="tunestream_store",
+                        provider_ref=f"{order_ref}-DJ",
+                        description=f"DJ Mix Sale Royalty ({dj_pct}%): {target.get('title', clean_id)}",
+                    )
+                except Exception as _e:
+                    logger.warning("DJ payout credit skipped: %s", _e)
+        else:
+            creator_credits = round(credits_charged * 0.85)
+            plat_credits = max(0, credits_charged - creator_credits)
+            split_cascade = {
+                "creator_payout": round(creator_credits / 100.0, 2),
+                "platform_fee": round(plat_credits / 100.0, 2),
+            }
+            owner_uid = target.get("user_id")
+            if owner_uid and creator_credits > 0:
+                try:
+                    ledger_service.record_transaction(
+                        user_id=owner_uid,
+                        amount=creator_credits,
+                        entry_type="ROYALTY_TRACK_SALE_PAYOUT",
+                        provider="tunestream_store",
+                        provider_ref=f"{order_ref}-CREATOR",
+                        description=f"Track Sale Royalty (85%): {target.get('title', clean_id)}",
+                    )
+                except Exception as _e:
+                    logger.warning("Creator payout credit skipped: %s", _e)
+
     purchase_doc = {
         "order_reference": order_ref,
         "track_id": clean_id,
+        "canonical_id": str(target.get("id") or clean_id),
+        "isrc": target.get("isrc"),
         "title": target.get("title", clean_id),
         "artist": target.get("artist", "TuneMavens Creator"),
         "buyer_id": uid,
         "buyer_email": current_user.get("email"),
         "credits_charged": credits_charged,
         "price_usd": price_usd,
+        "split_cascade": split_cascade,
         "purchased_at": datetime.now(timezone.utc),
     }
     db.track_purchases.insert_one(purchase_doc)
+    if target.get("is_dj_mix"):
+        db.dj_mix_sales.insert_one({
+            "mix_id": str(target.get("id") or clean_id),
+            "order_reference": order_ref,
+            "buyer_id": uid,
+            "buyer_email": current_user.get("email"),
+            "price_paid": price_usd,
+            "credits_charged": credits_charged,
+            "split_cascade": split_cascade,
+            "purchased_at": datetime.now(timezone.utc),
+        })
 
     return {
         "status": "success",
@@ -1459,6 +1597,7 @@ def purchase_track_or_mix(
         "credits_charged": credits_charged,
         "remaining_credits": remaining_credits,
         "order_reference": order_ref,
+        "split_cascade": split_cascade,
         "download_url": f"/api/stream/download/{clean_id}",
         "message": f"Purchased '{target.get('title', clean_id)}'. Downloading lossless master...",
     }
@@ -1484,6 +1623,20 @@ def download_track_or_mix_file(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This DJ mix has uncleared tracks: it streams 100% free with IP credits, but downloads unlock after clearance.",
         )
+
+    if not is_exempt and not is_owner:
+        if not uid:
+            raise HTTPException(status_code=401, detail="Sign in and purchase this track/mix to download the lossless master.")
+        id_candidates = [clean_id]
+        if target:
+            for k in ("id", "isrc", "title"):
+                if target.get(k):
+                    id_candidates.append(str(target.get(k)))
+        purchased = db.track_purchases.find_one({"track_id": {"$in": id_candidates}, "buyer_id": uid}) is not None
+        if not purchased and target and target.get("is_dj_mix"):
+            purchased = db.dj_mix_sales.find_one({"mix_id": str(target.get("id") or clean_id), "buyer_id": uid}) is not None
+        if not purchased:
+            raise HTTPException(status_code=402, detail="Purchase this track or mix to download the lossless master.")
 
     response = stream_catalog_track(identifier=clean_id, request=request, current_user=current_user)
     title_str = (target.get("title") if target else None) or clean_id

@@ -88,9 +88,25 @@ def get_track_or_release(identifier: str) -> Optional[Dict[str, Any]]:
     if not clean_id:
         return None
 
-    # 1. Search in db.tracks
-    track = db.tracks.find_one({"$or": [{"_id": clean_id}, {"isrc": clean_id}, {"title": clean_id}]})
+    # 1. Search in db.tracks (support both string _id and ObjectId)
+    try:
+        track_oid = ObjectId(clean_id)
+    except Exception:
+        track_oid = clean_id
+    track = db.tracks.find_one({
+        "$or": [
+            {"_id": track_oid},
+            {"_id": clean_id},
+            {"isrc": clean_id},
+            {"title": {"$regex": f"^{re.escape(clean_id)}$", "$options": "i"}},
+        ]
+    })
     if track:
+        audio_val = track.get("audioUrl") or track.get("fileUrl") or track.get("audio_url") or track.get("file_url")
+        if audio_val and not track.get("audioUrl"):
+            track["audioUrl"] = audio_val
+        if audio_val and not track.get("fileUrl"):
+            track["fileUrl"] = audio_val
         return track
 
     # 2. Search in db.catalog_tracks
@@ -128,12 +144,18 @@ def get_track_or_release(identifier: str) -> Optional[Dict[str, Any]]:
             "id": str(mix.get("_id")),
             "title": mix.get("title"),
             "artist": mix.get("dj_name", "Resident DJ"),
+            "dj_name": mix.get("dj_name", "Resident DJ"),
             "genre": mix.get("genre", "Afro-House"),
             "audioUrl": mix.get("audio_url"),
+            "audio_url": mix.get("audio_url"),
             "priceCredits": int(round(float(mix.get("commercial_price") or 4.99) * 100)),
             "sale_locked": bool(mix.get("sale_locked", True)),
             "user_id": mix.get("user_id"),
             "is_dj_mix": True,
+            "tracklist": mix.get("tracklist", []),
+            "dj_split_percentage": mix.get("dj_split_percentage", 40.0),
+            "track_owners_split_percentage": mix.get("track_owners_split_percentage", 50.0),
+            "platform_fee_percentage": mix.get("platform_fee_percentage", 10.0),
         }
 
     pool_track = db.dj_pool_tracks.find_one({

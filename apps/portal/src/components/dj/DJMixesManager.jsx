@@ -42,52 +42,17 @@ import {
   RiGlobalLine,
   RiArrowRightLine
 } from 'react-icons/ri';
-import { djMixesApi, storageApi } from '../../lib/api';
+import { djMixesApi, storageApi, resolveAudioStreamUrl, getApiBase, tokenStore } from '../../lib/api';
 import { useRegion, CURRENCIES_MAP, EXCHANGE_RATES } from '../../RegionContext.jsx';
 import './DJMixesManager.css';
-const SAMPLE_AUDIO = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3";
-// Native 8kHz PCM WAV audio generator guaranteeing resilient, offline-ready browser playback
-function getFallbackAudioDataUri(durationSeconds = 60) {
-  try {
-    const sampleRate = 8000;
-    const numSamples = sampleRate * Math.min(durationSeconds, 60);
-    const buffer = new ArrayBuffer(44 + numSamples);
-    const view = new DataView(buffer);
-    const writeStr = (offset, str) => {
-      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
-    };
-    writeStr(0, 'RIFF');
-    view.setUint32(4, 36 + numSamples, true);
-    writeStr(8, 'WAVE');
-    writeStr(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate, true);
-    view.setUint16(32, 1, true);
-    view.setUint16(34, 8, true);
-    writeStr(36, 'data');
-    view.setUint32(40, numSamples, true);
-    for (let i = 0; i < numSamples; i++) {
-      const t = i / sampleRate;
-      const beat = (t % 0.5 < 0.08) ? Math.sin(2 * Math.PI * 110 * t) * 60 : Math.sin(2 * Math.PI * 440 * t) * 10;
-      view.setUint8(44 + i, Math.floor(128 + beat));
-    }
-    let binary = '';
-    const bytes = new Uint8Array(buffer);
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    return 'data:audio/wav;base64,' + btoa(binary);
-  } catch {
+
+const resolvePlayableAudioUrl = (mix) => {
+  if (!mix || mix.audio_available === false) return '';
+  const raw = mix.audio_url || mix.audioUrl || mix.fileUrl || '';
+  if (!raw || typeof raw !== 'string' || raw.toLowerCase().endsWith('.mp4') || raw.includes('ForBiggerBlazes') || raw.includes('soundhelix.com')) {
     return '';
   }
-}
-const resolvePlayableAudioUrl = (mix) => {
-  let url = mix?.audio_url || SAMPLE_AUDIO;
-  if (!url || typeof url !== 'string' || url.endsWith('.mp4') || url.includes('ForBiggerBlazes')) {
-    url = SAMPLE_AUDIO;
-  }
-  return url;
+  return resolveAudioStreamUrl(mix);
 };
 const GENRES = ['All', 'Amapiano', 'Afro House', 'House', 'Techno', 'Gengetone', 'Dancehall', 'Hip-Hop', 'Electronic'];
 export default function DJMixesManager({ sessionUser, initialView = 'catalog', onOpenCreditReload }) {
@@ -161,7 +126,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
     genre: 'Afro House',
     bpm_avg: 124,
     duration_seconds: 2400,
-    audio_url: SAMPLE_AUDIO,
+    audio_url: '',
     artwork_url: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80',
     commercial_price: 4.99,
     creation_type: 'curated_mix', // 'curated_mix' | 'remix_original_beat' | 'original_creation'
@@ -375,19 +340,12 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
       setIsPlaying(false);
     }
   };
-    const handleAudioError = (e) => {
+  const handleAudioError = (e) => {
     const mediaErr = e?.target?.error;
-    console.warn('[Audio media fallback engaged]:', mediaErr?.message || 'Unsupported source');
-    if (audioRef.current && !audioRef.current.src.startsWith('data:')) {
-      const fallbackUri = getFallbackAudioDataUri(60);
-      if (fallbackUri) {
-        audioRef.current.src = fallbackUri;
-        try { audioRef.current.load(); } catch (err) {}
-        safePlayAudio(audioRef.current);
-        return;
-      }
-    }
+    console.warn('[Audio Playback Error]:', mediaErr?.message || 'Audio source unavailable');
     setIsPlaying(false);
+    setPlayingMixId(null);
+    showNotification('Audio master file is missing or unavailable for this mix. Please re-upload the audio file.', 'error');
   };
   const togglePlayMix = (mix) => {
     if (!mix || !audioRef.current) return;
@@ -399,9 +357,15 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
         safePlayAudio(audioRef.current);
       }
     } else {
+      const targetSrc = resolvePlayableAudioUrl(mix);
+      if (!targetSrc) {
+        setIsPlaying(false);
+        setPlayingMixId(null);
+        showNotification(`Audio master file for "${mix.title}" is missing. Please re-upload the audio file.`, 'error');
+        return;
+      }
       setPlayingMixId(mix.id);
       setCurrentTime(0);
-      const targetSrc = resolvePlayableAudioUrl(mix);
       if (audioRef.current.src !== targetSrc) {
         audioRef.current.src = targetSrc;
         try { audioRef.current.load(); } catch (e) {}
@@ -412,6 +376,12 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
   const seekToTrack = (track, mix) => {
     if (!track || !mix || !audioRef.current) return;
     const targetSrc = resolvePlayableAudioUrl(mix);
+    if (!targetSrc) {
+      setIsPlaying(false);
+      setPlayingMixId(null);
+      showNotification(`Audio master file for "${mix.title}" is missing. Please re-upload the audio file.`, 'error');
+      return;
+    }
     if (playingMixId !== mix.id || audioRef.current.src !== targetSrc) {
       setPlayingMixId(mix.id);
       audioRef.current.src = targetSrc;
@@ -3064,16 +3034,44 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
               </div>
             </div>
             <div className="modal-footer" style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-              <a
-                href={`/api/stream/download/${encodeURIComponent(purchaseSuccessModal.mix?.id || purchaseSuccessModal.mix?.title || 'mix')}`}
-                download={`${purchaseSuccessModal.mix?.dj_name || 'DJ'} - ${purchaseSuccessModal.mix?.title || 'Mix'}.mp3`}
+              <button
+                type="button"
                 data-testid="purchase-success-download-mix-btn"
                 className="btn-primary"
-                style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#10b981', color: '#060813', fontWeight: 800 }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', background: '#10b981', color: '#060813', fontWeight: 800, border: 'none', cursor: 'pointer' }}
+                onClick={async () => {
+                  const mixObj = purchaseSuccessModal.mix || {};
+                  const mixKey = mixObj.id || mixObj.title || 'mix';
+                  const dlUrl = `${getApiBase()}/api/stream/download/${encodeURIComponent(mixKey)}`;
+                  try {
+                    const token = tokenStore.get();
+                    const res = await fetch(dlUrl, {
+                      headers: token ? { Authorization: `Bearer ${token}` } : {},
+                      credentials: 'include',
+                    });
+                    if (!res.ok) {
+                      const errData = await res.json().catch(() => ({}));
+                      const msg = (typeof errData?.detail === 'string' ? errData.detail : errData?.detail?.message) || `Download failed (HTTP ${res.status})`;
+                      showNotification(msg, 'error');
+                      return;
+                    }
+                    const blob = await res.blob();
+                    const blobUrl = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = blobUrl;
+                    a.download = `${mixObj.dj_name || 'DJ'} - ${mixObj.title || 'Mix'}.mp3`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+                  } catch (err) {
+                    showNotification(err?.message || 'Download failed.', 'error');
+                  }
+                }}
               >
                 <RiDownloadCloud2Fill />
                 <span>Download Lossless Mix Now</span>
-              </a>
+              </button>
               <button className="btn-secondary" onClick={() => setPurchaseSuccessModal(null)}>
                 Done
               </button>

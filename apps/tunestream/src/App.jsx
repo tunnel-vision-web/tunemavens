@@ -2059,12 +2059,25 @@ function TuneStreamDjMixesPanel({ onPlayTrack, userCredits, setUserCredits, isCr
         window.dispatchEvent(new CustomEvent('tunemavens_credits_updated', { detail: { newBalance: nextBal } }));
       }
       const dlUrl = `${apiBase}/api/stream/download/${encodeURIComponent(mixId || mix.title)}`;
+      const dlRes = await fetch(dlUrl, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
+      });
+      if (!dlRes.ok) {
+        const dlErr = await dlRes.json().catch(() => ({}));
+        const dlMsg = (typeof dlErr?.detail === 'string' ? dlErr.detail : dlErr?.detail?.message) || `Download failed (HTTP ${dlRes.status}).`;
+        setMixNotice({ type: 'error', text: dlMsg });
+        return;
+      }
+      const dlBlob = await dlRes.blob();
+      const blobUrl = URL.createObjectURL(dlBlob);
       const a = document.createElement('a');
-      a.href = dlUrl;
+      a.href = blobUrl;
       a.download = `${mix.dj_name || 'DJ'} - ${mix.title || 'Mix'}.mp3`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
       setMixNotice({
         type: 'success',
         text: data.already_owned
@@ -4688,8 +4701,8 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
     }
     const apiBase = getApiBase();
     const trackKey = track.isrc || track.id || track.title;
+    const token = localStorage.getItem('tunemavens_token') || sessionStorage.getItem('tunemavens_token') || '';
     try {
-      const token = localStorage.getItem('tunemavens_token') || sessionStorage.getItem('tunemavens_token') || '';
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
       const res = await fetch(`${apiBase}/api/stream/purchase/${encodeURIComponent(trackKey)}`, {
@@ -4701,6 +4714,9 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (res.status === 402) setIsCreditReloadOpen(true);
+        const msg = (typeof data?.detail === 'string' ? data.detail : data?.detail?.message) || `Purchase failed (HTTP ${res.status})`;
+        setTipToast({ artist: track.artist || 'TuneStream', amount: 0, trackTitle: msg });
+        setTimeout(() => setTipToast(null), 4000);
         return;
       }
       const charged = typeof data.credits_charged === 'number' ? data.credits_charged : (isCreditExemptRole ? 0 : costCredits);
@@ -4710,22 +4726,37 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
         localStorage.setItem('tunemavens_user_credits', String(nextBal));
         window.dispatchEvent(new CustomEvent('tunemavens_credits_updated', { detail: { newBalance: nextBal } }));
       }
-    } catch (_) {
-      // Allow direct download fallback if offline or demo session
+      const dlUrl = `${apiBase}/api/stream/download/${encodeURIComponent(trackKey)}`;
+      const dlRes = await fetch(dlUrl, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
+      });
+      if (!dlRes.ok) {
+        const dlErr = await dlRes.json().catch(() => ({}));
+        const dlMsg = (typeof dlErr?.detail === 'string' ? dlErr.detail : dlErr?.detail?.message) || `Download failed (HTTP ${dlRes.status})`;
+        setTipToast({ artist: track.artist || 'TuneStream', amount: 0, trackTitle: dlMsg });
+        setTimeout(() => setTipToast(null), 4000);
+        return;
+      }
+      const dlBlob = await dlRes.blob();
+      const blobUrl = URL.createObjectURL(dlBlob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = `${track.artist || 'TuneStream'} - ${track.title || 'Track'}.wav`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      setTipToast({
+        artist: track.artist || 'Creator',
+        amount: isCreditExemptRole ? 0 : costCredits,
+        trackTitle: `Downloading Lossless Master: ${track.title}`,
+      });
+      setTimeout(() => setTipToast(null), 4000);
+    } catch (err) {
+      setTipToast({ artist: track.artist || 'TuneStream', amount: 0, trackTitle: err?.message || 'Purchase/download failed.' });
+      setTimeout(() => setTipToast(null), 4000);
     }
-    const dlUrl = `${apiBase}/api/stream/download/${encodeURIComponent(trackKey)}`;
-    const a = document.createElement('a');
-    a.href = dlUrl;
-    a.download = `${track.artist || 'TuneStream'} - ${track.title || 'Track'}.wav`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTipToast({
-      artist: track.artist || 'Creator',
-      amount: isCreditExemptRole ? 0 : costCredits,
-      trackTitle: `Downloading Lossless Master: ${track.title}`,
-    });
-    setTimeout(() => setTipToast(null), 4000);
   };
 
   const handleUploadFileSelected = async (file) => {
@@ -4755,10 +4786,16 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
             uploadedAudioUrl: url,
             title: prev.title || file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' '),
           }));
+        } else {
+          setUploadError('Audio upload succeeded but returned no media URL. Please retry.');
         }
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setUploadError(errData?.detail || `Audio upload failed (HTTP ${res.status}). Please retry.`);
       }
     } catch (err) {
       console.warn('Audio storage upload note:', err);
+      setUploadError(`Audio upload failed: ${err?.message || 'network error'}. Please retry.`);
     } finally {
       setIsUploadingAudio(false);
     }
@@ -4781,8 +4818,8 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
       setUploadError('Artist name is required.');
       return;
     }
-    if (!fileName) {
-      setUploadError('Please select or drag an audio file to ingest.');
+    if (!fileName || !uploadForm.uploadedAudioUrl) {
+      setUploadError('Please upload a valid audio file to storage before publishing.');
       return;
     }
 
@@ -4791,7 +4828,8 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
     const priceCredits = Math.max(10, Number(uploadForm.priceCredits || recCredits));
     const priceUsd = Number((priceCredits / 100).toFixed(2));
     const newIsrc = `KE-TM1-26-${Math.floor(10000 + Math.random() * 89999)}`;
-    const resolvedAudioUrl = uploadForm.uploadedAudioUrl || `/api/stream/track/${newIsrc}`;
+    const resolvedAudioUrl = uploadForm.uploadedAudioUrl;
+    const targetSubdomain = (sessionUser?.subdomain || sessionUser?.username || 'ndufo').toLowerCase().replace(/\s+/g, '');
     const newTrack = {
       id: Date.now(),
       isrc: newIsrc,
@@ -4824,7 +4862,7 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
       const token = localStorage.getItem('tunemavens_token') || sessionStorage.getItem('tunemavens_token') || '';
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers.Authorization = `Bearer ${token}`;
-      await fetch(`${apiBase}/api/catalog/tracks?subdomain=ndufo`, {
+      await fetch(`${apiBase}/api/catalog/tracks?subdomain=${encodeURIComponent(targetSubdomain)}`, {
         method: 'POST',
         headers,
         credentials: 'include',

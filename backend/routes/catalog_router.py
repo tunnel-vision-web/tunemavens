@@ -600,18 +600,35 @@ def build_creator_albums(subdomain: str, tracks: List[Dict[str, Any]]) -> List[D
     return list(albums_map.values())
 
 
+def _normalize_catalog_track_media(t: Dict[str, Any]) -> None:
+    """Normalizes hardcoded localhost upload URLs and computes audioAvailable."""
+    for field in ("audioUrl", "fileUrl", "audio_url", "file_url"):
+        val = t.get(field)
+        if isinstance(val, str) and val.strip():
+            trimmed = val.strip()
+            for host in ("http://localhost:8001", "http://127.0.0.1:8001", "http://localhost:8002", "http://127.0.0.1:8002"):
+                if trimmed.startswith(host):
+                    trimmed = trimmed[len(host):]
+                    break
+            if trimmed.startswith("/uploads/"):
+                trimmed = f"/api{trimmed}"
+            t[field] = trimmed
+
+    if not t.get("audioUrl") and not t.get("fileUrl"):
+        ident = t.get("isrc") or t.get("id") or t.get("title")
+        t["audioUrl"] = f"/api/stream/track/{ident}"
+        t["fileUrl"] = t["audioUrl"]
+
+
 def _sync_tracks_to_all_collections(subdomain: str, tracks: List[Dict[str, Any]]):
     """Synchronizes track catalog and derived albums to db.catalog_tracks, db.epks, and db.cms_layouts."""
     clean = subdomain.lower().strip().replace(" ", "")
     layout_id = f"epk_{clean}"
     now = datetime.now(timezone.utc)
 
-    # Ensure every single track has an authoritative streaming endpoint
+    # Ensure every single track has a normalized streaming endpoint
     for t in tracks:
-        if not t.get("audioUrl") and not t.get("fileUrl"):
-            ident = t.get("isrc") or t.get("id") or t.get("title")
-            t["audioUrl"] = f"/api/stream/track/{ident}"
-            t["fileUrl"] = t["audioUrl"]
+        _normalize_catalog_track_media(t)
 
     albums = build_creator_albums(clean, tracks)
 
@@ -670,10 +687,7 @@ def get_catalog_tracks(
                 if not cover or "picsum.photos" in cover:
                     t["coverArt"] = get_authoritative_cover(t.get("title") or t.get("isrc") or "")
                     t["cover"] = t["coverArt"]
-                if not t.get("audioUrl") and not t.get("fileUrl"):
-                    ident = t.get("isrc") or t.get("id") or t.get("title")
-                    t["audioUrl"] = f"/api/stream/track/{ident}"
-                    t["fileUrl"] = t["audioUrl"]
+                _normalize_catalog_track_media(t)
                 isrc = t.get("isrc")
                 if isrc and isrc not in seen_isrcs:
                     seen_isrcs.add(isrc)
@@ -746,10 +760,7 @@ def get_catalog_tracks(
             if not cover or "picsum.photos" in cover:
                 t["coverArt"] = get_authoritative_cover(t.get("title") or t.get("isrc") or "")
                 t["cover"] = t["coverArt"]
-            if not t.get("audioUrl") and not t.get("fileUrl"):
-                ident = t.get("isrc") or t.get("id") or t.get("title")
-                t["audioUrl"] = f"/api/stream/track/{ident}"
-                t["fileUrl"] = t["audioUrl"]
+            _normalize_catalog_track_media(t)
         if not doc.get("albums") or len(doc.get("albums")) == 0:
             _sync_tracks_to_all_collections(clean, doc["tracks"])
         return {"subdomain": clean, "count": len(doc["tracks"]), "tracks": doc["tracks"]}

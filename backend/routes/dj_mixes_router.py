@@ -12,6 +12,7 @@ Provides:
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import secrets
 from datetime import datetime, timezone
@@ -59,8 +60,48 @@ def normalize_media_url(url: Optional[str]) -> str:
 
 
 def is_unplayable_media_url(url: Optional[str]) -> bool:
-    """Browser-session-only URLs (blob:/data:/file:) can never be streamed by other listeners."""
-    return bool(url) and url.strip().lower().startswith(("blob:", "data:", "file:"))
+    """Browser-session-only URLs (blob:/data:/file:) or placeholder hosts can never be streamed by other listeners."""
+    if not url or not isinstance(url, str):
+        return True
+    low = url.strip().lower()
+    if low.startswith(("blob:", "data:", "file:")):
+        return True
+    if any(bad in low for bad in ("example.com", "soundhelix.com", "forbiggerblazes")):
+        return True
+    return False
+
+
+def _check_audio_file_available(url: Optional[str]) -> bool:
+    """Verifies that the referenced audio file actually exists on disk, S3/R2, or a valid external HTTPS URL."""
+    if is_unplayable_media_url(url):
+        return False
+    u = url.strip()
+    if u.lower().endswith(".mp4"):
+        return False
+    if "/uploads/" in u:
+        rel_path = u.split("/uploads/")[-1].split("?")[0].replace("\\", "/")
+        fname = os.path.basename(rel_path)
+        for base in [
+            os.environ.get("LOCAL_UPLOADS_DIR", "uploads"),
+            os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads"),
+            "uploads",
+            "backend/uploads",
+        ]:
+            for candidate in (os.path.join(base, rel_path), os.path.join(base, "audio", fname)):
+                if os.path.exists(candidate) and os.path.isfile(candidate) and os.path.getsize(candidate) > 1024:
+                    return True
+        try:
+            from services.s3_storage import storage as _s3_storage
+            if _s3_storage.use_s3 and _s3_storage.get_stream_url(rel_path):
+                return True
+        except Exception:
+            pass
+        return False
+    if u.startswith(("http://", "https://")):
+        if "localhost" in u or "127.0.0.1" in u:
+            return False
+        return True
+    return False
 
 
 def recommend_mix_price(duration_seconds: Optional[int], creation_type: Optional[str], track_count: int = 0) -> dict:
@@ -941,13 +982,11 @@ def _format_mix_response(doc: dict) -> dict:
 
     # Ensure audio_url is always a clean, portable, playable audio stream
     raw_audio = doc.get("audio_url", "")
-    doc["audio_available"] = not is_unplayable_media_url(raw_audio)
+    audio_ok = _check_audio_file_available(raw_audio)
+    doc["audio_available"] = audio_ok
     audio_url = normalize_media_url(raw_audio)
-    if is_unplayable_media_url(raw_audio):
-        # Browser-only blob: URLs can never play for other listeners; flag instead of serving a fake track
+    if is_unplayable_media_url(raw_audio) or not audio_url or audio_url.lower().endswith(".mp4"):
         doc["audio_url"] = ""
-    elif not audio_url or audio_url.endswith(".mp4") or "ForBiggerBlazes" in audio_url:
-        doc["audio_url"] = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
     else:
         doc["audio_url"] = audio_url
     art = doc.get("artwork_url", "")
