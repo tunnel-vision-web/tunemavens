@@ -26,6 +26,7 @@ import SocialAI from './components/SocialAI.jsx'
 import BrandKitAI from './components/BrandKitAI.jsx'
 import { WizardProvider } from './components/wizard/WizardContext.jsx'
 import { SEORouteListener } from './components/SEO.jsx'
+import BetaBadge from './components/common/BetaBadge.jsx'
 import { 
   HashRouter as Router, Routes, Route, Link, useLocation, useNavigate, useParams, Navigate
 } from 'react-router-dom'
@@ -3270,12 +3271,12 @@ function DashboardView({
             {isIconMenu ? (
               <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1 }}>
                 <img src="/favicon.png" alt="TuneMavens Icon" style={{ height: '32px', width: 'auto', display: 'block' }} />
-                <span style={{ fontSize: '8px', fontWeight: 800, letterSpacing: '0.8px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-2px', alignSelf: 'flex-end' }}>beta</span>
+                <BetaBadge fontSize="8px" letterSpacing="0.8px" marginTop="-2px" />
               </div>
             ) : (
               <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1 }}>
                 <img src="/tunemavens-logo-white.png" alt="TuneMavens Logo" style={{ height: '36px', width: 'auto', display: 'block', margin: '0 auto' }} />
-                <span style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '1.2px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-3px', alignSelf: 'flex-end' }}>beta</span>
+                <BetaBadge fontSize="10px" letterSpacing="1.2px" marginTop="-3px" />
               </div>
             )}
           </Link>
@@ -11683,7 +11684,7 @@ function AppContent({
                         className="footer-logo-image" 
                         style={{ height: '38px', width: 'auto', display: 'block', margin: '0 auto' }} 
                       />
-                      <span style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '1.2px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-3px', alignSelf: 'flex-end' }}>beta</span>
+                      <BetaBadge fontSize="10px" letterSpacing="1.2px" marginTop="-3px" />
                     </div>
                   </div>
                   <div className="footer-desc">
@@ -11771,7 +11772,7 @@ function AppContent({
                         className="footer-logo-image" 
                         style={{ height: '38px', width: 'auto', display: 'block', margin: '0 auto' }} 
                       />
-                      <span style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '1.2px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-3px', alignSelf: 'flex-end' }}>beta</span>
+                      <BetaBadge fontSize="10px" letterSpacing="1.2px" marginTop="-3px" />
                     </div>
                   </div>
                   <div className="footer-desc">

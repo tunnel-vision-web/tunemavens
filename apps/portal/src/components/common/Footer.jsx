@@ -2,6 +2,7 @@ import React from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ROLE_LOGOS } from '../PerfectForSidebar.jsx'
 import { useRegion } from '../../RegionContext.jsx'
+import BetaBadge from './BetaBadge.jsx'
 
 const SUB_APP_PATHS = [
   '/native-apps/tunestream',
@@ -54,7 +55,7 @@ export default function Footer() {
                     className="footer-logo-image" 
                     style={{ height: '38px', width: 'auto', display: 'block', margin: '0 auto' }} 
                   />
-                  <span style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '1.2px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-3px', alignSelf: 'flex-end' }}>beta</span>
+                  <BetaBadge fontSize="10px" letterSpacing="1.2px" marginTop="-3px" />
                 </div>
               </div>
               <div className="footer-desc">
@@ -141,7 +142,7 @@ export default function Footer() {
                     className="footer-logo-image" 
                     style={{ height: '38px', width: 'auto', display: 'block', margin: '0 auto' }} 
                   />
-                  <span style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '1.2px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-3px', alignSelf: 'flex-end' }}>beta</span>
+                  <BetaBadge fontSize="10px" letterSpacing="1.2px" marginTop="-3px" />
                 </div>
               </div>
               <div className="footer-desc">
