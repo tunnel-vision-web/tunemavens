@@ -26,6 +26,11 @@ import {
   RiAlertFill,
   RiQrCodeLine,
   RiVipCrownLine,
+  RiSparkling2Fill,
+  RiGroupLine,
+  RiAddLine,
+  RiDeleteBinLine,
+  RiDatabase2Line,
 } from 'react-icons/ri';
 import { communicationsApi } from '../../lib/api';
 
@@ -90,6 +95,25 @@ export default function CommunicationsVaultPanel({ currentUser }) {
   const [testSubmitting, setTestSubmitting] = useState(false);
   const [testFeedback, setTestFeedback] = useState(null);
   const [testConfirmation, setTestConfirmation] = useState(null);
+
+  // WhatsApp Broadcast List, Maven AI & Smart CRM State
+  const [waMode, setWaMode] = useState('broadcast'); // 'broadcast' | 'single'
+  const [broadcastLists, setBroadcastLists] = useState([]);
+  const [selectedListId, setSelectedListId] = useState('');
+  const [broadcastListName, setBroadcastListName] = useState('');
+  const [broadcastRecipients, setBroadcastRecipients] = useState([]);
+  const [bulkInputText, setBulkInputText] = useState('');
+  const [quickRecName, setQuickRecName] = useState('');
+  const [quickRecPhone, setQuickRecPhone] = useState('');
+  const [crmContacts, setCrmContacts] = useState([]);
+  const [showCrmImport, setShowCrmImport] = useState(false);
+  const [waIntroUrl, setWaIntroUrl] = useState(() => `${typeof window !== 'undefined' ? window.location.origin : 'https://tunemavens.com'}/#/launch`);
+  const [waAiGoal, setWaAiGoal] = useState('launch_event');
+  const [waAiTone, setWaAiTone] = useState('hype');
+  const [waAiPrompt, setWaAiPrompt] = useState('');
+  const [waAiLoading, setWaAiLoading] = useState(false);
+  const [waFeeAcknowledged, setWaFeeAcknowledged] = useState(false);
+  const [broadcastResult, setBroadcastResult] = useState(null);
 
   // Modal inspection state
   const [inspectModalOpen, setInspectModalOpen] = useState(false);
@@ -318,6 +342,231 @@ export default function CommunicationsVaultPanel({ currentUser }) {
     } finally {
       setTestSubmitting(false);
     }
+  };
+
+  // Load Broadcast Lists & Smart CRM Contacts when modal opens
+  useEffect(() => {
+    if (!testModalOpen) return;
+    let active = true;
+    (async () => {
+      try {
+        const [listsRes, crmRes] = await Promise.all([
+          communicationsApi.listWhatsappBroadcastLists().catch(() => ({ lists: [] })),
+          communicationsApi.getWhatsappCrmContacts().catch(() => ({ contacts: [] })),
+        ]);
+        if (!active) return;
+        setBroadcastLists(Array.isArray(listsRes?.lists) ? listsRes.lists : []);
+        setCrmContacts(Array.isArray(crmRes?.contacts) ? crmRes.contacts : []);
+      } catch {
+        // ignore
+      }
+    })();
+    return () => { active = false; };
+  }, [testModalOpen]);
+
+  const handleSelectBroadcastList = (listId) => {
+    setSelectedListId(listId);
+    if (!listId) {
+      setBroadcastListName('');
+      setBroadcastRecipients([]);
+      return;
+    }
+    const found = broadcastLists.find((l) => l.id === listId);
+    if (found) {
+      setBroadcastListName(found.name || '');
+      setBroadcastRecipients(Array.isArray(found.recipients) ? found.recipients : []);
+    }
+  };
+
+  const handleAddQuickRecipient = () => {
+    const phone = quickRecPhone.trim();
+    if (!phone) return;
+    const name = quickRecName.trim() || 'TuneMavens Member';
+    setBroadcastRecipients((prev) => {
+      if (prev.some((p) => p.phone === phone)) return prev;
+      return [...prev, { name, phone }];
+    });
+    setQuickRecName('');
+    setQuickRecPhone('');
+  };
+
+  const handleParseBulkRecipients = () => {
+    const lines = bulkInputText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (!lines.length) return;
+    const parsed = [];
+    for (const line of lines) {
+      // Support "Name, +254..." or "Name | +254..." or just "+254..."
+      const parts = line.split(/[,|\t;]+/).map((p) => p.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        // Detect which part is the phone number
+        const isFirstPhone = /^[\d+\s()-]{7,}$/.test(parts[0]);
+        if (isFirstPhone) {
+          parsed.push({ phone: parts[0], name: parts.slice(1).join(' ') });
+        } else {
+          parsed.push({ name: parts[0], phone: parts[1] });
+        }
+      } else if (parts.length === 1) {
+        parsed.push({ name: 'TuneMavens Member', phone: parts[0] });
+      }
+    }
+    if (parsed.length) {
+      setBroadcastRecipients((prev) => {
+        const seen = new Set(prev.map((x) => x.phone));
+        const next = [...prev];
+        for (const item of parsed) {
+          if (!seen.has(item.phone)) {
+            seen.add(item.phone);
+            next.push(item);
+          }
+        }
+        return next;
+      });
+      setBulkInputText('');
+      setTestFeedback({ type: 'success', text: `Added ${parsed.length} recipient(s) to the broadcast list.` });
+    }
+  };
+
+  const handleSaveBroadcastList = async () => {
+    if (!broadcastListName.trim()) {
+      setTestFeedback({ type: 'error', text: 'Enter a Broadcast List Name first.' });
+      return;
+    }
+    if (broadcastRecipients.length === 0) {
+      setTestFeedback({ type: 'error', text: 'Add at least one phone number to save the list.' });
+      return;
+    }
+    try {
+      setTestSubmitting(true);
+      setTestFeedback(null);
+      const res = await communicationsApi.saveWhatsappBroadcastList({
+        list_id: selectedListId || undefined,
+        name: broadcastListName.trim(),
+        recipients: broadcastRecipients,
+        sync_to_crm: true,
+      });
+      if (res?.list) {
+        setSelectedListId(res.list.id);
+        setBroadcastRecipients(res.list.recipients || broadcastRecipients);
+        const listsRes = await communicationsApi.listWhatsappBroadcastLists().catch(() => ({ lists: [] }));
+        setBroadcastLists(Array.isArray(listsRes?.lists) ? listsRes.lists : []);
+      }
+      setTestFeedback({ type: 'success', text: res?.message || 'Broadcast list saved & synced to Smart CRM.' });
+    } catch (err) {
+      setTestFeedback({ type: 'error', text: err?.message || 'Failed to save broadcast list.' });
+    } finally {
+      setTestSubmitting(false);
+    }
+  };
+
+  const handleMavenAiDraft = async () => {
+    try {
+      setWaAiLoading(true);
+      setTestFeedback(null);
+      const res = await communicationsApi.whatsappAiAssist({
+        goal: waAiGoal,
+        tone: waAiTone,
+        prompt: waAiPrompt,
+        list_name: broadcastListName || 'Launch Event VIPs',
+        intro_url: waIntroUrl,
+      });
+      if (res?.message) {
+        setTestWaMsg(res.message);
+        setTestFeedback({
+          type: 'success',
+          text: `Maven AI drafted message using Central Intelligence (${res?.central_intelligence?.crm_contacts_indexed ?? 0} CRM contacts indexed).`,
+        });
+      }
+    } catch (err) {
+      setTestFeedback({ type: 'error', text: err?.message || 'Maven AI draft failed.' });
+    } finally {
+      setWaAiLoading(false);
+    }
+  };
+
+  const buildWaDirectLink = (phone, name) => {
+    const digits = String(phone || '').replace(/[^\d]/g, '');
+    const msg = renderSmartCrmWaPreview(testWaMsg).replace(/\{\{name\}\}/g, name || 'Friend');
+    return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
+  };
+
+  const handleExportBroadcastVcf = () => {
+    if (!broadcastRecipients.length) return;
+    const vcards = broadcastRecipients.map((r) => {
+      const fn = (r.name || 'TuneMavens Contact').replace(/[\r\n]/g, ' ');
+      const tel = (r.phone || '').trim();
+      return `BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${fn}\r\nTEL;TYPE=CELL:${tel}\r\nNOTE:TuneMavens Broadcast List - ${broadcastListName || 'WhatsApp'}\r\nEND:VCARD`;
+    }).join('\r\n');
+    const blob = new Blob([vcards], { type: 'text/vcard;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(broadcastListName || 'tunemavens-broadcast').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.vcf`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setTestFeedback({ type: 'success', text: 'Downloaded .vcf contacts file! Open it on your phone or computer to import these numbers into WhatsApp Contacts.' });
+  };
+
+  const handleCopyBroadcastNumbers = async () => {
+    if (!broadcastRecipients.length) return;
+    const text = broadcastRecipients.map((r) => `${r.name}, ${r.phone}`).join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setTestFeedback({ type: 'success', text: `Copied ${broadcastRecipients.length} contact(s) to clipboard.` });
+    } catch {
+      setTestFeedback({ type: 'error', text: 'Could not copy to clipboard.' });
+    }
+  };
+
+  const handleSendWhatsappBroadcast = async () => {
+    if (broadcastRecipients.length === 0) {
+      setTestFeedback({ type: 'error', text: 'Add at least one recipient to broadcast.' });
+      return;
+    }
+    if (!testWaMsg.trim()) {
+      setTestFeedback({ type: 'error', text: 'WhatsApp message body cannot be empty.' });
+      return;
+    }
+    if (!waFeeAcknowledged) {
+      setTestFeedback({ type: 'error', text: 'Please acknowledge the Meta WhatsApp Cloud API broadcast fees before dispatching.' });
+      return;
+    }
+    try {
+      setTestSubmitting(true);
+      setTestFeedback(null);
+      const res = await communicationsApi.sendWhatsappBroadcast({
+        list_id: selectedListId || undefined,
+        list_name: broadcastListName.trim() || 'WhatsApp Broadcast List',
+        recipients: broadcastRecipients,
+        message: testWaMsg.trim(),
+        intro_url: waIntroUrl.trim(),
+        fee_acknowledged: true,
+        save_list: true,
+        sync_to_crm: true,
+        role: 'admin',
+      });
+      setBroadcastResult(res);
+      const listsRes = await communicationsApi.listWhatsappBroadcastLists().catch(() => ({ lists: [] }));
+      setBroadcastLists(Array.isArray(listsRes?.lists) ? listsRes.lists : []);
+      await Promise.all([fetchLogs(), fetchStats()]);
+    } catch (err) {
+      setTestFeedback({ type: 'error', text: err?.message || 'Broadcast dispatch failed.' });
+    } finally {
+      setTestSubmitting(false);
+    }
+  };
+
+  const renderSmartCrmWaPreview = (rawText) => {
+    const sampleName = broadcastRecipients[0]?.name || testWaName || 'Alex Mwangi';
+    const resolved = (rawText || '')
+      .replace(/\{\{name\}\}/g, sampleName)
+      .replace(/\{\{intro_url\}\}/g, waIntroUrl)
+      .replace(/\{\{event_title\}\}/g, 'TuneMavens Ecosystem Launch');
+    return resolved;
   };
 
   // Format timestamp
@@ -1955,8 +2204,8 @@ export default function CommunicationsVaultPanel({ currentUser }) {
               border: '1px solid #1e293b',
               borderRadius: '3px',
               width: '100%',
-              maxWidth: '580px',
-              maxHeight: 'min(90vh, 760px)',
+              maxWidth: testTab === 'whatsapp' ? '720px' : '580px',
+              maxHeight: 'min(92vh, 860px)',
               display: 'flex',
               flexDirection: 'column',
               boxShadow: '0 20px 50px rgba(0,0,0,0.7)',
@@ -2458,119 +2707,735 @@ export default function CommunicationsVaultPanel({ currentUser }) {
                         {testSubmitting ? 'Dispatching via Resend...' : 'Send Test Email Now'}
                       </button>
                     </div>
-                  ) : (
-                    <div>
+                  ) : broadcastResult ? (
+                    /* ================= BROADCAST CONFIRMATION VIEW ================= */
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                       <div style={{
-                        background: 'rgba(37,211,102,0.08)',
-                        border: '1px solid rgba(37,211,102,0.25)',
-                        borderRadius: '3px',
-                        padding: '10px 14px',
-                        marginBottom: '16px',
-                        fontSize: '12px',
-                        color: '#cbd5e1',
-                        lineHeight: '1.5',
+                        background: 'rgba(16,185,129,0.1)',
+                        border: '1px solid rgba(16,185,129,0.35)',
+                        borderRadius: '4px',
+                        padding: '14px 16px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
                       }}>
-                        <strong style={{ color: '#25d366' }}>Omnichannel WhatsApp Rail:</strong>
-                        {' '}Dispatches automated WhatsApp push messages to registered mobile phones and generates direct <strong>wa.me Click-to-Chat URLs</strong>.
-                        <div style={{ marginTop: '4px', color: '#94a3b8', fontSize: '11px' }}>
-                          Meta WhatsApp Cloud API active. Recipient phone numbers must include country code (e.g. <code>+254 722 520 040</code>).
+                        <RiCheckboxCircleFill size={28} style={{ color: '#25d366', flexShrink: 0 }} />
+                        <div>
+                          <div style={{ fontSize: '15px', fontWeight: '700', color: '#25d366' }}>
+                            WhatsApp Broadcast Dispatched: {broadcastResult.list_name}
+                          </div>
+                          <div style={{ fontSize: '12px', color: '#cbd5e1', marginTop: '2px' }}>
+                            {broadcastResult.sent_count}/{broadcastResult.total_recipients} delivered · Synced to Smart CRM &amp; Central Intelligence
+                          </div>
                         </div>
                       </div>
 
-                      <div style={{ marginBottom: '14px' }}>
-                        <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: '600' }}>
-                          Recipient Phone Number (International E.164)
-                        </label>
-                        <input
-                          type="tel"
-                          value={testWaPhone}
-                          onChange={(e) => setTestWaPhone(e.target.value)}
-                          placeholder="e.g. +254 722 520 040 or +1 (555) 019-2834"
-                          style={{
-                            width: '100%',
-                            boxSizing: 'border-box',
-                            background: '#090d16',
-                            border: '1px solid #1e293b',
-                            borderRadius: '3px',
-                            color: '#f8fafc',
-                            padding: '9px 12px',
-                            fontSize: '13px',
-                            outline: 'none',
-                          }}
-                        />
-                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                          Supports international E.164 format and automated server push + click-to-chat dispatch
+                      <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+                        gap: '10px',
+                        background: '#090d16',
+                        border: '1px solid #1e293b',
+                        borderRadius: '4px',
+                        padding: '12px 14px',
+                        fontSize: '12px',
+                      }}>
+                        <div>
+                          <div style={{ color: '#64748b', fontSize: '11px' }}>Campaign ID</div>
+                          <div style={{ color: '#f8fafc', fontFamily: 'monospace' }}>{broadcastResult.campaign_id}</div>
+                        </div>
+                        <div>
+                          <div style={{ color: '#64748b', fontSize: '11px' }}>WhatsApp Fee Estimate</div>
+                          <div style={{ color: '#fbbf24', fontWeight: '700' }}>
+                            ${broadcastResult.fee_estimate?.total_fee_usd?.toFixed(2)} USD (KES {broadcastResult.fee_estimate?.total_fee_kes?.toFixed(2)})
+                          </div>
+                        </div>
+                        <div>
+                          <div style={{ color: '#64748b', fontSize: '11px' }}>Smart CRM Status</div>
+                          <div style={{ color: '#22d3ee', fontWeight: '600' }}>Contacts &amp; Campaign Synced</div>
                         </div>
                       </div>
-                      <div style={{ marginBottom: '14px' }}>
-                        <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: '600' }}>
-                          Recipient Name
-                        </label>
-                        <input
-                          type="text"
-                          value={testWaName}
-                          onChange={(e) => setTestWaName(e.target.value)}
-                          style={{
-                            width: '100%',
-                            boxSizing: 'border-box',
-                            background: '#090d16',
-                            border: '1px solid #1e293b',
-                            borderRadius: '3px',
-                            color: '#f8fafc',
-                            padding: '9px 12px',
-                            fontSize: '13px',
-                            outline: 'none',
-                          }}
-                        />
+
+                      <div style={{ maxHeight: '220px', overflowY: 'auto', border: '1px solid #1e293b', borderRadius: '4px', background: '#090d16' }}>
+                        {(broadcastResult.results || []).map((r, idx) => (
+                          <div key={idx} style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '8px 12px',
+                            borderBottom: '1px solid rgba(30,41,59,0.5)',
+                            fontSize: '12px',
+                            gap: '8px',
+                          }}>
+                            <div>
+                              <strong style={{ color: '#f8fafc' }}>{r.name}</strong>{' '}
+                              <span style={{ color: '#94a3b8', fontFamily: 'monospace' }}>{r.phone}</span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <span style={{
+                                padding: '2px 7px',
+                                borderRadius: '3px',
+                                fontSize: '10px',
+                                fontWeight: '700',
+                                background: r.status === 'sent' ? 'rgba(37,211,102,0.15)' : 'rgba(239,68,68,0.15)',
+                                color: r.status === 'sent' ? '#25d366' : '#fca5a5',
+                              }}>
+                                {(r.status || 'sent').toUpperCase()}
+                              </span>
+                              {r.direct_url && (
+                                <a href={r.direct_url} target="_blank" rel="noopener noreferrer" style={{ color: '#25d366', fontSize: '11px', fontWeight: '600', textDecoration: 'none' }}>
+                                  wa.me ↗
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                      <div style={{ marginBottom: '18px' }}>
-                        <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: '600' }}>
-                          WhatsApp Message Body
-                        </label>
-                        <textarea
-                          rows={4}
-                          value={testWaMsg}
-                          onChange={(e) => setTestWaMsg(e.target.value)}
+
+                      <div style={{ display: 'flex', gap: '10px' }}>
+                        <button
+                          onClick={() => { setBroadcastResult(null); setTestFeedback(null); }}
                           style={{
-                            width: '100%',
-                            boxSizing: 'border-box',
-                            background: '#090d16',
+                            flex: 1,
+                            background: '#131c2d',
+                            color: '#cbd5e1',
                             border: '1px solid #1e293b',
                             borderRadius: '3px',
-                            color: '#f8fafc',
+                            padding: '10px',
+                            fontSize: '13px',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          New Broadcast
+                        </button>
+                        <button
+                          onClick={() => { setTestModalOpen(false); setBroadcastResult(null); }}
+                          style={{
+                            flex: 1,
+                            background: '#25d366',
+                            color: '#04141a',
+                            border: 'none',
+                            borderRadius: '3px',
+                            padding: '10px',
+                            fontSize: '13px',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Done &amp; View in Vault
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      {/* Mode Switcher: Broadcast List vs Single Message */}
+                      <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
+                        <button
+                          type="button"
+                          onClick={() => { setWaMode('broadcast'); setTestFeedback(null); }}
+                          style={{
+                            flex: 1,
+                            padding: '8px 12px',
+                            borderRadius: '3px',
+                            border: `1px solid ${waMode === 'broadcast' ? '#25d366' : '#1e293b'}`,
+                            background: waMode === 'broadcast' ? 'rgba(37,211,102,0.12)' : '#090d16',
+                            color: waMode === 'broadcast' ? '#25d366' : '#94a3b8',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '6px',
+                          }}
+                        >
+                          <RiGroupLine size={14} />
+                          Broadcast List (Multi-Number)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setWaMode('single'); setTestFeedback(null); }}
+                          style={{
+                            flex: 1,
+                            padding: '8px 12px',
+                            borderRadius: '3px',
+                            border: `1px solid ${waMode === 'single' ? '#25d366' : '#1e293b'}`,
+                            background: waMode === 'single' ? 'rgba(37,211,102,0.12)' : '#090d16',
+                            color: waMode === 'single' ? '#25d366' : '#94a3b8',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '6px',
+                          }}
+                        >
+                          <RiWhatsappFill size={14} />
+                          Single Direct Message
+                        </button>
+                      </div>
+
+                      {waMode === 'broadcast' ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                          {/* Broadcast List Selector & Name */}
+                          <div style={{ background: '#090d16', border: '1px solid #1e293b', borderRadius: '4px', padding: '12px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+                              <span style={{ fontSize: '12px', fontWeight: '700', color: '#25d366', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <RiGroupLine size={14} /> Broadcast List Builder (Smart CRM Synced)
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setShowCrmImport((v) => !v)}
+                                style={{
+                                  background: 'rgba(34,211,238,0.1)',
+                                  border: '1px solid rgba(34,211,238,0.35)',
+                                  color: '#22d3ee',
+                                  borderRadius: '3px',
+                                  padding: '4px 10px',
+                                  fontSize: '11px',
+                                  fontWeight: '700',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                }}
+                              >
+                                <RiDatabase2Line size={12} />
+                                {showCrmImport ? 'Hide Smart CRM Contacts' : `Import from Smart CRM (${crmContacts.length})`}
+                              </button>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginBottom: '10px' }}>
+                              <div>
+                                <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>
+                                  Load Saved Broadcast List
+                                </label>
+                                <select
+                                  value={selectedListId}
+                                  onChange={(e) => handleSelectBroadcastList(e.target.value)}
+                                  style={{
+                                    width: '100%',
+                                    background: '#0d1522',
+                                    border: '1px solid #1e293b',
+                                    borderRadius: '3px',
+                                    color: '#f8fafc',
+                                    padding: '8px 10px',
+                                    fontSize: '12px',
+                                  }}
+                                >
+                                  <option value="">+ Create New Broadcast List</option>
+                                  {broadcastLists.map((l) => (
+                                    <option key={l.id} value={l.id}>
+                                      {l.name} ({l.recipient_count || (l.recipients || []).length} numbers)
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                              <div>
+                                <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>
+                                  Broadcast List Name
+                                </label>
+                                <input
+                                  type="text"
+                                  value={broadcastListName}
+                                  onChange={(e) => setBroadcastListName(e.target.value)}
+                                  placeholder="e.g. Launch Event VIPs"
+                                  style={{
+                                    width: '100%',
+                                    boxSizing: 'border-box',
+                                    background: '#0d1522',
+                                    border: '1px solid #1e293b',
+                                    borderRadius: '3px',
+                                    color: '#f8fafc',
+                                    padding: '8px 10px',
+                                    fontSize: '12px',
+                                  }}
+                                />
+                              </div>
+                            </div>
+
+                            {showCrmImport && (
+                              <div style={{
+                                background: '#0d1522',
+                                border: '1px solid rgba(34,211,238,0.25)',
+                                borderRadius: '3px',
+                                padding: '10px',
+                                marginBottom: '10px',
+                                maxHeight: '130px',
+                                overflowY: 'auto',
+                              }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                  <span style={{ fontSize: '11px', color: '#22d3ee', fontWeight: '700' }}>Smart CRM Contacts with Phone Numbers</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setBroadcastRecipients((prev) => {
+                                        const seen = new Set(prev.map((x) => x.phone));
+                                        const next = [...prev];
+                                        crmContacts.forEach((c) => {
+                                          if (!seen.has(c.phone)) {
+                                            seen.add(c.phone);
+                                            next.push({ name: c.name, phone: c.phone });
+                                          }
+                                        });
+                                        return next;
+                                      });
+                                    }}
+                                    style={{ background: '#22d3ee', color: '#04141a', border: 'none', borderRadius: '3px', padding: '2px 8px', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}
+                                  >
+                                    Add All ({crmContacts.length})
+                                  </button>
+                                </div>
+                                {crmContacts.length === 0 ? (
+                                  <div style={{ fontSize: '11px', color: '#64748b' }}>No phone contacts found in Smart CRM yet.</div>
+                                ) : (
+                                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                                    {crmContacts.map((c, i) => (
+                                      <button
+                                        key={i}
+                                        type="button"
+                                        onClick={() => {
+                                          setBroadcastRecipients((prev) => prev.some((p) => p.phone === c.phone) ? prev : [...prev, { name: c.name, phone: c.phone }]);
+                                        }}
+                                        style={{
+                                          background: '#131c2d',
+                                          border: '1px solid #1e293b',
+                                          color: '#e2e8f0',
+                                          borderRadius: '3px',
+                                          padding: '4px 8px',
+                                          fontSize: '11px',
+                                          cursor: 'pointer',
+                                        }}
+                                      >
+                                        + {c.name} ({c.phone})
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Quick Single Add */}
+                            <div style={{ display: 'flex', gap: '6px', marginBottom: '8px' }}>
+                              <input
+                                type="text"
+                                value={quickRecName}
+                                onChange={(e) => setQuickRecName(e.target.value)}
+                                placeholder="Contact Name"
+                                style={{ flex: 1, background: '#0d1522', border: '1px solid #1e293b', borderRadius: '3px', color: '#f8fafc', padding: '7px 10px', fontSize: '12px' }}
+                              />
+                              <input
+                                type="tel"
+                                value={quickRecPhone}
+                                onChange={(e) => setQuickRecPhone(e.target.value)}
+                                placeholder="+254 712 345 678"
+                                style={{ flex: 1, background: '#0d1522', border: '1px solid #1e293b', borderRadius: '3px', color: '#f8fafc', padding: '7px 10px', fontSize: '12px' }}
+                              />
+                              <button
+                                type="button"
+                                onClick={handleAddQuickRecipient}
+                                style={{ background: '#25d366', color: '#04141a', border: 'none', borderRadius: '3px', padding: '7px 12px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                              >
+                                <RiAddLine size={14} /> Add
+                              </button>
+                            </div>
+
+                            {/* Bulk Paste Numbers */}
+                            <div style={{ display: 'flex', gap: '6px', alignItems: 'flex-start' }}>
+                              <textarea
+                                rows={2}
+                                value={bulkInputText}
+                                onChange={(e) => setBulkInputText(e.target.value)}
+                                placeholder={"Paste multiple numbers (one per line):\nAlex Mwangi, +254712345678\nFatima Zahra, +212661294810"}
+                                style={{ flex: 1, background: '#0d1522', border: '1px solid #1e293b', borderRadius: '3px', color: '#f8fafc', padding: '7px 10px', fontSize: '11.5px', fontFamily: 'inherit', resize: 'vertical' }}
+                              />
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                <button
+                                  type="button"
+                                  onClick={handleParseBulkRecipients}
+                                  style={{ background: '#131c2d', color: '#cbd5e1', border: '1px solid #334155', borderRadius: '3px', padding: '6px 10px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
+                                >
+                                  Parse Lines
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={testSubmitting}
+                                  onClick={handleSaveBroadcastList}
+                                  style={{ background: 'rgba(37,211,102,0.15)', color: '#25d366', border: '1px solid rgba(37,211,102,0.4)', borderRadius: '3px', padding: '6px 10px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
+                                >
+                                  Save List
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Recipient Chips */}
+                            {broadcastRecipients.length > 0 && (
+                              <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '6px', maxHeight: '95px', overflowY: 'auto' }}>
+                                {broadcastRecipients.map((r, idx) => (
+                                  <span key={idx} style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '6px',
+                                    background: '#131c2d',
+                                    border: '1px solid #1e293b',
+                                    borderRadius: '3px',
+                                    padding: '3px 8px',
+                                    fontSize: '11px',
+                                    color: '#e2e8f0',
+                                  }}>
+                                    <span>{r.name} · <code style={{ color: '#25d366' }}>{r.phone}</code></span>
+                                    <a
+                                      href={buildWaDirectLink(r.phone, r.name)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      title={`Open chat with ${r.name} on your WhatsApp`}
+                                      style={{ color: '#25d366', display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}
+                                    >
+                                      <RiWhatsappFill size={12} />
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={() => setBroadcastRecipients((prev) => prev.filter((_, i) => i !== idx))}
+                                      style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: 0, display: 'flex' }}
+                                      title="Remove recipient"
+                                    >
+                                      <RiDeleteBinLine size={12} />
+                                    </button>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+
+                            {/* Access List on Your WhatsApp */}
+                            {broadcastRecipients.length > 0 && (
+                              <div style={{
+                                marginTop: '10px',
+                                paddingTop: '8px',
+                                borderTop: '1px solid rgba(30,41,59,0.7)',
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '6px',
+                              }}>
+                                <span style={{ fontSize: '10.5px', color: '#94a3b8' }}>
+                                  Use on your own WhatsApp:
+                                </span>
+                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                                  <button
+                                    type="button"
+                                    onClick={handleExportBroadcastVcf}
+                                    style={{ background: '#131c2d', border: '1px solid #334155', color: '#e2e8f0', borderRadius: '3px', padding: '4px 8px', fontSize: '10.5px', fontWeight: '700', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                                    title="Download .vcf to import these numbers into your phone & WhatsApp Contacts"
+                                  >
+                                    <RiDownload2Line size={12} /> Export Contacts (.vcf)
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={handleCopyBroadcastNumbers}
+                                    style={{ background: '#131c2d', border: '1px solid #334155', color: '#e2e8f0', borderRadius: '3px', padding: '4px 8px', fontSize: '10.5px', fontWeight: '700', cursor: 'pointer' }}
+                                  >
+                                    Copy Numbers
+                                  </button>
+                                  <a
+                                    href="https://web.whatsapp.com"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{ background: 'rgba(37,211,102,0.15)', border: '1px solid rgba(37,211,102,0.4)', color: '#25d366', borderRadius: '3px', padding: '4px 9px', fontSize: '10.5px', fontWeight: '700', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                                  >
+                                    <RiWhatsappFill size={12} /> Open WhatsApp Web ↗
+                                  </a>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Maven AI + Central Intelligence Assist */}
+                          <div style={{ background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.3)', borderRadius: '4px', padding: '12px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
+                              <span style={{ fontSize: '12px', fontWeight: '700', color: '#c084fc', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <RiSparkling2Fill size={14} /> Maven AI &amp; Central Intelligence Copywriter
+                              </span>
+                              <span style={{ fontSize: '10.5px', color: '#94a3b8' }}>Connected to Launch Event &amp; Smart CRM</span>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.4fr', gap: '8px', marginBottom: '8px' }}>
+                              <select value={waAiGoal} onChange={(e) => setWaAiGoal(e.target.value)} style={{ background: '#090d16', border: '1px solid #1e293b', borderRadius: '3px', color: '#f8fafc', padding: '6px 8px', fontSize: '11.5px' }}>
+                                <option value="launch_event">Launch Event &amp; RSVP</option>
+                                <option value="ecosystem_intro">Ecosystem Intro &amp; Guides</option>
+                                <option value="onboarding">Easy 60s Onboarding</option>
+                                <option value="vip_invite">VIP Partner Invite</option>
+                              </select>
+                              <select value={waAiTone} onChange={(e) => setWaAiTone(e.target.value)} style={{ background: '#090d16', border: '1px solid #1e293b', borderRadius: '3px', color: '#f8fafc', padding: '6px 8px', fontSize: '11.5px' }}>
+                                <option value="hype">Hype &amp; Energetic</option>
+                                <option value="warm">Warm &amp; Welcoming</option>
+                                <option value="pro">Executive &amp; Pro</option>
+                              </select>
+                              <input
+                                type="text"
+                                value={waIntroUrl}
+                                onChange={(e) => setWaIntroUrl(e.target.value)}
+                                placeholder="Intro Page URL (e.g. /#/launch)"
+                                style={{ background: '#090d16', border: '1px solid #1e293b', borderRadius: '3px', color: '#22d3ee', padding: '6px 8px', fontSize: '11.5px' }}
+                              />
+                            </div>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                              <input
+                                type="text"
+                                value={waAiPrompt}
+                                onChange={(e) => setWaAiPrompt(e.target.value)}
+                                placeholder="Optional direction for Maven AI (e.g. mention Nairobi VIP showcase & SyncMavens)"
+                                style={{ flex: 1, background: '#090d16', border: '1px solid #1e293b', borderRadius: '3px', color: '#f8fafc', padding: '7px 10px', fontSize: '12px' }}
+                              />
+                              <button
+                                type="button"
+                                disabled={waAiLoading}
+                                onClick={handleMavenAiDraft}
+                                style={{
+                                  background: 'linear-gradient(135deg, #a855f7, #22d3ee)',
+                                  color: '#04141a',
+                                  border: 'none',
+                                  borderRadius: '3px',
+                                  padding: '7px 14px',
+                                  fontSize: '12px',
+                                  fontWeight: '800',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '5px',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                <RiSparkling2Fill size={13} />
+                                {waAiLoading ? 'Drafting...' : 'Ask Maven AI'}
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Message Body + Smart CRM Live Preview Side-by-Side */}
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+                            <div>
+                              <label style={{ display: 'block', fontSize: '11.5px', color: '#94a3b8', marginBottom: '5px', fontWeight: '600' }}>
+                                WhatsApp Broadcast Message (supports {'{{name}}'})
+                              </label>
+                              <textarea
+                                rows={6}
+                                value={testWaMsg}
+                                onChange={(e) => setTestWaMsg(e.target.value)}
+                                style={{
+                                  width: '100%',
+                                  boxSizing: 'border-box',
+                                  background: '#090d16',
+                                  border: '1px solid #1e293b',
+                                  borderRadius: '3px',
+                                  color: '#f8fafc',
+                                  padding: '10px 12px',
+                                  fontSize: '12.5px',
+                                  outline: 'none',
+                                  resize: 'vertical',
+                                  minHeight: '140px',
+                                  fontFamily: 'inherit',
+                                  lineHeight: '1.5',
+                                }}
+                              />
+                            </div>
+                            <div>
+                              <label style={{ display: 'block', fontSize: '11.5px', color: '#22d3ee', marginBottom: '5px', fontWeight: '600' }}>
+                                Smart CRM WhatsApp Preview ({broadcastRecipients[0]?.name || 'Sample Recipient'})
+                              </label>
+                              <div style={{
+                                background: '#0b141a',
+                                border: '1px solid #1e293b',
+                                borderRadius: '4px',
+                                padding: '12px',
+                                minHeight: '140px',
+                                maxHeight: '200px',
+                                overflowY: 'auto',
+                              }}>
+                                <div style={{
+                                  background: '#202c33',
+                                  borderLeft: '3px solid #25d366',
+                                  borderRadius: '6px',
+                                  padding: '10px 12px',
+                                  fontSize: '12px',
+                                  color: '#e9edef',
+                                  lineHeight: '1.5',
+                                  whiteSpace: 'pre-wrap',
+                                  wordBreak: 'break-word',
+                                }}>
+                                  <div style={{ fontSize: '10px', fontWeight: '700', color: '#25d366', marginBottom: '4px', textTransform: 'uppercase' }}>
+                                    TuneMavens Official WhatsApp
+                                  </div>
+                                  {renderSmartCrmWaPreview(testWaMsg)}
+                                  <div style={{ textAlign: 'right', fontSize: '10px', color: '#8696a0', marginTop: '6px' }}>
+                                    ✓✓ Smart CRM Preview
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* WhatsApp Fee Notice & Acknowledgment */}
+                          <div style={{
+                            background: 'rgba(245,158,11,0.08)',
+                            border: '1px solid rgba(245,158,11,0.35)',
+                            borderRadius: '4px',
                             padding: '10px 12px',
-                            fontSize: '13px',
-                            outline: 'none',
-                            resize: 'vertical',
-                            minHeight: '80px',
-                            maxHeight: '260px',
-                            fontFamily: 'inherit',
+                            fontSize: '12px',
+                            color: '#fde68a',
+                          }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
+                              <strong>Meta WhatsApp Cloud API Broadcast Fees</strong>
+                              <span style={{ fontWeight: '800', color: '#fbbf24' }}>
+                                Est. ${(broadcastRecipients.length * 0.025).toFixed(2)} USD (KES {(broadcastRecipients.length * 3.25).toFixed(2)}) for {broadcastRecipients.length} recipient(s)
+                              </span>
+                            </div>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '11.5px', color: '#e2e8f0' }}>
+                              <input
+                                type="checkbox"
+                                checked={waFeeAcknowledged}
+                                onChange={(e) => setWaFeeAcknowledged(e.target.checked)}
+                              />
+                              I acknowledge Meta WhatsApp per-message broadcast fees (~$0.025 / KES 3.25 per recipient) and confirm recipients are opted in.
+                            </label>
+                          </div>
+
+                          <button
+                            disabled={testSubmitting || broadcastRecipients.length === 0}
+                            onClick={handleSendWhatsappBroadcast}
+                            style={{
+                              width: '100%',
+                              background: broadcastRecipients.length === 0 ? '#1e293b' : '#25d366',
+                              color: broadcastRecipients.length === 0 ? '#64748b' : '#04141a',
+                              border: 'none',
+                              borderRadius: '3px',
+                              padding: '11px',
+                              fontSize: '14px',
+                              fontWeight: '800',
+                              cursor: broadcastRecipients.length === 0 ? 'not-allowed' : 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '8px',
+                            }}
+                          >
+                            <RiWhatsappFill size={16} />
+                            {testSubmitting
+                              ? `Broadcasting to ${broadcastRecipients.length} recipient(s)...`
+                              : `Broadcast to ${broadcastRecipients.length} Recipient(s)`}
+                          </button>
+                        </div>
+                      ) : (
+                        /* ================= SINGLE DIRECT MESSAGE ================= */
+                        <div>
+                          <div style={{
+                            background: 'rgba(37,211,102,0.08)',
+                            border: '1px solid rgba(37,211,102,0.25)',
+                            borderRadius: '3px',
+                            padding: '10px 14px',
+                            marginBottom: '16px',
+                            fontSize: '12px',
+                            color: '#cbd5e1',
                             lineHeight: '1.5',
-                          }}
-                        />
-                      </div>
-                      <button
-                        disabled={testSubmitting}
-                        onClick={handleSendTestWhatsapp}
-                        style={{
-                          width: '100%',
-                          background: '#25d366',
-                          color: '#04141a',
-                          border: 'none',
-                          borderRadius: '3px',
-                          padding: '10px',
-                          fontSize: '14px',
-                          fontWeight: '700',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '8px',
-                        }}
-                      >
-                        <RiWhatsappFill size={16} />
-                        {testSubmitting ? 'Dispatching...' : 'Dispatch WhatsApp Message'}
-                      </button>
+                          }}>
+                            <strong style={{ color: '#25d366' }}>Omnichannel WhatsApp Rail:</strong>
+                            {' '}Dispatches automated WhatsApp push messages to a single phone and generates direct <strong>wa.me Click-to-Chat URLs</strong>.
+                          </div>
+
+                          <div style={{ marginBottom: '14px' }}>
+                            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: '600' }}>
+                              Recipient Phone Number (International E.164)
+                            </label>
+                            <input
+                              type="tel"
+                              value={testWaPhone}
+                              onChange={(e) => setTestWaPhone(e.target.value)}
+                              placeholder="e.g. +254 722 520 040 or +1 (555) 019-2834"
+                              style={{
+                                width: '100%',
+                                boxSizing: 'border-box',
+                                background: '#090d16',
+                                border: '1px solid #1e293b',
+                                borderRadius: '3px',
+                                color: '#f8fafc',
+                                padding: '9px 12px',
+                                fontSize: '13px',
+                                outline: 'none',
+                              }}
+                            />
+                          </div>
+                          <div style={{ marginBottom: '14px' }}>
+                            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: '600' }}>
+                              Recipient Name
+                            </label>
+                            <input
+                              type="text"
+                              value={testWaName}
+                              onChange={(e) => setTestWaName(e.target.value)}
+                              style={{
+                                width: '100%',
+                                boxSizing: 'border-box',
+                                background: '#090d16',
+                                border: '1px solid #1e293b',
+                                borderRadius: '3px',
+                                color: '#f8fafc',
+                                padding: '9px 12px',
+                                fontSize: '13px',
+                                outline: 'none',
+                              }}
+                            />
+                          </div>
+                          <div style={{ marginBottom: '18px' }}>
+                            <label style={{ display: 'block', fontSize: '12px', color: '#94a3b8', marginBottom: '6px', fontWeight: '600' }}>
+                              WhatsApp Message Body
+                            </label>
+                            <textarea
+                              rows={4}
+                              value={testWaMsg}
+                              onChange={(e) => setTestWaMsg(e.target.value)}
+                              style={{
+                                width: '100%',
+                                boxSizing: 'border-box',
+                                background: '#090d16',
+                                border: '1px solid #1e293b',
+                                borderRadius: '3px',
+                                color: '#f8fafc',
+                                padding: '10px 12px',
+                                fontSize: '13px',
+                                outline: 'none',
+                                resize: 'vertical',
+                                minHeight: '80px',
+                                maxHeight: '260px',
+                                fontFamily: 'inherit',
+                                lineHeight: '1.5',
+                              }}
+                            />
+                          </div>
+                          <button
+                            disabled={testSubmitting}
+                            onClick={handleSendTestWhatsapp}
+                            style={{
+                              width: '100%',
+                              background: '#25d366',
+                              color: '#04141a',
+                              border: 'none',
+                              borderRadius: '3px',
+                              padding: '10px',
+                              fontSize: '14px',
+                              fontWeight: '700',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '8px',
+                            }}
+                          >
+                            <RiWhatsappFill size={16} />
+                            {testSubmitting ? 'Dispatching...' : 'Dispatch WhatsApp Message'}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

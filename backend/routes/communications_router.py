@@ -782,3 +782,499 @@ async def receive_whatsapp_webhook(request: Request):
                         logger.warning("Auto welcome reply exception: %s", err)
 
     return {"status": "ok"}
+
+
+# ==============================================================================
+# WhatsApp Broadcast Lists, Smart CRM Sync, Maven AI Assist & Batch Dispatch
+# ==============================================================================
+
+class BroadcastRecipient(BaseModel):
+    name: Optional[str] = ""
+    phone: str
+
+
+class CreateBroadcastListRequest(BaseModel):
+    list_id: Optional[str] = None
+    name: str
+    description: Optional[str] = ""
+    recipients: List[BroadcastRecipient] = []
+    sync_to_crm: bool = True
+
+
+class WhatsappBroadcastRequest(BaseModel):
+    list_id: Optional[str] = None
+    list_name: Optional[str] = ""
+    recipients: List[BroadcastRecipient] = []
+    message: str
+    role: Optional[str] = "admin"
+    event_type: Optional[str] = "whatsapp_broadcast"
+    intro_url: Optional[str] = ""
+    fee_acknowledged: bool = False
+    save_list: bool = True
+    sync_to_crm: bool = True
+
+
+class WhatsappAiAssistRequest(BaseModel):
+    goal: Optional[str] = "launch_event"
+    tone: Optional[str] = "hype"
+    prompt: Optional[str] = ""
+    list_name: Optional[str] = ""
+    event_id: Optional[str] = ""
+    intro_url: Optional[str] = ""
+
+
+def _serialize_broadcast_list(doc: Dict[str, Any]) -> Dict[str, Any]:
+    out = dict(doc)
+    if "_id" in out:
+        out["mongo_id"] = str(out.pop("_id"))
+    for k in ("created_at", "updated_at", "last_broadcast_at"):
+        if isinstance(out.get(k), datetime):
+            out[k] = out[k].isoformat()
+    return out
+
+
+def _normalize_broadcast_recipients(raw_recipients: List[BroadcastRecipient]) -> List[Dict[str, str]]:
+    from services.whatsapp_service import sanitize_phone_number
+    seen_phones = set()
+    cleaned: List[Dict[str, str]] = []
+    for item in raw_recipients:
+        raw_phone = (item.phone or "").strip()
+        if not raw_phone:
+            continue
+        norm_phone = sanitize_phone_number(raw_phone)
+        if not norm_phone or norm_phone in seen_phones:
+            continue
+        seen_phones.add(norm_phone)
+        cleaned.append({
+            "name": (item.name or "").strip() or "TuneMavens Member",
+            "phone": norm_phone,
+        })
+    return cleaned
+
+
+def _sync_whatsapp_recipients_to_smart_crm(recipients: List[Dict[str, str]], list_name: str, list_id: str):
+    """Sync WhatsApp broadcast list recipients into Smart CRM (db.contacts & db.crm_waitlist)."""
+    if db is None:
+        return
+    now = datetime.now(timezone.utc)
+    source_label = f"WhatsApp Broadcast: {list_name}" if list_name else "WhatsApp Broadcast List"
+    for r in recipients:
+        phone = r.get("phone", "")
+        name = r.get("name", "TuneMavens Member")
+        if not phone:
+            continue
+        try:
+            # 1. Upsert into db.crm_waitlist (whatsapp channel)
+            existing_wl = db.crm_waitlist.find_one({"phone": phone, "list_type": "whatsapp_broadcast"})
+            if not existing_wl:
+                db.crm_waitlist.insert_one({
+                    "list_type": "whatsapp_broadcast",
+                    "broadcast_list_id": list_id,
+                    "broadcast_list_name": list_name,
+                    "email": None,
+                    "phone": phone,
+                    "name": name,
+                    "preferred_channel": "whatsapp",
+                    "source": source_label,
+                    "status": "active",
+                    "created_at": now,
+                    "contacted": False,
+                    "converted": False,
+                })
+            # 2. Upsert into db.contacts by phone
+            existing_contact = db.contacts.find_one({"phone": phone})
+            if existing_contact:
+                tags = list(existing_contact.get("tags") or [])
+                if "whatsapp_broadcast" not in tags:
+                    tags.append("whatsapp_broadcast")
+                db.contacts.update_one(
+                    {"_id": existing_contact["_id"]},
+                    {"$set": {"preferred_comm_method": "whatsapp", "tags": tags, "updated_at": now}},
+                )
+            else:
+                parts = name.split(" ", 1)
+                db.contacts.insert_one({
+                    "first_name": parts[0],
+                    "last_name": parts[1] if len(parts) > 1 else "",
+                    "name": name,
+                    "email": "",
+                    "phone": phone,
+                    "preferred_comm_method": "whatsapp",
+                    "channel": "WHATSAPP",
+                    "stage": "lead",
+                    "source": source_label,
+                    "tags": ["whatsapp_broadcast", "inbound"],
+                    "status": "active",
+                    "created_at": now,
+                })
+        except Exception as exc:
+            logger.warning("Smart CRM WhatsApp sync skipped for %s: %s", phone, exc)
+
+
+def _get_launch_event_summary(event_id: str = "") -> Optional[Dict[str, Any]]:
+    try:
+        from routes.events_router import get_or_seed_events, _enrich_event_with_rsvp
+        events = get_or_seed_events()
+        raw = None
+        if event_id:
+            raw = next((e for e in events if e.get("id") == event_id), None)
+        if not raw:
+            raw = next((e for e in events if e.get("is_featured")), None) or (events[0] if events else None)
+        if raw:
+            return _enrich_event_with_rsvp(raw, include_lists=False)
+    except Exception as exc:
+        logger.warning("Could not load featured event for WhatsApp context: %s", exc)
+    return None
+
+
+@router.get("/whatsapp-broadcast-lists")
+def list_whatsapp_broadcast_lists(user=Depends(get_optional_user)):
+    """List saved WhatsApp broadcast lists with fee estimates."""
+    from services.whatsapp_service import estimate_whatsapp_broadcast_fee
+    if db is None:
+        return {"status": "success", "lists": []}
+    docs = list(db.whatsapp_broadcast_lists.find({}).sort("updated_at", -1))
+    lists_out = []
+    for d in docs:
+        item = _serialize_broadcast_list(d)
+        item["fee_estimate"] = estimate_whatsapp_broadcast_fee(len(item.get("recipients") or []))
+        lists_out.append(item)
+    return {"status": "success", "lists": lists_out}
+
+
+@router.post("/whatsapp-broadcast-lists")
+def save_whatsapp_broadcast_list(payload: CreateBroadcastListRequest, user=Depends(get_optional_user)):
+    """Create or update a WhatsApp broadcast list and sync recipients to Smart CRM."""
+    from services.whatsapp_service import estimate_whatsapp_broadcast_fee
+    clean_name = (payload.name or "").strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="Broadcast list name is required.")
+    recipients = _normalize_broadcast_recipients(payload.recipients)
+    if not recipients:
+        raise HTTPException(status_code=400, detail="Add at least one valid phone number to create a broadcast list.")
+
+    now = datetime.now(timezone.utc)
+    list_id = (payload.list_id or "").strip() or f"wabl_{secrets.token_hex(6)}"
+
+    existing = db.whatsapp_broadcast_lists.find_one({"id": list_id}) if payload.list_id else None
+    if existing:
+        db.whatsapp_broadcast_lists.update_one(
+            {"id": list_id},
+            {"$set": {
+                "name": clean_name,
+                "description": (payload.description or "").strip(),
+                "recipients": recipients,
+                "recipient_count": len(recipients),
+                "updated_at": now,
+            }},
+        )
+        saved_doc = db.whatsapp_broadcast_lists.find_one({"id": list_id})
+    else:
+        saved_doc = {
+            "id": list_id,
+            "name": clean_name,
+            "description": (payload.description or "").strip(),
+            "recipients": recipients,
+            "recipient_count": len(recipients),
+            "broadcast_count": 0,
+            "last_broadcast_at": None,
+            "created_by": (user.get("email") if user else "admin@tunemavens.com"),
+            "created_at": now,
+            "updated_at": now,
+        }
+        db.whatsapp_broadcast_lists.insert_one(saved_doc)
+
+    if payload.sync_to_crm:
+        _sync_whatsapp_recipients_to_smart_crm(recipients, clean_name, list_id)
+
+    out = _serialize_broadcast_list(saved_doc)
+    out["fee_estimate"] = estimate_whatsapp_broadcast_fee(len(recipients))
+    return {"status": "success", "list": out, "message": f"Broadcast list '{clean_name}' saved with {len(recipients)} recipient(s) and synced to Smart CRM."}
+
+
+@router.delete("/whatsapp-broadcast-lists/{list_id}")
+def delete_whatsapp_broadcast_list(list_id: str, user=Depends(get_optional_user)):
+    """Delete a saved WhatsApp broadcast list."""
+    res = db.whatsapp_broadcast_lists.delete_one({"id": list_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Broadcast list not found.")
+    return {"status": "success", "deleted_id": list_id}
+
+
+@router.get("/whatsapp-crm-contacts")
+def get_whatsapp_crm_contacts(user=Depends(get_optional_user)):
+    """Fetch Smart CRM contacts that have a phone number for 1-click import into WhatsApp Broadcast Lists."""
+    from services.whatsapp_service import sanitize_phone_number
+    if db is None:
+        return {"status": "success", "contacts": []}
+
+    seen = set()
+    contacts_out: List[Dict[str, Any]] = []
+
+    def _add(name_val: str, phone_val: str, source_val: str, role_val: str = "contact"):
+        if not phone_val:
+            return
+        norm = sanitize_phone_number(str(phone_val))
+        if not norm or len(re.sub(r"[^\d]", "", norm)) < 8 or norm in seen:
+            return
+        seen.add(norm)
+        contacts_out.append({
+            "name": (name_val or "").strip() or "TuneMavens Member",
+            "phone": norm,
+            "source": source_val,
+            "role": role_val,
+        })
+
+    for c in db.contacts.find({"phone": {"$exists": True, "$ne": ""}}).limit(200):
+        _add(c.get("name") or f"{c.get('first_name', '')} {c.get('last_name', '')}", c.get("phone", ""), c.get("source") or "Smart CRM", c.get("stage") or "lead")
+    for w in db.crm_waitlist.find({"phone": {"$exists": True, "$ne": ""}}).limit(200):
+        _add(w.get("name", ""), w.get("phone", ""), w.get("source") or "CRM Waitlist", w.get("list_type") or "waitlist")
+    for u in db.users.find({"phone": {"$exists": True, "$ne": ""}}).limit(200):
+        _add(u.get("name") or u.get("username", ""), u.get("phone", ""), "Registered User", u.get("role") or "creator")
+
+    return {"status": "success", "total": len(contacts_out), "contacts": contacts_out}
+
+
+@router.post("/whatsapp-ai-assist")
+async def whatsapp_ai_assist(payload: WhatsappAiAssistRequest, user=Depends(get_optional_user)):
+    """Maven AI + Central Intelligence WhatsApp Broadcast Copywriter."""
+    from account_setup import PUBLIC_APP_URL
+    event = _get_launch_event_summary(payload.event_id or "")
+    intro_url = (payload.intro_url or "").strip() or f"{PUBLIC_APP_URL}/#/launch"
+    tone = (payload.tone or "hype").lower().strip()
+    goal = (payload.goal or "launch_event").lower().strip()
+    list_name = (payload.list_name or "VIP Launch List").strip()
+
+    ev_title = (event.get("title") if event else None) or "TuneMavens Ecosystem Launch Experience"
+    ev_date = (event.get("date") or event.get("start_date") or event.get("date_label") if event else None) or "Upcoming Live Showcase"
+    ev_venue = (event.get("venue") or event.get("city") if event else None) or "Nairobi & Global Stream"
+
+    # Pull Smart CRM & Central Intelligence context
+    crm_contact_count = db.contacts.count_documents({}) if db is not None else 0
+    recent_campaigns = db.crm_campaigns.count_documents({}) if db is not None else 0
+
+    system_msg = (
+        "You are Maven AI, TuneMavens' Central Intelligence & Smart CRM copywriter. "
+        "Write a concise, high-converting WhatsApp broadcast message using WhatsApp markdown "
+        "(*bold*, _italic_, clean line breaks, tasteful emojis). "
+        "Include {{name}} personalization at the greeting, briefly introduce the TuneMavens Ecosystem, "
+        "highlight the Launch Event with RSVP/ticket CTA, and include the exact Introductory Page URL provided. "
+        "Keep it under 650 characters so it reads cleanly on mobile. Return ONLY the message text."
+    )
+    user_msg = (
+        f"Goal: {goal}\n"
+        f"Tone: {tone}\n"
+        f"Broadcast List: {list_name}\n"
+        f"Featured Launch Event: {ev_title} ({ev_date} @ {ev_venue})\n"
+        f"Introductory & RSVP Page URL: {intro_url}\n"
+        f"Smart CRM Context: {crm_contact_count} CRM contacts, {recent_campaigns} campaigns\n"
+        f"Additional Direction: {payload.prompt or 'Highlight easy 60s onboarding, event RSVP, and ecosystem articles.'}\n"
+    )
+
+    draft = None
+    try:
+        from routes.ai import _try_openai_completion
+        draft = await _try_openai_completion(system_msg, user_msg)
+    except Exception as exc:
+        logger.warning("Maven AI OpenAI fallback for WhatsApp: %s", exc)
+
+    if not draft:
+        opener = {
+            "hype": "🚀 *You're Invited — TuneMavens Ecosystem Launch!*",
+            "warm": "✨ *Warm Welcome to TuneMavens*",
+            "pro": "📣 *Official TuneMavens Launch & Ecosystem Briefing*",
+        }.get(tone, "🚀 *TuneMavens Ecosystem Launch*")
+
+        custom_note = f"\n\n_{payload.prompt.strip()}_" if (payload.prompt or "").strip() else ""
+        draft = (
+            f"Hi {{{{name}}}}, 👋\n\n"
+            f"{opener}\n\n"
+            f"Discover how *TuneMavens*, *TuneStream*, *SyncMavens*, and *Smart CRM* unite streaming, sync licensing, and live touring in one OS.\n\n"
+            f"🎟️ *Featured Launch Event:* {ev_title}\n"
+            f"📅 {ev_date} · 📍 {ev_venue}\n\n"
+            f"👉 *RSVP, Onboard in 60s & Explore Guides:*\n{intro_url}"
+            f"{custom_note}\n\n"
+            f"_Reply STOP anytime to opt out._"
+        )
+
+    # Record in Central Intelligence ledger (db.ai_generations)
+    now = datetime.now(timezone.utc)
+    if db is not None:
+        try:
+            db.ai_generations.insert_one({
+                "id": f"ai_wa_{secrets.token_hex(6)}",
+                "tool_id": "whatsapp_broadcast_maven_ai",
+                "channel": "whatsapp",
+                "goal": goal,
+                "tone": tone,
+                "list_name": list_name,
+                "prompt": payload.prompt or "",
+                "output": draft.strip(),
+                "event_id": event.get("id") if event else None,
+                "created_at": now,
+            })
+        except Exception:
+            pass
+
+    return {
+        "status": "success",
+        "message": draft.strip(),
+        "intro_url": intro_url,
+        "event": {
+            "id": event.get("id") if event else None,
+            "title": ev_title,
+            "date": ev_date,
+            "venue": ev_venue,
+        },
+        "central_intelligence": {
+            "crm_contacts_indexed": crm_contact_count,
+            "campaigns_indexed": recent_campaigns,
+            "model": "Maven AI + Central Intelligence",
+        },
+    }
+
+
+@router.post("/whatsapp-broadcast")
+def dispatch_whatsapp_broadcast(payload: WhatsappBroadcastRequest, user=Depends(get_optional_user)):
+    """Broadcast a WhatsApp message to a list of numbers, logging fees, Smart CRM & Central Intelligence telemetry."""
+    from services.whatsapp_service import send_whatsapp, estimate_whatsapp_broadcast_fee
+    from account_setup import PUBLIC_APP_URL
+
+    if not (payload.message or "").strip():
+        raise HTTPException(status_code=400, detail="Broadcast message body is required.")
+
+    recipients = _normalize_broadcast_recipients(payload.recipients)
+    list_doc = None
+    if payload.list_id and db is not None:
+        list_doc = db.whatsapp_broadcast_lists.find_one({"id": payload.list_id})
+        if list_doc and not recipients:
+            recipients = list_doc.get("recipients") or []
+
+    if not recipients:
+        raise HTTPException(status_code=400, detail="At least one valid recipient phone number is required.")
+
+    fee_estimate = estimate_whatsapp_broadcast_fee(len(recipients))
+    if not payload.fee_acknowledged:
+        raise HTTPException(
+            status_code=402,
+            detail=f"WhatsApp Cloud API broadcast fees apply (${fee_estimate['total_fee_usd']:.2f} / KES {fee_estimate['total_fee_kes']:.2f} for {len(recipients)} recipients). Please confirm fee acknowledgment."
+        )
+
+    now = datetime.now(timezone.utc)
+    list_name = (payload.list_name or (list_doc.get("name") if list_doc else "") or f"Broadcast {now.strftime('%b %d %H:%M')}").strip()
+    list_id = (payload.list_id or (list_doc.get("id") if list_doc else "") or f"wabl_{secrets.token_hex(6)}").strip()
+
+    # Save or update the broadcast list if requested
+    if payload.save_list and db is not None:
+        if list_doc:
+            db.whatsapp_broadcast_lists.update_one(
+                {"id": list_id},
+                {
+                    "$set": {
+                        "name": list_name,
+                        "recipients": recipients,
+                        "recipient_count": len(recipients),
+                        "last_broadcast_at": now,
+                        "updated_at": now,
+                    },
+                    "$inc": {"broadcast_count": 1},
+                },
+            )
+        else:
+            db.whatsapp_broadcast_lists.insert_one({
+                "id": list_id,
+                "name": list_name,
+                "description": "Created from Send WhatsApp Protocol",
+                "recipients": recipients,
+                "recipient_count": len(recipients),
+                "broadcast_count": 1,
+                "last_broadcast_at": now,
+                "created_by": (user.get("email") if user else "admin@tunemavens.com"),
+                "created_at": now,
+                "updated_at": now,
+            })
+
+    if payload.sync_to_crm:
+        _sync_whatsapp_recipients_to_smart_crm(recipients, list_name, list_id)
+
+    event = _get_launch_event_summary()
+    intro_url = (payload.intro_url or "").strip() or f"{PUBLIC_APP_URL}/#/launch"
+    ev_title = event.get("title") if event else "TuneMavens Launch Event"
+
+    results = []
+    sent_count = 0
+    failed_count = 0
+
+    for rec in recipients:
+        r_name = rec.get("name") or "TuneMavens Member"
+        r_phone = rec.get("phone")
+        personalized_msg = (
+            payload.message
+            .replace("{{name}}", r_name)
+            .replace("{{intro_url}}", intro_url)
+            .replace("{{event_title}}", ev_title)
+        )
+        res = send_whatsapp(
+            to=r_phone,
+            message=personalized_msg,
+            recipient_name=r_name,
+            role=payload.role or "admin",
+            event_type=payload.event_type or "whatsapp_broadcast",
+            metadata={
+                "broadcast_list_id": list_id,
+                "broadcast_list_name": list_name,
+                "estimated_unit_fee_usd": fee_estimate["unit_fee_usd"],
+                "fee_acknowledged": True,
+                "intro_url": intro_url,
+                "smart_crm_synced": payload.sync_to_crm,
+            },
+        )
+        st = res.get("status", "sent")
+        if st == "sent":
+            sent_count += 1
+        else:
+            failed_count += 1
+        results.append({
+            "name": r_name,
+            "phone": r_phone,
+            "status": st,
+            "comm_id": res.get("comm_id"),
+            "provider": res.get("provider"),
+            "direct_url": res.get("direct_url"),
+            "error": res.get("error_details") or res.get("error"),
+        })
+
+    # Log campaign into Smart CRM & Central Intelligence (db.crm_campaigns)
+    campaign_id = f"cmp_wa_{secrets.token_hex(6)}"
+    if db is not None:
+        try:
+            db.crm_campaigns.insert_one({
+                "id": campaign_id,
+                "name": f"WhatsApp Broadcast: {list_name}",
+                "channel": "whatsapp",
+                "target": list_name,
+                "broadcast_list_id": list_id,
+                "recipients": len(recipients),
+                "sent_count": sent_count,
+                "failed_count": failed_count,
+                "estimated_fee_usd": fee_estimate["total_fee_usd"],
+                "estimated_fee_kes": fee_estimate["total_fee_kes"],
+                "status": "Sent" if failed_count == 0 else "Partial",
+                "created_at": now,
+            })
+        except Exception as exc:
+            logger.warning("Could not log WhatsApp broadcast to crm_campaigns: %s", exc)
+
+    return {
+        "status": "success" if sent_count > 0 else "failed",
+        "campaign_id": campaign_id,
+        "list_id": list_id,
+        "list_name": list_name,
+        "total_recipients": len(recipients),
+        "sent_count": sent_count,
+        "failed_count": failed_count,
+        "fee_estimate": fee_estimate,
+        "results": results,
+        "created_at": now.isoformat(),
+        "notice": f"Broadcast '{list_name}' dispatched to {sent_count}/{len(recipients)} recipient(s). Estimated WhatsApp fee: ${fee_estimate['total_fee_usd']:.2f} (KES {fee_estimate['total_fee_kes']:.2f}).",
+    }

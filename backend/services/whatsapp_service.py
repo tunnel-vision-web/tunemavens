@@ -43,6 +43,27 @@ EXEMPT_ROLES = {
 MIN_RELOAD_KES = 500.0
 MIN_RELOAD_USD = 5.0
 
+# Meta WhatsApp Cloud API estimated per-message broadcast fee (Marketing/Utility conversation rate)
+WHATSAPP_FEE_PER_MESSAGE_USD = float(os.environ.get("WHATSAPP_FEE_PER_MESSAGE_USD", "0.025"))
+WHATSAPP_USD_TO_KES_RATE = float(os.environ.get("WHATSAPP_USD_TO_KES_RATE", "130.0"))
+
+
+def estimate_whatsapp_broadcast_fee(recipient_count: int) -> Dict[str, Any]:
+    """Compute estimated Meta WhatsApp Cloud API broadcast fees for a batch."""
+    count = max(0, int(recipient_count or 0))
+    unit_usd = round(WHATSAPP_FEE_PER_MESSAGE_USD, 4)
+    unit_kes = round(unit_usd * WHATSAPP_USD_TO_KES_RATE, 2)
+    total_usd = round(count * unit_usd, 2)
+    total_kes = round(count * unit_kes, 2)
+    return {
+        "recipient_count": count,
+        "unit_fee_usd": unit_usd,
+        "unit_fee_kes": unit_kes,
+        "total_fee_usd": total_usd,
+        "total_fee_kes": total_kes,
+        "provider_note": "Meta WhatsApp Cloud API conversation/template fee applies per delivered recipient.",
+    }
+
 
 def check_whatsapp_eligibility(user_doc: Optional[Dict[str, Any]], custom_db=None) -> Dict[str, Any]:
     """Verify if a user account is eligible for automated WhatsApp messaging.

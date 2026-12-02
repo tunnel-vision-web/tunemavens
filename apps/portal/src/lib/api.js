@@ -568,6 +568,12 @@ export const communicationsApi = {
   testEmail: (payload) => request('/api/communications/test-email', { method: 'POST', body: payload }),
   testWhatsapp: (payload) => request('/api/communications/test-whatsapp', { method: 'POST', body: payload }),
   sendMessage: (payload) => request('/api/communications/send', { method: 'POST', body: payload }),
+  listWhatsappBroadcastLists: () => request('/api/communications/whatsapp-broadcast-lists'),
+  saveWhatsappBroadcastList: (payload) => request('/api/communications/whatsapp-broadcast-lists', { method: 'POST', body: payload }),
+  deleteWhatsappBroadcastList: (listId) => request('/api/communications/whatsapp-broadcast-lists/' + encodeURIComponent(listId), { method: 'DELETE' }),
+  getWhatsappCrmContacts: () => request('/api/communications/whatsapp-crm-contacts'),
+  whatsappAiAssist: (payload) => request('/api/communications/whatsapp-ai-assist', { method: 'POST', body: payload }),
+  sendWhatsappBroadcast: (payload) => request('/api/communications/whatsapp-broadcast', { method: 'POST', body: payload }),
   getExportUrl: () => `${BASE}/api/communications/export`,
 };
 
