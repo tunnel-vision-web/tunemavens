@@ -23,6 +23,7 @@ import { useRegion } from './RegionContext'
 import './Landing.css'
 import TuneStreamNativeApp from './components/native/TuneStreamNativeApp.jsx';
 import AppDownloadModal from './components/common/AppDownloadModal.jsx';
+import BetaBadge from './components/common/BetaBadge.jsx';
 import ExplicitBadge, { isExplicit, isReleaseExplicit } from './components/common/ExplicitBadge.jsx';
 import LiveEventsSection from './components/events/LiveEventsSection.jsx'
 import FeaturedEventRow from './components/events/FeaturedEventRow.jsx'
@@ -4290,11 +4291,15 @@ export function LandingNavbar({ view, setView, sessionUser, onLogout }) {
         {/* Brand Logo & Utility Tagline */}
         <div className="nav-logo-container-role" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px', padding: '6px 0' }}>
           <Link to="/" onClick={() => { setView('listen'); setOpenMenu(null); setMobileOpen(false); }} className="nav-logo-link">
-            <img
-              src={tsLogo}
-              alt="TuneStream Logo"
-              className="logo-image-role logo-image"
-            />
+            <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1 }}>
+              <img
+                src={tsLogo}
+                alt="TuneStream Logo"
+                className="logo-image-role logo-image"
+                style={{ display: 'block' }}
+              />
+              <BetaBadge fontSize="9px" letterSpacing="1px" marginTop="-3px" />
+            </div>
           </Link>
           <a
             href="https://tunemavens.com"
@@ -4552,7 +4557,10 @@ export function LandingFooter({ view }) {
           {/* Brand Column */}
           <div className="footer-brand">
             <div className="footer-logo">
-              <img src={tsLogo} alt="TuneStream Footer Logo" className="footer-logo-image" style={{ height: '38px', width: 'auto', display: 'block', margin: '0 auto' }} />
+              <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1 }}>
+                <img src={tsLogo} alt="TuneStream Footer Logo" className="footer-logo-image" style={{ height: '38px', width: 'auto', display: 'block', margin: '0 auto' }} />
+                <BetaBadge fontSize="10px" letterSpacing="1.2px" marginTop="-3px" />
+              </div>
             </div>
             <div className="footer-desc">
               Next-generation music streaming built on the shared Intermaven network.

@@ -448,7 +448,7 @@ export default function Navbar({ sessionUser }) {
                 className="logo-image-role logo-image"
                 style={{ display: 'block' }}
               />
-              <span style={{ fontSize: '9px', fontWeight: 800, letterSpacing: '1px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-3px', alignSelf: 'flex-end' }}>beta</span>
+              <BetaBadge fontSize="9px" letterSpacing="1px" marginTop="-3px" />
             </div>
             <a
               href="/"
