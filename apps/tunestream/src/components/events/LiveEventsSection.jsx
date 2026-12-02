@@ -25,6 +25,7 @@ import {
   RiStarFill
 } from 'react-icons/ri'
 import { useRegion } from '../../RegionContext.jsx'
+import { API_BASE, normalizeMediaUrl } from '../../lib/api.js'
 import InAppDocModal from '../common/InAppDocModal.jsx'
 import { AUTHORITATIVE_EVENTS, AUTHORITATIVE_MACRO_TELEMETRY } from '../../data/authoritativeEvents.js'
 import './LiveEventsSection.css'
@@ -130,7 +131,7 @@ export default function LiveEventsSection({ sessionUser }) {
   // Load Events from API
   const fetchEvents = async () => {
     try {
-      const res = await fetch('/api/events');
+      const res = await fetch(`${API_BASE}/api/events`);
       if (res.ok) {
         const data = await res.json();
         if (data.events && Array.isArray(data.events) && data.events.length > 0) {
@@ -217,7 +218,7 @@ export default function LiveEventsSection({ sessionUser }) {
       });
     }
     try {
-      const res = await fetch(`/api/events/${eventObj.id}/guest-list`);
+      const res = await fetch(`${API_BASE}/api/events/${eventObj.id}/guest-list`);
       if (res.ok) {
         const data = await res.json();
         setEventGuestList({
@@ -268,7 +269,7 @@ export default function LiveEventsSection({ sessionUser }) {
         additional_guests: Number(rsvpAdditionalGuests) || 0,
         attendance_type: rsvpAttendanceType || 'seating'
       };
-      const res = await fetch('/api/events/rsvp', {
+      const res = await fetch(`${API_BASE}/api/events/rsvp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -342,7 +343,7 @@ export default function LiveEventsSection({ sessionUser }) {
         mpesa_phone: paymentRail === 'mpesa' ? mpesaPhone : null
       };
 
-      const res = await fetch('/api/events/tickets/book', {
+      const res = await fetch(`${API_BASE}/api/events/tickets/book`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -392,7 +393,7 @@ export default function LiveEventsSection({ sessionUser }) {
         party_size: 1 + (Number(rsvpAdditionalGuests) || 0),
       };
 
-      const res = await fetch(`/api/events/${encodeURIComponent(rsvpModalEvent.id)}/waitlist`, {
+      const res = await fetch(`${API_BASE}/api/events/${encodeURIComponent(rsvpModalEvent.id)}/waitlist`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -531,7 +532,7 @@ export default function LiveEventsSection({ sessionUser }) {
         <div style={{ background: '#090c16', border: '1px solid rgba(0,240,255,0.22)', borderRadius: '3px', overflow: 'hidden', marginBottom: '24px' }}>
           <div style={{ position: 'relative', height: '320px', width: '100%', background: '#050811' }}>
             <img
-              src={evt.image_url}
+              src={normalizeMediaUrl(evt.image_url) || evt.image_url}
               alt={evt.title}
               style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.75 }}
             />
@@ -1395,7 +1396,7 @@ export default function LiveEventsSection({ sessionUser }) {
             style={{ cursor: 'pointer' }}
           >
             <div className="featured-carousel-media">
-              <img src={activeFeatured.image_url} alt={activeFeatured.title} />
+              <img src={normalizeMediaUrl(activeFeatured.image_url) || activeFeatured.image_url} alt={activeFeatured.title} />
               <div className="featured-carousel-media-overlay" />
             </div>
 
@@ -1615,7 +1616,7 @@ export default function LiveEventsSection({ sessionUser }) {
               >
                 {/* Media Image & Status Badge */}
                 <div className="event-card-media">
-                  <img src={evt.image_url} alt={evt.title} className="event-card-img" />
+                  <img src={normalizeMediaUrl(evt.image_url) || evt.image_url} alt={evt.title} className="event-card-img" />
                   <div className="event-card-badge-row">
                     <span className={`event-badge ${evt.status}`} style={isFreeRsvp ? { background: 'rgba(0,242,254,0.2)', color: '#00f2fe', border: '1px solid rgba(0,242,254,0.45)' } : undefined}>
                       {isLive && <span className="events-pulse-dot" style={{ width: '6px', height: '6px' }}></span>}

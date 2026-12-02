@@ -10,6 +10,7 @@ import {
   RiArrowRightLine,
 } from 'react-icons/ri';
 import { useRegion } from '../../RegionContext.jsx';
+import { API_BASE, normalizeMediaUrl } from '../../lib/api.js';
 
 export default function FeaturedEventRow({ onSelectEvent }) {
   const { currencyInfo } = useRegion();
@@ -17,7 +18,7 @@ export default function FeaturedEventRow({ onSelectEvent }) {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/events/featured')
+    fetch(`${API_BASE}/api/events/featured`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (active && d?.featured_event) {
@@ -115,7 +116,7 @@ export default function FeaturedEventRow({ onSelectEvent }) {
         <div style={{ flex: '0 0 240px', maxWidth: '100%' }}>
           <div style={{ position: 'relative', borderRadius: '3px', overflow: 'hidden', border: '1px solid rgba(34, 211, 238, 0.25)' }}>
             <img
-              src={featuredEvent.image_url}
+              src={normalizeMediaUrl(featuredEvent.image_url) || featuredEvent.image_url}
               alt={featuredEvent.title}
               style={{ width: '100%', height: '165px', objectFit: 'cover', display: 'block' }}
             />

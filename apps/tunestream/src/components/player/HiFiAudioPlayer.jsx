@@ -216,6 +216,8 @@ export default function HiFiAudioPlayer({
       setPreviewLimitReached(false);
       setIsMutedForAutoplay(false);
       setAudioMissingError('');
+      audio.crossOrigin = 'anonymous';
+      audio.dataset.retryStage = '0';
       if (!isPlayerMuted) {
         audio.muted = false;
         audio.volume = playerVolume || 0.85;
@@ -463,9 +465,24 @@ export default function HiFiAudioPlayer({
         }}
         onEnded={handleTrackAdvance}
         onError={() => {
-          const mediaErr = audioRef.current?.error;
+          const audio = audioRef.current;
+          const mediaErr = audio?.error;
           // Ignore aborted requests (code 1 = MEDIA_ERR_ABORTED) triggered by user track changes
           if (mediaErr && mediaErr.code === 1) return;
+          if (audio && audio.dataset.retryStage !== '1') {
+            audio.dataset.retryStage = '1';
+            audio.removeAttribute('crossorigin');
+            const fallbackId = currentTrack?.id || currentTrack?.isrc || currentTrack?.title;
+            const fallbackSrc = fallbackId
+              ? `${getApiBase()}/api/stream/track/${encodeURIComponent(fallbackId)}`
+              : audio.src;
+            audio.src = fallbackSrc;
+            audio.load();
+            if (isPlaying) {
+              audio.play().catch(() => {});
+            }
+            return;
+          }
           console.warn('Audio master file unavailable:', currentTrack?.title, mediaErr ? `(Code ${mediaErr.code})` : '');
           setAudioMissingError(`Audio master file for "${currentTrack?.title || 'this track'}" was not found on storage. Please re-upload or configure S3/R2.`);
           if (onTogglePlay) onTogglePlay(false);

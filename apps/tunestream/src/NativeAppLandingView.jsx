@@ -3896,13 +3896,13 @@ export default function NativeAppLandingView({
   };
 
   const handlePlayAlbum = (album) => {
-    const albumTrack = (tracks && tracks.find(t => t.album === album.title || t.albumId === album.id)) || {
+    const albumTrack = (tracks && tracks.find(t => t.album === album.title || t.release === album.title || t.albumId === album.id)) || album.tracks?.[0] || {
       id: album.id,
       title: `${album.title} (Track 1)`,
       artist: album.artist,
       cover: album.cover,
       isrc: album.isrc || 'KE-TM1-26-00042',
-      audioUrl: `/api/stream/track/${encodeURIComponent(album.title)}`
+      audioUrl: resolveAudioStreamUrl(album.tracks?.[0] || album.audioUrl || album.isrc || album.id || album.title)
     };
     if (typeof onPlayTrack === 'function') {
       onPlayTrack(albumTrack);
