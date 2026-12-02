@@ -16,6 +16,7 @@ import {
 } from 'react-icons/ri'
 import { useRegion } from '../../RegionContext.jsx'
 import { AUTHORITATIVE_EVENTS } from '../../data/authoritativeEvents.js'
+import { BASE } from '../../lib/api.js'
 
 // Local assets
 import heroMusic1Img from '../../assets/images/hero_music_1.png'
@@ -55,15 +56,30 @@ export default function HomeView({ sessionUser }) {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/events/featured')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (active && d?.featured_event) {
-          setFeaturedEvent(d.featured_event);
-        }
-      })
-      .catch(() => {});
-    return () => { active = false; };
+    const loadFeatured = () => {
+      fetch(`${BASE}/api/events/featured`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (active && d?.featured_event) {
+            setFeaturedEvent(d.featured_event);
+          }
+        })
+        .catch(() => {});
+    };
+    loadFeatured();
+    const onUpdated = (ev) => {
+      const updated = ev?.detail;
+      if (updated?.is_featured) {
+        setFeaturedEvent(updated);
+      } else {
+        loadFeatured();
+      }
+    };
+    window.addEventListener('tunemavens:event-updated', onUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener('tunemavens:event-updated', onUpdated);
+    };
   }, []);
 
   const formatEventPrice = (usdVal) => {

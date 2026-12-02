@@ -201,6 +201,7 @@ export default function LiveEventsSection({ sessionUser }) {
     mc: '',
     entertainers: '',
     epk_links: [],
+    schedule: [],
     description: '',
     payment_mode: 'paid',
     seating_capacity: 100,
@@ -262,6 +263,14 @@ export default function LiveEventsSection({ sessionUser }) {
       mc: evt.mc || '',
       entertainers: evt.entertainers || '',
       epk_links: Array.isArray(evt.epk_links) ? evt.epk_links : [],
+      schedule: Array.isArray(evt.schedule) && evt.schedule.length > 0
+        ? evt.schedule.map(s => ({ time: s.time || '', title: s.title || '' }))
+        : [
+            { time: '18:30', title: 'VIP Doors, Merch Pop-Up & Spatial Soundcheck Lounge' },
+            { time: '19:45', title: `Opening Act & DJ Set (${evt.genre || 'Live Showcase'})` },
+            { time: '21:15', title: `${evt.artist || 'Headliner'} — Live Audio-Visual Showcase` },
+            { time: '23:00', title: 'Afterparty & Live Stream Encore' },
+          ],
       description: evt.description || '',
       payment_mode: evt.payment_mode || 'paid',
       seating_capacity: Number(evt.seating_capacity ?? 100),
@@ -430,6 +439,7 @@ export default function LiveEventsSection({ sessionUser }) {
           mc: editForm.mc,
           entertainers: editForm.entertainers,
           epk_links: buildSubmittedEpkLinks(),
+          schedule: (editForm.schedule || []).filter(s => (s.time || '').trim() || (s.title || '').trim()),
           description: editForm.description,
           payment_mode: editForm.payment_mode,
           seating_capacity: Number(editForm.seating_capacity),
@@ -444,6 +454,7 @@ export default function LiveEventsSection({ sessionUser }) {
         if (selectedEventDetail?.id === editingEvent.id) {
           setSelectedEventDetail(data.event);
         }
+        window.dispatchEvent(new CustomEvent('tunemavens:event-updated', { detail: data.event }));
       }
       setEditingEvent(null);
       showEventNotice('success', `Updated "${editForm.title}".`);
@@ -2443,6 +2454,17 @@ export default function LiveEventsSection({ sessionUser }) {
                     >
                       <RiTicket2Fill size={15} /> {isFreeRsvp ? 'RSVP & Guest List' : 'View Event & Passes'}
                     </button>
+                    <button
+                      type="button"
+                      className="btn-rsvp-waitlist"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenEventPage(evt);
+                      }}
+                      data-testid={`btn-view-event-${evt.id}`}
+                    >
+                      <RiArrowRightLine size={14} /> View Event
+                    </button>
                     {(isFreeRsvp || Boolean(evt.is_at_capacity)) && (
                       <button 
                         className="btn-rsvp-waitlist"
@@ -3089,6 +3111,59 @@ export default function LiveEventsSection({ sessionUser }) {
                   value={editForm.description}
                   onChange={e => setEditForm(p => ({ ...p, description: e.target.value }))}
                 />
+              </div>
+              <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px', padding: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <label className="events-field-label" style={{ margin: 0 }}>
+                    Stage Timeline (Run of Show &amp; Set Times)
+                  </label>
+                  <button
+                    type="button"
+                    className="events-btn-secondary"
+                    style={{ padding: '4px 10px', fontSize: '11px' }}
+                    onClick={() => setEditForm(p => ({ ...p, schedule: [...(p.schedule || []), { time: '22:00', title: '' }] }))}
+                  >
+                    + Add Slot
+                  </button>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {(editForm.schedule || []).map((slot, idx) => (
+                    <div key={idx} style={{ display: 'grid', gridTemplateColumns: '105px 1fr auto', gap: '8px', alignItems: 'center' }}>
+                      <input
+                        className="events-input"
+                        value={slot.time}
+                        placeholder="18:30"
+                        onChange={e => {
+                          const val = e.target.value;
+                          setEditForm(p => ({
+                            ...p,
+                            schedule: (p.schedule || []).map((item, i) => (i === idx ? { ...item, time: val } : item)),
+                          }));
+                        }}
+                      />
+                      <input
+                        className="events-input"
+                        value={slot.title}
+                        placeholder="Set / Activity Title"
+                        onChange={e => {
+                          const val = e.target.value;
+                          setEditForm(p => ({
+                            ...p,
+                            schedule: (p.schedule || []).map((item, i) => (i === idx ? { ...item, title: val } : item)),
+                          }));
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setEditForm(p => ({ ...p, schedule: (p.schedule || []).filter((_, i) => i !== idx) }))}
+                        style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.35)', color: '#fca5a5', borderRadius: '3px', padding: '6px 9px', fontSize: '11px', cursor: 'pointer' }}
+                        title="Remove slot"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
                 <button type="button" className="events-btn-secondary" onClick={() => setEditingEvent(null)}>

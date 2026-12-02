@@ -694,6 +694,7 @@ class EventConfigUpdateRequest(BaseModel):
     featured_pos_y: Optional[float] = Field(default=None, ge=0.0, le=100.0)
     epk_links: Optional[List[Dict[str, Any]]] = None
     tiers: Optional[List[Dict[str, Any]]] = None
+    schedule: Optional[List[Dict[str, Any]]] = None
 
 
 class GuestInviteItem(BaseModel):
@@ -1799,7 +1800,7 @@ def update_event_config(event_id: str, payload: EventConfigUpdateRequest, user=D
     for field in (
         "title", "artist", "genre", "status", "venue", "city", "country", "country_code",
         "date_display", "date_iso", "time", "image_url", "featured_pos_x", "featured_pos_y",
-        "description", "hosts", "mc", "entertainers", "epk_links", "tiers",
+        "description", "hosts", "mc", "entertainers", "epk_links", "tiers", "schedule",
     ):
         val = getattr(payload, field, None)
         if val is not None:
@@ -1817,7 +1818,7 @@ def update_event_config(event_id: str, payload: EventConfigUpdateRequest, user=D
     updates["updated_at"] = datetime.now(timezone.utc).isoformat()
 
     if db is not None and updates:
-        db.live_events.update_one({"id": event_id}, {"$set": updates})
+        db.live_events.update_one({"id": event_id}, {"$set": updates}, upsert=True)
 
     merged = dict(event, **updates)
     enriched_after = _enrich_event_with_rsvp(merged, include_lists=True)
