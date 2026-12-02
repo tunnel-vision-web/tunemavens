@@ -2398,3 +2398,45 @@ def create_crm_contact(payload: Dict[str, Any]):
     doc.pop("_id", None)
     doc["created_at"] = doc["created_at"].isoformat()
     return {"contact": doc, "status": "created"}
+
+
+class AppWaitlistRequest(BaseModel):
+    name: Optional[str] = ""
+    email: str
+    phone: Optional[str] = ""
+    app_name: Optional[str] = "TuneMavens Native Apps"
+    platform: Optional[str] = "both"
+
+
+@router.post("/api/crm/app-waitlist", status_code=status.HTTP_201_CREATED)
+def join_app_launch_waitlist(payload: AppWaitlistRequest):
+    """Register a user in Smart CRM to be notified when native apps launch on Play Store / App Store."""
+    clean_email = (payload.email or "").strip().lower()
+    if not clean_email or "@" not in clean_email:
+        raise HTTPException(status_code=400, detail="A valid email address is required.")
+
+    app_label = (payload.app_name or "TuneMavens Native Apps").strip()
+    plat_label = (payload.platform or "both").strip().lower()
+    clean_name = (payload.name or "").strip() or clean_email.split("@")[0]
+    clean_phone = (payload.phone or "").strip() or None
+
+    from services.crm_ingest import sync_lead_to_smart_crm
+    sync_lead_to_smart_crm(
+        email=clean_email,
+        name=clean_name,
+        phone=clean_phone,
+        source=f"App Coming Soon Waitlist ({app_label} · {plat_label})",
+        system_key="app_launch_waitlist",
+        group_name="Native App Launch Waitlist",
+        group_description="Users opted in to be notified when TuneMavens, TuneStream, SyncMavens & TunePay launch on Google Play and Apple App Store.",
+        list_type="app_launch_waitlist",
+        notes=f"Requested notification for {app_label} ({plat_label})",
+    )
+
+    return {
+        "status": "success",
+        "email": clean_email,
+        "app_name": app_label,
+        "platform": plat_label,
+        "message": f"You're on the Smart CRM launch list for {app_label}! We'll notify you as soon as it's live on Google Play and the Apple App Store.",
+    }

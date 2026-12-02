@@ -17,6 +17,8 @@ import { FaAmazon } from 'react-icons/fa';
 import smLogo from './assets/syncmavens-logo.png';
 import smIcon from './assets/syncmavens-icon.png';
 import MavenAssistantOverlay from './components/MavenAssistantOverlay.jsx';
+import BetaBadge from './components/common/BetaBadge.jsx';
+import AppComingSoonModal from './components/common/AppComingSoonModal.jsx';
 import './App.css';
 
 // Import local hero backgrounds copied and generated for syncmavens
@@ -1028,7 +1030,12 @@ function AppContent() {
                       style={{ height: '32px', width: 'auto', display: 'block' }} 
                     />
                   )}
-                  <span style={{ fontSize: isIconMenu ? '7.5px' : '9px', fontWeight: 800, letterSpacing: '1px', textTransform: 'uppercase', color: '#00f0ff', marginTop: isIconMenu ? '2px' : '-3px', alignSelf: isIconMenu ? 'center' : 'flex-end' }}>beta</span>
+                  <BetaBadge
+                    fontSize={isIconMenu ? '7.5px' : '9px'}
+                    letterSpacing="1px"
+                    marginTop={isIconMenu ? '2px' : '-3px'}
+                    style={{ alignSelf: isIconMenu ? 'center' : 'flex-end' }}
+                  />
                 </div>
               </Link>
             </div>
@@ -2684,7 +2691,7 @@ function AppContent() {
                   className="logo-image-role logo-image logo-mobile-icon" 
                   onError={(e) => { e.currentTarget.src = '/favicon.png'; }}
                 />
-                <span className="logo-beta-tag" style={{ fontSize: '9px', fontWeight: 800, letterSpacing: '1px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-3px', alignSelf: 'flex-end' }}>beta</span>
+                <BetaBadge className="logo-beta-tag" fontSize="9px" letterSpacing="1px" marginTop="-3px" />
               </div>
             </Link>
             <a
@@ -4614,11 +4621,12 @@ function DashboardAppsView({ standalone }) {
 // Native Apps View
 // ==========================================
 function NativeAppsView({ standalone }) {
-  const StoreButton = ({ kind, label, sublabel }) => (
+  const [comingSoonState, setComingSoonState] = useState(null);
+  const StoreButton = ({ kind, label, sublabel, appName = 'SyncMavens Ecosystem' }) => (
     <button
       type="button"
       className="store-cta"
-      onClick={() => alert(`${label} listing for the ${kind} build coming soon.`)}
+      onClick={() => setComingSoonState({ appName, platform: kind === 'ios' ? 'ios' : 'android' })}
       style={{ width: '100%' }}
     >
       <div className="store-cta-icon" style={{ marginRight: '8px', display: 'flex', alignItems: 'center' }}>
@@ -4722,8 +4730,8 @@ function NativeAppsView({ standalone }) {
                 </ul>
 
                 <div className="native-app-store-row" style={{ width: '100%', marginTop: 'auto' }}>
-                  <StoreButton kind="ios" label="App Store" sublabel="Download on the" />
-                  <StoreButton kind="android" label="Google Play" sublabel="Get it on" />
+                  <StoreButton kind="ios" label="App Store" sublabel="Download on the" appName={a.name} />
+                  <StoreButton kind="android" label="Google Play" sublabel="Get it on" appName={a.name} />
                 </div>
 
                 <div className="native-app-meta">
@@ -4736,6 +4744,12 @@ function NativeAppsView({ standalone }) {
           })}
         </div>
       </div>
+      <AppComingSoonModal
+        isOpen={Boolean(comingSoonState)}
+        onClose={() => setComingSoonState(null)}
+        appName={comingSoonState?.appName || 'SyncMavens Native App'}
+        initialPlatform={comingSoonState?.platform || 'both'}
+      />
     </div>
   );
 }

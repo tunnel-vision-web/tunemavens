@@ -1,5 +1,7 @@
 import OnboardingTasteModal, { AUTHORITATIVE_CREATORS_FOR_TASTE, GENRES_LIST } from './components/common/OnboardingTasteModal.jsx';
 import MavenAssistantOverlay from './components/common/MavenAssistantOverlay.jsx';
+import BetaBadge from './components/common/BetaBadge.jsx';
+import AppComingSoonModal from './components/common/AppComingSoonModal.jsx';
 import { initPlaybackSync, broadcastPlaybackStart, broadcastPlaybackStop } from './lib/playbackSync.js';
 import ConsumerSupportCommunityView from './components/community/ConsumerSupportCommunityView.jsx';
 import HiFiAudioPlayer from './components/player/HiFiAudioPlayer.jsx';
@@ -702,6 +704,7 @@ function AppContent() {
 }
 
 function EcosystemAppsPanel({ setActiveTab }) {
+  const [comingSoonPlatform, setComingSoonPlatform] = useState(null);
   const apps = [
     {
       id: 'consumer',
@@ -880,7 +883,7 @@ function EcosystemAppsPanel({ setActiveTab }) {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', width: '100%' }}>
               <button 
                 type="button" 
-                onClick={() => setActiveTab && setActiveTab(app.actionTab)}
+                onClick={() => setComingSoonPlatform({ appName: app.title || 'TuneStream', platform: 'ios' })}
                 style={{ 
                   cursor: 'pointer', 
                   background: 'rgba(255,255,255,0.04)', 
@@ -905,7 +908,7 @@ function EcosystemAppsPanel({ setActiveTab }) {
               </button>
               <button 
                 type="button" 
-                onClick={() => setActiveTab && setActiveTab(app.actionTab)}
+                onClick={() => setComingSoonPlatform({ appName: app.title || 'TuneStream', platform: 'android' })}
                 style={{ 
                   cursor: 'pointer', 
                   background: 'rgba(255,255,255,0.04)', 
@@ -932,6 +935,12 @@ function EcosystemAppsPanel({ setActiveTab }) {
           </div>
         ))}
       </div>
+      <AppComingSoonModal
+        isOpen={Boolean(comingSoonPlatform)}
+        onClose={() => setComingSoonPlatform(null)}
+        appName={comingSoonPlatform?.appName || 'TuneStream Native App'}
+        initialPlatform={comingSoonPlatform?.platform || 'both'}
+      />
     </div>
   );
 }
@@ -5162,7 +5171,12 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
               ) : (
                 <img src={tsLogo} alt="TuneStream" className="sidebar-logo-img" />
               )}
-              <span style={{ fontSize: isIconMenu ? '7.5px' : '9px', fontWeight: 800, letterSpacing: '1px', textTransform: 'uppercase', color: '#00f0ff', marginTop: isIconMenu ? '2px' : '-3px', alignSelf: isIconMenu ? 'center' : 'flex-end' }}>beta</span>
+              <BetaBadge
+                fontSize={isIconMenu ? '7.5px' : '9px'}
+                letterSpacing="1px"
+                marginTop={isIconMenu ? '2px' : '-3px'}
+                style={{ alignSelf: isIconMenu ? 'center' : 'flex-end' }}
+              />
             </div>
             {!isIconMenu && (
               <span data-no-i18n="true" style={{ fontSize: '10px', color: '#00f2fe', letterSpacing: '0.4px', fontWeight: 700, textTransform: 'lowercase', marginTop: '2px' }}>

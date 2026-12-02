@@ -7,6 +7,7 @@ import {
   RiRefreshLine, RiSparklingFill
 } from 'react-icons/ri';
 import tsLogo from '../../assets/logos/tunestream-logo.png';
+import AppComingSoonModal from './AppComingSoonModal.jsx';
 
 export default function AppDownloadModal({
   isOpen,
@@ -19,6 +20,7 @@ export default function AppDownloadModal({
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [installStatus, setInstallStatus] = useState('idle'); // 'idle' | 'installing' | 'installed'
   const [copiedCode, setCopiedCode] = useState(false);
+  const [comingSoonPlatform, setComingSoonPlatform] = useState(null);
 
   // Detect user's current device on mount
   useEffect(() => {
@@ -252,17 +254,13 @@ export default function AppDownloadModal({
                     </p>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <a
-                      href="https://testflight.apple.com/join/tunestream"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => {
-                        console.log('Opening TestFlight...');
-                      }}
+                    <button
+                      type="button"
+                      onClick={() => setComingSoonPlatform('ios')}
                       style={{
                         background: '#0071e3',
                         color: '#fff',
-                        textDecoration: 'none',
+                        border: 'none',
                         padding: '8px 10px',
                         borderRadius: '3px',
                         fontWeight: 700,
@@ -270,11 +268,12 @@ export default function AppDownloadModal({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: '6px'
+                        gap: '6px',
+                        cursor: 'pointer',
                       }}
                     >
-                      <RiAppleFill size={15} /> Open in Apple TestFlight
-                    </a>
+                      <RiAppleFill size={15} /> App Store (Coming Soon)
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleCopy('https://testflight.apple.com/join/tunestream')}
@@ -316,17 +315,13 @@ export default function AppDownloadModal({
                     </p>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <a
-                      href="https://play.google.com/store/apps/details?id=co.tunestream.app"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => {
-                        console.log('Opening Google Play...');
-                      }}
+                    <button
+                      type="button"
+                      onClick={() => setComingSoonPlatform('android')}
                       style={{
                         background: '#10b981',
                         color: '#060813',
-                        textDecoration: 'none',
+                        border: 'none',
                         padding: '8px 10px',
                         borderRadius: '3px',
                         fontWeight: 800,
@@ -334,11 +329,12 @@ export default function AppDownloadModal({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        gap: '6px'
+                        gap: '6px',
+                        cursor: 'pointer',
                       }}
                     >
-                      <RiGooglePlayFill size={15} /> Get on Google Play
-                    </a>
+                      <RiGooglePlayFill size={15} /> Google Play (Coming Soon)
+                    </button>
                     <button
                       type="button"
                       onClick={() => setActiveTab('apk')}
@@ -571,6 +567,12 @@ export default function AppDownloadModal({
 
         </div>
       </div>
+      <AppComingSoonModal
+        isOpen={Boolean(comingSoonPlatform)}
+        onClose={() => setComingSoonPlatform(null)}
+        appName="TuneStream Native App"
+        initialPlatform={comingSoonPlatform || 'both'}
+      />
     </div>
   );
 }

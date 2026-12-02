@@ -4,6 +4,7 @@ import { RiArrowDownSFill, RiFileList3Line, RiStackFill, RiSmartphoneFill, RiQue
 import { ROLE_LOGOS, getServiceUrl } from '../PerfectForSidebar.jsx'
 import RegionSwitcher from '../../RegionSwitcher.jsx'
 import { useRegion } from '../../RegionContext.jsx'
+import BetaBadge from './BetaBadge.jsx'
 
 // Sub-app paths that should NOT be stored as a "last tunemavens page"
 const SUB_APP_PATHS = [
@@ -466,7 +467,7 @@ export default function Navbar({ sessionUser }) {
                 alt="TuneMavens Logo" 
                 className="logo-image" 
               />
-              <span style={{ fontSize: '10px', fontWeight: 800, letterSpacing: '1.2px', textTransform: 'uppercase', color: '#00f0ff', marginTop: '-3px', alignSelf: 'flex-end' }}>beta</span>
+              <BetaBadge fontSize="10px" letterSpacing="1.2px" marginTop="-3px" />
             </div>
           </Link>
         )}
