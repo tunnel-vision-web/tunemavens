@@ -137,9 +137,15 @@ export function SEORouteListener() {
       normPath.startsWith('/sso') ||
       normPath.startsWith('/embed');
 
-    const baseUrl = (cfg.base_url || 'https://tunemavens.com').replace(/\/$/, '');
-    const tpl = cfg.title_template || '%s | TuneMavens';
-    const rawTitle = page?.title || cfg.default_title || 'TuneMavens';
+    const rawBaseUrl = (cfg.base_url || 'https://tunemavens.com').replace(/\/$/, '');
+    const baseUrl = /intermaven\.io/i.test(rawBaseUrl) ? 'https://tunemavens.com' : rawBaseUrl;
+    const rawTpl = cfg.title_template || '%s | TuneMavens';
+    const tpl = /intermaven/i.test(rawTpl) ? '%s | TuneMavens' : rawTpl;
+    const cfgDefaultTitle = cfg.default_title && !/intermaven/i.test(cfg.default_title)
+      ? cfg.default_title
+      : 'TuneMavens — AI-Assisted Music Operations & Unified Credit Platform';
+    const rawSiteName = cfg.site_name && !/intermaven/i.test(cfg.site_name) ? cfg.site_name : 'TuneMavens';
+    const rawTitle = page?.title || cfgDefaultTitle;
     const fullTitle =
       page?.title && tpl.includes('%s') ? tpl.replace('%s', page.title) : rawTitle;
     const desc = page?.description || cfg.default_description || '';
@@ -156,7 +162,7 @@ export function SEORouteListener() {
     upsertCanonical(canonical);
 
     // Open Graph & Twitter
-    upsertMeta('property', 'og:site_name', cfg.site_name || 'TuneMavens');
+    upsertMeta('property', 'og:site_name', rawSiteName);
     upsertMeta('property', 'og:title', ogTitle);
     upsertMeta('property', 'og:description', ogDesc);
     upsertMeta('property', 'og:url', canonical);

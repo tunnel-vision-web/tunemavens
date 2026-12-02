@@ -46,6 +46,8 @@ HOST_ROUTES = {
         {"path": "/publishing", "changefreq": "weekly", "priority": "0.8"},
         {"path": "/distribution", "changefreq": "weekly", "priority": "0.8"},
         {"path": "/sync-placement", "changefreq": "weekly", "priority": "0.8"},
+        {"path": "/launch", "changefreq": "weekly", "priority": "0.9"},
+        {"path": "/intro", "changefreq": "weekly", "priority": "0.9"},
         {"path": "/help", "changefreq": "monthly", "priority": "0.6"},
     ],
     "tunestream.co": [
@@ -321,23 +323,56 @@ for legacy_path, target_path in LEGACY_REDIRECT_MAP.items():
 
 @router.get("/api/seo/public")
 def get_public_seo_bundle():
-    """Return global SEO configuration, page overrides, and Organization JSON-LD."""
-    cfg = db.seo_config.find_one({"_id": "global"}, {"_id": 0}) or {
+    """Return global TuneMavens SEO configuration, page overrides, and Organization JSON-LD."""
+    # Always use isolated tunemavens_seo_* collections so Intermaven's shared db.seo_config never leaks into TuneMavens
+    cfg = (db.tunemavens_seo_config.find_one({"_id": "global"}, {"_id": 0}) if db is not None else None) or {}
+
+    default_cfg = {
         "site_name": "TuneMavens",
         "base_url": "https://tunemavens.com",
-        "default_title": "TuneMavens — Unified Audio, Sync & Creator Ecosystem",
+        "title_template": "%s | TuneMavens",
+        "default_title": "TuneMavens — AI-Assisted Music Operations & Unified Credit Platform",
+        "default_description": "The operating system for African and diaspora music creators, record labels, DJs, and supervisors.",
+        "default_og_image": "/heroes/hero_music_1.png",
+        "twitter_card": "summary_large_image",
+        "twitter_handle": "@tunemavens",
     }
-    pages_by_path = {}
-    for p in db.seo_pages.find({}, {"_id": 0}).limit(200):
-        if p.get("path"):
-            pages_by_path[p["path"]] = p
+
+    merged_cfg = {**default_cfg, **cfg}
+    # Guard against any legacy Intermaven branding in stored config
+    for key in ("site_name", "title_template", "default_title"):
+        val = str(merged_cfg.get(key) or "")
+        if "intermaven" in val.lower():
+            merged_cfg[key] = default_cfg[key]
+    if "intermaven.io" in str(merged_cfg.get("base_url") or "").lower():
+        merged_cfg["base_url"] = default_cfg["base_url"]
+
+    pages_by_path = {
+        "/launch": {
+            "path": "/launch",
+            "title": "Ecosystem Launch & Featured Event",
+            "description": "Explore the TuneMavens ecosystem, RSVP to our featured launch event, onboard in 60 seconds, and read essential system guides.",
+            "noindex": False,
+        },
+        "/intro": {
+            "path": "/intro",
+            "title": "Ecosystem Launch & Featured Event",
+            "description": "Explore the TuneMavens ecosystem, RSVP to our featured launch event, onboard in 60 seconds, and read essential system guides.",
+            "noindex": False,
+        },
+    }
+    if db is not None:
+        for p in db.tunemavens_seo_pages.find({}, {"_id": 0}).limit(200):
+            if p.get("path"):
+                pages_by_path[p["path"]] = p
+
     return {
-        "global": cfg,
+        "global": merged_cfg,
         "pages": pages_by_path,
         "organization_json_ld": {
             "@context": "https://schema.org",
             "@type": "Organization",
-            "name": cfg.get("site_name", "TuneMavens"),
-            "url": cfg.get("base_url", "https://tunemavens.com"),
+            "name": merged_cfg.get("site_name", "TuneMavens"),
+            "url": merged_cfg.get("base_url", "https://tunemavens.com"),
         },
     }

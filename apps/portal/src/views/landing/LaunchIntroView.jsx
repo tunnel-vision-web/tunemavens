@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   RiSparkling2Fill,
@@ -15,9 +15,11 @@ import {
   RiCheckLine,
   RiTimeLine,
   RiCloseCircleLine,
+  RiGroupLine,
 } from 'react-icons/ri';
-import { API_BASE, tokenStore } from '../../lib/api.js';
+import { API_BASE, normalizeMediaUrl, tokenStore } from '../../lib/api.js';
 import { INITIAL_BLOG_ARTICLES } from '../../data/blogArticles.js';
+import SEO from '../../components/SEO.jsx';
 
 const GENRE_OPTIONS = [
   'Afrobeats',
@@ -65,6 +67,8 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
   const navigate = useNavigate();
 
   const [event, setEvent] = useState(null);
+  const [guestBundle, setGuestBundle] = useState({ invited_guests: [], confirmed_guests: [] });
+  const [guestListTab, setGuestListTab] = useState('invited'); // 'invited' | 'confirmed'
   const [eventLoading, setEventLoading] = useState(true);
   const [eventTab, setEventTab] = useState('rsvp'); // 'rsvp' | 'ticket' | 'waitlist' | 'cancel'
   const [eventError, setEventError] = useState('');
@@ -73,7 +77,6 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
   const [rsvpName, setRsvpName] = useState(searchParams.get('name') || '');
   const [rsvpEmail, setRsvpEmail] = useState(searchParams.get('email') || '');
   const [rsvpPhone, setRsvpPhone] = useState(searchParams.get('phone') || '');
-  const [rsvpRole, setRsvpRole] = useState('consumer');
   const [rsvpZone, setRsvpZone] = useState('seating');
   const [rsvpGuests, setRsvpGuests] = useState(0);
   const [rsvpCity, setRsvpCity] = useState('Nairobi');
@@ -91,6 +94,7 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
   const [waitlistSubmitting, setWaitlistSubmitting] = useState(false);
   const [waitlistResult, setWaitlistResult] = useState(null);
   const [cancelEmail, setCancelEmail] = useState('');
+  const [cancelSubmitting, setCancelSubmitting] = useState(false);
   const [cancelResult, setCancelResult] = useState(null);
 
   // Quick 60s Onboarding State
@@ -105,35 +109,64 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
   const [onbResult, setOnbResult] = useState(null);
   const [onbError, setOnbError] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      setEventLoading(true);
-      try {
-        const res = await fetch(`${API_BASE}/api/events/featured`);
-        if (res.ok) {
-          const data = await res.json();
-          if (active && data?.featured_event) {
-            setEvent(data.featured_event);
-            const firstTier = data.featured_event.ticket_tiers?.[0]?.id || 'ga';
-            setSelectedTierId(firstTier);
-            if (data.featured_event.payment_mode === 'paid') {
-              setEventTab('ticket');
+  const loadFeaturedAndGuests = useCallback(async () => {
+    setEventLoading(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/events/featured`);
+      if (res.ok) {
+        const data = await res.json();
+        const ev = data?.featured_event;
+        if (ev) {
+          setEvent(ev);
+          const firstTier = ev.tiers?.[0]?.tier_id || ev.ticket_tiers?.[0]?.id || 'ga';
+          setSelectedTierId((prev) => prev || firstTier);
+          if (ev.payment_mode === 'paid') {
+            setEventTab((prev) => (prev === 'rsvp' ? 'ticket' : prev));
+          }
+          try {
+            const gRes = await fetch(`${API_BASE}/api/events/${encodeURIComponent(ev.id)}/guest-list`);
+            if (gRes.ok) {
+              const gData = await gRes.json();
+              setGuestBundle({
+                invited_guests: Array.isArray(gData.invited_guests) ? gData.invited_guests : [],
+                confirmed_guests: Array.isArray(gData.confirmed_guests) ? gData.confirmed_guests : [],
+              });
             }
+          } catch {
+            // ignore guest list fetch error
           }
         }
-      } catch {
-        // ignore
-      } finally {
-        if (active) setEventLoading(false);
       }
-    })();
-    return () => { active = false; };
+    } catch {
+      // ignore
+    } finally {
+      setEventLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadFeaturedAndGuests();
+  }, [loadFeaturedAndGuests]);
 
   const importantArticles = FEATURED_ARTICLE_SLUGS
     .map((slug) => INITIAL_BLOG_ARTICLES.find((a) => a.slug === slug))
     .filter(Boolean);
+
+  const isFreeRsvp = event?.payment_mode === 'free_rsvp';
+  const maxAdditional = event?.max_additional_guests ?? 2;
+  const rsvpSummary = event?.rsvp_summary || {};
+  const seatingCap = rsvpSummary.seating_capacity ?? event?.seating_capacity ?? 0;
+  const seatingRem = rsvpSummary.seating_remaining ?? seatingCap;
+  const seatingConf = rsvpSummary.seating_confirmed ?? 0;
+  const standingCap = rsvpSummary.standing_capacity ?? event?.standing_capacity ?? 0;
+  const standingRem = rsvpSummary.standing_remaining ?? standingCap;
+  const standingConf = rsvpSummary.standing_confirmed ?? 0;
+  const totalCap = rsvpSummary.total_capacity ?? event?.capacity ?? (seatingCap + standingCap);
+  const totalRem = rsvpSummary.total_remaining ?? totalCap;
+  const eventImageUrl = normalizeMediaUrl(event?.image_url || event?.cover_image || '');
+  const eventTiers = (event?.tiers && event.tiers.length > 0)
+    ? event.tiers
+    : [{ tier_id: 'ga', name: 'General Admission', price_usd: 25, price_kes: 3250, available: 28 }];
 
   const handleRsvpSubmit = async (e) => {
     e.preventDefault();
@@ -146,18 +179,18 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           event_id: event.id,
-          name: rsvpName.trim(),
-          email: rsvpEmail.trim(),
-          phone: rsvpPhone.trim(),
-          persona: rsvpRole,
-          zone: rsvpZone,
-          additional_guests: Number(rsvpGuests) || 0,
+          fan_name: rsvpName.trim(),
+          fan_email: rsvpEmail.trim(),
+          fan_phone: rsvpPhone.trim() || null,
+          attendance_type: rsvpZone,
+          additional_guests: Math.min(maxAdditional, Math.max(0, Number(rsvpGuests) || 0)),
           city: rsvpCity.trim() || 'Nairobi',
         }),
       });
       const out = await res.json();
       if (!res.ok) throw new Error(out.detail || 'RSVP failed');
       setRsvpResult(out);
+      await loadFeaturedAndGuests();
     } catch (err) {
       setEventError(err?.message || 'Could not complete RSVP.');
     } finally {
@@ -178,15 +211,16 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
           event_id: event.id,
           tier_id: selectedTierId || 'ga',
           quantity: Number(ticketQty) || 1,
-          buyer_name: rsvpName.trim() || 'Guest',
-          buyer_email: rsvpEmail.trim(),
-          buyer_phone: rsvpPhone.trim(),
+          customer_name: rsvpName.trim() || 'Guest',
+          customer_email: rsvpEmail.trim(),
+          customer_phone: rsvpPhone.trim() || null,
           payment_method: paymentMethod,
         }),
       });
       const out = await res.json();
       if (!res.ok) throw new Error(out.detail || 'Ticket booking failed');
       setTicketResult(out);
+      await loadFeaturedAndGuests();
     } catch (err) {
       setEventError(err?.message || 'Ticket booking failed.');
     } finally {
@@ -204,10 +238,11 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: rsvpName.trim(),
-          email: rsvpEmail.trim(),
-          phone: rsvpPhone.trim(),
-          persona: rsvpRole,
+          fan_name: rsvpName.trim(),
+          fan_email: rsvpEmail.trim(),
+          city: rsvpCity.trim() || 'Nairobi',
+          preferred_zone: rsvpZone,
+          party_size: 1 + Math.max(0, Number(rsvpGuests) || 0),
         }),
       });
       const out = await res.json();
@@ -223,9 +258,13 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
   const handleCancelRsvp = async (e) => {
     e.preventDefault();
     if (!event?.id) return;
+    setCancelSubmitting(true);
     setEventError('');
     try {
-      const res = await fetch(`${API_BASE}/api/events/${encodeURIComponent(event.id)}/cancel-rsvp`, {
+      const endpoint = isFreeRsvp
+        ? `${API_BASE}/api/events/${encodeURIComponent(event.id)}/rsvp/cancel`
+        : `${API_BASE}/api/events/${encodeURIComponent(event.id)}/tickets/cancel`;
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cancelEmail.trim() }),
@@ -233,8 +272,12 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
       const out = await res.json();
       if (!res.ok) throw new Error(out.detail || 'Cancellation failed');
       setCancelResult(out);
+      setRsvpResult(null);
+      await loadFeaturedAndGuests();
     } catch (err) {
       setEventError(err?.message || 'Could not cancel RSVP.');
+    } finally {
+      setCancelSubmitting(false);
     }
   };
 
@@ -278,22 +321,29 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const activeGuests = guestListTab === 'invited' ? guestBundle.invited_guests : guestBundle.confirmed_guests;
+
   return (
     <div style={{ minHeight: '100vh', background: '#050811', color: '#f8fafc', paddingBottom: '80px' }}>
-      {/* Top Ecosystem Hero */}
+      <SEO
+        title="Ecosystem Launch & Featured Event"
+        description="Explore the TuneMavens ecosystem, RSVP to our featured launch event, view seating capacity and guest lists, onboard in 60 seconds, and read essential system guides."
+      />
+
+      {/* Top Ecosystem Hero (116px top padding clears fixed 80px navbar cleanly) */}
       <div style={{
         background: 'radial-gradient(circle at top right, rgba(37,211,102,0.12), transparent 45%), radial-gradient(circle at top left, rgba(34,211,238,0.14), transparent 50%), #070b16',
         borderBottom: '1px solid #1e293b',
-        padding: '48px 20px 44px',
+        padding: '116px 20px 44px',
       }}>
         <div style={{ maxWidth: '1120px', margin: '0 auto' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(37,211,102,0.12)', border: '1px solid rgba(37,211,102,0.35)', color: '#25d366', padding: '5px 12px', borderRadius: '999px', fontSize: '12px', fontWeight: '700', marginBottom: '16px' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(37,211,102,0.12)', border: '1px solid rgba(37,211,102,0.35)', color: '#25d366', padding: '5px 12px', borderRadius: '999px', fontSize: '12px', fontWeight: '700', marginBottom: '14px' }}>
             <RiWhatsappFill size={14} /> TuneMavens Official Launch &amp; Ecosystem Intro
           </div>
-          <h1 style={{ fontSize: 'clamp(28px, 4vw, 44px)', fontWeight: '900', lineHeight: '1.15', margin: '0 0 14px', letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: 'clamp(20px, 2.8vw, 31px)', fontWeight: '900', lineHeight: '1.2', margin: '0 0 12px', letterSpacing: '-0.02em' }}>
             One Unified Music, Sync &amp; Live Events Operating System
           </h1>
-          <p style={{ maxWidth: '760px', fontSize: '15.5px', lineHeight: '1.65', color: '#cbd5e1', margin: '0 0 24px' }}>
+          <p style={{ maxWidth: '760px', fontSize: '15px', lineHeight: '1.65', color: '#cbd5e1', margin: '0 0 22px' }}>
             TuneMavens connects <strong style={{ color: '#22d3ee' }}>TuneStream</strong> lossless distribution,{' '}
             <strong style={{ color: '#a855f7' }}>SyncMavens</strong> TV/film licensing briefs,{' '}
             <strong style={{ color: '#10b981' }}>TuneLedger</strong> waterfall royalties, and{' '}
@@ -303,21 +353,21 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
             <button
               type="button"
               onClick={() => scrollToSection('launch-event-section')}
-              style={{ background: '#25d366', color: '#04141a', border: 'none', borderRadius: '3px', padding: '12px 20px', fontSize: '14px', fontWeight: '800', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+              style={{ background: '#25d366', color: '#04141a', border: 'none', borderRadius: '3px', padding: '11px 18px', fontSize: '13.5px', fontWeight: '800', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
             >
               <RiCalendarEventFill size={16} /> RSVP to Launch Event
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('onboarding-section')}
-              style={{ background: '#22d3ee', color: '#04141a', border: 'none', borderRadius: '3px', padding: '12px 20px', fontSize: '14px', fontWeight: '800', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+              style={{ background: '#22d3ee', color: '#04141a', border: 'none', borderRadius: '3px', padding: '11px 18px', fontSize: '13.5px', fontWeight: '800', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
             >
               <RiUserAddFill size={16} /> 60-Second Onboarding
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('articles-section')}
-              style={{ background: 'rgba(255,255,255,0.05)', color: '#f8fafc', border: '1px solid #334155', borderRadius: '3px', padding: '12px 20px', fontSize: '14px', fontWeight: '700', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+              style={{ background: 'rgba(255,255,255,0.05)', color: '#f8fafc', border: '1px solid #334155', borderRadius: '3px', padding: '11px 18px', fontSize: '13.5px', fontWeight: '700', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
             >
               <RiBookOpenLine size={16} /> System Guides &amp; Articles
             </button>
@@ -341,196 +391,341 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
           ))}
         </div>
 
-        {/* FEATURED LAUNCH EVENT WITH ALL FUNCTIONS */}
+        {/* FEATURED LAUNCH EVENT WITH ALL FUNCTIONS + CAPACITY + INVITED GUESTS */}
         <section id="launch-event-section" style={{ background: '#0c1220', border: '1px solid #1e293b', borderRadius: '6px', overflow: 'hidden' }}>
           <div style={{ padding: '18px 24px', borderBottom: '1px solid #1e293b', background: '#090d16', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <RiCalendarEventFill size={20} color="#25d366" />
               <h2 style={{ margin: 0, fontSize: '18px', fontWeight: '800' }}>Featured Launch Event</h2>
+              {event?.status_label && (
+                <span style={{ fontSize: '10.5px', fontWeight: '800', padding: '3px 8px', borderRadius: '3px', background: 'rgba(34,211,238,0.15)', color: '#22d3ee' }}>
+                  {event.status_label}
+                </span>
+              )}
             </div>
             {event && (
               <span style={{ fontSize: '11.5px', fontWeight: '700', padding: '4px 10px', borderRadius: '999px', background: 'rgba(37,211,102,0.15)', color: '#25d366' }}>
-                {event.spots_remaining !== undefined ? `${event.spots_remaining} Spots Remaining` : 'Live Registration Open'}
+                {totalRem} / {totalCap} Total Spots Remaining
               </span>
             )}
           </div>
 
-          <div style={{ padding: '24px' }}>
+          <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
             {eventLoading ? (
               <div style={{ color: '#94a3b8', fontSize: '14px' }}>Loading launch event details...</div>
             ) : !event ? (
               <div style={{ color: '#94a3b8', fontSize: '14px' }}>No launch event is currently active. Check back soon or explore our ecosystem below!</div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
-                {/* Left: Event Details */}
-                <div>
-                  {event.cover_image && (
-                    <img
-                      src={event.cover_image}
-                      alt={event.title}
-                      style={{ width: '100%', height: '210px', objectFit: 'cover', borderRadius: '4px', marginBottom: '14px', border: '1px solid #1e293b' }}
-                    />
-                  )}
-                  <h3 style={{ margin: '0 0 8px', fontSize: '21px', fontWeight: '800', color: '#ffffff' }}>{event.title}</h3>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', fontSize: '12.5px', color: '#94a3b8', marginBottom: '12px' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                      <RiTimeLine color="#22d3ee" /> {event.date} {event.time ? `· ${event.time}` : ''}
-                    </span>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                      <RiMapPin2Fill color="#25d366" /> {event.venue || event.city || 'Nairobi & Global Livestream'}
-                    </span>
-                  </div>
-                  <p style={{ fontSize: '13.5px', color: '#cbd5e1', lineHeight: '1.6', margin: '0 0 14px' }}>
-                    {event.description || 'Join artists, DJs, labels, and music supervisors for the official TuneMavens Ecosystem Launch Showcase.'}
-                  </p>
-                  {Array.isArray(event.lineup) && event.lineup.length > 0 && (
-                    <div style={{ fontSize: '12px', color: '#94a3b8' }}>
-                      <strong style={{ color: '#f8fafc' }}>Lineup:</strong> {event.lineup.join(' · ')}
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
+                  {/* Left: Actual Event Poster, Metadata & Capacity Breakdown */}
+                  <div>
+                    {eventImageUrl && (
+                      <div style={{ background: '#060813', border: '1px solid #1e293b', borderRadius: '4px', marginBottom: '14px', overflow: 'hidden', display: 'flex', justifyContent: 'center', alignItems: 'center', maxHeight: '320px' }}>
+                        <img
+                          src={eventImageUrl}
+                          alt={event.title}
+                          style={{ width: '100%', maxHeight: '320px', objectFit: 'contain' }}
+                        />
+                      </div>
+                    )}
+                    <h3 style={{ margin: '0 0 8px', fontSize: '20px', fontWeight: '800', color: '#ffffff' }}>{event.title}</h3>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', fontSize: '12.5px', color: '#94a3b8', marginBottom: '12px' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <RiTimeLine color="#22d3ee" /> {event.date_display || event.date_iso || 'Live Showcase'} {event.time ? `· ${event.time}` : ''}
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <RiMapPin2Fill color="#25d366" /> {event.venue}{event.city ? `, ${event.city}` : ''}
+                      </span>
                     </div>
-                  )}
+
+                    {/* Seating & Standing Capacity Telemetry */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '14px' }}>
+                      <div style={{ background: '#090d16', border: '1px solid #1e293b', borderRadius: '4px', padding: '10px' }}>
+                        <div style={{ fontSize: '10.5px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>Seating</div>
+                        <div style={{ fontSize: '15px', fontWeight: '800', color: '#22d3ee', marginTop: '2px' }}>{seatingRem} / {seatingCap}</div>
+                        <div style={{ fontSize: '10.5px', color: '#64748b' }}>{seatingConf} confirmed</div>
+                      </div>
+                      <div style={{ background: '#090d16', border: '1px solid #1e293b', borderRadius: '4px', padding: '10px' }}>
+                        <div style={{ fontSize: '10.5px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>Standing</div>
+                        <div style={{ fontSize: '15px', fontWeight: '800', color: '#a855f7', marginTop: '2px' }}>{standingRem} / {standingCap}</div>
+                        <div style={{ fontSize: '10.5px', color: '#64748b' }}>{standingConf} confirmed</div>
+                      </div>
+                      <div style={{ background: '#090d16', border: '1px solid #1e293b', borderRadius: '4px', padding: '10px' }}>
+                        <div style={{ fontSize: '10.5px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: '700' }}>Guest Policy</div>
+                        <div style={{ fontSize: '14px', fontWeight: '800', color: '#25d366', marginTop: '2px' }}>Max +{maxAdditional}</div>
+                        <div style={{ fontSize: '10.5px', color: '#64748b' }}>{rsvpSummary.invited_count ?? guestBundle.invited_guests.length} invited</div>
+                      </div>
+                    </div>
+
+                    <p style={{ fontSize: '13.5px', color: '#cbd5e1', lineHeight: '1.6', margin: '0 0 12px', whiteSpace: 'pre-line' }}>
+                      {event.description}
+                    </p>
+
+                    {/* Performers, Hosts, MC & EPK Links */}
+                    <div style={{ fontSize: '12px', color: '#94a3b8', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {event.entertainers && <div><strong style={{ color: '#f8fafc' }}>Featured Talent:</strong> {event.entertainers}</div>}
+                      {event.mc && <div><strong style={{ color: '#f8fafc' }}>MC / Host:</strong> {event.mc}</div>}
+                      {event.is_live_stream_active && event.stream_url && (
+                        <div style={{ marginTop: '8px' }}>
+                          <Link
+                            to={event.stream_url.replace(/^#/, '')}
+                            style={{ background: 'rgba(168,85,247,0.14)', border: '1px solid rgba(168,85,247,0.4)', color: '#c084fc', borderRadius: '3px', padding: '5px 10px', fontSize: '11.5px', fontWeight: '700', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                          >
+                            <RiMusic2Fill size={13} /> Listen Live on TuneStream ↗
+                          </Link>
+                        </div>
+                      )}
+                      {Array.isArray(event.epk_links) && event.epk_links.length > 0 && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
+                          {event.epk_links.map((lk, i) => (
+                            lk.epk_url ? (
+                              <Link
+                                key={i}
+                                to={lk.epk_url}
+                                style={{ background: 'rgba(34,211,238,0.1)', border: '1px solid rgba(34,211,238,0.35)', color: '#22d3ee', borderRadius: '3px', padding: '4px 9px', fontSize: '11px', fontWeight: '700', textDecoration: 'none' }}
+                              >
+                                {lk.name} ({lk.role}) EPK ↗
+                              </Link>
+                            ) : (
+                              <span key={i} style={{ background: '#131c2d', border: '1px solid #1e293b', color: '#cbd5e1', borderRadius: '3px', padding: '4px 9px', fontSize: '11px' }}>
+                                {lk.name} · {lk.role}
+                              </span>
+                            )
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right: Full Event Functions (RSVP, Tickets, Waitlist, Cancel) */}
+                  <div style={{ background: '#090d16', border: '1px solid #1e293b', borderRadius: '4px', padding: '18px' }}>
+                    <div style={{ display: 'flex', gap: '6px', marginBottom: '16px', flexWrap: 'wrap' }}>
+                      {[
+                        ...(isFreeRsvp ? [{ id: 'rsvp', label: 'Free RSVP', icon: <RiCheckboxCircleFill size={14} /> }] : []),
+                        ...(!isFreeRsvp ? [{ id: 'ticket', label: 'Buy Tickets', icon: <RiTicket2Fill size={14} /> }] : []),
+                        { id: 'waitlist', label: 'Waitlist', icon: <RiTimeLine size={14} /> },
+                        { id: 'cancel', label: isFreeRsvp ? 'Cancel RSVP' : 'Cancel Ticket', icon: <RiCloseCircleLine size={14} /> },
+                      ].map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => { setEventTab(t.id); setEventError(''); }}
+                          style={{
+                            flex: 1,
+                            minWidth: '90px',
+                            padding: '8px 10px',
+                            borderRadius: '3px',
+                            border: `1px solid ${eventTab === t.id ? '#25d366' : '#1e293b'}`,
+                            background: eventTab === t.id ? 'rgba(37,211,102,0.14)' : '#0d1522',
+                            color: eventTab === t.id ? '#25d366' : '#94a3b8',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                            cursor: 'pointer',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '5px',
+                          }}
+                        >
+                          {t.icon} {t.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {eventError && (
+                      <div style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', color: '#fca5a5', padding: '9px 12px', borderRadius: '3px', fontSize: '12.5px', marginBottom: '12px' }}>
+                        {eventError}
+                      </div>
+                    )}
+
+                    {eventTab === 'rsvp' && isFreeRsvp && (
+                      rsvpResult ? (
+                        <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid #10b981', borderRadius: '4px', padding: '16px', fontSize: '13px', color: '#d1fae5' }}>
+                          <div style={{ fontWeight: '800', fontSize: '15px', color: '#34d399', marginBottom: '6px' }}>RSVP Confirmed!</div>
+                          <div>Pass ID: <strong style={{ fontFamily: 'monospace', color: '#fff' }}>{rsvpResult.rsvp?.rsvp_id || rsvpResult.rsvp_id || 'CONFIRMED'}</strong></div>
+                          <div style={{ marginTop: '6px', fontSize: '12px' }}>{rsvpResult.message || 'Your spot for the Launch Event is reserved and synced to Smart CRM.'}</div>
+                          <button type="button" onClick={() => setRsvpResult(null)} style={{ marginTop: '10px', background: 'rgba(255,255,255,0.08)', border: '1px solid #334155', color: '#e2e8f0', borderRadius: '3px', padding: '6px 12px', fontSize: '12px', cursor: 'pointer' }}>
+                            Register Another Guest
+                          </button>
+                        </div>
+                      ) : (
+                        <form onSubmit={handleRsvpSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          <input type="text" required minLength={2} placeholder="Full Name" value={rsvpName} onChange={(e) => setRsvpName(e.target.value)} style={INPUT_STYLE} />
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                            <input type="email" required minLength={5} placeholder="Email Address" value={rsvpEmail} onChange={(e) => setRsvpEmail(e.target.value)} style={INPUT_STYLE} />
+                            <input type="tel" placeholder="WhatsApp / Phone (+254...)" value={rsvpPhone} onChange={(e) => setRsvpPhone(e.target.value)} style={INPUT_STYLE} />
+                          </div>
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                            <select value={rsvpZone} onChange={(e) => setRsvpZone(e.target.value)} style={INPUT_STYLE}>
+                              <option value="seating">Seating ({seatingRem} left)</option>
+                              <option value="standing">Standing ({standingRem} left)</option>
+                            </select>
+                            <input type="number" min={0} max={maxAdditional} value={rsvpGuests} onChange={(e) => setRsvpGuests(e.target.value)} placeholder={`Extra Guests (0-${maxAdditional})`} style={INPUT_STYLE} />
+                          </div>
+                          <input type="text" value={rsvpCity} onChange={(e) => setRsvpCity(e.target.value)} placeholder="City (e.g. Nairobi)" style={INPUT_STYLE} />
+                          <button type="submit" disabled={rsvpSubmitting} style={{ background: '#25d366', color: '#04141a', border: 'none', borderRadius: '3px', padding: '11px', fontWeight: '800', fontSize: '13.5px', cursor: 'pointer' }}>
+                            {rsvpSubmitting ? 'Confirming RSVP...' : 'Confirm Free RSVP'}
+                          </button>
+                        </form>
+                      )
+                    )}
+
+                    {eventTab === 'ticket' && !isFreeRsvp && (
+                      ticketResult ? (
+                        <div style={{ background: 'rgba(34,211,238,0.12)', border: '1px solid #22d3ee', borderRadius: '4px', padding: '16px', fontSize: '13px', color: '#cffafe' }}>
+                          <div style={{ fontWeight: '800', fontSize: '15px', color: '#22d3ee', marginBottom: '6px' }}>Ticket Booking Confirmed!</div>
+                          <div>Reference: <strong style={{ fontFamily: 'monospace', color: '#fff' }}>{ticketResult.ticket?.ticket_id || ticketResult.ticket_id || 'BOOKED'}</strong></div>
+                          <div style={{ marginTop: '6px', fontSize: '12px' }}>{ticketResult.message || 'Ticket pass minted successfully.'}</div>
+                        </div>
+                      ) : (
+                        <form onSubmit={handleTicketSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          <select value={selectedTierId} onChange={(e) => setSelectedTierId(e.target.value)} style={INPUT_STYLE}>
+                            {eventTiers.map((tier) => (
+                              <option key={tier.tier_id} value={tier.tier_id}>
+                                {tier.name} — ${tier.price_usd} / KES {tier.price_kes} ({tier.available} left)
+                              </option>
+                            ))}
+                          </select>
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                            <input type="number" min={1} max={10} value={ticketQty} onChange={(e) => setTicketQty(e.target.value)} placeholder="Qty" style={INPUT_STYLE} />
+                            <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={INPUT_STYLE}>
+                              <option value="tunepay">TunePay Wallet</option>
+                              <option value="mpesa">M-Pesa STK Push</option>
+                              <option value="card">Card / Stripe</option>
+                            </select>
+                          </div>
+                          <input type="text" required minLength={2} placeholder="Buyer Full Name" value={rsvpName} onChange={(e) => setRsvpName(e.target.value)} style={INPUT_STYLE} />
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                            <input type="email" required minLength={5} placeholder="Buyer Email" value={rsvpEmail} onChange={(e) => setRsvpEmail(e.target.value)} style={INPUT_STYLE} />
+                            <input type="tel" placeholder="Phone (+254...)" value={rsvpPhone} onChange={(e) => setRsvpPhone(e.target.value)} style={INPUT_STYLE} />
+                          </div>
+                          <button type="submit" disabled={ticketSubmitting} style={{ background: '#22d3ee', color: '#04141a', border: 'none', borderRadius: '3px', padding: '11px', fontWeight: '800', fontSize: '13.5px', cursor: 'pointer' }}>
+                            {ticketSubmitting ? 'Processing Ticket...' : 'Book Event Ticket'}
+                          </button>
+                        </form>
+                      )
+                    )}
+
+                    {eventTab === 'waitlist' && (
+                      waitlistResult ? (
+                        <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid #10b981', borderRadius: '4px', padding: '16px', fontSize: '13px', color: '#d1fae5' }}>
+                          {waitlistResult.message || 'You are on the priority waitlist! We will notify you via Email & WhatsApp if spots open.'}
+                        </div>
+                      ) : (
+                        <form onSubmit={handleWaitlistSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          <input type="text" required minLength={2} placeholder="Full Name" value={rsvpName} onChange={(e) => setRsvpName(e.target.value)} style={INPUT_STYLE} />
+                          <input type="email" required minLength={5} placeholder="Email Address" value={rsvpEmail} onChange={(e) => setRsvpEmail(e.target.value)} style={INPUT_STYLE} />
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                            <select value={rsvpZone} onChange={(e) => setRsvpZone(e.target.value)} style={INPUT_STYLE}>
+                              <option value="seating">Prefer Seating</option>
+                              <option value="standing">Prefer Standing</option>
+                            </select>
+                            <input type="text" placeholder="City" value={rsvpCity} onChange={(e) => setRsvpCity(e.target.value)} style={INPUT_STYLE} />
+                          </div>
+                          <button type="submit" disabled={waitlistSubmitting} style={{ background: '#f59e0b', color: '#04141a', border: 'none', borderRadius: '3px', padding: '11px', fontWeight: '800', fontSize: '13.5px', cursor: 'pointer' }}>
+                            {waitlistSubmitting ? 'Joining Waitlist...' : 'Join Priority Waitlist'}
+                          </button>
+                        </form>
+                      )
+                    )}
+
+                    {eventTab === 'cancel' && (
+                      cancelResult ? (
+                        <div style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid #ef4444', borderRadius: '4px', padding: '14px', fontSize: '13px', color: '#fecaca' }}>
+                          {cancelResult.message || 'RSVP cancelled successfully.'}
+                        </div>
+                      ) : (
+                        <form onSubmit={handleCancelRsvp} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          <input type="email" required placeholder="Enter RSVP Email to Cancel" value={cancelEmail} onChange={(e) => setCancelEmail(e.target.value)} style={INPUT_STYLE} />
+                          <button type="submit" disabled={cancelSubmitting} style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: '3px', padding: '11px', fontWeight: '800', fontSize: '13.5px', cursor: 'pointer' }}>
+                            {cancelSubmitting ? 'Cancelling...' : 'Cancel My RSVP'}
+                          </button>
+                        </form>
+                      )
+                    )}
+                  </div>
                 </div>
 
-                {/* Right: Full Event Functions (RSVP, Tickets, Waitlist, Cancel) */}
-                <div style={{ background: '#090d16', border: '1px solid #1e293b', borderRadius: '4px', padding: '18px' }}>
-                  <div style={{ display: 'flex', gap: '6px', marginBottom: '16px', flexWrap: 'wrap' }}>
-                    {[
-                      { id: 'rsvp', label: 'Free RSVP', icon: <RiCheckboxCircleFill size={14} /> },
-                      { id: 'ticket', label: 'Buy Tickets', icon: <RiTicket2Fill size={14} /> },
-                      { id: 'waitlist', label: 'Waitlist', icon: <RiTimeLine size={14} /> },
-                      { id: 'cancel', label: 'Cancel RSVP', icon: <RiCloseCircleLine size={14} /> },
-                    ].map((t) => (
+                {/* Invited Guests & Confirmed RSVPs Directory (Reconciled with Smart CRM) */}
+                <div style={{ background: '#090d16', border: '1px solid #1e293b', borderRadius: '4px', padding: '16px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <RiGroupLine size={16} color="#22d3ee" />
+                      <span style={{ fontSize: '14px', fontWeight: '800', color: '#f8fafc' }}>
+                        Event Guest List &amp; Smart CRM Attendance
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
                       <button
-                        key={t.id}
                         type="button"
-                        onClick={() => { setEventTab(t.id); setEventError(''); }}
+                        onClick={() => setGuestListTab('invited')}
                         style={{
-                          flex: 1,
-                          minWidth: '90px',
-                          padding: '8px 10px',
+                          padding: '5px 12px',
                           borderRadius: '3px',
-                          border: `1px solid ${eventTab === t.id ? '#25d366' : '#1e293b'}`,
-                          background: eventTab === t.id ? 'rgba(37,211,102,0.14)' : '#0d1522',
-                          color: eventTab === t.id ? '#25d366' : '#94a3b8',
-                          fontSize: '12px',
+                          border: `1px solid ${guestListTab === 'invited' ? '#22d3ee' : '#1e293b'}`,
+                          background: guestListTab === 'invited' ? 'rgba(34,211,238,0.14)' : '#0d1522',
+                          color: guestListTab === 'invited' ? '#22d3ee' : '#94a3b8',
+                          fontSize: '11.5px',
                           fontWeight: '700',
                           cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '5px',
                         }}
                       >
-                        {t.icon} {t.label}
+                        Invited Guests ({guestBundle.invited_guests.length})
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={() => setGuestListTab('confirmed')}
+                        style={{
+                          padding: '5px 12px',
+                          borderRadius: '3px',
+                          border: `1px solid ${guestListTab === 'confirmed' ? '#25d366' : '#1e293b'}`,
+                          background: guestListTab === 'confirmed' ? 'rgba(37,211,102,0.14)' : '#0d1522',
+                          color: guestListTab === 'confirmed' ? '#25d366' : '#94a3b8',
+                          fontSize: '11.5px',
+                          fontWeight: '700',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Confirmed RSVPs ({guestBundle.confirmed_guests.length})
+                      </button>
+                    </div>
                   </div>
 
-                  {eventError && (
-                    <div style={{ background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.4)', color: '#fca5a5', padding: '9px 12px', borderRadius: '3px', fontSize: '12.5px', marginBottom: '12px' }}>
-                      {eventError}
+                  {activeGuests.length === 0 ? (
+                    <div style={{ fontSize: '12.5px', color: '#64748b', padding: '10px 0' }}>
+                      {guestListTab === 'invited'
+                        ? 'No invited guests recorded yet.'
+                        : 'No confirmed RSVPs yet — be the first to reserve your spot above!'}
+                    </div>
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '10px' }}>
+                      {activeGuests.map((g, idx) => (
+                        <div key={idx} style={{ background: '#0c1220', border: '1px solid #1e293b', borderRadius: '4px', padding: '10px 12px', fontSize: '12px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginBottom: '4px' }}>
+                            <strong style={{ color: '#f8fafc', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.name || 'Guest'}</strong>
+                            <span style={{
+                              fontSize: '10px',
+                              fontWeight: '700',
+                              padding: '2px 6px',
+                              borderRadius: '3px',
+                              background: g.status === 'confirmed' || guestListTab === 'confirmed' ? 'rgba(37,211,102,0.15)' : 'rgba(34,211,238,0.15)',
+                              color: g.status === 'confirmed' || guestListTab === 'confirmed' ? '#25d366' : '#22d3ee',
+                            }}>
+                              {(g.status || (guestListTab === 'confirmed' ? 'confirmed' : 'invited')).toUpperCase()}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                            {g.role_tag || 'Guest'}
+                            {g.attendance_type ? ` · ${g.attendance_type}` : ''}
+                            {g.party_size > 1 ? ` · Party of ${g.party_size}` : ''}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
-
-                  {eventTab === 'rsvp' && (
-                    rsvpResult ? (
-                      <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid #10b981', borderRadius: '4px', padding: '16px', fontSize: '13px', color: '#d1fae5' }}>
-                        <div style={{ fontWeight: '800', fontSize: '15px', color: '#34d399', marginBottom: '6px' }}>RSVP Confirmed!</div>
-                        <div>Pass Code: <strong style={{ fontFamily: 'monospace', color: '#fff' }}>{rsvpResult.rsvp_code || rsvpResult.pass_code || 'CONFIRMED'}</strong></div>
-                        <div style={{ marginTop: '6px', fontSize: '12px' }}>{rsvpResult.message || 'Your spot for the Launch Event is reserved.'}</div>
-                      </div>
-                    ) : (
-                      <form onSubmit={handleRsvpSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        <input type="text" required placeholder="Full Name" value={rsvpName} onChange={(e) => setRsvpName(e.target.value)} style={INPUT_STYLE} />
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                          <input type="email" required placeholder="Email Address" value={rsvpEmail} onChange={(e) => setRsvpEmail(e.target.value)} style={INPUT_STYLE} />
-                          <input type="tel" placeholder="WhatsApp / Phone (+254...)" value={rsvpPhone} onChange={(e) => setRsvpPhone(e.target.value)} style={INPUT_STYLE} />
-                        </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                          <select value={rsvpRole} onChange={(e) => setRsvpRole(e.target.value)} style={INPUT_STYLE}>
-                            {ROLE_OPTIONS.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-                          </select>
-                          <select value={rsvpZone} onChange={(e) => setRsvpZone(e.target.value)} style={INPUT_STYLE}>
-                            <option value="seating">Main Seating</option>
-                            <option value="standing">Standing / Pit</option>
-                            <option value="vip">VIP Lounge</option>
-                          </select>
-                        </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                          <input type="number" min={0} max={3} value={rsvpGuests} onChange={(e) => setRsvpGuests(e.target.value)} placeholder="Extra Guests (0-3)" style={INPUT_STYLE} />
-                          <input type="text" value={rsvpCity} onChange={(e) => setRsvpCity(e.target.value)} placeholder="City" style={INPUT_STYLE} />
-                        </div>
-                        <button type="submit" disabled={rsvpSubmitting} style={{ background: '#25d366', color: '#04141a', border: 'none', borderRadius: '3px', padding: '11px', fontWeight: '800', fontSize: '13.5px', cursor: 'pointer' }}>
-                          {rsvpSubmitting ? 'Confirming RSVP...' : 'Confirm Free RSVP'}
-                        </button>
-                      </form>
-                    )
-                  )}
-
-                  {eventTab === 'ticket' && (
-                    ticketResult ? (
-                      <div style={{ background: 'rgba(34,211,238,0.12)', border: '1px solid #22d3ee', borderRadius: '4px', padding: '16px', fontSize: '13px', color: '#cffafe' }}>
-                        <div style={{ fontWeight: '800', fontSize: '15px', color: '#22d3ee', marginBottom: '6px' }}>Ticket Booking Confirmed!</div>
-                        <div>Reference: <strong style={{ fontFamily: 'monospace', color: '#fff' }}>{ticketResult.booking_id || ticketResult.ticket_code || 'BOOKED'}</strong></div>
-                      </div>
-                    ) : (
-                      <form onSubmit={handleTicketSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        <select value={selectedTierId} onChange={(e) => setSelectedTierId(e.target.value)} style={INPUT_STYLE}>
-                          {(event.ticket_tiers && event.ticket_tiers.length > 0 ? event.ticket_tiers : [{ id: 'ga', name: 'General Admission', price: 1500, currency: 'KES' }]).map((tier) => (
-                            <option key={tier.id} value={tier.id}>
-                              {tier.name} — {tier.currency || 'KES'} {tier.price}
-                            </option>
-                          ))}
-                        </select>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                          <input type="number" min={1} max={10} value={ticketQty} onChange={(e) => setTicketQty(e.target.value)} placeholder="Qty" style={INPUT_STYLE} />
-                          <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={INPUT_STYLE}>
-                            <option value="tunepay">TunePay Wallet</option>
-                            <option value="mpesa">M-Pesa STK Push</option>
-                            <option value="card">Card / Stripe</option>
-                          </select>
-                        </div>
-                        <input type="text" required placeholder="Buyer Full Name" value={rsvpName} onChange={(e) => setRsvpName(e.target.value)} style={INPUT_STYLE} />
-                        <input type="email" required placeholder="Buyer Email" value={rsvpEmail} onChange={(e) => setRsvpEmail(e.target.value)} style={INPUT_STYLE} />
-                        <button type="submit" disabled={ticketSubmitting} style={{ background: '#22d3ee', color: '#04141a', border: 'none', borderRadius: '3px', padding: '11px', fontWeight: '800', fontSize: '13.5px', cursor: 'pointer' }}>
-                          {ticketSubmitting ? 'Processing Ticket...' : 'Book Event Ticket'}
-                        </button>
-                      </form>
-                    )
-                  )}
-
-                  {eventTab === 'waitlist' && (
-                    waitlistResult ? (
-                      <div style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid #10b981', borderRadius: '4px', padding: '16px', fontSize: '13px', color: '#d1fae5' }}>
-                        You are on the priority waitlist! We will notify you immediately via Email &amp; WhatsApp if spots open.
-                      </div>
-                    ) : (
-                      <form onSubmit={handleWaitlistSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        <input type="text" required placeholder="Full Name" value={rsvpName} onChange={(e) => setRsvpName(e.target.value)} style={INPUT_STYLE} />
-                        <input type="email" required placeholder="Email Address" value={rsvpEmail} onChange={(e) => setRsvpEmail(e.target.value)} style={INPUT_STYLE} />
-                        <input type="tel" placeholder="WhatsApp Number (+254...)" value={rsvpPhone} onChange={(e) => setRsvpPhone(e.target.value)} style={INPUT_STYLE} />
-                        <button type="submit" disabled={waitlistSubmitting} style={{ background: '#f59e0b', color: '#04141a', border: 'none', borderRadius: '3px', padding: '11px', fontWeight: '800', fontSize: '13.5px', cursor: 'pointer' }}>
-                          {waitlistSubmitting ? 'Joining Waitlist...' : 'Join Priority Waitlist'}
-                        </button>
-                      </form>
-                    )
-                  )}
-
-                  {eventTab === 'cancel' && (
-                    cancelResult ? (
-                      <div style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid #ef4444', borderRadius: '4px', padding: '14px', fontSize: '13px', color: '#fecaca' }}>
-                        {cancelResult.message || 'RSVP cancelled successfully.'}
-                      </div>
-                    ) : (
-                      <form onSubmit={handleCancelRsvp} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                        <input type="email" required placeholder="Enter RSVP Email to Cancel" value={cancelEmail} onChange={(e) => setCancelEmail(e.target.value)} style={INPUT_STYLE} />
-                        <button type="submit" style={{ background: '#ef4444', color: '#fff', border: 'none', borderRadius: '3px', padding: '11px', fontWeight: '800', fontSize: '13.5px', cursor: 'pointer' }}>
-                          Cancel My RSVP
-                        </button>
-                      </form>
-                    )
-                  )}
                 </div>
-              </div>
+              </>
             )}
           </div>
         </section>
