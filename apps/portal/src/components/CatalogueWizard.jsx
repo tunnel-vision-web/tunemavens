@@ -2842,9 +2842,13 @@ export default function CatalogueWizard({
                   setIsAddingArtist(true);
                   try {
                     const cleanSub = newArtistName.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/^-+|-+$/g, '');
-                    const res = await fetch('/api/catalog/artists', {
+                    const headers = { 'Content-Type': 'application/json' };
+                    const tok = tokenStore?.get?.();
+                    if (tok) headers['Authorization'] = `Bearer ${tok}`;
+                    const res = await fetch(`${BASE}/api/catalog/artists`, {
                       method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
+                      headers,
+                      credentials: 'include',
                       body: JSON.stringify({
                         name: newArtistName.trim(),
                         subdomain: cleanSub || 'new-artist',

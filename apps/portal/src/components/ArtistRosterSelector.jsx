@@ -213,18 +213,25 @@ export default function ArtistRosterSelector({
 
     try {
       const url = modalMode === 'edit' && targetArtist
-        ? `/api/catalog/artists/${targetArtist.id || targetArtist.subdomain}`
-        : '/api/catalog/artists';
+        ? `${BASE}/api/catalog/artists/${targetArtist.id || targetArtist.subdomain}`
+        : `${BASE}/api/catalog/artists`;
       const method = modalMode === 'edit' ? 'PUT' : 'POST';
+      const headers = { 'Content-Type': 'application/json' };
+      const tok = tokenStore?.get?.();
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
 
       const res = await fetch(url, {
         method,
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+        credentials: 'include',
         body: JSON.stringify(payload)
       });
 
+      const rawText = await res.text();
+      let data = {};
+      try { data = rawText ? JSON.parse(rawText) : {}; } catch (_) {}
+
       if (res.ok) {
-        const data = await res.json();
         if (Array.isArray(data.artists)) {
           setArtists(data.artists);
         }
@@ -234,8 +241,7 @@ export default function ArtistRosterSelector({
           onSelectArtist(data.artist || payload);
         }
       } else {
-        const err = await res.json();
-        setErrorMsg(err.detail || 'Failed to save artist profile');
+        setErrorMsg(data?.detail || `Failed to save artist profile (${res.status})`);
       }
     } catch (err) {
       setErrorMsg(err.message);
@@ -253,8 +259,13 @@ export default function ArtistRosterSelector({
     if (!window.confirm(`Are you sure you want to remove artist "${artist.name}" from your roster?`)) return;
 
     try {
-      const res = await fetch(`/api/catalog/artists/${artist.id || artist.subdomain}`, {
-        method: 'DELETE'
+      const headers = {};
+      const tok = tokenStore?.get?.();
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
+      const res = await fetch(`${BASE}/api/catalog/artists/${artist.id || artist.subdomain}`, {
+        method: 'DELETE',
+        headers,
+        credentials: 'include',
       });
       if (res.ok) {
         loadArtists();

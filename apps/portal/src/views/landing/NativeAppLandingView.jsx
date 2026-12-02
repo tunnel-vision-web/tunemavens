@@ -11,7 +11,7 @@ import {
   AUTHORITATIVE_CATALOG_ARTISTS, 
   AUTHORITATIVE_CATALOG_ALBUMS 
 } from '../../data/authoritativeCatalog';
-import { normalizeMediaUrl } from '../../lib/api';
+import { BASE, normalizeMediaUrl } from '../../lib/api';
 import React, { useState, useEffect, useRef } from 'react'
 import { Link, useParams, useNavigate, useLocation } from 'react-router-dom'
 import { RiHeadphoneFill, RiLineChartFill, RiBankCardFill, RiAppleFill, RiDownloadFill, RiArrowRightFill, RiSmartphoneFill, RiPlayFill, RiDiscFill, RiDatabase2Fill, RiMicFill, RiCpuFill, RiGlobalFill, RiTicket2Fill, RiEqualizerFill, RiLinksFill, RiRadioFill, RiWifiFill, RiMusicFill, RiResetLeftFill, RiPauseFill, RiArrowRightSFill, RiExternalLinkFill, RiSettings3Fill, RiFolderAddFill, RiCoinsFill, RiVolumeMuteFill, RiSearchLine, RiArrowDownSLine, RiCheckFill } from 'react-icons/ri'
@@ -622,7 +622,7 @@ export default function NativeAppLandingView({
       }
     }
 
-    fetch('/api/catalog/artists')
+    fetch(`${BASE}/api/catalog/artists`)
       .then(res => res.json())
       .then(data => {
         if (data && data.artists && Array.isArray(data.artists) && data.artists.length > 0) {

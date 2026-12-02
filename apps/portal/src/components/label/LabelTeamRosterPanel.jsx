@@ -8,6 +8,7 @@ import {
   RiFlashlightFill, RiEditLine, RiLockFill, RiAlertFill
 } from 'react-icons/ri';
 import CreditReloadModal from '../common/CreditReloadModal.jsx';
+import { BASE, tokenStore } from '../../lib/api.js';
 
 // Label Package Specifications  -  100% Unified Credits Model (Zero Monthly Charges)
 export const LABEL_TIERS = {
@@ -346,9 +347,13 @@ export default function LabelTeamRosterPanel({
 
     // Save to backend catalog API if available
     try {
-      await fetch('/api/catalog/artists', {
+      const headers = { 'Content-Type': 'application/json' };
+      const tok = tokenStore?.get?.();
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
+      await fetch(`${BASE}/api/catalog/artists`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
+        credentials: 'include',
         body: JSON.stringify(newArtist)
       });
     } catch (_) {}
