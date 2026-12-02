@@ -681,11 +681,12 @@ export default function LiveEventsSection({ sessionUser }) {
   // Load Events from API
   const fetchEvents = async () => {
     try {
-      const res = await fetch(`${BASE}/api/events`);
+      const res = await fetch(`${BASE}/api/events`, { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.events)) {
           setEvents(data.events);
+          setSelectedEventDetail(prev => prev ? (data.events.find(e => e.id === prev.id) || prev) : prev);
         }
         if (data.macro_telemetry) {
           setMacroStats(data.macro_telemetry);
