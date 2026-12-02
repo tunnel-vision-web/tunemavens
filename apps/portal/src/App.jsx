@@ -27,6 +27,52 @@ import BrandKitAI from './components/BrandKitAI.jsx'
 import { WizardProvider } from './components/wizard/WizardContext.jsx'
 import { SEORouteListener } from './components/SEO.jsx'
 import BetaBadge from './components/common/BetaBadge.jsx'
+
+class PanelErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, errorMessage: '' };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, errorMessage: error?.message || 'Unexpected rendering error' };
+  }
+  componentDidCatch(error, info) {
+    console.error(`[PanelErrorBoundary:${this.props.appName || 'app'}]`, error, info);
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: '28px', background: '#0b1220', border: '1px solid rgba(34,211,238,0.3)', borderRadius: '4px', margin: '16px 0', color: '#e2e8f0' }}>
+          <h3 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 800, color: '#22d3ee' }}>
+            Module Recovery ({this.props.appName || 'Workspace'})
+          </h3>
+          <p style={{ margin: '0 0 16px', fontSize: '13px', color: '#94a3b8' }}>
+            This module encountered a temporary rendering issue ({this.state.errorMessage}). Your session and other apps remain intact.
+          </p>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button
+              type="button"
+              onClick={() => this.setState({ hasError: false, errorMessage: '' })}
+              style={{ background: '#22d3ee', color: '#04141a', border: 'none', borderRadius: '3px', padding: '8px 16px', fontSize: '12.5px', fontWeight: 800, cursor: 'pointer' }}
+            >
+              Retry Module
+            </button>
+            {this.props.onResetHome && (
+              <button
+                type="button"
+                onClick={this.props.onResetHome}
+                style={{ background: 'rgba(255,255,255,0.06)', color: '#e2e8f0', border: '1px solid #334155', borderRadius: '3px', padding: '8px 16px', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer' }}
+              >
+                Back to Dashboard Overview
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 import { 
   HashRouter as Router, Routes, Route, Link, useLocation, useNavigate, useParams, Navigate
 } from 'react-router-dom'
@@ -3188,7 +3234,9 @@ function DashboardView({
           </header>
 
           <div className="dashboard-main-scroll" data-testid="dashboard-main-scroll" data-tour="main-content" style={activeTab === 'events' ? { padding: 0 } : undefined}>
-            {renderActivePanel()}
+            <PanelErrorBoundary key={activeTab} appName={activeTab} onResetHome={() => setActiveTab('home')}>
+              {renderActivePanel()}
+            </PanelErrorBoundary>
           </div>
 
           <div className="dashboard-copyright-strip" style={{ borderTop: '1px solid rgba(0,242,254,0.1)' }}>
@@ -3731,7 +3779,9 @@ function DashboardView({
                 />
               </div>
             </div>
-            {renderActivePanel()}
+            <PanelErrorBoundary key={activeTab} appName={activeTab} onResetHome={() => setActiveTab('home')}>
+              {renderActivePanel()}
+            </PanelErrorBoundary>
           </div>
         </div>
         {/* Task 4: thin copyright strip pinned at bottom of admin */}

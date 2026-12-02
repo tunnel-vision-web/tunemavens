@@ -46,6 +46,8 @@ import { djMixesApi, storageApi, resolveAudioStreamUrl, getApiBase, tokenStore }
 import { useRegion, CURRENCIES_MAP, EXCHANGE_RATES } from '../../RegionContext.jsx';
 import './DJMixesManager.css';
 
+const DEFAULT_MIX_ARTWORK = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80';
+
 const resolvePlayableAudioUrl = (mix) => {
   if (!mix || mix.audio_available === false) return '';
   const raw = mix.audio_url || mix.audioUrl || mix.fileUrl || '';
@@ -1024,7 +1026,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                                 className="dj-file-remove-btn"
                                 onClick={() => {
                                   setAudioFileInfo(null);
-                                  setNewMix({ ...newMix, audio_url: SAMPLE_AUDIO });
+                                  setNewMix({ ...newMix, audio_url: '' });
                                 }}
                               >
                                 Replace
@@ -1796,7 +1798,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                     {/* Artwork & Play Overlay */}
                     <div className="mix-card-artwork-wrap">
                       <img
-                        src={mix.artwork_url || SAMPLE_AUDIO}
+                        src={mix.artwork_url || DEFAULT_MIX_ARTWORK}
                         alt={mix.title}
                         className="mix-card-art"
                         onError={(e) => {
@@ -2079,7 +2081,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
           {/* Hero Mix Player Panel */}
           <div className="detail-hero-player">
             <img
-              src={selectedMix.artwork_url || SAMPLE_AUDIO}
+              src={selectedMix.artwork_url || DEFAULT_MIX_ARTWORK}
               alt={selectedMix.title}
               className="detail-hero-art"
             />
@@ -2835,7 +2837,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
               {/* Mix Product Summary Card */}
               <div className="checkout-product-card">
                 <img
-                  src={checkoutModal.artwork_url || SAMPLE_AUDIO}
+                  src={checkoutModal.artwork_url || DEFAULT_MIX_ARTWORK}
                   alt={checkoutModal.title}
                   className="checkout-thumb"
                 />
