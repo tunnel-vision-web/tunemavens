@@ -18,7 +18,7 @@ if (typeof window !== 'undefined') {
 import './App.css'
 import MavenAssistantOverlay from './components/common/MavenAssistantOverlay.jsx'
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
-import { Globe, Shield, Settings as SettingsIcon, LogOut, ChevronDown, ChevronRight, ChevronLeft, TrendingUp, Users, BarChart2, FileText, Activity } from 'lucide-react'
+import { Globe, Shield, Settings as SettingsIcon, LogOut, ChevronDown, ChevronRight, ChevronLeft, TrendingUp, Users, BarChart2, FileText, Activity, Briefcase, AlertTriangle } from 'lucide-react'
 import { CmsProvider, resolveActivePortal } from './cms/CmsContext.jsx'
 import AdminPanel from './components/AdminPanel.jsx'
 import CMSEditor from './components/CMSEditor.jsx'
@@ -168,6 +168,7 @@ import PerfectForPageView from './views/landing/PerfectForPageView.jsx'
 import RoleLandingView from './views/landing/RoleLandingView.jsx'
 import PricingView from './views/landing/PricingView.jsx'
 import AboutView from './views/landing/AboutView.jsx'
+import CareersPage from './views/landing/CareersPage.jsx'
 import HelpView from './views/landing/HelpView.jsx'
 import LegalPoliciesView from './views/landing/LegalPoliciesView.jsx'
 import ReachoutLandingView from './views/landing/ReachoutLandingView.jsx'
@@ -309,21 +310,32 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
   const notifRef = useRef(null);
   const accountRef = useRef(null);
 
-  // Determine if this user has admin verification privileges
-  const isAdminUser = Boolean(
-    sessionUser?.role === 'admin' ||
+  // Determine if this user has System Admin privileges (super_admin or admin only)
+  const isSystemAdmin = Boolean(
     sessionUser?.is_admin === true ||
-    sessionUser?.original_role === 'admin' ||
-    (Array.isArray(sessionUser?.roles) && sessionUser.roles.includes('admin')) ||
-    (sessionUser?.admin_sandbox === true && (sessionUser?.original_role === 'admin' || sessionUser?.is_admin === true)) ||
+    ['super_admin', 'admin'].includes((sessionUser?.admin_role || '').toLowerCase()) ||
+    ['super_admin', 'admin'].includes((sessionUser?.role || '').toLowerCase()) ||
+    ['super_admin', 'admin'].includes((sessionUser?.original_role || '').toLowerCase()) ||
+    (Array.isArray(sessionUser?.roles) && sessionUser.roles.some((r) => ['super_admin', 'admin'].includes(String(r).toLowerCase()))) ||
+    (sessionUser?.admin_sandbox === true && (['super_admin', 'admin'].includes((sessionUser?.original_role || '').toLowerCase()) || sessionUser?.is_admin === true)) ||
     localStorage.getItem('tunemavens_admin_verified') === 'true'
   );
+  const isAdminUser = isSystemAdmin;
 
-  // Sync localStorage admin flag when sessionUser is genuinely verified as admin
+  // Sync localStorage admin flag when sessionUser is genuinely verified as System Admin
   useEffect(() => {
-    if (sessionUser?.role === 'admin' || sessionUser?.is_admin === true || (Array.isArray(sessionUser?.roles) && sessionUser.roles.includes('admin'))) {
+    if (
+      sessionUser?.is_admin === true ||
+      ['super_admin', 'admin'].includes((sessionUser?.admin_role || '').toLowerCase()) ||
+      ['super_admin', 'admin'].includes((sessionUser?.role || '').toLowerCase()) ||
+      (Array.isArray(sessionUser?.roles) && sessionUser.roles.some((r) => ['super_admin', 'admin'].includes(String(r).toLowerCase())))
+    ) {
       try {
         localStorage.setItem('tunemavens_admin_verified', 'true');
+      } catch (_) {}
+    } else if (sessionUser) {
+      try {
+        localStorage.removeItem('tunemavens_admin_verified');
       } catch (_) {}
     }
   }, [sessionUser]);
@@ -1672,18 +1684,19 @@ function DashboardView({
     return base;
   }, [sessionUser, demoFallbackUser, effectiveRole]);
 
-  const isAdminUser = Boolean(
-    sessionUser?.role === 'admin' ||
-    activeUser?.role === 'admin' ||
+  const isSystemAdmin = Boolean(
     sessionUser?.is_admin === true ||
     activeUser?.is_admin === true ||
-    ['super_admin', 'admin', 'support', 'finance'].includes(sessionUser?.admin_role) ||
-    ['super_admin', 'admin', 'support', 'finance'].includes(activeUser?.admin_role) ||
-    sessionUser?.original_role === 'admin' ||
-    sessionUser?.simulated_from === 'admin' ||
-    (Array.isArray(sessionUser?.roles) && sessionUser.roles.includes('admin')) ||
-    (Array.isArray(activeUser?.roles) && activeUser.roles.includes('admin'))
+    ['super_admin', 'admin'].includes((sessionUser?.admin_role || '').toLowerCase()) ||
+    ['super_admin', 'admin'].includes((activeUser?.admin_role || '').toLowerCase()) ||
+    ['super_admin', 'admin'].includes((sessionUser?.role || '').toLowerCase()) ||
+    ['super_admin', 'admin'].includes((activeUser?.role || '').toLowerCase()) ||
+    ['super_admin', 'admin'].includes((sessionUser?.original_role || '').toLowerCase()) ||
+    ['super_admin', 'admin'].includes((sessionUser?.simulated_from || '').toLowerCase()) ||
+    (Array.isArray(sessionUser?.roles) && sessionUser.roles.some((r) => ['super_admin', 'admin'].includes(String(r).toLowerCase()))) ||
+    (Array.isArray(activeUser?.roles) && activeUser.roles.some((r) => ['super_admin', 'admin'].includes(String(r).toLowerCase())))
   );
+  const isAdminUser = isSystemAdmin;
 
   const [toasts, setToasts] = useState([]);
   const addToast = useCallback((title, msg = '', type = 'info') => {
@@ -1778,7 +1791,7 @@ function DashboardView({
     if (initialPanel === 'cms' || initialTabQuery === 'cms') return 'cms';
     return 'users';
   });
-  const isAdminMode = activeTab === 'cms' || activeTab === 'seo' || activeTab === 'admin';
+  const isAdminMode = isSystemAdmin && (activeTab === 'cms' || activeTab === 'seo' || activeTab === 'admin' || activeTab === 'careers');
   const [djMixInitialView, setDjMixInitialView] = useState('catalog');
 
   useEffect(() => {
@@ -2511,14 +2524,27 @@ function DashboardView({
       case 'cms':
       case 'seo':
       case 'admin':
-        return (
+      case 'careers':
+        return isSystemAdmin ? (
           <AdminPanel
             user={activeUser}
             onBack={() => setActiveTab('home')}
             addToast={addToast}
-            initialTab={adminSubTab}
+            initialTab={activeTab === 'careers' ? 'careers' : adminSubTab}
             hideSidebar={true}
           />
+        ) : (
+          <div style={{ padding: 32, textAlign: 'center', color: '#94a3b8' }} data-testid="admin-access-denied">
+            <h2 style={{ color: '#f8fafc', marginBottom: 8 }}>System Admin Access Required</h2>
+            <p style={{ fontSize: 13 }}>Only System Administrators (super_admin / admin) can access this section.</p>
+            <button
+              type="button"
+              onClick={() => setActiveTab('home')}
+              style={{ marginTop: 16, padding: '8px 16px', background: '#00f0ff', color: '#070b14', border: 'none', borderRadius: '3px', fontWeight: 700, cursor: 'pointer' }}
+            >
+              Back to Dashboard
+            </button>
+          </div>
         );
       case 'legacy-cms':
         return <CmsPanel sessionUser={sessionUser} epk={creatorEpk} setEpk={setCreatorEpk} tracks={catalogTracks} initialTab={cmsInitialTab} onSwitchToWizard={() => setActiveTab('catalog')} />;
@@ -3375,6 +3401,7 @@ function DashboardView({
                   { id: 'seo', label: 'SEO Manager', icon: TrendingUp, desc: 'Global meta, per-route overrides, JSON-LD, pixels, sitemap & audit' },
                   { id: 'sentinel', label: 'Sentinel QA', icon: Activity, desc: 'Live ASGI & cross-platform QA diagnostics' },
                   { id: 'bugs', label: 'Bug Reports', icon: AlertTriangle, desc: 'User bug reports, Maven auto-triage & resolution desk' },
+                  { id: 'careers', label: 'Careers & Hiring', icon: Briefcase, desc: 'Applicant tracking, resume parsing & open positions' },
                   { id: 'audit', label: 'Audit Log', icon: Shield, desc: 'Immutable admin action history' },
                   { id: 'settings', label: 'Settings', icon: SettingsIcon, desc: 'Global platform settings & maintenance controls' },
                 ].map(({ id, label, icon: Icon, desc }) => (
@@ -3627,6 +3654,32 @@ function DashboardView({
                   >
                     <Shield size={16} color="#f59e0b" />
                     {!isIconMenu && <span>Admin Console</span>}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAdminSubTab('careers');
+                      setActiveTab('careers');
+                      setHoveredNavItem(null);
+                      if (isTabletOrMobile) setCollapsed(true);
+                    }}
+                    data-testid="sidebar-careers-btn"
+                    className={`dashboard-nav-item ${activeTab === 'careers' ? 'active' : ''}`}
+                    onMouseEnter={(e) => handleNavItemMouseEnter('careers', { label: 'Careers & Hiring', category: 'ADMIN & CMS', desc: 'Applicant tracking, resume parsing & open positions' }, e)}
+                    onMouseLeave={handleNavItemMouseLeave}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: isIconMenu ? 'center' : 'flex-start',
+                      color: activeTab === 'careers' ? '#00f0ff' : undefined,
+                      fontWeight: 600,
+                      fontSize: '12px',
+                    }}
+                    title={!isIconMenu ? 'Careers & Hiring' : undefined}
+                  >
+                    <Briefcase size={16} color="#00f0ff" />
+                    {!isIconMenu && <span>Careers &amp; Hiring</span>}
                   </button>
                 </>
               )}
@@ -11632,6 +11685,8 @@ function AppContent({
           <Route path="/tours-vault" element={<Navigate to="/tour-capital" replace />} />
           <Route path="/sync-placement" element={<SyncPlacementView sessionUser={sessionUser} />} />
           <Route path="/about" element={<AboutView />} />
+          <Route path="/careers" element={<CareersPage />} />
+          <Route path="/auth" element={<Navigate to="/login" replace />} />
           <Route path="/privacy" element={<LegalPoliciesView defaultPolicy="privacy" />} />
           <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
           <Route path="/terms" element={<LegalPoliciesView defaultPolicy="terms" />} />
