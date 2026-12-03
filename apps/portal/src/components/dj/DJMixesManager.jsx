@@ -267,7 +267,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
   };
   useEffect(() => {
     fetchMixes();
-  }, [selectedGenre]);
+  }, [selectedGenre, sessionUser?.id, sessionUser?.role]);
   const showNotification = (msg, type = 'success') => {
     setActionNotice({ msg, type });
     setTimeout(() => setActionNotice(null), 5000);

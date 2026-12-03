@@ -6733,11 +6733,24 @@ function SplitsCascadePanel(props) {
 
 // ================= SUB-PANEL: Overview Home =================
 function DashboardHome({ sessionUser, userCredits, payoutBalance, setUserCredits, setActiveTab }) {
-  const [recentActivities, setRecentActivities] = useState([
-    { id: 1, text: "Catalog CSV Validation 'Release_Nairobi_Standard.csv' passed", time: "2 hours ago", icon: "✓", type: "success" },
-    { id: 2, text: "Royalty split cascade processed for track 'Nairobi Sunset'", time: "4 hours ago", icon: "💰", type: "info" },
-    { id: 3, text: "DJ Pool download recorded: 'Neon Shadows (Extended Mix)'", time: "1 day ago", icon: "🎵", type: "info" }
-  ]);
+  const [recentActivities, setRecentActivities] = useState([]);
+  const [liveRoleCard, setLiveRoleCard] = useState(null);
+
+  useEffect(() => {
+    const role = sessionUser?.role || 'creator';
+    const tok = tokenStore?.get?.();
+    const headers = tok ? { Authorization: `Bearer ${tok}` } : {};
+    fetch(`${BASE}/api/dashboard/metrics?role=${encodeURIComponent(role)}`, {
+      credentials: 'include',
+      headers
+    })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (d?.roleCard) setLiveRoleCard(d.roleCard);
+        if (Array.isArray(d?.recentActivities)) setRecentActivities(d.recentActivities);
+      })
+      .catch(() => {});
+  }, [sessionUser?.id, sessionUser?.role]);
 
   const handleBuyCredits = () => {
     window.dispatchEvent(new CustomEvent('tunemavens-prompt-credit-reload', {
@@ -6964,7 +6977,7 @@ function DashboardHome({ sessionUser, userCredits, payoutBalance, setUserCredits
     }
   };
 
-  const data = getRoleSpecificData();
+  const data = liveRoleCard || getRoleSpecificData();
 
   // SVG Area Chart Calculations
   const points = data.chartPoints;
@@ -12440,7 +12453,7 @@ function App() {
   // Persistent catalogue track synchronization from backend API (scoped when signed into workspace)
   useEffect(() => {
     const token = tokenStore.get();
-    const isAdmin = sessionUser?.role === 'admin' || sessionUser?.is_admin === true;
+    const isAdmin = sessionUser?.role === 'admin' || sessionUser?.is_admin === true || sessionUser?.original_role === 'admin';
     const scopeParam = (sessionUser && !isAdmin) ? '&scope=workspace' : '';
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
     fetch(`${BASE}/api/catalog/tracks?all=true&limit=500${scopeParam}`, { credentials: 'include', headers })
@@ -12470,7 +12483,7 @@ function App() {
         }
       })
       .catch(err => console.warn('Catalogue sync fallback to local cache:', err));
-  }, []);
+  }, [sessionUser?.id, sessionUser?.role, sessionUser?.is_admin]);
 
   // Keep localStorage and cross-app event updated whenever catalogTracks changes
   useEffect(() => {

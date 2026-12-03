@@ -1350,11 +1350,18 @@ def list_dj_mixes(
 ):
     """List DJ mixes with clearance summary, playlist tracks, and commercial readiness."""
     and_clauses = []
+    is_admin = bool(
+        current_user and (
+            current_user.get("role") == "admin"
+            or current_user.get("is_admin") is True
+            or current_user.get("original_role") == "admin"
+        )
+    )
     if mine_only:
         if not current_user:
             return []
         and_clauses.append({"user_id": str(current_user["_id"])})
-    else:
+    elif not is_admin:
         or_conditions = [
             {"status": "published"},
             {"status": "published_for_sale"},

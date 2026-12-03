@@ -396,3 +396,26 @@ def test_admin_catalogue_includes_online_dj_mixes():
         app.dependency_overrides.pop(get_optional_user, None)
         if created_mix_id and ObjectId.is_valid(created_mix_id):
             db.dj_mixes.delete_one({"_id": ObjectId(created_mix_id)})
+
+
+def test_dashboard_live_metrics_and_admin_dj_mixes_list():
+    admin_user = {"_id": ObjectId(), "username": "admin_dash", "name": "Admin", "role": "admin", "is_admin": True, "email": "admindash@example.com"}
+    app.dependency_overrides[get_optional_user] = lambda: admin_user
+    try:
+        m_res = client.get("/api/dashboard/metrics?role=admin")
+        assert m_res.status_code == 200, m_res.text
+        m_data = m_res.json()
+        assert m_data["summary"]["total_dj_mixes"] == db.dj_mixes.count_documents({})
+        assert m_data["roleCard"]["statValue"]
+
+        for r in ("creator", "dj", "label", "vc", "corporate", "studio", "podcaster", "affiliate", "consumer"):
+            r_res = client.get(f"/api/dashboard/metrics?role={r}")
+            assert r_res.status_code == 200, r_res.text
+            assert r_res.json()["roleCard"]["title"]
+
+        dj_res = client.get("/api/dj/mixes")
+        assert dj_res.status_code == 200, dj_res.text
+        assert isinstance(dj_res.json(), list)
+        assert len(dj_res.json()) > 0
+    finally:
+        app.dependency_overrides.pop(get_optional_user, None)
