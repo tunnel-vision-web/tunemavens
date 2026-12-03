@@ -1613,9 +1613,11 @@ function AdminSettingsPanel({ addToast }) {
 function AdminPanel({ user, onBack, addToast, initialTab = 'users', embedded = true, hideSidebar = false }) {
   const [tab, setTab] = useState(initialTab || 'users');
   const isSystemAdmin = Boolean(
-    user?.is_admin ||
+    user?.is_admin === true ||
     ['super_admin', 'admin'].includes((user?.admin_role || '').toLowerCase()) ||
-    ['super_admin', 'admin'].includes((user?.role || '').toLowerCase())
+    ['super_admin', 'admin'].includes((user?.role || '').toLowerCase()) ||
+    ['super_admin', 'admin'].includes((user?.original_role || '').toLowerCase()) ||
+    (Array.isArray(user?.roles) && user.roles.some((r) => ['super_admin', 'admin'].includes(String(r).toLowerCase())))
   );
   const adminRole = user?.admin_role || (user?.is_admin || user?.role === 'admin' ? 'super_admin' : '');
 

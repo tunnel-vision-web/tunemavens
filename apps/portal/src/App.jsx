@@ -3634,8 +3634,12 @@ function DashboardView({
                       data-testid={`admin-tab-${id}`}
                       onClick={() => {
                         setAdminSubTab(id);
+                        setActiveTab(id === 'cms' ? 'cms' : id === 'seo' ? 'seo' : id === 'careers' ? 'careers' : 'admin');
                         setHoveredNavItem(null);
                         if (isTabletOrMobile) setCollapsed(true);
+                        if (location.search && location.search.includes('tab=')) {
+                          navigate('/dashboard', { replace: true });
+                        }
                       }}
                       onMouseEnter={(e) => handleNavItemMouseEnter(`admin-${id}`, { label, category: 'ADMIN & CMS', desc }, e)}
                       onMouseLeave={handleNavItemMouseLeave}
@@ -3694,6 +3698,9 @@ function DashboardView({
                               if (['catalog', 'epk-builder'].includes(item.id)) {
                                 setCollapsed(true);
                               }
+                              if (item.id === 'cms') setAdminSubTab('cms');
+                              if (item.id === 'seo') setAdminSubTab('seo');
+                              if (item.id === 'careers') setAdminSubTab('careers');
                               setActiveTab(item.id);
                               setHoveredNavItem(null);
                               if (isTabletOrMobile) setCollapsed(true);
@@ -3810,6 +3817,9 @@ function DashboardView({
                       setActiveTab('cms');
                       setHoveredNavItem(null);
                       if (isTabletOrMobile) setCollapsed(true);
+                      if (location.search && location.search.includes('tab=')) {
+                        navigate('/dashboard', { replace: true });
+                      }
                     }}
                     data-testid="sidebar-cms-btn"
                     className={`dashboard-nav-item ${activeTab === 'cms' ? 'active' : ''}`}
@@ -3836,6 +3846,9 @@ function DashboardView({
                       setActiveTab('seo');
                       setHoveredNavItem(null);
                       if (isTabletOrMobile) setCollapsed(true);
+                      if (location.search && location.search.includes('tab=')) {
+                        navigate('/dashboard', { replace: true });
+                      }
                     }}
                     data-testid="sidebar-seo-btn"
                     className={`dashboard-nav-item ${activeTab === 'seo' ? 'active' : ''}`}
@@ -3862,6 +3875,9 @@ function DashboardView({
                       setActiveTab('admin');
                       setHoveredNavItem(null);
                       if (isTabletOrMobile) setCollapsed(true);
+                      if (location.search && location.search.includes('tab=')) {
+                        navigate('/dashboard', { replace: true });
+                      }
                     }}
                     data-testid="sidebar-admin-btn"
                     className={`dashboard-nav-item ${activeTab === 'admin' ? 'active' : ''}`}
@@ -3886,6 +3902,9 @@ function DashboardView({
                       setActiveTab('careers');
                       setHoveredNavItem(null);
                       if (isTabletOrMobile) setCollapsed(true);
+                      if (location.search && location.search.includes('tab=')) {
+                        navigate('/dashboard', { replace: true });
+                      }
                     }}
                     data-testid="sidebar-careers-btn"
                     className={`dashboard-nav-item ${activeTab === 'careers' ? 'active' : ''}`}
