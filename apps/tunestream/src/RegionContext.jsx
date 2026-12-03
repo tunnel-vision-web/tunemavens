@@ -114,8 +114,8 @@ const STORAGE_KEY = 'tunemaven_region';
 export const COUNTRIES_LIST = [
   { code: 'KE', name: 'Kenya', flag: '🇰🇪', currency: 'KES', lang: 'en', supportedLangs: ['en', 'sw', 'ki'] },
   { code: 'US', name: 'United States', flag: '🇺🇸', currency: 'USD', lang: 'en', supportedLangs: ['en', 'es'] },
-  { code: 'TZ', name: 'Tanzania', flag: '🇹🇿', currency: 'TZS', lang: 'sw', supportedLangs: ['en', 'sw'] },
-  { code: 'UG', name: 'Uganda', flag: '🇺🇬', currency: 'UGX', lang: 'sw', supportedLangs: ['en', 'sw'] },
+  { code: 'TZ', name: 'Tanzania', flag: '🇹🇿', currency: 'TZS', lang: 'en', supportedLangs: ['en', 'sw'] },
+  { code: 'UG', name: 'Uganda', flag: '🇺🇬', currency: 'UGX', lang: 'en', supportedLangs: ['en', 'sw'] },
   { code: 'NG', name: 'Nigeria', flag: '🇳🇬', currency: 'NGN', lang: 'en', supportedLangs: ['en'] },
   { code: 'ZA', name: 'South Africa', flag: '🇿🇦', currency: 'ZAR', lang: 'en', supportedLangs: ['en'] },
   { code: 'GB', name: 'United Kingdom', flag: '🇬🇧', currency: 'GBP', lang: 'en', supportedLangs: ['en'] },
@@ -198,8 +198,8 @@ function getInitialLocaleState() {
     }
     if (isSupportedLanguageCode(synLang)) {
       language = synLang;
-    } else if (typeof window !== 'undefined' && window.SynergyLocalization && typeof window.SynergyLocalization.getRegionDefaultLanguage === 'function') {
-      language = window.SynergyLocalization.getRegionDefaultLanguage(country) || language;
+    } else {
+      language = 'en';
     }
   } catch (_) {}
 

@@ -35,7 +35,7 @@
       currencySymbol: 'TSh',
       rate: 20.0,              // 1 KES = 20 TZS (1 USD = 2600 TZS)
       usdRate: 2600.0,
-      defaultLang: 'sw',
+      defaultLang: 'en',
       supportedLanguages: ['en', 'sw'],
       isEastAfrica: true,
       hasMpesa: true,
@@ -50,7 +50,7 @@
       currencySymbol: 'USh',
       rate: 28.46,             // 1 KES = ~28.46 UGX (1 USD = 3700 UGX)
       usdRate: 3700.0,
-      defaultLang: 'sw',
+      defaultLang: 'en',
       supportedLanguages: ['en', 'sw'],
       isEastAfrica: true,
       hasMpesa: true,
