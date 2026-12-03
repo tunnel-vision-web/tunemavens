@@ -4,6 +4,7 @@ import CMSEditor from './CMSEditor.jsx';
 import AdminSEOPanel from './AdminSEOPanel.jsx';
 import SentinelPanel from './SentinelPanel.jsx';
 import AdminBugReportsPanel from './AdminBugReportsPanel.jsx';
+import AdminCareersPanel from './AdminCareersPanel.jsx';
 import ExpandableTableWrap from './common/ExpandableTableModal.jsx';
 import {
   Users, ChartBar as BarChart2, Settings, Search, Funnel as Filter,
@@ -13,7 +14,7 @@ import {
   Activity, Zap, Mail, Phone,
   ChevronLeft, ChevronRight, Star,
   UserCheck, UserX, ArrowUp, ArrowDown,
-  FileText, Bug
+  FileText, Bug, Briefcase
 } from 'lucide-react';
 
 const TUNEMAVENS_LOGO = '/tunemavens-logo-white.png';
@@ -1611,11 +1612,30 @@ function AdminSettingsPanel({ addToast }) {
 // ── Main AdminPanel (7 Modules) ────────────────────────────────────
 function AdminPanel({ user, onBack, addToast, initialTab = 'users', embedded = true, hideSidebar = false }) {
   const [tab, setTab] = useState(initialTab || 'users');
+  const isSystemAdmin = Boolean(
+    user?.is_admin ||
+    ['super_admin', 'admin'].includes((user?.admin_role || '').toLowerCase()) ||
+    ['super_admin', 'admin'].includes((user?.role || '').toLowerCase())
+  );
   const adminRole = user?.admin_role || (user?.is_admin || user?.role === 'admin' ? 'super_admin' : '');
 
   useEffect(() => {
     if (initialTab) setTab(initialTab);
   }, [initialTab]);
+
+  if (!isSystemAdmin) {
+    return (
+      <div style={{ padding: 32, textAlign: 'center', color: '#94a3b8' }} data-testid="admin-access-denied">
+        <h2 style={{ color: '#f8fafc', marginBottom: 8 }}>System Admin Access Required</h2>
+        <p style={{ fontSize: 13 }}>Only System Administrators (super_admin / admin) can access this console.</p>
+        {onBack && (
+          <button type="button" className="admin-btn-primary" style={{ marginTop: 16 }} onClick={onBack}>
+            Back to Dashboard
+          </button>
+        )}
+      </div>
+    );
+  }
 
   const tabs = [
     { id: 'users', label: 'Users', icon: Users },
@@ -1624,6 +1644,7 @@ function AdminPanel({ user, onBack, addToast, initialTab = 'users', embedded = t
     { id: 'seo', label: 'SEO Manager', icon: TrendingUp },
     { id: 'sentinel', label: 'Sentinel QA', icon: Activity },
     { id: 'bugs', label: 'Bug Reports', icon: Bug },
+    { id: 'careers', label: 'Careers & Hiring', icon: Briefcase },
     { id: 'audit', label: 'Audit Log', icon: Shield },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
@@ -1686,6 +1707,7 @@ function AdminPanel({ user, onBack, addToast, initialTab = 'users', embedded = t
           {tab === 'seo' && <AdminSEOPanel addToast={addToast} />}
           {tab === 'sentinel' && <SentinelPanel addToast={addToast} />}
           {tab === 'bugs' && <AdminBugReportsPanel addToast={addToast} />}
+          {tab === 'careers' && <AdminCareersPanel addToast={addToast} />}
           {tab === 'audit' && <AuditPanel addToast={addToast} />}
           {tab === 'settings' && <AdminSettingsPanel addToast={addToast} />}
         </div>

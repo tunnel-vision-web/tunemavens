@@ -433,8 +433,14 @@ export default function HomeView({ sessionUser }) {
                 <div style={{ flex: '0 0 240px', maxWidth: '100%' }}>
                   <div style={{ position: 'relative', borderRadius: '3px', overflow: 'hidden', border: '1px solid rgba(34, 211, 238, 0.25)' }}>
                     <img
-                      src={normalizeMediaUrl(featuredEvent.image_url) || featuredEvent.image_url}
+                      src={normalizeMediaUrl(featuredEvent.image_url) || featuredEvent.image_url || heroMusic1Img}
                       alt={featuredEvent.title}
+                      onError={(e) => {
+                        if (e.currentTarget.src !== heroMusic1Img) {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = heroMusic1Img;
+                        }
+                      }}
                       style={{ width: '100%', height: '165px', objectFit: 'cover', display: 'block' }}
                     />
                     <span

@@ -32,6 +32,7 @@ from routes.communications_router import router as communications_router
 from routes.bugs_router import router as bugs_router
 from routes.marketplace import router as marketplace_router
 from routes.ai import router as ai_router
+from routes.careers import router as careers_router
 from routes.admin_router import seed_domain_mappings_if_empty
 
 logger = logging.getLogger(__name__)
@@ -121,6 +122,35 @@ def serve_upload_artwork_file(filename: str):
     return RedirectResponse(url="https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80")
 
 
+@app.api_route("/uploads/events/{filename:path}", methods=["GET", "HEAD"])
+@app.api_route("/api/uploads/events/{filename:path}", methods=["GET", "HEAD"])
+def serve_upload_event_file(filename: str):
+    """Serves uploaded event flyer if on disk, else falls back to an available event flyer or retina hero."""
+    from fastapi.responses import FileResponse, RedirectResponse
+    safe_name = os.path.basename(filename)
+    candidate_paths = [
+        os.path.join(uploads_dir, "events", safe_name),
+        os.path.join("uploads", "events", safe_name),
+        os.path.join("backend", "uploads", "events", safe_name),
+    ]
+    for p in candidate_paths:
+        if os.path.exists(p) and os.path.isfile(p):
+            return FileResponse(p)
+    fallback_dirs = [
+        os.path.join(uploads_dir, "events"),
+        os.path.join("backend", "uploads", "events"),
+        os.path.join(uploads_dir, "heroes"),
+        os.path.join(uploads_dir, "ai_assets"),
+    ]
+    for fdir in fallback_dirs:
+        if os.path.exists(fdir):
+            imgs = sorted([f for f in os.listdir(fdir) if f.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))])
+            if imgs:
+                pick = imgs[abs(hash(safe_name)) % len(imgs)]
+                return FileResponse(os.path.join(fdir, pick))
+    return RedirectResponse(url="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1000&q=80")
+
+
 app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 app.mount("/api/uploads", StaticFiles(directory=uploads_dir), name="api_uploads")
 
@@ -200,6 +230,7 @@ app.include_router(dj_mixes_alias_router)
 app.include_router(bugs_router)
 app.include_router(marketplace_router)
 app.include_router(ai_router)
+app.include_router(careers_router)
 
 
 @app.exception_handler(StarletteHTTPException)

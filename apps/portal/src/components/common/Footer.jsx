@@ -93,6 +93,7 @@ export default function Footer() {
                   <Link to="/native-apps/tunestream?view=blog" className="footer-link">Music &amp; Sound Blog</Link>
                   <Link to="/native-apps/tunestream?view=support" className="footer-link">Support Tickets Desk</Link>
                   <Link to="/affiliates" className="footer-link">Affiliate Programme</Link>
+                  <Link to="/careers" className="footer-link">Careers</Link>
                   <Link to="/legal" className="footer-link">Legal &amp; Compliance</Link>
                 </div>
               </div>
@@ -180,6 +181,7 @@ export default function Footer() {
                   <Link to="/native-apps/tunestream?view=blog" className="footer-link">Music &amp; Sound Blog</Link>
                   <Link to="/native-apps/tunestream?view=support" className="footer-link">Support Tickets Desk</Link>
                   <Link to="/affiliates" className="footer-link">Affiliate Programme</Link>
+                  <Link to="/careers" className="footer-link">Careers</Link>
                   <Link to="/legal" className="footer-link">Legal &amp; Compliance</Link>
                 </div>
               </div>

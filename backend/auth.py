@@ -125,23 +125,23 @@ def get_optional_user(request: Request) -> Optional[dict]:
 
 
 ADMIN_ROLES = {"super_admin", "admin", "support", "finance"}
+SYSTEM_ADMIN_ROLES = {"super_admin", "admin"}
 
 
 def get_admin_user(current_user: dict = Depends(get_current_user)) -> dict:
-    """Dependency: allow users with is_admin=True, admin_role in ADMIN_ROLES, or role=='admin'."""
+    """Dependency: allow only System Admins (is_admin=True, or admin_role/role in SYSTEM_ADMIN_ROLES)."""
     is_admin_flag = bool(current_user.get("is_admin"))
     admin_role = (current_user.get("admin_role") or "").lower()
     user_role = (current_user.get("role") or "").lower()
     roles_arr = [str(r).lower() for r in (current_user.get("roles") or [])]
     if (
         is_admin_flag
-        or admin_role in ADMIN_ROLES
-        or user_role in ADMIN_ROLES
-        or user_role == "admin"
-        or any(r in ADMIN_ROLES or r == "admin" for r in roles_arr)
+        or admin_role in SYSTEM_ADMIN_ROLES
+        or user_role in SYSTEM_ADMIN_ROLES
+        or any(r in SYSTEM_ADMIN_ROLES for r in roles_arr)
     ):
         return current_user
-    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required")
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="System Admin access required")
 
 
 def require_admin(request: Request) -> dict:

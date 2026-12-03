@@ -16,6 +16,7 @@ from auth import (
 from config import db
 
 ADMIN_ROLES = {"super_admin", "admin", "support", "finance"}
+SYSTEM_ADMIN_ROLES = {"super_admin", "admin"}
 
 ROLE_TO_PORTAL = {
     "creator": "artists",
@@ -30,20 +31,19 @@ ROLE_TO_PORTAL = {
 
 
 def get_admin_user(current_user: dict = Depends(get_current_user)) -> dict:
-    """Enforce Role-Based Admin Access Control across super_admin, admin, support, finance, and is_admin."""
+    """Enforce System Admin-Only Access Control (is_admin=True or role/admin_role in SYSTEM_ADMIN_ROLES)."""
     is_admin_flag = bool(current_user.get("is_admin"))
     admin_role = (current_user.get("admin_role") or "").lower()
     user_role = (current_user.get("role") or "").lower()
     roles_arr = [str(r).lower() for r in (current_user.get("roles") or [])]
     if (
         is_admin_flag
-        or admin_role in ADMIN_ROLES
-        or user_role in ADMIN_ROLES
-        or user_role == "admin"
-        or any(r in ADMIN_ROLES or r == "admin" for r in roles_arr)
+        or admin_role in SYSTEM_ADMIN_ROLES
+        or user_role in SYSTEM_ADMIN_ROLES
+        or any(r in SYSTEM_ADMIN_ROLES for r in roles_arr)
     ):
         return current_user
-    raise HTTPException(status_code=403, detail="Admin access required")
+    raise HTTPException(status_code=403, detail="System Admin access required")
 
 
 require_admin = get_admin_user
@@ -70,9 +70,9 @@ def serialize_user(user: dict) -> dict:
     admin_role = user.get("admin_role") or ""
     is_admin = bool(
         user.get("is_admin", False)
-        or str(role).lower() == "admin"
-        or str(admin_role).lower() in ADMIN_ROLES
-        or "admin" in [str(r).lower() for r in (user.get("roles") or [])]
+        or str(role).lower() in SYSTEM_ADMIN_ROLES
+        or str(admin_role).lower() in SYSTEM_ADMIN_ROLES
+        or any(str(r).lower() in SYSTEM_ADMIN_ROLES for r in (user.get("roles") or []))
     )
     created_raw = user.get("created_at")
     if isinstance(created_raw, datetime):

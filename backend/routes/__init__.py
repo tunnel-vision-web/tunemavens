@@ -41,6 +41,7 @@ from .ai import router as ai_cms_router
 from .sentinel import router as sentinel_router
 from .seo import router as admin_seo_router
 from .marketplace import router as marketplace_router
+from .careers import router as careers_router
 
 __all__ = [
     "admin_router",
@@ -87,4 +88,5 @@ __all__ = [
     "dj_mixes_router",
     "dj_mixes_alias_router",
     "marketplace_router",
+    "careers_router",
 ]

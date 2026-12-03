@@ -19,7 +19,7 @@ const isSubAppPath = (path) =>
 
 const LAST_TM_PAGE_KEY = 'tunemavens_last_page';
 
-export default function Navbar({ sessionUser }) {
+export default function Navbar({ sessionUser, onOpenSignIn, onOpenAuth }) {
   const location = useLocation();
   const navigate = useNavigate();
   const currentPath = location.pathname;
@@ -48,6 +48,26 @@ export default function Navbar({ sessionUser }) {
       } catch (_) {}
     }
   }, [currentPath, location.search]);
+
+  const handleSignInClick = (e) => {
+    e.preventDefault();
+    setMobileOpen(false);
+    if (typeof onOpenSignIn === 'function') {
+      onOpenSignIn();
+    } else {
+      navigate('/auth?mode=signin');
+    }
+  };
+
+  const handleAuthRegisterClick = (e) => {
+    e.preventDefault();
+    setMobileOpen(false);
+    if (typeof onOpenAuth === 'function') {
+      onOpenAuth();
+    } else {
+      navigate('/auth?mode=register');
+    }
+  };
 
   const handleBackToTuneMavens = (e) => {
     e.preventDefault();
@@ -498,7 +518,7 @@ export default function Navbar({ sessionUser }) {
         </li>
         <li className="dropdown-container" ref={aboutDropdownRef}>
           <button 
-            className={`nav-link dropdown-trigger ${isActive('/about') || isActive('/for') ? 'active' : ''}`} 
+            className={`nav-link dropdown-trigger ${isActive('/about') || isActive('/for') || isActive('/careers') ? 'active' : ''}`} 
             onClick={() => { setDropdownOpen(false); setAppsDropdownOpen(false); setServicesDropdownOpen(false); setAboutDropdownOpen(!aboutDropdownOpen); }}
           >
             About
@@ -513,6 +533,11 @@ export default function Navbar({ sessionUser }) {
             <li>
               <Link to="/for" className="dropdown-link" onClick={() => { setAboutDropdownOpen(false); setMobileOpen(false); }}>
                 Perfect For
+              </Link>
+            </li>
+            <li>
+              <Link to="/careers" className="dropdown-link" data-testid="nav-careers-link" onClick={() => { setAboutDropdownOpen(false); setMobileOpen(false); }}>
+                Careers
               </Link>
             </li>
           </ul>
@@ -634,8 +659,8 @@ export default function Navbar({ sessionUser }) {
                   <Link to={sessionUser?.role === 'consumer' ? "/dashboard?tab=home" : "/dashboard"} className="btn-primary" style={{ width: '100%', textAlign: 'center', display: 'block' }} onClick={() => setMobileOpen(false)}>Dashboard</Link>
                 ) : (
                   <>
-                    <Link to="/login" className="btn-secondary" style={{ width: '100%', textAlign: 'center', display: 'block' }} onClick={() => setMobileOpen(false)}>Log In</Link>
-                    <Link to="/register" className="btn-primary" style={{ width: '100%', textAlign: 'center', display: 'block' }} onClick={() => setMobileOpen(false)}>Start Free</Link>
+                    <button type="button" className="btn-secondary" style={{ width: '100%', textAlign: 'center', display: 'block' }} onClick={handleSignInClick}>Log In</button>
+                    <button type="button" className="btn-primary" style={{ width: '100%', textAlign: 'center', display: 'block' }} onClick={handleAuthRegisterClick}>Start Free</button>
                   </>
                 )}
               </div>
@@ -655,8 +680,8 @@ export default function Navbar({ sessionUser }) {
               </Link>
             ) : (
               <>
-                <Link to="/login" className="btn-secondary">Log In</Link>
-                <Link to="/register" className="btn-primary">Start Free</Link>
+                <button type="button" className="btn-secondary" onClick={handleSignInClick}>Log In</button>
+                <button type="button" className="btn-primary" onClick={handleAuthRegisterClick}>Start Free</button>
               </>
             )}
           </div>
