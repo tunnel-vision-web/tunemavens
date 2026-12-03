@@ -1769,6 +1769,36 @@ Every communication logged in your **Communications Vault** includes an embedded
 * **Verifiable Airplay Certificates**: Broadcast spins generate cryptographically signed proof-of-airplay certificates (\`TM-BROADCAST-YYYY-XXXX\`) certifying verified transmission for artist royalites.`
       }
     ]
+  },
+  {
+    id: 'tunestream-preview-rentals-and-ip-protocol',
+    category: 'services',
+    title: 'TuneStream Protocol: 30s Guest Previews, In-Player CTAs, Rentals & Catalogue IP Integrity',
+    readingTime: '5 min read',
+    excerpt: 'End-to-end guide to TuneStream 30-second guest preview enforcement, in-player Tip/Download/Rent/Sign-Up CTAs, hourly/daily/weekly rentals, and TuneMavens Catalogue IP attribution.',
+    tags: ['TuneStream', '30s Preview', 'Rentals', 'IP Attribution', 'Role Switcher'],
+    popular: true,
+    recommendedReading: true,
+    requiredReading: false,
+    assignedRoles: ['consumer', 'creator', 'dj', 'label', 'admin'],
+    toolLink: { label: 'Open TuneStream Explore', path: '/?tab=explore' },
+    sections: [
+      {
+        heading: '30-Second Preview & In-Player CTAs',
+        content: `Unregistered listeners are strictly capped at **30 seconds** per track. Upon reaching \`0:30\`, the Hi-Fi Player pauses and surfaces a **Sign Up Free** call-to-action. Signed-in users unlock full-length streaming plus direct in-player buttons for **Tip · KSh 50+**, **Download**, and **Rent**.`
+      },
+      {
+        heading: 'Hourly, Daily & Weekly Rentals & Purchase-Before-Download',
+        content: `Every purchase, rental, and tip is verified on the backend via TM Credits and TuneLedger:
+* **Purchase Before Download**: Lossless master downloads require a verified purchase (\`401\` if signed out, \`402\` if unpaid or insufficient credits).
+* **Flexible Rentals**: IP owners can enable **Hourly**, **Daily**, or **Weekly** rentals on any release.
+* **Pending-Clearance Protection**: Tracks or DJ mixes with pending collaborator signatures (\`sale_locked\`) stream free with attribution, while commercial sales, rentals, and downloads remain locked (\`403\`) until all attributed owners sign.`
+      },
+      {
+        heading: 'Persona Role Switcher & Responsive Console',
+        content: `Admins and multi-role accounts can switch active personas from the top-right account menu. Each persona dynamically updates the sidebar menu, console header, and available studio/catalogue tools.`
+      }
+    ]
   }
 ];
 

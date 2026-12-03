@@ -285,6 +285,48 @@ export const CONSUMER_DOC_ARTICLES = [
         a: 'Never. We respect listener privacy. Your listening history and tastes are never sold or shared with third-party tracking brokers.'
       }
     ]
+  },
+  {
+    id: 'doc-streaming-rentals-previews',
+    slug: 'guest-30s-previews-rentals-in-player-ctas',
+    categoryId: 'credits-tipping',
+    category: 'Credits & Tipping',
+    title: '30s Guest Previews, In-Player CTAs, Hourly/Daily/Weekly Rentals & IP Integrity',
+    updatedAt: 'December 2026',
+    readTime: '5 min read',
+    summary: 'How TuneStream enforces 30-second guest previews, unlocks full-length streaming on free signup, and powers in-player Tip, Download, and Release Rental workflows.',
+    steps: [
+      {
+        title: 'Step 1: 30-Second Guest Preview & Free Sign-Up',
+        detail: 'Unregistered visitors can sample any track or DJ mix for up to 30 seconds. At 0:30, the Hi-Fi Player pauses and displays a Sign Up Free CTA—creating a free account immediately unlocks full-length streaming.'
+      },
+      {
+        title: 'Step 2: In-Player CTAs (Tip, Download, Rent, Sign Up)',
+        detail: 'Right inside the TuneStream Hi-Fi Player, signed-in listeners can tip the creator (starting at KSh 50+ / 50 credits), purchase and download cleared lossless masters, or rent eligible releases.'
+      },
+      {
+        title: 'Step 3: Hourly, Daily & Weekly Release Rentals',
+        detail: 'For releases with rentals enabled by the IP owner, click Rent to choose Hourly, Daily, or Weekly access using TM Credits. Active rentals are tracked in your account until expiration.'
+      },
+      {
+        title: 'Step 4: Purchase-Before-Download & Catalogue IP Integrity',
+        detail: 'Lossless file downloads require purchasing the track or mix first (402 if unpaid). Releases with pending collaborator IP clearances stream free with attribution, while commercial purchases and rentals unlock once all attributed owners sign.'
+      },
+      {
+        title: 'Step 5: Persona Role Switcher',
+        detail: 'Multi-role creators, DJs, podcasters, labels, and admins can switch active personas from the top-right account menu to access persona-specific studios, catalogues, and operations.'
+      }
+    ],
+    faqs: [
+      {
+        q: 'Why did my track stop at 30 seconds?',
+        a: 'Unregistered guest listeners receive a 30-second preview per track. Click Sign Up Free in the player to register a free account and stream full-length tracks.'
+      },
+      {
+        q: 'Can I download a track before purchasing it?',
+        a: 'No. Lossless master downloads strictly require completing the purchase with TM Credits first, ensuring all attributed IP owners receive their TuneLedger split.'
+      }
+    ]
   }
 ];
 

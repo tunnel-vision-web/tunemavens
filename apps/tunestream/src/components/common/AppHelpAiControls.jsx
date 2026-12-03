@@ -308,7 +308,17 @@ export default function AppHelpAiControls({
       case 'favorites':
       case 'library':
       case 'my-catalog':
-        return ['How does 24-bit FLAC audio fidelity compare to standard streaming?', 'How to download lossless tracks for offline listening?', 'How do artist tips reach creators?'];
+        return [
+          'How does the 30-second guest preview & Sign Up Free flow work?',
+          'How do Hourly, Daily & Weekly release rentals work?',
+          'How do in-player Tip, Download & Catalogue IP clearances work?'
+        ];
+      case 'dj-mixes':
+        return [
+          'Why do uncleared DJ mixes stream free but lock downloads (403)?',
+          'How does DJ mix tracklist IP attribution settle royalties?',
+          'How do I tip or rent a cleared DJ mix in the player?'
+        ];
       case 'stream-controls':
         return ['Configuring 24-bit DAC and EQ settings', 'Understanding audio output headroom and LUFS', 'Switching playback audio devices'];
       case 'concerts':

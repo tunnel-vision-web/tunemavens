@@ -1296,22 +1296,10 @@ def tip_creator(
     request: FastAPIRequest,
     current_user: Optional[dict] = Depends(get_optional_user),
 ):
-    """Tips a creator using credits or direct rails (95% to creator, 5% platform fee)."""
+    """Tips a creator using TM Credits (95% to creator, 5% platform fee). Requires authentication."""
     try:
         if not current_user:
-            fan_email = request.headers.get("X-Fan-Email") or "listener-guest@tunestream.co"
-            fan_name = request.headers.get("X-Fan-Name") or "TuneStream Listener"
-            current_user = db.users.find_one({"email": fan_email})
-            if not current_user:
-                current_user = {
-                    "email": fan_email,
-                    "name": fan_name,
-                    "role": "consumer",
-                    "credits": 150,
-                    "created_at": datetime.now(timezone.utc).isoformat()
-                }
-                res = db.users.insert_one(current_user)
-                current_user["_id"] = res.inserted_id
+            raise HTTPException(status_code=401, detail="Sign in to tip creators on TuneStream.")
 
         eff_credits = payload.amount_credits
         is_kes = payload.currency == "KES"
@@ -1329,16 +1317,13 @@ def tip_creator(
         if eff_credits < min_floor:
             eff_credits = min_floor
 
-        # If user credits are insufficient but payment_method is card/mpesa, simulate credit top-up
-        if payload.payment_method in ["mpesa", "card", "direct"]:
-            current_bal = current_user.get("credits", 0)
-            if current_bal < eff_credits:
-                # Add credits to fan wallet before tip deduction
-                db.users.update_one(
-                    {"_id": current_user["_id"]},
-                    {"$inc": {"credits": eff_credits}}
-                )
-                current_user["credits"] = current_bal + eff_credits
+        is_exempt = current_user.get("role") in ("admin", "vc", "investor", "supervisor") or current_user.get("is_admin") is True
+        current_bal = int(current_user.get("credits", 0))
+        if not is_exempt and current_bal < eff_credits:
+            raise HTTPException(
+                status_code=402,
+                detail=f"Insufficient TM Credits: need {eff_credits} credits to tip, have {current_bal}. Top up credits first.",
+            )
 
         result = tip_creator_with_credits(
             fan_user=current_user,
@@ -1718,14 +1703,21 @@ def rent_track_or_release(
     credits_charged = 0
     remaining_credits = int(current_user.get("credits", 0))
     if not is_exempt and not is_owner:
-        if remaining_credits < total_credits:
-            raise HTTPException(
-                status_code=402,
-                detail=f"Insufficient TM Credits: need {total_credits} credits ({qty}x {unit}), have {remaining_credits}.",
+        from services import ledger_service
+        try:
+            ledger_res = ledger_service.record_transaction(
+                user_id=current_user["_id"],
+                amount=-total_credits,
+                entry_type="CREDIT_SPEND_TRACK_RENTAL",
+                provider="tunestream_rental",
+                provider_ref=f"RNT-{clean_id[:16]}-{secrets.token_hex(4).upper()}",
+                description=f"Release rental ({qty}x {unit}): {target.get('title', clean_id)}",
+                metadata={"track_id": clean_id, "duration_unit": unit, "quantity": qty},
             )
-        db.users.update_one({"_id": current_user["_id"]}, {"$inc": {"credits": -total_credits}})
-        remaining_credits -= total_credits
-        credits_charged = total_credits
+            remaining_credits = ledger_res["current_balance"]
+            credits_charged = total_credits
+        except ValueError as e:
+            raise HTTPException(status_code=402, detail=str(e))
 
     now = datetime.now(timezone.utc)
     delta = timedelta(hours=qty) if unit == "hourly" else (timedelta(weeks=qty) if unit == "weekly" else timedelta(days=qty))

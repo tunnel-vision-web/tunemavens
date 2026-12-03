@@ -678,6 +678,21 @@ function AppContent() {
             setGlobalPlaying(true);
           }}
           sessionUser={sessionUser}
+          onSignUp={() => navigate('/register')}
+          onBuyDownloadTrack={(t) => {
+            if (!sessionUser) {
+              navigate('/register');
+              return;
+            }
+            window.dispatchEvent(new CustomEvent('tunestreamQuickDownload', { detail: { track: t } }));
+          }}
+          onRentTrack={(t) => {
+            if (!sessionUser) {
+              navigate('/register');
+              return;
+            }
+            window.dispatchEvent(new CustomEvent('tunestreamQuickRent', { detail: { track: t } }));
+          }}
           onClose={() => {
             setGlobalPlaying(false);
             setGlobalTrack(null);
@@ -4268,35 +4283,36 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
     }
   ]);
 
-  const activeUser = {
-    id: sessionUser?.id || 'user_tunestream_01',
-    name: sessionUser?.name || 'Verified Listener',
-    email: sessionUser?.email || 'listener@tunestream.com',
-    role: 'consumer',
-    credits: userCredits,
-    phone: '254712345678',
-    is_admin: false,
-    tier: 'audiophile'
-  };
-
-  const currentRoleObj = {
-    id: 'consumer',
-    label: 'Verified Listener',
-    shortLabel: 'Listener',
-    shortDesc: '24-Bit / 96kHz Lossless',
-    icon: RiHeadphoneFill,
-    color: '#00f2fe'
-  };
   const isAdminUser = Boolean(
-    activeUser?.is_admin === true ||
-    ['super_admin', 'admin'].includes((activeUser?.admin_role || '').toLowerCase()) ||
-    ['super_admin', 'admin'].includes((activeUser?.original_role || '').toLowerCase()) ||
     sessionUser?.is_admin === true ||
     ['super_admin', 'admin'].includes((sessionUser?.admin_role || '').toLowerCase()) ||
     ['super_admin', 'admin'].includes((sessionUser?.original_role || '').toLowerCase()) ||
     ['super_admin', 'admin'].includes((sessionUser?.role || '').toLowerCase()) ||
     (Array.isArray(sessionUser?.roles) && sessionUser.roles.some((r) => ['super_admin', 'admin'].includes(String(r).toLowerCase())))
   );
+
+  const activeUser = {
+    ...(sessionUser || {}),
+    id: sessionUser?.id || sessionUser?._id || 'user_tunestream_01',
+    name: sessionUser?.name || 'Verified Listener',
+    email: sessionUser?.email || 'listener@tunestream.com',
+    role: userRole || sessionUser?.role || 'consumer',
+    credits: userCredits,
+    phone: sessionUser?.phone || '254712345678',
+    is_admin: isAdminUser,
+    tier: sessionUser?.tier || 'audiophile'
+  };
+
+  const currentRoleObj =
+    PERSONA_ROLES.find((r) => r.id === userRole) ||
+    PERSONA_ROLES.find((r) => r.id === 'consumer') || {
+      id: 'consumer',
+      label: 'Verified Listener',
+      shortLabel: 'Listener',
+      shortDesc: '24-Bit / 96kHz Lossless',
+      icon: RiHeadphoneFill,
+      color: '#00f2fe'
+    };
   const isAdminSimulated = Boolean(isAdminUser && userRole !== 'admin');
 
   const onboardedRoles = useMemo(() => {
@@ -4439,11 +4455,31 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
   const [fileName, setFileName] = useState('');
   const [isUploadingAudio, setIsUploadingAudio] = useState(false);
 
-  // Live fetch from backend API endpoints on mount
+  // Live fetch from backend API endpoints on mount (tightly synced to TuneMavens Catalogue & IP Attribution)
   useEffect(() => {
     const apiBase = getApiBase();
+    const token = localStorage.getItem('tunemavens_token') || sessionStorage.getItem('tunemavens_token') || '';
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+
+    const formatTrackIpSplits = (t) => {
+      if (t.splits || t.split || t.publishingSplit) return t.splits || t.split || t.publishingSplit;
+      const attrs = Array.isArray(t.ip_attribution) ? t.ip_attribution : [];
+      if (attrs.length > 0) {
+        return attrs
+          .map((a) => `${a.name || a.role || 'Contributor'} (${a.ownership_pct ?? a.percentage ?? 0}%)`)
+          .join(' / ');
+      }
+      const roles = [...(t.writers || []), ...(t.performers || []), ...(t.composers || [])];
+      if (roles.length > 0) {
+        return roles
+          .map((r) => `${r.name || 'Creator'} (${r.ownership_pct ?? r.percentage ?? 0}%)`)
+          .join(' / ');
+      }
+      return t.artist ? `${t.artist} (100% Rights Holder)` : 'Verified Catalogue Rights';
+    };
+
     // 1. Fetch live tracks from /api/catalog/tracks?all=true
-    fetch(`${apiBase}/api/catalog/tracks?all=true`)
+    fetch(`${apiBase}/api/catalog/tracks?all=true`, { headers: authHeaders, credentials: 'include' })
       .then(res => res.json())
       .then(data => {
         if (data && data.tracks && Array.isArray(data.tracks) && data.tracks.length > 0) {
@@ -4456,7 +4492,14 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
             releaseType: t.releaseType || (t.release && t.release.toLowerCase().includes('single') ? 'Single' : 'Album'),
             plays: t.streams || t.plays || '1.2M',
             streams: t.streams || t.plays || '1.2M',
-            splits: t.splits || t.split || t.publishingSplit || 'Artist (60%) / Producer (25%) / Label (15%)',
+            splits: formatTrackIpSplits(t),
+            ip_attribution: t.ip_attribution || [],
+            writers: t.writers || [],
+            performers: t.performers || [],
+            composers: t.composers || [],
+            clearance_status: t.clearance_status || (t.sale_locked ? 'pending_clearance' : 'cleared'),
+            sale_locked: Boolean(t.sale_locked),
+            rental_enabled: Boolean(t.rental_enabled),
             audioUrl: t.audioUrl || t.fileUrl || `/api/stream/track/${t.isrc || t.id}`
           }));
           setCatalogTracks(mapped);
@@ -4672,8 +4715,26 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
     const handleQuickTipEvt = () => {
       handleTipArtist();
     };
+    const handleQuickDownloadEvt = (evt) => {
+      const targetTrack = evt?.detail?.track || currentTrack;
+      if (targetTrack) handleBuyDownloadTrack(targetTrack);
+    };
+    const handleQuickRentEvt = (evt) => {
+      const targetTrack = evt?.detail?.track || currentTrack;
+      if (targetTrack) {
+        setRentalModalTrack(targetTrack);
+        setRentalUnit('daily');
+        setRentalQty(1);
+      }
+    };
     window.addEventListener('tunestreamQuickTip', handleQuickTipEvt);
-    return () => window.removeEventListener('tunestreamQuickTip', handleQuickTipEvt);
+    window.addEventListener('tunestreamQuickDownload', handleQuickDownloadEvt);
+    window.addEventListener('tunestreamQuickRent', handleQuickRentEvt);
+    return () => {
+      window.removeEventListener('tunestreamQuickTip', handleQuickTipEvt);
+      window.removeEventListener('tunestreamQuickDownload', handleQuickDownloadEvt);
+      window.removeEventListener('tunestreamQuickRent', handleQuickRentEvt);
+    };
   });
 
   // Hydrate likes and library from backend on mount
@@ -4708,18 +4769,40 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
       categories[cat].push(item);
     };
 
-    // Discover & Stream
+    // Persona-specific workspaces
     if (userRole === 'admin') {
       add('Admin Operations', { id: 'admin-team', label: 'Admin Team & Seats', icon: RiShieldCheckFill, color: '#38bdf8', badge: 'ADMIN' });
+      add('Admin Operations', { id: 'label-team', label: 'Label Roster & Rights', icon: RiFolderMusicLine, color: '#a855f7' });
       add('Admin Operations', { id: 'sync-marketplace', label: 'Sync Licensing', icon: RiCompass3Line, color: '#ec4899' });
       add('Admin Operations', { id: 'affiliates', label: 'Affiliates Desk', icon: RiExchangeDollarLine, color: '#22d3ee' });
       add('Admin Operations', { id: 'tours-vault', label: 'Tour Capital Vault', icon: RiFundsBoxFill, color: '#00f2fe' });
-    }
-    if (userRole === 'vc' || userRole === 'investor') {
+      add('Admin Operations', { id: 'podcaster-studio', label: 'Podcaster Studio', icon: RiMicFill, color: '#ec4899' });
+    } else if (userRole === 'vc' || userRole === 'investor') {
       add('Tour Capital & Underwriting', { id: 'vc-discover', label: 'Discover Creators & Catalog', icon: RiSearchLine, color: '#00f2fe', badge: 'DEALS' });
       add('Tour Capital & Underwriting', { id: 'tours-vault', label: 'Tour Underwriting Vault', icon: RiFundsBoxFill, color: '#00f2fe', badge: 'IRR 24%' });
       add('Tour Capital & Underwriting', { id: 'vc-portfolio', label: 'Syndicate Portfolio', icon: RiLineChartFill, color: '#10b981' });
+    } else if (userRole === 'label') {
+      add('Label & Roster Suite', { id: 'label-team', label: 'Label Roster & Rights', icon: RiFolderMusicLine, color: '#a855f7', badge: 'LABEL' });
+      add('Label & Roster Suite', { id: 'my-catalog', label: 'Roster Catalog & IP', icon: RiDiscFill, color: '#00f2fe' });
+      add('Label & Roster Suite', { id: 'upload', label: 'Upload Track / Mix', icon: RiUpload2Line, color: '#10b981' });
+      add('Label & Roster Suite', { id: 'sync-marketplace', label: 'Sync Licensing', icon: RiCompass3Line, color: '#ec4899' });
+    } else if (userRole === 'supervisor') {
+      add('Sync Supervision', { id: 'sync-marketplace', label: 'Sync Briefs & Licensing', icon: RiCompass3Line, color: '#ec4899', badge: 'SYNC' });
+      add('Sync Supervision', { id: 'artists', label: 'Cleared Roster Creators', icon: RiUserLine, color: '#00f2fe' });
+    } else if (userRole === 'affiliate') {
+      add('Affiliate Partner Hub', { id: 'affiliates', label: 'Links, Matrix & Payouts', icon: RiExchangeDollarLine, color: '#22d3ee', badge: 'PARTNER' });
+    } else if (userRole === 'corporate' || userRole === 'media_house') {
+      add('Brand & Media Campaigns', { id: 'corporate', label: 'Audio Ad Flights & Vault', icon: RiBriefcaseLine, color: '#f97316', badge: 'BRAND' });
+      add('Brand & Media Campaigns', { id: 'sync-marketplace', label: 'Sync & Broadcast Rights', icon: RiCompass3Line, color: '#10b981' });
+    } else if (userRole === 'creator' || userRole === 'dj') {
+      add('Creator & DJ Studio', { id: 'upload', label: 'Upload Track / DJ Mix', icon: RiUpload2Line, color: '#10b981', badge: 'UPLOAD' });
+      add('Creator & DJ Studio', { id: 'my-catalog', label: 'My Catalog & IP Splits', icon: RiFolderMusicLine, color: '#00f2fe' });
+      if (userRole === 'dj') {
+        add('Creator & DJ Studio', { id: 'dj-mixes', label: 'DJ Mixes & Clearance', icon: RiDiscFill, color: '#f59e0b', badge: 'DJ' });
+      }
+      add('Creator & DJ Studio', { id: 'tips', label: 'Creator Tips & Payouts', icon: RiCoinsFill, color: '#ec4899' });
     }
+
     if (userRole === 'podcaster' || activeTab === 'podcaster-studio') {
       add('Podcaster Studio', { id: 'podcaster-studio', label: 'Podcaster Studio & EPK', icon: RiMicFill, color: '#ec4899', badge: 'STUDIO' });
     }
@@ -5435,8 +5518,8 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
                 onError={(e) => { e.currentTarget.src = '/favicon.png'; }}
               />
               <div className="dashboard-topbar-title">
-                <span style={{ fontSize: '10.5px', color: '#00f2fe', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                  TuneStream Listener Console • 24-Bit Lossless
+                <span style={{ fontSize: '10.5px', color: currentRoleObj?.color || '#00f2fe', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                  TuneStream {currentRoleObj?.shortLabel || 'Listener'} Console • 24-Bit Lossless
                 </span>
                 <h2 className="topbar-page-title" style={{ margin: '2px 0 0', fontSize: '15px' }}>
                   {{
@@ -5446,6 +5529,8 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
                     singles: 'Lossless Singles Showcase',
                     artists: 'Featured Artists & Web Worlds',
                     library: 'My Playlist Crates & Vault',
+                    'my-catalog': 'My Catalog & IP Splits',
+                    catalog: 'Catalog & IP Splits',
                     favorites: 'Liked Tracks Collection',
                     concerts: 'Live Shows & VIP Tour Passes',
                     'stream-controls': '24-Bit / 96kHz Studio EQ & DAC',
@@ -5453,8 +5538,23 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
                     tips: 'Direct Artist Tipping & Wallet',
                     apps: 'TuneStream Listener Apps Suite',
                     support: 'Listener Support & Community',
-                    settings: 'Listener Taste & Audio Preferences'
-                  }[activeTab] || 'TuneStream Listener Hub'}
+                    help: 'Knowledge Base & How-To Guides',
+                    docs: 'Knowledge Base & How-To Guides',
+                    blog: 'Editorial & Community Forum',
+                    settings: 'Listener Taste & Audio Preferences',
+                    'dj-mixes': 'DJ Mixes & Clearance Hub',
+                    podcasts: 'Podcasts & Shows',
+                    'podcaster-studio': 'Podcaster Studio & EPK',
+                    upload: 'Upload Track / DJ Mix',
+                    'admin-team': 'Admin Team & Seat Governance',
+                    'label-team': 'Label Roster & Rights',
+                    'sync-marketplace': 'Sync Licensing Marketplace',
+                    affiliates: 'Affiliate Partner Matrix',
+                    'tours-vault': 'Tour Capital Vault',
+                    'vc-discover': 'Discover Creators & Catalog',
+                    'vc-portfolio': 'Syndicate Portfolio',
+                    corporate: 'Corporate Ad Flights & Sponsorships'
+                  }[activeTab] || 'TuneStream Console'}
                 </h2>
               </div>
               <div className="topbar-status-chip">
@@ -5498,7 +5598,7 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
           {/* Row 2: Menu items & action icons toolbar */}
           <div className="dashboard-topbar-menu-items-row topbar-right">
             {/* Global Search Bar */}
-            <div style={{ flex: 1, minWidth: '180px', maxWidth: '340px', position: 'relative' }}>
+            <div className="ts-topbar-search-wrap" style={{ flex: '1 1 160px', minWidth: '140px', maxWidth: '280px', position: 'relative' }}>
               <RiSearchLine size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b', pointerEvents: 'none' }} />
               <input 
                 type="text"
@@ -5625,7 +5725,7 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
             </Link>
 
             {/* Universal Get Help & Ask AI Action Buttons */}
-            <GetHelpAskAiButtons activeTab={activeTab} sessionUser={activeUser} />
+            <GetHelpAskAiButtons activeTab={activeTab} sessionUser={activeUser} iconOnly={true} />
 
             {/* Notification Dropdown */}
             <div className="topbar-popover-container" ref={notifRef}>
@@ -5959,6 +6059,13 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
           onTogglePlay={(p) => setIsPlaying(typeof p === 'boolean' ? p : !isPlaying)}
           onTrackSelect={(t) => handleTrackSelect(t)}
           onTipArtist={handleTipArtist}
+          onBuyDownloadTrack={handleBuyDownloadTrack}
+          onRentTrack={(t) => {
+            setRentalModalTrack(t);
+            setRentalUnit('daily');
+            setRentalQty(1);
+          }}
+          onSignUp={() => navigate('/register')}
           onClose={() => {
             setIsPlaying(false);
             setIsPlayerOpen(false);

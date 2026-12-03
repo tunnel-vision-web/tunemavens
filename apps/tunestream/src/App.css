@@ -2323,7 +2323,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 10px 14px;
   padding: 10px 20px;
   min-height: 54px;
   background: #0b0f1e !important;
@@ -2339,9 +2340,9 @@
 .dashboard-topbar-row-header {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
-  flex-shrink: 0;
+  flex: 1 1 auto;
 }
 .dashboard-topbar-account-type-badge {
   display: inline-flex;
@@ -2367,9 +2368,9 @@
   align-items: center;
   gap: 8px;
   margin-left: auto;
-  margin-right: 8px;
   flex-shrink: 0;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 .dashboard-topbar-account-row {
   display: flex;
@@ -2390,6 +2391,88 @@
 .dashboard-topbar-item {
   position: relative;
   z-index: 10000;
+}
+
+/* Icon-Only Topbar Menu Items (Get Help, Ask AI, Report a Bug) with Hover Tooltip */
+.dashboard-topbar-actions .topbar-nav-icon-btn,
+.dashboard-topbar-menu-items-row .topbar-nav-icon-btn {
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 3px !important;
+  cursor: pointer;
+  transition: all 0.16s ease !important;
+}
+
+.dashboard-topbar-actions .topbar-nav-icon-btn:hover,
+.dashboard-topbar-menu-items-row .topbar-nav-icon-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(34, 211, 238, 0.22);
+}
+
+.dashboard-topbar-actions .topbar-item-label,
+.dashboard-topbar-menu-items-row .topbar-item-label {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.dashboard-topbar-actions .btn-ask-ai-topbar.topbar-nav-icon-btn .ai-memory-badge,
+.dashboard-topbar-menu-items-row .btn-ask-ai-topbar.topbar-nav-icon-btn .ai-memory-badge {
+  position: absolute !important;
+  top: 4px !important;
+  right: 4px !important;
+  width: 6px !important;
+  height: 6px !important;
+  margin: 0 !important;
+}
+
+.dashboard-topbar-actions [data-tooltip],
+.dashboard-topbar-menu-items-row [data-tooltip] {
+  position: relative !important;
+}
+
+.dashboard-topbar-actions [data-tooltip]::after,
+.dashboard-topbar-menu-items-row [data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-3px);
+  background: #0b1120;
+  color: #f8fafc;
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  border-radius: 5px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+  z-index: 100005;
+}
+
+.dashboard-topbar-actions [data-tooltip]:hover::after,
+.dashboard-topbar-actions [data-tooltip]:focus-visible::after,
+.dashboard-topbar-menu-items-row [data-tooltip]:hover::after,
+.dashboard-topbar-menu-items-row [data-tooltip]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
 }
 
 .topbar-icon-btn {
@@ -6246,6 +6329,20 @@
     border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
   }
 
+  .ts-topbar-search-wrap {
+    flex: 1 1 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .dashboard-main-content,
+  .dashboard-main-scroll,
+  .dashboard-inner-wrap {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
   /* Row 3: Admin dropdown */
   .dashboard-topbar-account-row {
     display: flex !important;
@@ -6410,5 +6507,91 @@
   .dialog-content {
     max-width: 100% !important;
     box-sizing: border-box !important;
+  }
+}
+
+/* ── TuneStream Horizontal Music & Album Carousel ── */
+.ts-horizontal-slider-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  overflow: hidden;
+  padding: 0 42px;
+  box-sizing: border-box;
+}
+
+.ts-horizontal-slider-track {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  padding: 10px 4px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.ts-horizontal-slider-item {
+  flex: 0 0 auto;
+  width: 185px;
+  box-sizing: border-box;
+}
+
+.ts-slider-arrow-prev,
+.ts-slider-arrow-next {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  background: rgba(7, 14, 27, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  width: 34px;
+  height: 34px;
+  border-radius: 3px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+  font-size: 20px;
+  font-weight: bold;
+  pointer-events: auto;
+}
+
+.ts-slider-arrow-prev {
+  left: 0;
+}
+
+.ts-slider-arrow-next {
+  right: 0;
+}
+
+@media (max-width: 768px) {
+  .ts-horizontal-slider-wrap {
+    padding: 0 36px;
+  }
+  .ts-horizontal-slider-track {
+    gap: 0;
+    padding: 8px 0;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ts-horizontal-slider-item {
+    flex: 0 0 100%;
+    width: 100%;
+    scroll-snap-align: center;
+    padding: 0 4px;
+  }
+  .ts-horizontal-slider-item .landing-feature-card {
+    padding: 14px !important;
+  }
+  .ts-card-cta-row {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .ts-card-cta-row button {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
   }
 }

@@ -335,7 +335,9 @@ function HorizontalSlider({ items, renderItem }) {
   const scroll = (direction) => {
     if (scrollRef.current) {
       const { scrollLeft, clientWidth } = scrollRef.current;
-      const scrollAmount = direction === 'left' ? -clientWidth * 0.85 : clientWidth * 0.85;
+      const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+      const step = isMobile ? clientWidth : clientWidth * 0.85;
+      const scrollAmount = direction === 'left' ? -step : step;
       scrollRef.current.scrollTo({
         left: scrollLeft + scrollAmount,
         behavior: 'smooth'
@@ -344,50 +346,20 @@ function HorizontalSlider({ items, renderItem }) {
   };
 
   return (
-    <div style={{ position: 'relative', width: '100%', maxWidth: '1240px', margin: '0 auto', overflow: 'hidden', padding: '0 42px', boxSizing: 'border-box' }}>
+    <div className="ts-horizontal-slider-wrap">
       <button
         type="button"
         onClick={() => scroll('left')}
         aria-label="Previous items"
-        style={{
-          position: 'absolute',
-          left: '0',
-          top: '50%',
-          transform: 'translateY(-50%)',
-          zIndex: 20,
-          background: 'rgba(7, 14, 27, 0.95)',
-          border: '1px solid rgba(255,255,255,0.2)',
-          color: '#fff',
-          width: '34px',
-          height: '34px',
-          borderRadius: '3px',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.7)',
-          fontSize: '20px',
-          fontWeight: 'bold',
-          pointerEvents: 'auto'
-        }}
-        className="slider-arrow-btn"
+        className="slider-arrow-btn ts-slider-arrow-prev"
       >‹</button>
 
       <div
         ref={scrollRef}
-        style={{
-          display: 'flex',
-          gap: '20px',
-          overflowX: 'auto',
-          scrollBehavior: 'smooth',
-          padding: '10px 4px',
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none'
-        }}
-        className="hide-scrollbar"
+        className="hide-scrollbar ts-horizontal-slider-track"
       >
         {items.map((item, idx) => (
-          <div key={idx} style={{ flex: '0 0 auto', width: '185px' }}>
+          <div key={idx} className="ts-horizontal-slider-item">
             {renderItem(item)}
           </div>
         ))}
@@ -397,28 +369,7 @@ function HorizontalSlider({ items, renderItem }) {
         type="button"
         onClick={() => scroll('right')}
         aria-label="Next items"
-        style={{
-          position: 'absolute',
-          right: '0',
-          top: '50%',
-          transform: 'translateY(-50%)',
-          zIndex: 20,
-          background: 'rgba(7, 14, 27, 0.95)',
-          border: '1px solid rgba(255,255,255,0.2)',
-          color: '#fff',
-          width: '34px',
-          height: '34px',
-          borderRadius: '3px',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.7)',
-          fontSize: '20px',
-          fontWeight: 'bold',
-          pointerEvents: 'auto'
-        }}
-        className="slider-arrow-btn"
+        className="slider-arrow-btn ts-slider-arrow-next"
       >›</button>
     </div>
   );
@@ -1895,26 +1846,12 @@ export default function NativeAppLandingView({
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              gap: '3px',
                               width: '100%',
                               boxSizing: 'border-box',
                               boxShadow: '0 2px 6px rgba(0, 0, 0, 0.85)'
                             }}
                           >
-                            <span style={{
-                              background: '#ffffff',
-                              color: '#000000',
-                              fontWeight: 900,
-                              fontSize: '7.5px',
-                              width: '10px',
-                              height: '10px',
-                              borderRadius: '1.5px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              lineHeight: 1
-                            }}>E</span>
-                            <span>explicit</span>
+                            explicit
                           </span>
                         )}
                         <div style={{ background: 'rgba(16, 185, 129, 0.85)', borderRadius: '3px', padding: '2px 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', boxSizing: 'border-box' }}>
@@ -1924,7 +1861,32 @@ export default function NativeAppLandingView({
                     </div>
                     <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{single.title}</h3>
                     <p data-no-i18n="true" style={{ fontSize: '12px', color: 'var(--mu)', margin: '0 0 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{single.artist}</p>
-                    <span style={{ fontSize: '11px', color: 'var(--cyan)' }}>{single.dls}</span>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginTop: '6px' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--cyan)', fontWeight: 700 }}>{single.dls}</span>
+                      <div className="ts-card-cta-row" style={{ display: 'flex', gap: '5px' }}>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); handlePlaySong(single); }}
+                          style={{ background: '#00f2fe', color: '#050914', border: 'none', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}
+                        >
+                          ▶ Play
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (!sessionUser) {
+                              navigate('/register');
+                            } else {
+                              window.dispatchEvent(new CustomEvent('tunestreamQuickDownload', { detail: { track: single } }));
+                            }
+                          }}
+                          style={{ background: 'rgba(255,255,255,0.08)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                        >
+                          {sessionUser ? 'Buy' : 'Sign Up'}
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
               />
@@ -1977,26 +1939,12 @@ export default function NativeAppLandingView({
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              gap: '3px',
                               width: '100%',
                               boxSizing: 'border-box',
                               boxShadow: '0 2px 6px rgba(0, 0, 0, 0.85)'
                             }}
                           >
-                            <span style={{
-                              background: '#ffffff',
-                              color: '#000000',
-                              fontWeight: 900,
-                              fontSize: '7.5px',
-                              width: '10px',
-                              height: '10px',
-                              borderRadius: '1.5px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              lineHeight: 1
-                            }}>E</span>
-                            <span>explicit</span>
+                            explicit
                           </span>
                         )}
                         <div style={{ background: 'rgba(168, 85, 247, 0.85)', borderRadius: '3px', padding: '2px 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', boxSizing: 'border-box' }}>
@@ -2006,7 +1954,32 @@ export default function NativeAppLandingView({
                     </div>
                     <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{album.title}</h3>
                     <p data-no-i18n="true" style={{ fontSize: '12px', color: 'var(--mu)', margin: '0 0 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{album.artist} · {album.year}</p>
-                    <span style={{ fontSize: '11px', color: 'var(--mu)' }}>{album.tracksCount} tracks</span>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginTop: '6px' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--mu)' }}>{album.tracksCount} tracks</span>
+                      <div className="ts-card-cta-row" style={{ display: 'flex', gap: '5px' }}>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); handlePlayAlbum(album); }}
+                          style={{ background: '#00f2fe', color: '#050914', border: 'none', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}
+                        >
+                          ▶ Listen
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (!sessionUser) {
+                              navigate('/register');
+                            } else {
+                              handlePlayAlbum(album);
+                            }
+                          }}
+                          style={{ background: 'rgba(168, 85, 247, 0.22)', color: '#e9d5ff', border: '1px solid rgba(168, 85, 247, 0.5)', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                        >
+                          {sessionUser ? 'Unlock' : 'Sign Up'}
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
               />
