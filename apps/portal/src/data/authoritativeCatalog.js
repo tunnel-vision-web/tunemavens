@@ -731,52 +731,6 @@ export const AUTHORITATIVE_CATALOG_ALBUMS = [
     "coverArt": "/uploads/artwork/674a412e-1be4-44ba-8125-e7aa4190b437.jpg"
   },
   {
-    "id": "trk-rel-1677345603176945091",
-    "title": "Bulk Ingest Master",
-    "year": "2026",
-    "type": "Single",
-    "genre": "Afro-House",
-    "tracksCount": 1,
-    "cover": "/heroes/ndufo_hero_slide2_retina.jpg",
-    "streams": "0",
-    "isrc": "KE-TM1-26-60013",
-    "isrcs": [
-      "KE-TM1-26-60013"
-    ],
-    "tracks": [
-      {
-        "id": 1789418313563,
-        "isrc": "KE-TM1-26-60013",
-        "title": "Bulk Test Track 1",
-        "artist": "Ndufo",
-        "release": "Bulk Ingest Master",
-        "releaseType": "Single",
-        "year": "2026",
-        "genre": "Afro-House",
-        "duration": "3:30",
-        "streams": "0",
-        "priceCredits": 50,
-        "coverArt": "/heroes/ndufo_hero_slide2_retina.jpg",
-        "coverBg": "linear-gradient(135deg, #00f0ff 0%, #ff007f 100%)",
-        "coverText": "Bulk",
-        "audioUrl": "/uploads/audio/running.wav",
-        "fileUrl": null,
-        "status": "valid",
-        "isFeatured": true,
-        "consumptionType": "both",
-        "streamPriceCredits": 50,
-        "downloadPriceCredits": 150,
-        "publishingSplit": "Writer (50%) / Publisher (50%)",
-        "distributionSplit": "Artist (60%) / Producer (25%) / Label (15%)",
-        "split": "Artist (60%) / Producer (25%) / Label (15%)",
-        "syncCleared": true,
-        "cover": "/heroes/ndufo_hero_slide2_retina.jpg"
-      }
-    ],
-    "priceCredits": 50,
-    "artist": "Ndufo"
-  },
-  {
     "id": "trk-rel-4193960348988218061",
     "title": "Neon Safari EP",
     "year": "2026",
@@ -959,34 +913,6 @@ export const AUTHORITATIVE_CATALOG_ALBUMS = [
 ];
 
 export const AUTHORITATIVE_CATALOG_TRACKS = [
-  {
-    "id": 1789418313563,
-    "isrc": "KE-TM1-26-60013",
-    "title": "Bulk Test Track 1",
-    "artist": "Ndufo",
-    "release": "Bulk Ingest Master",
-    "releaseType": "Single",
-    "year": "2026",
-    "genre": "Afro-House",
-    "duration": "3:30",
-    "streams": "0",
-    "priceCredits": 50,
-    "coverArt": "/heroes/ndufo_hero_slide2_retina.jpg",
-    "coverBg": "linear-gradient(135deg, #00f0ff 0%, #ff007f 100%)",
-    "coverText": "Bulk",
-    "audioUrl": "/uploads/audio/pray_tell.wav",
-    "fileUrl": null,
-    "status": "valid",
-    "isFeatured": true,
-    "consumptionType": "both",
-    "streamPriceCredits": 50,
-    "downloadPriceCredits": 150,
-    "publishingSplit": "Writer (50%) / Publisher (50%)",
-    "distributionSplit": "Artist (60%) / Producer (25%) / Label (15%)",
-    "split": "Artist (60%) / Producer (25%) / Label (15%)",
-    "syncCleared": true,
-    "cover": "/heroes/ndufo_hero_slide2_retina.jpg"
-  },
   {
     "id": 1789167248705,
     "isrc": "KE-TM1-24-00013",
