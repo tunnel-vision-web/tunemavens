@@ -567,46 +567,80 @@ function AppContent() {
     };
   }, []);
 
-  const isVerifiedAdmin = userRole === 'admin' || 
-    (typeof localStorage !== 'undefined' && localStorage.getItem('tunemavens_admin_verified') === 'true') ||
-    (() => {
-      try {
-        const saved = sessionStorage.getItem('syncmavens_session') || sessionStorage.getItem('tunemavens_session') || localStorage.getItem('tunemavens_saved_user');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          return parsed.is_admin === true || (Array.isArray(parsed.roles) && parsed.roles.includes('admin'));
-        }
-      } catch (_) {}
-      return false;
-    })();
+  const savedSessionUser = (() => {
+    try {
+      const saved = sessionStorage.getItem('syncmavens_session') || sessionStorage.getItem('tunemavens_session') || localStorage.getItem('tunemavens_saved_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch (_) {
+      return null;
+    }
+  })();
+
+  const isVerifiedAdmin = Boolean(
+    savedSessionUser?.is_admin === true ||
+    ['super_admin', 'admin'].includes((savedSessionUser?.admin_role || '').toLowerCase()) ||
+    ['super_admin', 'admin'].includes((savedSessionUser?.role || '').toLowerCase()) ||
+    ['super_admin', 'admin'].includes((savedSessionUser?.original_role || '').toLowerCase()) ||
+    (Array.isArray(savedSessionUser?.roles) && savedSessionUser.roles.some((r) => ['super_admin', 'admin'].includes(String(r).toLowerCase())))
+  );
+
+  const onboardedRoles = useMemo(() => {
+    const raw = Array.isArray(savedSessionUser?.roles) && savedSessionUser.roles.length > 0
+      ? savedSessionUser.roles
+      : [userRole || 'creator'];
+    const out = [];
+    for (const r of raw) {
+      const low = String(r || '').toLowerCase().trim();
+      const nr = (low === 'studio' || low === 'exec') ? 'supervisor' : (low === 'media' || low === 'media-house') ? 'media_house' : low;
+      if (nr && !out.includes(nr)) out.push(nr);
+    }
+    return out;
+  }, [savedSessionUser?.roles, userRole]);
+
+  const visibleSwitchRoles = useMemo(() => {
+    if (isVerifiedAdmin) return PERSONA_ROLES;
+    return PERSONA_ROLES.filter((r) => r.id !== 'admin' && onboardedRoles.includes(r.id));
+  }, [isVerifiedAdmin, onboardedRoles]);
+
+  const canShowRoleSwitcher = isVerifiedAdmin || visibleSwitchRoles.length > 1;
 
   const sessionUser = useMemo(() => ({
-    id: 'user_syncmavens_01',
+    id: savedSessionUser?.id || 'user_syncmavens_01',
     name: userName,
     email: userEmail,
     role: userRole,
+    roles: onboardedRoles,
     credits: userCredits,
     phone: '254712345678',
     is_admin: isVerifiedAdmin,
     tier: 'pro'
-  }), [userName, userEmail, userRole, userCredits, isVerifiedAdmin]);
+  }), [savedSessionUser?.id, userName, userEmail, userRole, onboardedRoles, userCredits, isVerifiedAdmin]);
 
   const currentRoleObj = PERSONA_ROLES.find(r => r.id === userRole) || PERSONA_ROLES[0];
   const isAdminSimulated = Boolean(sessionUser.is_admin && userRole !== 'admin');
 
   const handleSwitchRole = (targetRole) => {
     try {
-      localStorage.setItem('tunemavens_admin_verified', 'true');
-      localStorage.setItem('syncmavens_user_role', targetRole);
-      setUserRole(targetRole);
+      const low = String(targetRole || '').toLowerCase().trim();
+      if (!isVerifiedAdmin && (low === 'admin' || !onboardedRoles.includes(low))) {
+        console.warn(`Role switch denied: '${low}' is not in onboarded roles.`);
+        return;
+      }
+      if (isVerifiedAdmin) {
+        localStorage.setItem('tunemavens_admin_verified', 'true');
+      } else {
+        localStorage.removeItem('tunemavens_admin_verified');
+      }
+      localStorage.setItem('syncmavens_user_role', low);
+      setUserRole(low);
 
-      if (targetRole === 'affiliate') {
+      if (low === 'affiliate') {
         setActiveTab('affiliates');
-      } else if (targetRole === 'admin') {
+      } else if (low === 'admin') {
         setActiveTab('admin-team');
-      } else if (targetRole === 'label') {
+      } else if (low === 'label') {
         setActiveTab('label-team');
-      } else if (targetRole === 'supervisor') {
+      } else if (low === 'supervisor') {
         setActiveTab('sync_ready_vault');
       } else {
         setActiveTab('sync_ready_vault');
@@ -1919,55 +1953,61 @@ function AppContent() {
 
                     <div className="topbar-dropdown-divider" />
 
-                    {/* Persona Role Switcher Section (Always accessible) */}
-                    <div className="topbar-persona-section" data-testid="topbar-persona-switcher">
-                      <div className="topbar-persona-header">
-                        <div className="topbar-persona-title">
-                          <RiShieldFill size={13} style={{ color: '#0ea5e9' }} />
-                          <span>Switch Persona View</span>
+                    {/* Persona Role Switcher Section (Admin: all roles; Multi-role user: onboarded roles only) */}
+                    {canShowRoleSwitcher && (
+                      <>
+                        <div className="topbar-persona-section" data-testid="topbar-persona-switcher">
+                          <div className="topbar-persona-header">
+                            <div className="topbar-persona-title">
+                              <RiShieldFill size={13} style={{ color: '#0ea5e9' }} />
+                              <span>{isVerifiedAdmin ? 'Switch Persona View' : 'Switch Active Persona'}</span>
+                            </div>
+                            {isVerifiedAdmin && userRole !== 'admin' && (
+                              <button
+                                type="button"
+                                className="topbar-reset-link"
+                                onClick={() => handleSwitchRole('admin')}
+                                title="Return to full Administrator role"
+                              >
+                                Reset to Admin
+                              </button>
+                            )}
+                          </div>
+                          <div className="topbar-persona-sub">
+                            {isVerifiedAdmin
+                              ? 'Verify visible apps, tools & permissions for each user role:'
+                              : 'Switch between the personas you have onboarded for:'}
+                          </div>
+
+                          <div className="topbar-role-grid">
+                            {visibleSwitchRoles.map((roleItem) => {
+                              const isActive = userRole === roleItem.id;
+                              const RoleIcon = roleItem.icon;
+                              return (
+                                <button
+                                  key={roleItem.id}
+                                  type="button"
+                                  className={`topbar-role-tile ${isActive ? 'active' : ''}`}
+                                  onClick={() => handleSwitchRole(roleItem.id)}
+                                  title={`${roleItem.label}: ${roleItem.shortDesc}`}
+                                >
+                                  <div className="topbar-role-tile-top">
+                                    <span className="topbar-role-icon" style={{ color: roleItem.color }}>
+                                      <RoleIcon size={14} />
+                                    </span>
+                                    {isActive && <RiCheckLine size={13} style={{ color: '#10b981', marginLeft: 'auto' }} />}
+                                  </div>
+                                  <div className="topbar-role-tile-name">{roleItem.shortLabel}</div>
+                                  <div className="topbar-role-tile-desc">{roleItem.shortDesc}</div>
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
-                        {userRole !== 'admin' && (
-                          <button
-                            type="button"
-                            className="topbar-reset-link"
-                            onClick={() => handleSwitchRole('admin')}
-                            title="Return to full Administrator role"
-                          >
-                            Reset to Admin
-                          </button>
-                        )}
-                      </div>
-                      <div className="topbar-persona-sub">
-                        Verify visible apps, tools &amp; permissions for each user role:
-                      </div>
 
-                      <div className="topbar-role-grid">
-                        {PERSONA_ROLES.map((roleItem) => {
-                          const isActive = userRole === roleItem.id;
-                          const RoleIcon = roleItem.icon;
-                          return (
-                            <button
-                              key={roleItem.id}
-                              type="button"
-                              className={`topbar-role-tile ${isActive ? 'active' : ''}`}
-                              onClick={() => handleSwitchRole(roleItem.id)}
-                              title={`${roleItem.label}: ${roleItem.shortDesc}`}
-                            >
-                              <div className="topbar-role-tile-top">
-                                <span className="topbar-role-icon" style={{ color: roleItem.color }}>
-                                  <RoleIcon size={14} />
-                                </span>
-                                {isActive && <RiCheckLine size={13} style={{ color: '#10b981', marginLeft: 'auto' }} />}
-                              </div>
-                              <div className="topbar-role-tile-name">{roleItem.shortLabel}</div>
-                              <div className="topbar-role-tile-desc">{roleItem.shortDesc}</div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="topbar-dropdown-divider" />
+                        <div className="topbar-dropdown-divider" />
+                      </>
+                    )}
 
                     <button
                       className="topbar-menu-item"

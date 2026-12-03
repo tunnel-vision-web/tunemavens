@@ -637,3 +637,154 @@ async def ai_generate(
         "credits_used": credits_used,
         "remaining_credits": remaining_credits,
     }
+
+
+# ── AI Multi-Persona Detection (/api/ai/detect-personas) ────────────────────
+
+PERSONA_CATALOG = {
+    "creator": {
+        "label": "Creator / Artist",
+        "keywords": ["artist", "singer", "rapper", "vocalist", "producer", "beatmaker", "songwriter", "musician", "release", "epk", "album", "single", "band"],
+        "reason": "Releases music, produces tracks, or manages an artist EPK & catalog.",
+    },
+    "dj": {
+        "label": "DJ / Curator",
+        "keywords": ["dj", "deejay", "turntablist", "selector", "club mix", "promo pool", "crate", "setlist", "remixer", "residency"],
+        "reason": "Plays club/festival sets, curates mixes, or accesses DJ promo pools.",
+    },
+    "label": {
+        "label": "Record Label",
+        "keywords": ["record label", "label", "imprint", "roster", "a&r", "sign artists", "manage artists", "catalog management", "master rights"],
+        "reason": "Manages a multi-artist roster, catalog rights, or label royalty splits.",
+    },
+    "affiliate": {
+        "label": "Affiliate Partner",
+        "keywords": ["affiliate", "referral", "refer", "commission", "onboard", "promote creators", "ambassador", "partner link", "earn per signup"],
+        "reason": "Refers or onboards creators/labels and earns affiliate commissions.",
+    },
+    "podcaster": {
+        "label": "Podcaster / Show Host",
+        "keywords": ["podcast", "podcaster", "show host", "episodes", "rss", "talk show", "audio show"],
+        "reason": "Produces podcast episodes, audio shows, or sponsor-backed broadcasts.",
+    },
+    "supervisor": {
+        "label": "Music Supervisor",
+        "keywords": ["music supervisor", "supervisor", "sync", "licensing", "film", "tv", "brief", "clearance", "soundtrack", "publisher"],
+        "reason": "Sources, clears, or licenses music for film, TV, games, or ads.",
+    },
+    "media_house": {
+        "label": "Media House",
+        "keywords": ["media house", "radio", "broadcaster", "tv station", "network", "syndication"],
+        "reason": "Operates broadcast, radio, or media network programming.",
+    },
+    "corporate": {
+        "label": "Corporate Brand",
+        "keywords": ["corporate", "brand", "sponsor", "sponsorship", "ad campaign", "advertiser", "agency"],
+        "reason": "Runs brand sponsorships, ad flights, or commercial campaigns.",
+    },
+    "vc": {
+        "label": "Venture Capital / Investor",
+        "keywords": ["vc", "venture", "investor", "syndicate", "fund", "tour capital", "lp", "financier"],
+        "reason": "Evaluates or finances tour tranches and music catalog syndicates.",
+    },
+    "consumer": {
+        "label": "Listener / Fan",
+        "keywords": ["listener", "fan", "stream", "playlist", "discover music"],
+        "reason": "Streams music, builds playlists, and supports favorite artists.",
+    },
+}
+
+
+class DetectPersonasRequest(BaseModel):
+    text: str = ""
+    brand_name: str = ""
+    biography: str = ""
+    current_roles: List[str] = []
+    context: str = "onboarding"
+
+
+def _heuristic_detect_personas(combined_text: str) -> List[Dict[str, Any]]:
+    lowered = combined_text.lower()
+    matches: List[Dict[str, Any]] = []
+    for role_id, meta in PERSONA_CATALOG.items():
+        hit_count = sum(1 for kw in meta["keywords"] if kw in lowered)
+        if hit_count > 0:
+            matches.append({
+                "role": role_id,
+                "label": meta["label"],
+                "reason": meta["reason"],
+                "confidence": min(0.95, 0.65 + 0.1 * hit_count),
+            })
+    matches.sort(key=lambda m: m["confidence"], reverse=True)
+    return matches
+
+
+@router.post("/api/ai/detect-personas")
+async def detect_personas(
+    payload: DetectPersonasRequest,
+    current_user: Optional[dict] = Depends(get_optional_user),
+):
+    """Uses AI intelligence (with deterministic fallback) to identify users who operate across multiple personas."""
+    from routes.auth_router import normalize_role
+
+    combined = " ".join(
+        p.strip() for p in [payload.text, payload.brand_name, payload.biography] if p and p.strip()
+    )
+    existing = set()
+    for r in (payload.current_roles or []):
+        existing.add(normalize_role(str(r)))
+    if current_user:
+        for r in (current_user.get("roles") or [current_user.get("role", "")]):
+            if r:
+                existing.add(normalize_role(str(r)))
+
+    if not combined:
+        return {"ok": True, "detected_roles": [], "suggestions": [], "new_suggestions": []}
+
+    suggestions: List[Dict[str, Any]] = []
+    system_msg = (
+        "You are TuneMavens' AI Persona Classifier. Given a user's description, brand name, or bio, "
+        "identify ALL matching music-ecosystem roles from this exact list: "
+        "creator, dj, label, affiliate, podcaster, supervisor, media_house, corporate, vc, consumer. "
+        "Never return 'admin'. Respond ONLY with a JSON array of objects: "
+        "[{\"role\": \"<id>\", \"reason\": \"<short 1-sentence reason>\", \"confidence\": 0.85}]."
+    )
+    user_msg = f"Context: {payload.context}\nCurrent roles: {sorted(existing)}\nProfile text: {combined}"
+    llm_raw = await _try_openai_completion(system_msg, user_msg)
+    if llm_raw:
+        try:
+            cleaned = llm_raw.strip()
+            if cleaned.startswith("```"):
+                cleaned = cleaned.strip("`").lstrip("json").strip()
+            parsed = json.loads(cleaned)
+            if isinstance(parsed, list):
+                for item in parsed:
+                    rid = normalize_role(str(item.get("role", "")))
+                    if rid in PERSONA_CATALOG and rid != "admin":
+                        suggestions.append({
+                            "role": rid,
+                            "label": PERSONA_CATALOG[rid]["label"],
+                            "reason": str(item.get("reason") or PERSONA_CATALOG[rid]["reason"]),
+                            "confidence": float(item.get("confidence") or 0.8),
+                        })
+        except Exception:
+            suggestions = []
+
+    if not suggestions:
+        suggestions = _heuristic_detect_personas(combined)
+
+    # Deduplicate while preserving order
+    seen = set()
+    deduped: List[Dict[str, Any]] = []
+    for s in suggestions:
+        if s["role"] not in seen:
+            seen.add(s["role"])
+            deduped.append(s)
+
+    new_suggestions = [s for s in deduped if s["role"] not in existing]
+    return {
+        "ok": True,
+        "detected_roles": [s["role"] for s in deduped],
+        "suggestions": deduped,
+        "new_suggestions": new_suggestions,
+    }

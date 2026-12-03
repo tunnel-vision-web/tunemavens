@@ -5,6 +5,7 @@ so the UI can be exercised without a separate role-provisioning flow.
 """
 from __future__ import annotations
 
+import os
 from datetime import datetime, timezone
 from typing import List
 
@@ -135,6 +136,11 @@ def delete_domain_mapping(mapping_id: str, _admin: dict = Depends(require_admin)
 # ----------------------------------------------------------------------
 @router.post("/become-admin")
 def become_admin(current_user: dict = Depends(get_current_user)):
+    if os.getenv("DEV_SANDBOX_MODE", "").lower() not in ("1", "true", "yes"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sandbox admin elevation is disabled. Only administrators can grant admin access.",
+        )
     existing_admin_role = current_user.get("admin_role") or "super_admin"
     db.users.update_one(
         {"_id": ObjectId(str(current_user["_id"]))},

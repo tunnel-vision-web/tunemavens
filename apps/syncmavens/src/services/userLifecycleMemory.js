@@ -944,6 +944,28 @@ export function generateAiAssistantResponse(query, user, activeTab, conversation
   const q = query.toLowerCase().trim();
   const currentApp = APP_DOC_MAPPINGS[activeTab] || { appTitle: activeTab || 'Workspace' };
 
+  if (
+    q.includes('role switch') ||
+    q.includes('switch role') ||
+    q.includes('switch persona') ||
+    q.includes('multi-persona') ||
+    q.includes('multi-role') ||
+    q.includes('multiple role') ||
+    q.includes('add another persona') ||
+    q.includes('add persona') ||
+    q.includes('onboarded role')
+  ) {
+    return {
+      reply: `Here is how the **Role Switcher & Multi-Persona** system works across TuneMavens & SyncMavens:
+* **Admins Only (Full Access):** Only verified System Admins can switch between **any** role in the ecosystem and return via **Reset to Admin**.
+* **Multi-Role Users (Onboarded Roles Only):** Users onboarded for 2+ personas (e.g., **DJ**, **Affiliate**, **Record Label**) see the Role Switcher filtered **strictly** to their onboarded roles, with data and permissions scoped to the active role.
+* **Single-Role Users & AI Discovery:** Single-role accounts do not see the Role Switcher. You can use **Add Another Persona (AI)** in the Portal account menu (or AI onboarding) to detect and onboard into additional roles.`,
+      suggestedActions: [
+        { label: 'Roles & Security Guide', link: '/#/help?article=account-security-2fa-and-roles' }
+      ]
+    };
+  }
+
   // Contextual intelligence based on lifecycle query & active tool
   if (q.includes('companion') || q.includes('tunecompanion') || activeTab === 'companion' || activeTab === 'tunecompanion') {
     return {

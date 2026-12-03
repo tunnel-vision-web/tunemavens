@@ -1009,12 +1009,12 @@ When you purchase credits, that balance is instantly accessible across all platf
 We strongly encourage all users to enable **Two-Factor Authentication (2FA)** via authenticator apps (Google Authenticator, Authy, or 1Password). 2FA is required before modifying linked bank accounts or M-Pesa phone numbers.`
       },
       {
-        heading: 'Multi-Role Team Permissions',
-        content: `Collaboration often involves managers, attorneys, and team members. TuneMavens supports granular user roles:
-* **Creator / Artist:** Full access to upload audio, view statements, and manage EPKs.
-* **Band Member / Collaborator:** Read-only access to split ledgers and payout statements.
-* **Manager / Label Exec:** Administrative access across multiple artist rosters.
-* **Corporate Brand Advertiser:** Access limited to advertising flights and campaign analytics.`
+        heading: 'Role Switcher, Multi-Persona Accounts & AI Detection',
+        content: `TuneMavens and TuneStream enforce strict role-based isolation across every workspace:
+* **System Administrators (Sole Unrestricted Access):** Only verified System Admins can switch between **any** persona role in the Role Switcher to inspect apps, tools, and permissions, and return via **Reset to Admin**.
+* **Multi-Role Users (Onboarded Roles Only):** If you have onboarded for multiple personas (for example, **DJ**, **Affiliate Partner**, and **Record Label**), the Role Switcher appears in your top-right account menu and displays **only** the roles you have onboarded for—never \`admin\` or un-onboarded roles. Each role strictly scopes your dashboard and API access to the data belonging to that access level.
+* **Single-Role Users:** If you are onboarded for a single persona, the Role Switcher is hidden to keep your workspace focused.
+* **AI Multi-Persona Discovery:** Maven AI detects multi-persona signals both **during onboarding** and **after onboarding** via **Add Another Persona (AI)** in the Portal account menu. Confirming a suggested persona adds it to your onboarded roles and unlocks it in your Role Switcher.`
       }
     ]
   },

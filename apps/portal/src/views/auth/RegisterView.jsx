@@ -477,26 +477,50 @@ export default function RegisterView({ onLogin }) {
         }]);
         setAiStep(2);
       } else if (aiStep === 2) {
-        const text = userText.toLowerCase();
-        const selected = [];
-        if (text.includes('consumer') || text.includes('listen') || text.includes('stream')) selected.push('consumer');
-        if (text.includes('create') || text.includes('art') || text.includes('prod')) selected.push('creator');
-        if (text.includes('label') || text.includes('record')) selected.push('label');
-        if (text.includes('dj')) selected.push('dj');
-        if (text.includes('film') || text.includes('studio')) selected.push('studio');
-        if (text.includes('corp') || text.includes('brand')) selected.push('corporate');
-        if (text.includes('media') || text.includes('house')) selected.push('media');
-        if (text.includes('podcast')) selected.push('podcaster');
-        if (text.includes('vc') || text.includes('venture') || text.includes('invest')) selected.push('vc');
+        (async () => {
+          let selected = [];
+          let aiReasons = [];
+          try {
+            const res = await authApi.detectPersonas({
+              text: userText,
+              current_roles: roles,
+              context: 'onboarding',
+            });
+            if (Array.isArray(res?.detected_roles) && res.detected_roles.length > 0) {
+              selected = res.detected_roles.map((r) => (r === 'supervisor' ? 'studio' : r === 'media_house' ? 'media' : r));
+              aiReasons = (res.suggestions || []).map((s) => `${s.label}: ${s.reason}`);
+            }
+          } catch (_) {
+            // Fallback to local keyword detection if offline
+          }
 
-        if (selected.length === 0) selected.push('consumer');
+          if (selected.length === 0) {
+            const text = userText.toLowerCase();
+            if (text.includes('consumer') || text.includes('listen') || text.includes('stream')) selected.push('consumer');
+            if (text.includes('create') || text.includes('art') || text.includes('prod')) selected.push('creator');
+            if (text.includes('label') || text.includes('record')) selected.push('label');
+            if (text.includes('dj')) selected.push('dj');
+            if (text.includes('affiliate') || text.includes('refer') || text.includes('commission')) selected.push('affiliate');
+            if (text.includes('film') || text.includes('studio') || text.includes('supervisor')) selected.push('studio');
+            if (text.includes('corp') || text.includes('brand')) selected.push('corporate');
+            if (text.includes('media') || text.includes('house')) selected.push('media');
+            if (text.includes('podcast')) selected.push('podcaster');
+            if (text.includes('vc') || text.includes('venture') || text.includes('invest')) selected.push('vc');
+          }
 
-        setRoles(selected);
-        setChatLog(prev => [...prev, { 
-          sender: 'ai', 
-          text: `Selected objectives: ${selected.map(r => r.toUpperCase()).join(' & ')}. Let's secure your account. Type a password to finalize setup:` 
-        }]);
-        setAiStep(3);
+          if (selected.length === 0) selected.push('consumer');
+          const uniqueSelected = [...new Set(selected)];
+
+          setRoles(uniqueSelected);
+          const reasonNote = aiReasons.length > 1
+            ? ` (Multi-persona detected: ${aiReasons.join(' · ')})`
+            : '';
+          setChatLog(prev => [...prev, {
+            sender: 'ai',
+            text: `Selected objectives: ${uniqueSelected.map(r => r.toUpperCase()).join(' & ')}.${reasonNote} Let's secure your account. Type a password to finalize setup:`
+          }]);
+          setAiStep(3);
+        })();
       } else if (aiStep === 3) {
         setPassword(userText);
         setChatLog(prev => [...prev, { 
@@ -611,6 +635,7 @@ export default function RegisterView({ onLogin }) {
         password,
         name,
         role: userRole,
+        roles: roles.length ? roles : [userRole],
         brand_name: name + ' Productions',
         country: 'KE',
         signup_page,

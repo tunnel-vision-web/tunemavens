@@ -18,6 +18,43 @@ export const CONSUMER_BLOG_CATEGORIES = [
 
 export const CONSUMER_BLOG_ARTICLES = [
   {
+    slug: 'multi-persona-role-switcher-and-ai-onboarding',
+    title: 'One Account, Multiple Music Hats: How Multi-Persona Role Switching & AI Discovery Work',
+    category: 'Curation & Crates',
+    categoryId: 'playlists',
+    reading_time: '4 min read',
+    published_at: 'Dec 3, 2026',
+    featured: true,
+    views: 1940,
+    claps: 215,
+    cover_image: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=1200&q=80',
+    author: {
+      name: 'TuneMavens Product Team',
+      role: 'Ecosystem Architecture',
+      bio: 'Building unified identity and role-scoped workflows across TuneMavens, TuneStream, and SyncMavens.',
+      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80'
+    },
+    excerpt: 'Many music professionals wear more than one hat—like a DJ who also refers artists as an Affiliate and runs a Record Label. Learn how TuneMavens keeps your personas unified yet strictly permission-scoped.',
+    tags: ['Multi-Persona', 'Role Switcher', 'AI Onboarding', 'Security', 'DJ', 'Record Label', 'Affiliate'],
+    sections: [
+      {
+        heading: 'Built for Multi-Hyphenate Music Careers',
+        content: `Modern music careers rarely fit in a single box. You might spin weekend sets as a **DJ**, earn commissions by onboarding talent as an **Affiliate Partner**, and manage releases under a **Record Label**—all under one TuneMavens identity.`
+      },
+      {
+        heading: 'Strict Role Scoping & Admin Boundaries',
+        content: `Your Role Switcher adapts automatically to your verified access level:
+* **Onboarded Roles Only:** Multi-role users see **only** the personas they have onboarded for, and every workspace view and API endpoint stays strictly scoped to the active role's data.
+* **Single-Role Focus:** Accounts with a single persona do not see the Role Switcher at all.
+* **Admin-Only Global View:** Only verified System Administrators can switch across any role in the ecosystem.`
+      },
+      {
+        heading: 'AI Persona Detection During & After Onboarding',
+        content: `Maven AI can detect multi-persona signals **during signup** when you describe your music activities, or **after onboarding** via **Add Another Persona (AI)** in the Portal Account menu. Confirming a suggested persona immediately adds it to your onboarded roles and unlocks it in your Role Switcher.`
+      }
+    ]
+  },
+  {
     slug: 'lossless-24bit-flac-streaming-guide',
     title: 'The Lossless Revolution: Why 24-Bit / 48kHz Master Audio Matters for Everyday Listeners',
     category: 'HiFi & Sound Quality',

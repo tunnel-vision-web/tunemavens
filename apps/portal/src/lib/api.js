@@ -166,6 +166,9 @@ export const authApi = {
   verifyEmail: (token) => request('/api/auth/verify-email', { method: 'POST', body: { token } }),
   setPassword: (payload) => request('/api/auth/set-password', { method: 'POST', body: payload }),
   requestSetupLink: (email) => request('/api/auth/request-setup-link', { method: 'POST', body: { email } }),
+  switchRole: (role) => request('/api/sso/switch-role', { method: 'POST', body: { role } }),
+  onboardRoles: (payload) => request('/api/auth/onboard-roles', { method: 'POST', body: payload }),
+  detectPersonas: (payload) => request('/api/ai/detect-personas', { method: 'POST', body: payload }),
 };
 
 // --- Dashboard layout (§9.6) ---

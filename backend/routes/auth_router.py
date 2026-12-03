@@ -6,7 +6,7 @@ Cookies are set with COOKIE_DOMAIN so cross-subdomain SSO works in production.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Optional
+from typing import List, Optional
 
 from bson import ObjectId
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, status
@@ -491,3 +491,54 @@ def verify_email(payload: VerifyEmailRequest):
         raise HTTPException(status_code=400, detail="This link is not valid.")
     db.users.update_one({"_id": oid}, {"$set": {"email_verified": True}})
     return {"ok": True, "message": "Your email is confirmed."}
+
+
+class OnboardRolesRequest(BaseModel):
+    roles: List[str]
+    activate_role: Optional[str] = None
+    brand_name: Optional[str] = None
+
+
+@router.post("/onboard-roles")
+def onboard_additional_roles(
+    payload: OnboardRolesRequest,
+    current_user: dict = Depends(get_current_user),
+):
+    """Adds AI-suggested or user-confirmed secondary personas to an authenticated user's onboarded roles."""
+    valid_personas = {
+        "creator", "label", "dj", "media_house", "supervisor",
+        "consumer", "corporate", "podcaster", "vc", "investor", "affiliate",
+    }
+    requested: List[str] = []
+    for r in payload.roles:
+        raw = str(r).lower().strip()
+        if raw in ("admin", "super_admin"):
+            raise HTTPException(status_code=403, detail="Cannot self-onboard to the admin role.")
+        nr = normalize_role(raw)
+        if nr not in valid_personas:
+            raise HTTPException(status_code=400, detail=f"Invalid persona role '{r}'.")
+        if nr not in requested:
+            requested.append(nr)
+
+    existing_roles: List[str] = []
+    for r in (current_user.get("roles") or [current_user.get("role", "creator")]):
+        nr = "admin" if str(r).lower().strip() == "admin" else normalize_role(str(r))
+        if nr not in existing_roles:
+            existing_roles.append(nr)
+
+    for nr in requested:
+        if nr not in existing_roles:
+            existing_roles.append(nr)
+
+    update_fields: dict = {"roles": existing_roles}
+    if payload.brand_name and payload.brand_name.strip():
+        update_fields["brand_name"] = payload.brand_name.strip()
+
+    if payload.activate_role:
+        act = normalize_role(payload.activate_role)
+        if act in existing_roles and act != "admin":
+            update_fields["role"] = act
+
+    db.users.update_one({"_id": current_user["_id"]}, {"$set": update_fields})
+    updated = db.users.find_one({"_id": current_user["_id"]})
+    return {"ok": True, "user": _to_public(updated)}

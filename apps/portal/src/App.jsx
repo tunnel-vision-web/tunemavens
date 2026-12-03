@@ -307,20 +307,52 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
   const navigate = useNavigate();
   const [notifOpen, setNotifOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [aiPersonaOpen, setAiPersonaOpen] = useState(false);
+  const [aiPersonaPrompt, setAiPersonaPrompt] = useState('');
+  const [aiPersonaLoading, setAiPersonaLoading] = useState(false);
+  const [aiPersonaSuggestions, setAiPersonaSuggestions] = useState([]);
+  const [aiPersonaStatus, setAiPersonaStatus] = useState('');
   const notifRef = useRef(null);
   const accountRef = useRef(null);
 
-  // Determine if this user has System Admin privileges (super_admin or admin only)
+  // Determine if this user has System Admin privileges (super_admin or admin only — never trust localStorage alone)
   const isSystemAdmin = Boolean(
     sessionUser?.is_admin === true ||
     ['super_admin', 'admin'].includes((sessionUser?.admin_role || '').toLowerCase()) ||
     ['super_admin', 'admin'].includes((sessionUser?.role || '').toLowerCase()) ||
     ['super_admin', 'admin'].includes((sessionUser?.original_role || '').toLowerCase()) ||
-    (Array.isArray(sessionUser?.roles) && sessionUser.roles.some((r) => ['super_admin', 'admin'].includes(String(r).toLowerCase()))) ||
-    (sessionUser?.admin_sandbox === true && (['super_admin', 'admin'].includes((sessionUser?.original_role || '').toLowerCase()) || sessionUser?.is_admin === true)) ||
-    localStorage.getItem('tunemavens_admin_verified') === 'true'
+    (Array.isArray(sessionUser?.roles) && sessionUser.roles.some((r) => ['super_admin', 'admin'].includes(String(r).toLowerCase())))
   );
   const isAdminUser = isSystemAdmin;
+
+  const normalizeClientRole = (r) => {
+    const low = String(r || '').toLowerCase().trim();
+    if (low === 'studio' || low === 'exec') return 'supervisor';
+    if (low === 'media' || low === 'media-house') return 'media_house';
+    return low;
+  };
+
+  const onboardedRoles = useMemo(() => {
+    const raw = Array.isArray(sessionUser?.roles) && sessionUser.roles.length > 0
+      ? sessionUser.roles
+      : [sessionUser?.role || 'creator'];
+    const out = [];
+    for (const r of raw) {
+      const nr = normalizeClientRole(r);
+      if (nr && !out.includes(nr)) out.push(nr);
+    }
+    return out;
+  }, [sessionUser?.roles, sessionUser?.role]);
+
+  // Rule 1: Admin can switch between any role.
+  // Rule 2: Multi-role non-admin users can ONLY switch between roles they have onboarded for.
+  // Single-role non-admin users do not see the role switcher at all.
+  const visibleSwitchRoles = useMemo(() => {
+    if (isAdminUser) return PERSONA_ROLES;
+    return PERSONA_ROLES.filter((r) => r.id !== 'admin' && onboardedRoles.includes(r.id));
+  }, [isAdminUser, onboardedRoles]);
+
+  const canShowRoleSwitcher = isAdminUser || visibleSwitchRoles.length > 1;
 
   // Sync localStorage admin flag when sessionUser is genuinely verified as System Admin
   useEffect(() => {
@@ -340,47 +372,69 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
     }
   }, [sessionUser]);
 
-  // Handler for admin to switch to any persona to verify apps and tools
+  // Handler for admin (any role) or multi-role user (onboarded roles only) to switch active persona
   const handleSwitchRole = async (targetRole) => {
     try {
-      const targetApps = DEFAULT_ACTIVE_APPS_BY_ROLE[targetRole] || DEFAULT_ACTIVE_APPS_BY_ROLE.creator;
-
-      if (targetRole === 'admin') {
-        try {
-          await adminApi.becomeAdmin();
-        } catch (e) {
-          console.warn('API elevation warning:', e);
+      const normalizedTarget = normalizeClientRole(targetRole);
+      if (!isAdminUser) {
+        if (normalizedTarget === 'admin' || !onboardedRoles.includes(normalizedTarget)) {
+          console.warn(`Role switch denied: '${normalizedTarget}' is not in onboarded roles.`);
+          return;
         }
       }
 
+      try {
+        const res = await authApi.switchRole(normalizedTarget);
+        if (res?.access_token) {
+          tokenStore.set(res.access_token);
+        }
+      } catch (e) {
+        if (e?.status === 403) {
+          console.warn('Backend rejected role switch:', e.message);
+          return;
+        }
+        console.warn('Switch role API warning:', e);
+      }
+
+      const targetApps = DEFAULT_ACTIVE_APPS_BY_ROLE[normalizedTarget] || DEFAULT_ACTIVE_APPS_BY_ROLE.creator;
+
       const updatedUser = {
         ...sessionUser,
-        role: targetRole,
+        role: normalizedTarget,
+        roles: isAdminUser
+          ? (Array.isArray(sessionUser?.roles) ? sessionUser.roles : ['admin'])
+          : onboardedRoles,
         apps: [...targetApps],
-        is_admin: true,
-        original_role: sessionUser?.original_role || 'admin',
-        admin_sandbox: true,
-        simulated_role: targetRole !== 'admin' ? targetRole : null
+        is_admin: isAdminUser,
+        ...(isAdminUser ? {
+          original_role: sessionUser?.original_role || 'admin',
+          admin_sandbox: true,
+          simulated_role: normalizedTarget !== 'admin' ? normalizedTarget : null,
+        } : {}),
       };
 
-      if (targetRole === 'affiliate') {
+      if (normalizedTarget === 'affiliate') {
         updatedUser.ref_code = updatedUser.ref_code || 'TM-KENYA-254';
         updatedUser.tier = updatedUser.tier || 'partner';
         updatedUser.payout_method = updatedUser.payout_method || 'mpesa';
         updatedUser.payout_account = updatedUser.payout_account || '+254712345678';
         updatedUser.name = updatedUser.name || 'Zawadi Kiprop';
-      } else if (targetRole === 'vc') {
+      } else if (normalizedTarget === 'vc') {
         updatedUser.name = updatedUser.name || 'Helios Tour Capital Syndicate';
         updatedUser.entity_name = updatedUser.entity_name || 'Helios Creative Capital LP';
         updatedUser.accreditation_tier = updatedUser.accreditation_tier || 'Tier-1 Verified Institutional LP';
-      } else if (targetRole === 'podcaster') {
+      } else if (normalizedTarget === 'podcaster') {
         updatedUser.name = updatedUser.name || 'AfroTech Disruption Podcast';
         updatedUser.show_title = updatedUser.show_title || 'AfroTech Disruption';
       }
 
       try {
-        localStorage.setItem('tunemavens_admin_verified', 'true');
-        localStorage.setItem('tunemavens_active_persona', targetRole);
+        if (isAdminUser) {
+          localStorage.setItem('tunemavens_admin_verified', 'true');
+        } else {
+          localStorage.removeItem('tunemavens_admin_verified');
+        }
+        localStorage.setItem('tunemavens_active_persona', normalizedTarget);
         saveStoredDeactivatedApps(updatedUser, []);
         saveStoredActivatedApps(updatedUser, targetApps);
         sessionStorage.setItem('tunemavens_session', JSON.stringify(updatedUser));
@@ -391,9 +445,9 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
 
       if (onUpdateUser) onUpdateUser(updatedUser);
       if (setActiveTab) {
-        if (targetRole === 'affiliate') setActiveTab('affiliates');
-        else if (targetRole === 'vc') setActiveTab('vc-portfolio');
-        else if (targetRole === 'podcaster') setActiveTab('podcaster-studio');
+        if (normalizedTarget === 'affiliate') setActiveTab('affiliates');
+        else if (normalizedTarget === 'vc') setActiveTab('vc-portfolio');
+        else if (normalizedTarget === 'podcaster') setActiveTab('podcaster-studio');
         else setActiveTab('home');
       }
       setAccountOpen(false);
@@ -1155,57 +1209,226 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
 
               <div className="topbar-dropdown-divider" />
 
-              {/* Persona Role Switcher Section (Always accessible) */}
-              <div className="topbar-persona-section" data-testid="topbar-persona-switcher">
-                <div className="topbar-persona-header">
-                  <div className="topbar-persona-title">
-                    <RiShieldFill size={13} style={{ color: '#0ea5e9' }} />
-                    <span>Switch Persona View</span>
+              {/* Persona Role Switcher Section (Admin: all roles; Multi-role user: onboarded roles only) */}
+              {canShowRoleSwitcher && (
+                <>
+                  <div className="topbar-persona-section" data-testid="topbar-persona-switcher">
+                    <div className="topbar-persona-header">
+                      <div className="topbar-persona-title">
+                        <RiShieldFill size={13} style={{ color: '#0ea5e9' }} />
+                        <span>{isAdminUser ? 'Switch Persona View' : 'Switch Active Persona'}</span>
+                      </div>
+                      {isAdminUser && sessionUser?.role !== 'admin' && (
+                        <button
+                          type="button"
+                          className="topbar-reset-link"
+                          onClick={() => handleSwitchRole('admin')}
+                          title="Return to full Administrator role"
+                          data-testid="topbar-reset-to-admin-link"
+                        >
+                          Reset to Admin
+                        </button>
+                      )}
+                    </div>
+                    <div className="topbar-persona-sub">
+                      {isAdminUser
+                        ? 'Verify visible apps, tools & permissions for each user role:'
+                        : 'Switch between the personas you have onboarded for:'}
+                    </div>
+
+                    <div className="topbar-role-grid">
+                      {visibleSwitchRoles.map((roleItem) => {
+                        const isActive = normalizeClientRole(sessionUser?.role || 'creator') === roleItem.id;
+                        const RoleIcon = roleItem.icon;
+                        return (
+                          <button
+                            key={roleItem.id}
+                            type="button"
+                            className={`topbar-role-tile ${isActive ? 'active' : ''}`}
+                            onClick={() => handleSwitchRole(roleItem.id)}
+                            title={`${roleItem.label}: ${roleItem.shortDesc}`}
+                            data-testid={`role-tile-${roleItem.id}`}
+                          >
+                            <div className="topbar-role-tile-top">
+                              <span className="topbar-role-icon" style={{ color: roleItem.color }}>
+                                <RoleIcon size={14} />
+                              </span>
+                              {isActive && <RiCheckboxCircleFill size={13} style={{ color: '#10b981', marginLeft: 'auto' }} />}
+                            </div>
+                            <div className="topbar-role-tile-name">{roleItem.shortLabel}</div>
+                            <div className="topbar-role-tile-desc">{roleItem.shortDesc}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  {sessionUser?.role !== 'admin' && (
+
+                  <div className="topbar-dropdown-divider" />
+                </>
+              )}
+
+              {/* Post-Onboarding AI Multi-Persona Discovery (for non-admin users) */}
+              {!isAdminUser && (
+                <>
+                  <div style={{ padding: '10px 14px' }} data-testid="post-onboarding-ai-persona">
                     <button
                       type="button"
-                      className="topbar-reset-link"
-                      onClick={() => handleSwitchRole('admin')}
-                      title="Return to full Administrator role"
-                      data-testid="topbar-reset-to-admin-link"
+                      onClick={() => {
+                        setAiPersonaOpen((o) => !o);
+                        setAiPersonaStatus('');
+                      }}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        background: 'rgba(14, 165, 233, 0.08)',
+                        border: '1px solid rgba(14, 165, 233, 0.25)',
+                        borderRadius: '4px',
+                        padding: '7px 10px',
+                        color: '#38bdf8',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                      data-testid="ai-discover-personas-toggle"
                     >
-                      Reset to Admin
+                      <span>Add Another Persona (AI)</span>
+                      <span>{aiPersonaOpen ? '−' : '+'}</span>
                     </button>
-                  )}
-                </div>
-                <div className="topbar-persona-sub">
-                  Verify visible apps, tools &amp; permissions for each user role:
-                </div>
 
-                <div className="topbar-role-grid">
-                  {PERSONA_ROLES.map((roleItem) => {
-                    const isActive = (sessionUser?.role || 'creator') === roleItem.id;
-                    const RoleIcon = roleItem.icon;
-                    return (
-                      <button
-                        key={roleItem.id}
-                        type="button"
-                        className={`topbar-role-tile ${isActive ? 'active' : ''}`}
-                        onClick={() => handleSwitchRole(roleItem.id)}
-                        title={`${roleItem.label}: ${roleItem.shortDesc}`}
-                        data-testid={`role-tile-${roleItem.id}`}
-                      >
-                        <div className="topbar-role-tile-top">
-                          <span className="topbar-role-icon" style={{ color: roleItem.color }}>
-                            <RoleIcon size={14} />
-                          </span>
-                          {isActive && <RiCheckboxCircleFill size={13} style={{ color: '#10b981', marginLeft: 'auto' }} />}
+                    {aiPersonaOpen && (
+                      <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                          Tell Maven AI what else you do (e.g. "I also run a record label and refer creators"):
                         </div>
-                        <div className="topbar-role-tile-name">{roleItem.shortLabel}</div>
-                        <div className="topbar-role-tile-desc">{roleItem.shortDesc}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                        <div style={{ display: 'flex', gap: '6px' }}>
+                          <input
+                            type="text"
+                            value={aiPersonaPrompt}
+                            onChange={(e) => setAiPersonaPrompt(e.target.value)}
+                            placeholder="Describe your other role..."
+                            style={{
+                              flex: 1,
+                              background: '#0f172a',
+                              border: '1px solid rgba(148, 163, 184, 0.25)',
+                              borderRadius: '4px',
+                              padding: '6px 8px',
+                              color: '#f1f5f9',
+                              fontSize: '11.5px',
+                            }}
+                            data-testid="ai-discover-personas-input"
+                          />
+                          <button
+                            type="button"
+                            disabled={aiPersonaLoading || !aiPersonaPrompt.trim()}
+                            onClick={async () => {
+                              setAiPersonaLoading(true);
+                              setAiPersonaStatus('');
+                              try {
+                                const res = await authApi.detectPersonas({
+                                  text: aiPersonaPrompt,
+                                  brand_name: sessionUser?.brand_name || '',
+                                  biography: sessionUser?.bio || '',
+                                  current_roles: onboardedRoles,
+                                  context: 'post_onboarding',
+                                });
+                                const next = Array.isArray(res?.new_suggestions) ? res.new_suggestions : [];
+                                setAiPersonaSuggestions(next);
+                                if (next.length === 0) {
+                                  setAiPersonaStatus('No new un-onboarded personas detected.');
+                                }
+                              } catch (err) {
+                                setAiPersonaStatus(err?.message || 'Could not analyze personas.');
+                              } finally {
+                                setAiPersonaLoading(false);
+                              }
+                            }}
+                            style={{
+                              background: '#0ea5e9',
+                              color: '#060813',
+                              border: 'none',
+                              borderRadius: '4px',
+                              padding: '6px 10px',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                            data-testid="ai-discover-personas-btn"
+                          >
+                            {aiPersonaLoading ? '...' : 'Detect'}
+                          </button>
+                        </div>
 
-              <div className="topbar-dropdown-divider" />
+                        {aiPersonaSuggestions.map((s) => (
+                          <div
+                            key={s.role}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '8px',
+                              background: 'rgba(15, 23, 42, 0.85)',
+                              border: '1px solid rgba(16, 185, 129, 0.3)',
+                              borderRadius: '4px',
+                              padding: '6px 8px',
+                            }}
+                            data-testid={`ai-suggested-role-${s.role}`}
+                          >
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#f1f5f9' }}>{s.label}</div>
+                              <div style={{ fontSize: '10px', color: '#94a3b8' }}>{s.reason}</div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  const res = await authApi.onboardRoles({
+                                    roles: [s.role],
+                                    activate_role: s.role,
+                                  });
+                                  const updated = res?.user || {
+                                    ...sessionUser,
+                                    role: s.role,
+                                    roles: [...new Set([...onboardedRoles, s.role])],
+                                  };
+                                  sessionStorage.setItem('tunemavens_session', JSON.stringify(updated));
+                                  localStorage.setItem('tunemavens_saved_user', JSON.stringify(updated));
+                                  if (onUpdateUser) onUpdateUser(updated);
+                                  setAiPersonaSuggestions((prev) => prev.filter((x) => x.role !== s.role));
+                                  setAiPersonaOpen(false);
+                                  window.location.reload();
+                                } catch (err) {
+                                  setAiPersonaStatus(err?.message || 'Failed to onboard role.');
+                                }
+                              }}
+                              style={{
+                                background: '#10b981',
+                                color: '#060813',
+                                border: 'none',
+                                borderRadius: '4px',
+                                padding: '4px 8px',
+                                fontSize: '10.5px',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                              }}
+                              data-testid={`ai-onboard-role-${s.role}`}
+                            >
+                              + Onboard
+                            </button>
+                          </div>
+                        ))}
+
+                        {aiPersonaStatus && (
+                          <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>{aiPersonaStatus}</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="topbar-dropdown-divider" />
+                </>
+              )}
 
               <button
                 className="topbar-menu-item"
@@ -4376,24 +4599,6 @@ function DomainMappingsPanel({ sessionUser, onUpdateUser }) {
         <div style={{ textAlign: 'center', padding: '32px', color: '#94a3b8', fontSize: '13px' }}>
           <RiLockFill size={28} style={{ color: '#475569', marginBottom: '10px' }} />
           <p>You need the <strong style={{ color: '#f1f5f9' }}>admin</strong> role to manage domain mappings.</p>
-          <button
-            className="btn-primary"
-            style={{ marginTop: '12px', padding: '10px 18px', fontSize: '12px', fontWeight: 700 }}
-            data-testid="become-admin-btn"
-            onClick={async () => {
-              try {
-                await adminApi.becomeAdmin();
-              } catch (e) {
-                console.warn('API elevation failed, applying local sandbox fallback:', e);
-              }
-              const merged = { ...sessionUser, role: 'admin' };
-              if (onUpdateUser) onUpdateUser(merged);
-              sessionStorage.setItem('tunemavens_session', JSON.stringify(merged));
-              window.location.reload();
-            }}
-          >
-            Sandbox: elevate me to admin
-          </button>
         </div>
       </div>
     );

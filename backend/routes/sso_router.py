@@ -202,26 +202,60 @@ def get_userinfo(current_user: dict = Depends(get_current_user)):
 
 @router.post("/switch-role")
 def switch_active_role(payload: SwitchRoleRequest, current_user: dict = Depends(get_current_user)):
-    """Switches active session role among user's allowed roles."""
-    target_role = payload.role.lower().strip()
-    allowed_roles = list(current_user.get("roles", [current_user.get("role", "creator")]))
+    """Switches active session role.
 
-    valid_canonical = ["creator", "label", "dj", "media_house", "media-house", "media", "exec", "supervisor", "studio", "consumer", "corporate", "admin", "podcaster", "vc", "investor"]
+    - Admins have sole ability to switch to any valid role.
+    - Non-admin users can ONLY switch among roles they have already onboarded for.
+    """
+    from routes.auth_router import normalize_role
+
+    raw_role = (payload.role or "").lower().strip()
+    target_role = normalize_role(raw_role) if raw_role != "admin" else "admin"
+
+    valid_canonical = {
+        "creator", "label", "dj", "media_house", "supervisor",
+        "consumer", "corporate", "admin", "podcaster", "vc",
+        "investor", "affiliate",
+    }
     if target_role not in valid_canonical:
-        raise HTTPException(status_code=400, detail=f"Invalid persona role '{target_role}'")
+        raise HTTPException(status_code=400, detail=f"Invalid persona role '{payload.role}'")
 
-    if target_role not in allowed_roles:
-        allowed_roles.append(target_role)
-    if (current_user.get("is_admin") or current_user.get("role") == "admin") and "admin" not in allowed_roles:
-        allowed_roles.append("admin")
+    admin_roles_set = {"super_admin", "admin", "support", "finance"}
+    raw_roles = list(current_user.get("roles") or [current_user.get("role", "creator")])
+    is_admin = bool(
+        current_user.get("is_admin")
+        or str(current_user.get("role", "")).lower() in ("admin", "super_admin")
+        or str(current_user.get("admin_role", "")).lower() in admin_roles_set
+        or any(str(r).lower() in ("admin", "super_admin") for r in raw_roles)
+    )
 
-    update_fields = {"role": target_role, "roles": allowed_roles}
-    if current_user.get("is_admin") or "admin" in allowed_roles:
-        update_fields["is_admin"] = True
+    # Deduplicate normalized roles while preserving order
+    allowed_roles: List[str] = []
+    for r in raw_roles:
+        nr = "admin" if str(r).lower().strip() == "admin" else normalize_role(str(r))
+        if nr not in allowed_roles:
+            allowed_roles.append(nr)
+
+    if is_admin:
+        if "admin" not in allowed_roles:
+            allowed_roles.append("admin")
+        update_fields = {"role": target_role, "roles": allowed_roles, "is_admin": True}
+    else:
+        if target_role == "admin":
+            raise HTTPException(
+                status_code=403,
+                detail="Only administrators can switch to the admin role.",
+            )
+        if target_role not in allowed_roles:
+            raise HTTPException(
+                status_code=403,
+                detail=f"You have not onboarded for the '{target_role}' role.",
+            )
+        update_fields = {"role": target_role, "roles": allowed_roles}
 
     db.users.update_one(
         {"_id": current_user["_id"]},
-        {"$set": update_fields}
+        {"$set": update_fields},
     )
     current_user["role"] = target_role
     current_user["roles"] = allowed_roles
@@ -231,5 +265,6 @@ def switch_active_role(payload: SwitchRoleRequest, current_user: dict = Depends(
         "ok": True,
         "active_role": target_role,
         "roles": allowed_roles,
+        "is_admin": is_admin,
         "access_token": refreshed_token,
     }

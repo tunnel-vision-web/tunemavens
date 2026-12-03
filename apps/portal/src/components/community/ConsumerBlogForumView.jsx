@@ -36,6 +36,31 @@ const FORUM_CATEGORIES = [
 
 const INITIAL_FORUM_TOPICS = [
   {
+    id: 'top-multi-persona',
+    categoryId: 'features',
+    categoryLabel: 'Feature Requests & Off-Grid',
+    title: 'How does the Role Switcher work if I am a DJ, an Affiliate, and also run a Record Label?',
+    author: {
+      name: 'Zawadi Kiprop',
+      role: 'DJ · Affiliate · Label Owner',
+      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'
+    },
+    createdAt: 'Just now',
+    upvotes: 64,
+    hasUpvoted: false,
+    content: 'I signed up as a DJ, also onboarded as an Affiliate Partner, and recently added my Record Label. Will I see all roles in the Role Switcher or only the ones I onboarded for? And does each role keep its own data separate?',
+    replies: [
+      {
+        id: 'rep-multi-1',
+        author: 'TuneMavens Team',
+        role: 'Platform Architecture',
+        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
+        createdAt: 'Just now',
+        content: 'Great question! Only System Admins can switch across every role on the platform. For multi-persona creators like you, the Role Switcher appears in your top-right Account menu and shows **only** the roles you have onboarded for (DJ, Affiliate, and Record Label). Each role strictly scopes your dashboard and API access to that role’s data. If you ever need to add another role later, use **Add Another Persona (AI)** right inside your Account dropdown.'
+      }
+    ]
+  },
+  {
     id: 'top-1',
     categoryId: 'gear',
     categoryLabel: 'HiFi Gear & Setups',

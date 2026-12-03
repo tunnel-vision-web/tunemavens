@@ -1096,6 +1096,31 @@ export function generateAiAssistantResponse(query, user, activeTab, conversation
   const q = query.toLowerCase().trim();
   const currentApp = APP_DOC_MAPPINGS[activeTab] || { appTitle: activeTab || 'Workspace' };
 
+  if (
+    q.includes('role switch') ||
+    q.includes('switch role') ||
+    q.includes('switch persona') ||
+    q.includes('multi-persona') ||
+    q.includes('multi-role') ||
+    q.includes('multiple role') ||
+    q.includes('add another persona') ||
+    q.includes('add persona') ||
+    q.includes('onboarded role')
+  ) {
+    const userRoles = Array.isArray(user?.roles) && user.roles.length > 0 ? user.roles : [user?.role || 'creator'];
+    const isAdmin = Boolean(user?.is_admin || user?.role === 'admin');
+    return {
+      reply: `Hey ${firstName}! Here is how the **Role Switcher & Multi-Persona** system works:
+* **Admins Only (Full Access):** Only verified System Admins can switch between **any** role in the ecosystem and return via **Reset to Admin**.
+* **Multi-Role Users (Onboarded Roles Only):** If you have onboarded for 2+ personas (for example, **DJ**, **Affiliate**, and **Record Label**), your top-right Role Switcher shows **only** those onboarded roles—never \`admin\`—and every dashboard and API endpoint is strictly scoped to your active role's data.
+* **Single-Role Users & AI Discovery:** If you currently have 1 role (${userRoles.join(', ')}), the switcher stays hidden. Use **Add Another Persona (AI)** in the Account dropdown (or AI onboarding) to describe what else you do and onboard into additional roles.${isAdmin ? '\n\n*(You currently have verified System Admin access.)*' : ''}`,
+      suggestedActions: [
+        { label: 'Roles & Security Guide', link: '/#/help?article=account-security-2fa-and-roles' },
+        { label: 'Account Settings', tab: 'profile' }
+      ]
+    };
+  }
+
   if (q.includes('companion') || q.includes('tunecompanion') || activeTab === 'companion' || activeTab === 'tunecompanion') {
     return {
       reply: `Hey ${firstName}! **TuneCompanion** keeps your music business in one place:

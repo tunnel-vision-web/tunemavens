@@ -40,6 +40,19 @@ export const HOW_TO_GUIDES = {
           'How many credits do I have left and what should I spend them on?',
           'How does the Sync Radar brief match work?'
         ]
+      },
+      {
+        title: 'Switch Between Onboarded Personas & Discover New Roles with AI',
+        badge: 'Multi-Persona',
+        steps: [
+          'If you onboarded for 2 or more roles (e.g., DJ + Affiliate + Record Label), open your top-right Account menu to switch between your onboarded personas—your data and tools stay strictly scoped to the active role.',
+          'Single-role accounts do not see the Role Switcher. To add another persona after onboarding, click Add Another Persona (AI) in the Account menu and describe what else you do.',
+          'Review Maven AI’s detected persona suggestions and click + Onboard to unlock that role in your Role Switcher.'
+        ],
+        prompts: [
+          'How does the Role Switcher work for multi-persona accounts?',
+          'How do I add another persona after onboarding?'
+        ]
       }
     ]
   },
@@ -554,6 +567,7 @@ export const HOW_TO_GUIDES = {
         badge: 'Admin Ops',
         steps: [
           'Click Mother-CMS, SEO Manager, or Admin Console in the pinned bottom dock to switch the main sidebar into Admin & CMS mode (use Back to Dashboard at the bottom anytime to return).',
+          'As a verified Admin, you have the sole ability to switch into any persona view via the top-right Account dropdown to verify apps and permissions, then click Reset to Admin.',
           'Search, filter, edit, or suspend accounts in Users and issue instant Credit Grants with audit-logged notes.',
           'Open Sentinel QA to run live local ASGI diagnostics on TuneMavens and remote HTTP health checks across Intermaven, TuneStream, and SyncMavens.'
         ],
