@@ -8,7 +8,7 @@ import HiFiAudioPlayer from './components/player/HiFiAudioPlayer.jsx';
 import PodcastStreamingHub, { AUTHORITATIVE_PODCAST_SHOWS, PodcasterEpkModal } from './components/podcasts/PodcastStreamingHub.jsx';
 import PodcasterStudioWorkspace from './components/podcasts/PodcasterStudioWorkspace.jsx';
 import VcDiscoverCreatorsApp from './components/vc/VcDiscoverCreatorsApp.jsx';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import LoginView from './views/auth/LoginView';
 import RegisterView from './views/auth/RegisterView';
