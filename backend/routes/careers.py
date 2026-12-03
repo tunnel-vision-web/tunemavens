@@ -1,6 +1,7 @@
 """Careers, Resume Parsing & Hiring ATS Router for TuneMavens."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -10,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -174,6 +175,7 @@ def _seed_positions_if_empty() -> None:
 def _clean_doc(doc: Dict[str, Any]) -> Dict[str, Any]:
     out = dict(doc)
     out.pop("_id", None)
+    out.pop("resume_content_b64", None)
     return out
 
 
@@ -332,7 +334,9 @@ async def submit_career_application(
         "updated_at": now_iso,
     }
 
-    db.career_applications.insert_one(dict(application_doc))
+    db_doc = dict(application_doc)
+    db_doc["resume_content_b64"] = base64.b64encode(content).decode("ascii")
+    db.career_applications.insert_one(db_doc)
     return {
         "success": True,
         "application": application_doc,
@@ -469,19 +473,30 @@ def admin_download_application_resume(
 
     storage_name = doc.get("resume_storage_name") or ""
     safe_storage_name = Path(storage_name).name  # Path-traversal protection
-    if not safe_storage_name:
-        raise HTTPException(status_code=404, detail="Resume file not recorded")
+    download_name = doc.get("resume_filename") or safe_storage_name or f"{application_id}_resume.pdf"
 
-    file_path = (RESUMES_DIR / safe_storage_name).resolve()
-    if file_path.parent != RESUMES_DIR.resolve() or not file_path.is_file():
-        raise HTTPException(status_code=404, detail="Resume file not found on disk")
+    if safe_storage_name:
+        file_path = (RESUMES_DIR / safe_storage_name).resolve()
+        if file_path.parent == RESUMES_DIR.resolve() and file_path.is_file():
+            return FileResponse(
+                path=str(file_path),
+                filename=download_name,
+                media_type="application/octet-stream",
+            )
 
-    download_name = doc.get("resume_filename") or safe_storage_name
-    return FileResponse(
-        path=str(file_path),
-        filename=download_name,
-        media_type="application/octet-stream",
-    )
+    b64_content = doc.get("resume_content_b64")
+    if b64_content:
+        try:
+            raw_bytes = base64.b64decode(b64_content)
+            return Response(
+                content=raw_bytes,
+                media_type="application/octet-stream",
+                headers={"Content-Disposition": f'attachment; filename="{download_name}"'},
+            )
+        except Exception:
+            pass
+
+    raise HTTPException(status_code=404, detail="Resume file not found on server")
 
 
 @router.get("/api/admin/careers/positions")

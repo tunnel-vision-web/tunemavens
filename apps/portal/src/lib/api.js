@@ -809,9 +809,17 @@ async function httpRequest(method, url, { body, params, responseType, headers: e
 
   if (responseType === 'blob') {
     if (!res.ok) {
-      const err = new Error(res.statusText || `HTTP ${res.status}`);
+      let detailMsg = res.statusText || `HTTP ${res.status}`;
+      try {
+        const errText = await res.text();
+        const errJson = errText ? JSON.parse(errText) : null;
+        if (errJson && typeof errJson.detail === 'string') {
+          detailMsg = errJson.detail;
+        }
+      } catch (_) {}
+      const err = new Error(detailMsg);
       err.status = res.status;
-      err.response = { status: res.status, data: { detail: res.statusText } };
+      err.response = { status: res.status, data: { detail: detailMsg } };
       throw err;
     }
     const blob = await res.blob();
