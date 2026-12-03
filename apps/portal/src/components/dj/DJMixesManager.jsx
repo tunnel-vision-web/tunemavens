@@ -77,6 +77,102 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
   const [currentPage, setCurrentPage] = useState(1);
   const [mixesPerPage, setMixesPerPage] = useState(6);
   const [activeView, setActiveView] = useState(initialView);
+  const [selectedMixIds, setSelectedMixIds] = useState([]);
+  const [bulkDeletingMixes, setBulkDeletingMixes] = useState(false);
+  const [editingMix, setEditingMix] = useState(null);
+  const [savingMixEdit, setSavingMixEdit] = useState(false);
+
+  const toggleMixSelection = (mixId) => {
+    setSelectedMixIds(prev =>
+      prev.includes(mixId) ? prev.filter(id => id !== mixId) : [...prev, mixId]
+    );
+  };
+
+  const handleBulkDeleteMixes = async () => {
+    if (selectedMixIds.length === 0) return;
+    if (!window.confirm(`Permanently delete ${selectedMixIds.length} selected DJ mix(es)?`)) return;
+    setBulkDeletingMixes(true);
+    try {
+      const tok = tokenStore.get();
+      const res = await fetch(`${getApiBase()}/api/dj-mixes/bulk-delete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(tok ? { Authorization: `Bearer ${tok}` } : {})
+        },
+        body: JSON.stringify({ mix_ids: selectedMixIds })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Bulk delete failed (${res.status})`);
+      }
+      const data = await res.json();
+      setMixes(prev => prev.filter(m => !selectedMixIds.includes(m.id)));
+      setSelectedMixIds([]);
+      showNotification(data.message || `Deleted ${data.deleted_count || selectedMixIds.length} mix(es).`);
+    } catch (err) {
+      showNotification(err.message || 'Failed to delete selected mixes.', 'error');
+    } finally {
+      setBulkDeletingMixes(false);
+    }
+  };
+
+  const handleDeleteSingleMix = async (mix) => {
+    if (!window.confirm(`Permanently delete "${mix.title}"?`)) return;
+    try {
+      const tok = tokenStore.get();
+      const res = await fetch(`${getApiBase()}/api/dj-mixes/${mix.id}`, {
+        method: 'DELETE',
+        headers: tok ? { Authorization: `Bearer ${tok}` } : {}
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Delete failed (${res.status})`);
+      }
+      setMixes(prev => prev.filter(m => m.id !== mix.id));
+      setSelectedMixIds(prev => prev.filter(id => id !== mix.id));
+      showNotification(`Deleted "${mix.title}".`);
+    } catch (err) {
+      showNotification(err.message || 'Failed to delete mix.', 'error');
+    }
+  };
+
+  const handleSaveEditedMix = async (e) => {
+    e.preventDefault();
+    if (!editingMix) return;
+    setSavingMixEdit(true);
+    try {
+      const tok = tokenStore.get();
+      const res = await fetch(`${getApiBase()}/api/dj-mixes/${editingMix.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(tok ? { Authorization: `Bearer ${tok}` } : {})
+        },
+        body: JSON.stringify({
+          title: editingMix.title,
+          genre: editingMix.genre,
+          bpm_avg: Number(editingMix.bpm_avg) || 124,
+          description: editingMix.description,
+          commercial_price: Number(editingMix.commercial_price) || 4.99
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Update failed (${res.status})`);
+      }
+      const data = await res.json();
+      if (data.mix) {
+        setMixes(prev => prev.map(m => m.id === editingMix.id ? data.mix : m));
+      }
+      setEditingMix(null);
+      showNotification('DJ Mix updated successfully.');
+    } catch (err) {
+      showNotification(err.message || 'Failed to update mix.', 'error');
+    } finally {
+      setSavingMixEdit(false);
+    }
+  };
 
   useEffect(() => {
     setCurrentPage(1);
@@ -463,10 +559,15 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
     const newEnd = Math.min(totalSec, newStart + 300);
     const newItem = {
       id: Math.random().toString(36).substring(2, 9),
-      title: 'New Featured Track',
-      artist: 'Featured Artist',
-      ip_owner_name: 'Rights Holder',
-      ip_owner_email: 'creator@tunemavens.com',
+      title: '',
+      artist: '',
+      ip_owner_name: '',
+      ip_owner_email: '',
+      rights_owner_phone: '',
+      writers: [],
+      performers: [],
+      composers: [],
+      annexes: [],
       start_time: newStart,
       end_time: newEnd,
       duration_seconds: newEnd - newStart,
@@ -1152,6 +1253,59 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                   />
                 </div>
               </div>
+
+              {/* Main DJ Uploader Supporting Annexes */}
+              <div style={{
+                marginTop: '14px',
+                padding: '12px 14px',
+                background: 'rgba(34, 211, 238, 0.04)',
+                border: '1px solid rgba(34, 211, 238, 0.2)',
+                borderRadius: '6px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '10px'
+              }}>
+                <div>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#fff' }}>Main DJ / Mix Uploader Supporting Annexes</div>
+                  <div style={{ fontSize: '11px', color: '#94a3b8' }}>Attach handwritten cue notes, studio split sheets, or supporting documents.</div>
+                  {(newMix.annexes || []).length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
+                      {newMix.annexes.map((anx, aIdx) => (
+                        <span key={aIdx} style={{ fontSize: '10.5px', color: '#22d3ee', background: 'rgba(34,211,238,0.12)', padding: '2px 8px', borderRadius: '4px' }}>
+                          {anx.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <label className="btn-secondary mini" style={{ cursor: 'pointer' }}>
+                  + Attach Main Annex
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*,.pdf,.doc,.docx,.txt"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files || []);
+                      for (const f of files) {
+                        try {
+                          const res = await storageApi.uploadFile(f, 'annexes');
+                          const url = res?.url || res?.public_url || res?.asset?.media_url || '';
+                          if (url) {
+                            setNewMix(prev => ({
+                              ...prev,
+                              annexes: [...(prev.annexes || []), { name: f.name, url, uploadedAt: new Date().toISOString() }]
+                            }));
+                          }
+                        } catch (_) {}
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+
               <div className="wizard-actions">
                 <button className="btn-secondary" onClick={() => setActiveView('catalog')}>Cancel</button>
                 <button
@@ -1266,6 +1420,59 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                   </div>
                 </div>
               </div>
+
+              {/* Main DJ Uploader Supporting Annexes */}
+              <div style={{
+                marginTop: '14px',
+                padding: '12px 14px',
+                background: 'rgba(34, 211, 238, 0.04)',
+                border: '1px solid rgba(34, 211, 238, 0.2)',
+                borderRadius: '6px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '10px'
+              }}>
+                <div>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#fff' }}>Main DJ / Mix Uploader Supporting Annexes</div>
+                  <div style={{ fontSize: '11px', color: '#94a3b8' }}>Attach handwritten cue notes, studio split sheets, or supporting documents.</div>
+                  {(newMix.annexes || []).length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
+                      {newMix.annexes.map((anx, aIdx) => (
+                        <span key={aIdx} style={{ fontSize: '10.5px', color: '#22d3ee', background: 'rgba(34,211,238,0.12)', padding: '2px 8px', borderRadius: '4px' }}>
+                          {anx.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <label className="btn-secondary mini" style={{ cursor: 'pointer' }}>
+                  + Attach Main Annex
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*,.pdf,.doc,.docx,.txt"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files || []);
+                      for (const f of files) {
+                        try {
+                          const res = await storageApi.uploadFile(f, 'annexes');
+                          const url = res?.url || res?.public_url || res?.asset?.media_url || '';
+                          if (url) {
+                            setNewMix(prev => ({
+                              ...prev,
+                              annexes: [...(prev.annexes || []), { name: f.name, url, uploadedAt: new Date().toISOString() }]
+                            }));
+                          }
+                        } catch (_) {}
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+
               <div className="wizard-actions">
                 <button className="btn-secondary" onClick={() => setUploadStep(1)}>← Back</button>
                 <button
@@ -1396,6 +1603,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                       <th>Duration</th>
                       <th>IP Owner / Rights Holder</th>
                       <th>IP Owner Email</th>
+                      <th>Annexes</th>
                       <th style={{ width: '50px' }}>Action</th>
                     </tr>
                   </thead>
@@ -1466,6 +1674,37 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                           />
                         </td>
                         <td>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <label style={{ fontSize: '10px', color: '#22d3ee', cursor: 'pointer', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                              + Attach Annex
+                              <input
+                                type="file"
+                                multiple
+                                accept="image/*,.pdf,.doc,.docx,.txt"
+                                style={{ display: 'none' }}
+                                onChange={async (e) => {
+                                  const files = Array.from(e.target.files || []);
+                                  for (const f of files) {
+                                    try {
+                                      const res = await storageApi.uploadFile(f, 'annexes');
+                                      const url = res?.url || res?.public_url || res?.asset?.media_url || '';
+                                      if (url) {
+                                        const cur = Array.isArray(t.annexes) ? t.annexes : [];
+                                        updateTrackField(idx, 'annexes', [...cur, { name: f.name, url, uploadedAt: new Date().toISOString() }]);
+                                      }
+                                    } catch (_) {}
+                                  }
+                                }}
+                              />
+                            </label>
+                            {(t.annexes || []).map((anx, aIdx) => (
+                              <span key={aIdx} style={{ fontSize: '9.5px', color: '#cbd5e1', background: 'rgba(34,211,238,0.1)', padding: '1px 5px', borderRadius: '3px' }}>
+                                {anx.name}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td>
                           <button
                             className="btn-icon danger"
                             onClick={() => removeTrackItem(idx)}
@@ -1479,6 +1718,59 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                   </tbody>
                 </table>
               </div>
+
+              {/* Main DJ Uploader Supporting Annexes */}
+              <div style={{
+                marginTop: '14px',
+                padding: '12px 14px',
+                background: 'rgba(34, 211, 238, 0.04)',
+                border: '1px solid rgba(34, 211, 238, 0.2)',
+                borderRadius: '6px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '10px'
+              }}>
+                <div>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#fff' }}>Main DJ / Mix Uploader Supporting Annexes</div>
+                  <div style={{ fontSize: '11px', color: '#94a3b8' }}>Attach handwritten cue notes, studio split sheets, or supporting documents.</div>
+                  {(newMix.annexes || []).length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
+                      {newMix.annexes.map((anx, aIdx) => (
+                        <span key={aIdx} style={{ fontSize: '10.5px', color: '#22d3ee', background: 'rgba(34,211,238,0.12)', padding: '2px 8px', borderRadius: '4px' }}>
+                          {anx.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <label className="btn-secondary mini" style={{ cursor: 'pointer' }}>
+                  + Attach Main Annex
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*,.pdf,.doc,.docx,.txt"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files || []);
+                      for (const f of files) {
+                        try {
+                          const res = await storageApi.uploadFile(f, 'annexes');
+                          const url = res?.url || res?.public_url || res?.asset?.media_url || '';
+                          if (url) {
+                            setNewMix(prev => ({
+                              ...prev,
+                              annexes: [...(prev.annexes || []), { name: f.name, url, uploadedAt: new Date().toISOString() }]
+                            }));
+                          }
+                        } catch (_) {}
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+
               <div className="wizard-actions">
                 <button className="btn-secondary" onClick={() => setUploadStep(2)}>← Back</button>
                 <button
@@ -1639,6 +1931,59 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                   </p>
                 </div>
               </div>
+
+              {/* Main DJ Uploader Supporting Annexes */}
+              <div style={{
+                marginTop: '14px',
+                padding: '12px 14px',
+                background: 'rgba(34, 211, 238, 0.04)',
+                border: '1px solid rgba(34, 211, 238, 0.2)',
+                borderRadius: '6px',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                gap: '10px'
+              }}>
+                <div>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#fff' }}>Main DJ / Mix Uploader Supporting Annexes</div>
+                  <div style={{ fontSize: '11px', color: '#94a3b8' }}>Attach handwritten cue notes, studio split sheets, or supporting documents.</div>
+                  {(newMix.annexes || []).length > 0 && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '6px' }}>
+                      {newMix.annexes.map((anx, aIdx) => (
+                        <span key={aIdx} style={{ fontSize: '10.5px', color: '#22d3ee', background: 'rgba(34,211,238,0.12)', padding: '2px 8px', borderRadius: '4px' }}>
+                          {anx.name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <label className="btn-secondary mini" style={{ cursor: 'pointer' }}>
+                  + Attach Main Annex
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/*,.pdf,.doc,.docx,.txt"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const files = Array.from(e.target.files || []);
+                      for (const f of files) {
+                        try {
+                          const res = await storageApi.uploadFile(f, 'annexes');
+                          const url = res?.url || res?.public_url || res?.asset?.media_url || '';
+                          if (url) {
+                            setNewMix(prev => ({
+                              ...prev,
+                              annexes: [...(prev.annexes || []), { name: f.name, url, uploadedAt: new Date().toISOString() }]
+                            }));
+                          }
+                        } catch (_) {}
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+
               <div className="wizard-actions">
                 <button className="btn-secondary" onClick={() => setUploadStep(3)}>← Back</button>
                 <button
@@ -1783,20 +2128,105 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
             const safePage = Math.min(Math.max(1, currentPage), totalPages);
             const startIdx = (safePage - 1) * mixesPerPage;
             const paginatedMixes = displayedMixes.slice(startIdx, startIdx + mixesPerPage);
+            const allPageSelected = paginatedMixes.length > 0 && paginatedMixes.every(m => selectedMixIds.includes(m.id));
             return (
             <>
+            {/* Bulk Selection & Actions Bar */}
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '10px',
+              marginBottom: '12px',
+              padding: '10px 14px',
+              background: 'rgba(15, 23, 42, 0.65)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              borderRadius: '6px'
+            }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#cbd5e1' }}>
+                <input
+                  type="checkbox"
+                  checked={allPageSelected}
+                  onChange={() => {
+                    if (allPageSelected) {
+                      setSelectedMixIds(prev => prev.filter(id => !paginatedMixes.some(m => m.id === id)));
+                    } else {
+                      const pageIds = paginatedMixes.map(m => m.id);
+                      setSelectedMixIds(prev => Array.from(new Set([...prev, ...pageIds])));
+                    }
+                  }}
+                  style={{ accentColor: '#22d3ee', width: '15px', height: '15px', cursor: 'pointer' }}
+                />
+                <span>Select All on Page ({paginatedMixes.length})</span>
+              </label>
+
+              {selectedMixIds.length > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <span style={{ fontSize: '12px', color: '#22d3ee', fontWeight: 800 }}>
+                    {selectedMixIds.length} selected
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMixIds([])}
+                    style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', color: '#94a3b8', padding: '5px 10px', borderRadius: '4px', fontSize: '11px', cursor: 'pointer' }}
+                  >
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    disabled={bulkDeletingMixes}
+                    onClick={handleBulkDeleteMixes}
+                    style={{
+                      background: 'rgba(239,68,68,0.16)',
+                      border: '1px solid rgba(239,68,68,0.45)',
+                      color: '#fca5a5',
+                      padding: '5px 12px',
+                      borderRadius: '4px',
+                      fontSize: '11.5px',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '5px'
+                    }}
+                  >
+                    <RiDeleteBin6Line size={13} />
+                    <span>{bulkDeletingMixes ? 'Deleting...' : `Bulk Delete (${selectedMixIds.length})`}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
             <div className="mixes-grid">
               {paginatedMixes.map(mix => {
                 const isCurrentlyPlaying = playingMixId === mix.id && isPlaying;
+                const isMixSelected = selectedMixIds.includes(mix.id);
                 const totalTracks = mix.tracklist?.length || 0;
                 const clearedTracks = mix.clearance_summary?.cleared_tracks ?? (
                   mix.is_original_ip_only ? totalTracks : mix.tracklist?.filter(t => ['signed', 'self_owned'].includes(t.clearance_status)).length || 0
                 );
                 const isAllCleared = !mix.sale_locked;
                 return (
-                  <div key={mix.id} className="mix-card card-glass">
+                  <div key={mix.id} className="mix-card card-glass" style={isMixSelected ? { borderColor: '#22d3ee', boxShadow: '0 0 0 1px rgba(34,211,238,0.45)' } : undefined}>
                     {/* Artwork & Play Overlay */}
                     <div className="mix-card-artwork-wrap">
+                      <input
+                        type="checkbox"
+                        checked={isMixSelected}
+                        onChange={() => toggleMixSelection(mix.id)}
+                        aria-label={`Select ${mix.title}`}
+                        style={{
+                          position: 'absolute',
+                          top: '10px',
+                          left: '10px',
+                          zIndex: 5,
+                          width: '17px',
+                          height: '17px',
+                          accentColor: '#22d3ee',
+                          cursor: 'pointer'
+                        }}
+                      />
                       <img
                         src={mix.artwork_url || DEFAULT_MIX_ARTWORK}
                         alt={mix.title}
@@ -1909,6 +2339,31 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                           </div>
                         )}
                         <div className="footer-btns">
+                          <button
+                            type="button"
+                            className="btn-secondary mini"
+                            onClick={() => setEditingMix({
+                              id: mix.id,
+                              title: mix.title || '',
+                              genre: mix.genre || 'Afro House',
+                              bpm_avg: mix.bpm_avg || 124,
+                              description: mix.description || '',
+                              commercial_price: mix.commercial_price || 4.99
+                            })}
+                            title="Edit mix details"
+                          >
+                            <RiEditLine size={13} />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-secondary mini"
+                            style={{ color: '#fca5a5', borderColor: 'rgba(239,68,68,0.3)' }}
+                            onClick={() => handleDeleteSingleMix(mix)}
+                            title="Delete mix"
+                          >
+                            <RiDeleteBin6Line size={13} />
+                          </button>
                           <button
                             className="btn-secondary mini"
                             onClick={() => {
@@ -3124,6 +3579,80 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                 <span>Execute Sovereign Warranty & Unlock Sales</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT DJ MIX MODAL */}
+      {editingMix && (
+        <div className="modal-overlay" onClick={() => setEditingMix(null)}>
+          <div className="modal-card card-glass" style={{ maxWidth: '520px', width: '92%' }} onClick={e => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3><RiEditLine /> Edit DJ Mix</h3>
+              <button type="button" className="icon-btn" onClick={() => setEditingMix(null)}>
+                <RiCloseFill />
+              </button>
+            </div>
+            <form onSubmit={handleSaveEditedMix}>
+              <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div className="form-group">
+                  <label>Mix Title *</label>
+                  <input
+                    type="text"
+                    className="input-dark"
+                    required
+                    value={editingMix.title}
+                    onChange={e => setEditingMix({ ...editingMix, title: e.target.value })}
+                  />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div className="form-group">
+                    <label>Genre</label>
+                    <input
+                      type="text"
+                      className="input-dark"
+                      value={editingMix.genre}
+                      onChange={e => setEditingMix({ ...editingMix, genre: e.target.value })}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label>Average BPM</label>
+                    <input
+                      type="number"
+                      className="input-dark"
+                      value={editingMix.bpm_avg}
+                      onChange={e => setEditingMix({ ...editingMix, bpm_avg: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label>Commercial Price (USD)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.99"
+                    className="input-dark"
+                    value={editingMix.commercial_price}
+                    onChange={e => setEditingMix({ ...editingMix, commercial_price: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Description</label>
+                  <textarea
+                    rows={3}
+                    className="input-dark"
+                    value={editingMix.description}
+                    onChange={e => setEditingMix({ ...editingMix, description: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn-secondary" onClick={() => setEditingMix(null)}>Cancel</button>
+                <button type="submit" className="btn-primary" disabled={savingMixEdit}>
+                  <span>{savingMixEdit ? 'Saving...' : 'Save Changes'}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

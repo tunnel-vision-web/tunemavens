@@ -1958,5 +1958,17 @@ export const FREQUENT_FAQS = [
   {
     q: 'What does Sentinel QA test inside the Admin Console?',
     a: 'Sentinel QA executes live ASGI diagnostics against TuneMavens (health, Mother-CMS bulk lookup, public SEO bundle & sitemap, auth guards, catalog, distro, events, DJ pool, and publishing endpoints) and can also run remote reachability checks across Intermaven, TuneStream, and SyncMavens.'
+  },
+  {
+    q: 'How do I credit Writers, Performers, and Composers with annexes in Catalogue Machine?',
+    a: 'In Step 3 of the Catalogue Ingestion Wizard, add slots under Writers, Performers, and Composers with each creator\'s name, required email address, phone number, and % ownership. Both you and each attributed owner can attach supporting annexes (handwritten studio notes, split sheets, photos, PDFs). Each external owner receives an email from TuneMavens to review, negotiate, and sign online—once all sign, the track becomes Commercial (otherwise it remains free with full attribution).'
+  },
+  {
+    q: 'Can I continue filling out the Catalogue Wizard while my audio files upload?',
+    a: 'Yes! Artwork selection is separated in Step 1, and audio uploads in Step 2 run in the background while you complete Step 3 and Step 4. You can open the floating Background Upload Tracker overlay at any time to monitor progress and receive a notification as soon as all uploads complete.'
+  },
+  {
+    q: 'How do I update an artist\'s profile image in the Artist Roster?',
+    a: 'Open the Artist Roster selector (or Label Team Roster), click Add or Edit Artist, and use the Profile Image Upload button to upload an image file directly from your device—no external URL is needed.'
   }
 ];

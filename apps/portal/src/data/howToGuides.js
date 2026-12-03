@@ -97,24 +97,36 @@ export const HOW_TO_GUIDES = {
 
   catalog: {
     appKey: 'catalog',
-    appTitle: 'Catalogue Machine & Metadata',
+    appTitle: 'Catalogue Machine & IP Attribution',
     category: 'Rights & Catalog',
     accent: '#10b981',
-    intelligenceSummary: 'Prevents black-box royalty leaks by locking ISRC, ISWC, IPI, UPC, and One-Stop flags.',
+    intelligenceSummary: 'Separates artwork from background audio uploads, enforces Writer/Performer/Composer IP attribution with annexes, and automates online clearance contracts.',
     guides: [
       {
-        title: 'Register a Track with Zero Royalty Leakage',
-        badge: 'Metadata',
+        title: 'Upload Tracks with Background Tracker & Accurate IP Attribution',
+        badge: 'Catalogue Wizard',
         steps: [
-          'Enter the exact master title, version (Original, Instrumental, Radio Edit), and release UPC.',
-          'Assign or import the 12-character ISRC for each sound recording and link the composition ISWC + writer IPIs.',
-          'Mark the track as One-Stop if you control 100% of both master and publishing rights to boost Sync selection.',
-          'Upload WAV stems (24-bit/48kHz+) and lyric sheets so SyncMavens and DSPs index cleanly.'
+          'Step 1 (Release & Artwork): Enter release details and select EPK Gradient, AI Art, or upload custom artwork.',
+          'Step 2 (Background Audio Uploads): Drop WAV/MP3/FLAC masters—uploads run in the background while you continue through the wizard. Open the floating Upload Tracker overlay anytime and get notified when complete.',
+          'Step 3 (Attributed Creators & Annexes): Add Writers, Performers, and Composers with Name, required Email, Phone, and % Ownership. Attach supporting annexes (handwritten studio notes, split sheets, docs, images) per entry.',
+          'Step 4 (Online Clearance & Commercial Launch): External attributed owners receive a TuneMavens email to review, negotiate, and sign online. Tracks stay free until all sign, then unlock as Commercial.'
         ],
         prompts: [
-          'How do ISRC and ISWC work together to prevent black-box royalties?',
-          'Why is One-Stop licensing a major advantage for sync placements?',
-          'Audit my catalog metadata checklist before distribution'
+          'How does the Catalogue Machine background upload tracker work?',
+          'How do I add Writers, Performers, and Composers with supporting annexes?',
+          'When does a track move from Free to Commercial after attributed owners sign?'
+        ]
+      },
+      {
+        title: 'Manage Artist Roster & Upload Profile Images',
+        badge: 'Artist Roster',
+        steps: [
+          'Open the Artist Roster selector in the top bar (or Label Team Roster) and click + Add New Artist or Edit.',
+          'Upload a profile image directly from your device (no external URL required)—it is stored securely in your creator media vault.',
+          'Save the profile to sync your artist across EPK Web Worlds, Catalogue Machine, and TuneStream.'
+        ],
+        prompts: [
+          'How do I upload a profile image for an artist in my Artist Roster?'
         ]
       },
       {

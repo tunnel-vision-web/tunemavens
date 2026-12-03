@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { BASE, tokenStore, affiliatesApi } from '../lib/api.js';
+import { logAppError } from '../lib/errorLogger.js';
 import {
   RiUserVoiceFill, RiArrowDownSLine, RiAddLine, RiCheckLine,
   RiEditLine, RiDeleteBin6Line, RiCloseLine, RiSearchLine,
-  RiDiscFill, RiSparklingFill
+  RiDiscFill, RiSparklingFill, RiImageAddFill
 } from 'react-icons/ri';
 
 export default function ArtistRosterSelector({
@@ -29,17 +30,19 @@ export default function ArtistRosterSelector({
   const [formGenre, setFormGenre] = useState('Afro-fusion');
   const [formBio, setFormBio] = useState('');
   const [formAvatar, setFormAvatar] = useState('');
+  const [avatarUploading, setAvatarUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
 
   const containerRef = useRef(null);
+  const avatarInputRef = useRef(null);
 
   useEffect(() => {
     loadArtists();
     const handleUpdate = () => loadArtists();
     window.addEventListener('tunemavens-artists-updated', handleUpdate);
     return () => window.removeEventListener('tunemavens-artists-updated', handleUpdate);
-  }, [isLabel]);
+  }, [isLabel, sessionUser?.id, sessionUser?.username]);
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -192,10 +195,54 @@ export default function ArtistRosterSelector({
     setIsOpen(false);
   };
 
+  const handleAvatarFileUpload = async (file) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg('Please select a valid image file (.jpg, .png, .webp).');
+      return;
+    }
+    setAvatarUploading(true);
+    setErrorMsg(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', 'avatars');
+      formData.append('subdomain', formSubdomain.trim() || resolvedSubdomainFallback());
+      formData.append('title', `${formName.trim() || 'Artist'} Profile Image`);
+
+      const tok = tokenStore?.get?.();
+      const res = await fetch(`${BASE}/api/storage/upload`, {
+        method: 'POST',
+        headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+        credentials: 'include',
+        body: formData
+      });
+      if (!res.ok) {
+        throw new Error(`Image upload failed (${res.status})`);
+      }
+      const data = await res.json();
+      const uploadedUrl = data.url || data.public_url || data.asset?.media_url || '';
+      if (!uploadedUrl) throw new Error('Storage did not return an image URL.');
+      setFormAvatar(uploadedUrl);
+    } catch (err) {
+      logAppError('Artist Roster', 'ArtistRosterSelector.handleAvatarFileUpload', err);
+      setErrorMsg(err.message || 'Failed to upload profile image.');
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  const resolvedSubdomainFallback = () =>
+    (sessionUser?.username || formName || 'artist').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+
   const handleSaveArtist = async (e) => {
     e.preventDefault();
     if (!formName.trim()) {
       setErrorMsg('Artist name is required');
+      return;
+    }
+    if (avatarUploading) {
+      setErrorMsg('Please wait for the profile image upload to finish.');
       return;
     }
 
@@ -208,7 +255,7 @@ export default function ArtistRosterSelector({
       role: formRole,
       genre: formGenre,
       bio: formBio,
-      avatar: formAvatar || `https://picsum.photos/seed/${formName}/400/400`
+      avatar: formAvatar || ''
     };
 
     try {
@@ -276,8 +323,14 @@ export default function ArtistRosterSelector({
             onSelectArtist(fallback);
           }
         }
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        const msg = errData?.detail || `Failed to delete artist (${res.status})`;
+        logAppError('Artist Roster', 'ArtistRosterSelector.handleDeleteArtist', new Error(msg));
+        alert(msg);
       }
     } catch (err) {
+      logAppError('Artist Roster', 'ArtistRosterSelector.handleDeleteArtist', err);
       alert(`Error deleting artist: ${err.message}`);
     }
   };
@@ -681,15 +734,46 @@ export default function ArtistRosterSelector({
 
                 <div>
                   <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', fontWeight: 700, marginBottom: '4px' }}>
-                    Avatar Image URL
+                    Profile Image (Upload)
                   </label>
-                  <input
-                    type="text"
-                    placeholder="https://... or /heroes/..."
-                    value={formAvatar}
-                    onChange={e => setFormAvatar(e.target.value)}
-                    style={{ width: '100%', padding: '7px 10px', background: '#04060d', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '3px', color: '#fff', fontSize: '12px' }}
-                  />
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {formAvatar ? (
+                      <img
+                        src={formAvatar}
+                        alt="Profile preview"
+                        style={{ width: '34px', height: '34px', borderRadius: '4px', objectFit: 'cover', border: '1px solid rgba(34,211,238,0.4)' }}
+                      />
+                    ) : (
+                      <div style={{ width: '34px', height: '34px', borderRadius: '4px', background: '#04060d', border: '1px dashed rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                        <RiImageAddFill size={16} />
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => avatarInputRef.current?.click()}
+                      disabled={avatarUploading}
+                      style={{
+                        flex: 1,
+                        padding: '7px 10px',
+                        background: 'rgba(34,211,238,0.12)',
+                        border: '1px solid rgba(34,211,238,0.35)',
+                        borderRadius: '3px',
+                        color: '#22d3ee',
+                        fontSize: '11px',
+                        fontWeight: 800,
+                        cursor: avatarUploading ? 'wait' : 'pointer'
+                      }}
+                    >
+                      {avatarUploading ? 'Uploading...' : (formAvatar ? 'Replace Image' : 'Upload Image')}
+                    </button>
+                    <input
+                      ref={avatarInputRef}
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={e => handleAvatarFileUpload(e.target.files?.[0])}
+                    />
+                  </div>
                 </div>
               </div>
 

@@ -697,3 +697,77 @@ def admin_update_bug_status(
     )
     updated = db.bug_reports.find_one({"id": bug_id})
     return {"bug": _serialize_bug(updated)}
+
+
+# ----------------------------------------------------------------------
+# Centralized Runtime Error Logging (Catalogue Machine & All Apps)
+# ----------------------------------------------------------------------
+class ClientErrorLogCreate(BaseModel):
+    app_name: str = Field(default="TuneMavens Portal", max_length=100)
+    component: str = Field(default="global", max_length=120)
+    error_type: str = Field(default="runtime_error", max_length=80)
+    message: str = Field(..., min_length=1, max_length=4000)
+    stack: Optional[str] = Field(default=None, max_length=8000)
+    url: Optional[str] = Field(default=None, max_length=500)
+    user_agent: Optional[str] = Field(default=None, max_length=500)
+    severity: str = Field(default="error", max_length=32)
+    context: Optional[Dict[str, Any]] = Field(default_factory=dict)
+
+
+@router.post("/error-log", status_code=status.HTTP_201_CREATED)
+def ingest_client_error_log(
+    payload: ClientErrorLogCreate,
+    current_user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+):
+    """Persist runtime errors from Catalogue Machine, Portal, SyncMavens, TuneStream, and backend."""
+    now = datetime.now(timezone.utc)
+    log_id = f"ERR-{now.strftime('%Y%m%d')}-{secrets.token_hex(3).upper()}"
+    entry = {
+        "id": log_id,
+        "app_name": payload.app_name,
+        "component": payload.component,
+        "error_type": payload.error_type,
+        "message": payload.message,
+        "stack": payload.stack,
+        "url": payload.url,
+        "user_agent": payload.user_agent,
+        "severity": payload.severity,
+        "context": payload.context or {},
+        "user_id": str(current_user.get("_id")) if current_user and current_user.get("_id") else None,
+        "user_email": current_user.get("email") if current_user else None,
+        "created_at": now,
+    }
+    try:
+        db.error_logs.insert_one(entry)
+    except Exception as exc:
+        logger.error("Failed to insert error_log into MongoDB: %s", exc)
+    logger.error(
+        "[APP_ERROR] id=%s app=%s component=%s type=%s msg=%s",
+        log_id,
+        payload.app_name,
+        payload.component,
+        payload.error_type,
+        payload.message[:300],
+    )
+    return {"status": "logged", "id": log_id}
+
+
+@router.get("/error-logs")
+def list_client_error_logs(
+    app_name: Optional[str] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+    current_user: Dict[str, Any] = Depends(get_admin_user),
+):
+    """Retrieve recent runtime error logs across all TuneMavens apps (admin only)."""
+    q: Dict[str, Any] = {}
+    if app_name:
+        q["app_name"] = app_name
+    docs = list(db.error_logs.find(q).sort("created_at", -1).limit(limit))
+    out = []
+    for d in docs:
+        d = dict(d)
+        d.pop("_id", None)
+        if isinstance(d.get("created_at"), datetime):
+            d["created_at"] = d["created_at"].isoformat()
+        out.append(d)
+    return {"logs": out, "count": len(out)}

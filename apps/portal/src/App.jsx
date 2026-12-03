@@ -2273,9 +2273,13 @@ function DashboardView({
     // 1. Fetch catalog tracks for this artist or all platform tracks
     try {
       const url = (sub === 'all') 
-        ? `${BASE}/api/catalog/tracks?all=true` 
-        : `${BASE}/api/catalog/tracks?subdomain=${encodeURIComponent(sub)}`;
-      const res = await fetch(url);
+        ? `${BASE}/api/catalog/tracks?all=true&limit=500` 
+        : `${BASE}/api/catalog/tracks?subdomain=${encodeURIComponent(sub)}&limit=500`;
+      const tok = tokenStore?.get?.();
+      const res = await fetch(url, {
+        credentials: 'include',
+        headers: tok ? { Authorization: `Bearer ${tok}` } : {}
+      });
       if (res.ok) {
         const data = await res.json();
         const list = Array.isArray(data) ? data : (data.tracks || []);
@@ -7292,7 +7296,9 @@ function CataloguePanel({
     }
   }, [catLocation.search]);
   const [managerSubView, setManagerSubView] = useState('collections'); // 'collections' | 'table'
-  const [releaseTypeFilter, setReleaseTypeFilter] = useState('all'); // 'all' | 'album' | 'ep' | 'single'
+  const [releaseTypeFilter, setReleaseTypeFilter] = useState('all'); // 'all' | 'album' | 'ep' | 'single' | 'dj mix' | 'mixtape'
+  const [genreFilter, setGenreFilter] = useState('all');
+  const [commercialFilter, setCommercialFilter] = useState('all'); // 'all' | 'commercial' | 'free_until_cleared'
   const [expandedReleaseTitle, setExpandedReleaseTitle] = useState(null);
   
   const [selectedPreset, setSelectedPreset] = useState('standard');
@@ -7321,6 +7327,51 @@ function CataloguePanel({
   const pageSize = 8;
   const [currentReleasesPage, setCurrentReleasesPage] = useState(1);
   const [releasesPageSize, setReleasesPageSize] = useState(6);
+  const [selectedTrackIsrcs, setSelectedTrackIsrcs] = useState([]);
+  const [bulkDeletingTracks, setBulkDeletingTracks] = useState(false);
+
+  const toggleTrackSelection = (isrc) => {
+    setSelectedTrackIsrcs(prev =>
+      prev.includes(isrc) ? prev.filter(x => x !== isrc) : [...prev, isrc]
+    );
+  };
+
+  const handleBulkDeleteTracks = async () => {
+    if (selectedTrackIsrcs.length === 0) return;
+    if (!window.confirm(`Permanently delete ${selectedTrackIsrcs.length} selected track(s)?`)) return;
+    setBulkDeletingTracks(true);
+    try {
+      const sub = activeArtist?.subdomain || sessionUser?.username || 'ndufo';
+      const tok = tokenStore?.get?.();
+      const res = await fetch(`${BASE}/api/catalog/tracks/bulk-delete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(tok ? { Authorization: `Bearer ${tok}` } : {})
+        },
+        body: JSON.stringify({ subdomain: sub, isrcs: selectedTrackIsrcs })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const remaining = Array.isArray(data.tracks)
+          ? data.tracks
+          : tracks.filter(t => !selectedTrackIsrcs.includes(t.isrc || t.id));
+        setTracks(remaining);
+        try { localStorage.setItem('catalog_tracks', JSON.stringify(remaining)); } catch (_) {}
+        setSelectedTrackIsrcs([]);
+      } else {
+        const remaining = tracks.filter(t => !selectedTrackIsrcs.includes(t.isrc || t.id));
+        setTracks(remaining);
+        setSelectedTrackIsrcs([]);
+      }
+    } catch (_) {
+      const remaining = tracks.filter(t => !selectedTrackIsrcs.includes(t.isrc || t.id));
+      setTracks(remaining);
+      setSelectedTrackIsrcs([]);
+    } finally {
+      setBulkDeletingTracks(false);
+    }
+  };
 
   // Single Track Uploader Form States
   const [newTitle, setNewTitle] = useState('');
@@ -7375,9 +7426,12 @@ function CataloguePanel({
   };
 
   useEffect(() => {
-    if (activeArtist?.subdomain === 'all') {
+    const isAdminUser = sessionUser?.role === 'admin' || sessionUser?.is_admin === true || sessionUser?.original_role === 'admin';
+    if (activeArtist?.subdomain === 'all' || isAdminUser) {
       setViewAllCatalogue(true);
-      fetch(`${BASE}/api/catalog/tracks?all=true`)
+      const tok = tokenStore?.get?.();
+      const headers = tok ? { Authorization: `Bearer ${tok}` } : {};
+      fetch(`${BASE}/api/catalog/tracks?all=true&limit=500`, { credentials: 'include', headers })
         .then(res => {
           const ct = res.headers.get('content-type');
           return (res.ok && ct && ct.includes('application/json')) ? res.json() : null;
@@ -7397,9 +7451,11 @@ function CataloguePanel({
     setViewAllCatalogue(next);
     setCurrentPage(1);
     setCurrentReleasesPage(1);
+    const tok = tokenStore?.get?.();
+    const headers = tok ? { Authorization: `Bearer ${tok}` } : {};
     try {
       if (next) {
-        const res = await fetch(`${BASE}/api/catalog/tracks?all=true`);
+        const res = await fetch(`${BASE}/api/catalog/tracks?all=true&limit=500`, { credentials: 'include', headers });
         if (res.ok) {
           const data = await res.json();
           const list = Array.isArray(data) ? data : (data.tracks || []);
@@ -7407,7 +7463,7 @@ function CataloguePanel({
         }
       } else {
         const sub = (activeArtist?.subdomain && activeArtist.subdomain !== 'all' ? activeArtist.subdomain : (sessionUser?.username || 'ndufo')).toLowerCase();
-        const res = await fetch(`${BASE}/api/catalog/tracks?subdomain=${encodeURIComponent(sub)}`);
+        const res = await fetch(`${BASE}/api/catalog/tracks?subdomain=${encodeURIComponent(sub)}&limit=500`, { credentials: 'include', headers });
         if (res.ok) {
           const data = await res.json();
           const list = Array.isArray(data) ? data : (data.tracks || []);
@@ -7812,15 +7868,24 @@ function CataloguePanel({
   ];
 
   // Filtering & Sorting Logic
+  const onlineGenres = Array.from(new Set(
+    tracks
+      .flatMap(t => String(t.genre || '').split(',').map(s => s.trim()))
+      .filter(Boolean)
+  )).sort();
+
   const filteredReleases = releases.filter(r => {
-    const matchesType = releaseTypeFilter === 'all' || r.releaseType.toLowerCase() === releaseTypeFilter.toLowerCase();
+    const matchesType = releaseTypeFilter === 'all' || (r.releaseType || '').toLowerCase() === releaseTypeFilter.toLowerCase();
+    const matchesGenre = genreFilter === 'all' || (r.genre || '').toLowerCase().includes(genreFilter.toLowerCase()) || r.tracks.some(t => (t.genre || '').toLowerCase().includes(genreFilter.toLowerCase()));
+    const isRelFree = r.tracks.some(t => t.sale_locked || t.commercial_status === 'free_until_cleared');
+    const matchesCommercial = commercialFilter === 'all' || (commercialFilter === 'free_until_cleared' ? isRelFree : !isRelFree);
     const q = searchQuery.toLowerCase();
     const matchesSearch = !searchQuery ||
       r.title.toLowerCase().includes(q) ||
       r.artist.toLowerCase().includes(q) ||
       r.genre.toLowerCase().includes(q) ||
       r.tracks.some(t => t.title.toLowerCase().includes(q));
-    return matchesType && matchesSearch;
+    return matchesType && matchesGenre && matchesCommercial && matchesSearch;
   }).sort((a, b) => {
     if (sortBy === 'title_asc') return (a.title || '').localeCompare(b.title || '');
     if (sortBy === 'title_desc') return (b.title || '').localeCompare(a.title || '');
@@ -7843,6 +7908,14 @@ function CataloguePanel({
       const relObj = releases.find(r => r.title === ((t.release && t.release.trim()) ? t.release.trim() : 'Standalone Singles'));
       const relType = (relObj ? relObj.releaseType : (t.releaseType || 'Single')).toLowerCase();
       if (relType !== releaseTypeFilter.toLowerCase()) return false;
+    }
+    if (genreFilter !== 'all' && !(t.genre || '').toLowerCase().includes(genreFilter.toLowerCase())) {
+      return false;
+    }
+    if (commercialFilter !== 'all') {
+      const isFree = Boolean(t.sale_locked || t.commercial_status === 'free_until_cleared');
+      if (commercialFilter === 'free_until_cleared' && !isFree) return false;
+      if (commercialFilter === 'commercial' && isFree) return false;
     }
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
@@ -8289,7 +8362,7 @@ function CataloguePanel({
               }}
             >
               <RiMagicLine size={14} />
-              <span>Ingestion Wizard</span>
+              <span>Start Here</span>
             </button>
             <button
               type="button"
@@ -8350,14 +8423,16 @@ function CataloguePanel({
               </span>
               {[
                 { id: 'all', label: `All Releases (${releases.length})` },
-                { id: 'album', label: `Albums (${releases.filter(r => r.releaseType === 'Album').length})` },
-                { id: 'ep', label: `EPs (${releases.filter(r => r.releaseType === 'EP').length})` },
-                { id: 'single', label: `Singles (${releases.filter(r => r.releaseType === 'Single').length})` }
+                { id: 'album', label: `Albums (${releases.filter(r => (r.releaseType || '').toLowerCase() === 'album').length})` },
+                { id: 'ep', label: `EPs (${releases.filter(r => (r.releaseType || '').toLowerCase() === 'ep').length})` },
+                { id: 'single', label: `Singles (${releases.filter(r => (r.releaseType || '').toLowerCase() === 'single').length})` },
+                { id: 'dj mix', label: `DJ Mixes (${releases.filter(r => (r.releaseType || '').toLowerCase() === 'dj mix').length})` },
+                { id: 'mixtape', label: `Mixtapes (${releases.filter(r => (r.releaseType || '').toLowerCase() === 'mixtape').length})` }
               ].map(f => (
                 <button
                   key={f.id}
                   type="button"
-                  onClick={() => { setReleaseTypeFilter(f.id); setCurrentPage(1); }}
+                  onClick={() => { setReleaseTypeFilter(f.id); setCurrentPage(1); setCurrentReleasesPage(1); }}
                   style={{
                     background: releaseTypeFilter === f.id ? '#00f0ff' : 'rgba(255,255,255,0.05)',
                     color: releaseTypeFilter === f.id ? '#000' : '#cbd5e1',
@@ -8373,6 +8448,39 @@ function CataloguePanel({
                   {f.label}
                 </button>
               ))}
+              <select
+                value={genreFilter}
+                onChange={e => { setGenreFilter(e.target.value); setCurrentPage(1); setCurrentReleasesPage(1); }}
+                style={{
+                  background: '#0d1326',
+                  border: '1px solid rgba(255,255,255,0.15)',
+                  color: '#cbd5e1',
+                  padding: '5px 10px',
+                  borderRadius: '3px',
+                  fontSize: '11.5px',
+                  fontWeight: 700
+                }}
+              >
+                <option value="all">All Genres ({onlineGenres.length})</option>
+                {onlineGenres.map(g => <option key={g} value={g}>{g}</option>)}
+              </select>
+              <select
+                value={commercialFilter}
+                onChange={e => { setCommercialFilter(e.target.value); setCurrentPage(1); setCurrentReleasesPage(1); }}
+                style={{
+                  background: '#0d1326',
+                  border: '1px solid rgba(255,255,255,0.15)',
+                  color: '#cbd5e1',
+                  padding: '5px 10px',
+                  borderRadius: '3px',
+                  fontSize: '11.5px',
+                  fontWeight: 700
+                }}
+              >
+                <option value="all">All Statuses</option>
+                <option value="commercial">Commercial Ready</option>
+                <option value="free_until_cleared">Free / Clearance Pending</option>
+              </select>
             </div>
 
             {/* Sub-view switcher: Collections vs Table */}
@@ -9118,14 +9226,14 @@ function CataloguePanel({
                 <div className="dashboard-card" style={{ padding: '60px 20px', textAlign: 'center', color: '#64748b' }}>
                   <RiDatabase2Fill size={40} style={{ marginBottom: '12px', opacity: 0.3 }} />
                   <h4 style={{ color: '#fff', margin: '0 0 6px' }}>No Releases Found</h4>
-                  <p style={{ margin: 0, fontSize: '13px' }}>Try switching release filters or use the Ingestion Wizard to add your first album.</p>
+                  <p style={{ margin: 0, fontSize: '13px' }}>Try switching release filters or click Start Here to add your first album.</p>
                   <button 
                     type="button" 
                     onClick={() => setViewMode('wizard')} 
                     className="btn-primary" 
                     style={{ marginTop: '16px', padding: '8px 16px', fontSize: '12px', borderRadius: '3px' }}
                   >
-                    Launch Ingestion Wizard
+                    Start Here
                   </button>
                 </div>
               ) : (
@@ -9531,7 +9639,7 @@ function CataloguePanel({
                         <RiMagicLine size={26} color="var(--cyan)" />
                       </div>
                       <h4 style={{ color: '#fff', fontSize: '14px', fontWeight: 800, margin: '0 0 6px' }}>
-                        Album & EP Ingestion Wizard
+                        Start Here (Album &amp; EP)
                       </h4>
                       <p style={{ color: '#94a3b8', fontSize: '11px', margin: '0 0 12px' }}>
                         Step-by-step assistant for full projects, publishing splits, and distribution.
@@ -9648,9 +9756,46 @@ function CataloguePanel({
                 {/* Roster Table */}
                 <div className="dashboard-card" style={{ minHeight: '400px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px', flexWrap: 'wrap', gap: '10px' }}>
-                    <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#fff', margin: 0 }}>
-                      Catalogue Machine Overview ({filteredTracks.length})
-                    </h3>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                      <h3 style={{ fontSize: '15px', fontWeight: '800', color: '#fff', margin: 0 }}>
+                        Catalogue Machine Overview ({filteredTracks.length})
+                      </h3>
+                      {selectedTrackIsrcs.length > 0 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span style={{ fontSize: '11.5px', color: '#22d3ee', fontWeight: 800 }}>
+                            {selectedTrackIsrcs.length} selected
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedTrackIsrcs([])}
+                            style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', color: '#94a3b8', padding: '4px 8px', borderRadius: '3px', fontSize: '11px', cursor: 'pointer' }}
+                          >
+                            Clear
+                          </button>
+                          <button
+                            type="button"
+                            disabled={bulkDeletingTracks}
+                            onClick={handleBulkDeleteTracks}
+                            style={{
+                              background: 'rgba(239,68,68,0.16)',
+                              border: '1px solid rgba(239,68,68,0.45)',
+                              color: '#fca5a5',
+                              padding: '4px 10px',
+                              borderRadius: '3px',
+                              fontSize: '11px',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '4px'
+                            }}
+                          >
+                            <RiDeleteBin6Line size={12} />
+                            <span>{bulkDeletingTracks ? 'Deleting...' : `Bulk Delete (${selectedTrackIsrcs.length})`}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                     <DashboardSearchBar value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }} placeholder="Search catalogue tracks..." />
                   </div>
 
@@ -9664,6 +9809,23 @@ function CataloguePanel({
                       <table className="dashboard-table" style={{ fontSize: '12.5px' }}>
                         <thead>
                           <tr>
+                            <th style={{ width: '32px' }}>
+                              <input
+                                type="checkbox"
+                                checked={paginatedTracks.length > 0 && paginatedTracks.every(t => selectedTrackIsrcs.includes(t.isrc || t.id))}
+                                onChange={() => {
+                                  const allSelected = paginatedTracks.length > 0 && paginatedTracks.every(t => selectedTrackIsrcs.includes(t.isrc || t.id));
+                                  const pageIds = paginatedTracks.map(t => t.isrc || t.id);
+                                  if (allSelected) {
+                                    setSelectedTrackIsrcs(prev => prev.filter(id => !pageIds.includes(id)));
+                                  } else {
+                                    setSelectedTrackIsrcs(prev => Array.from(new Set([...prev, ...pageIds])));
+                                  }
+                                }}
+                                style={{ accentColor: '#00f0ff', cursor: 'pointer' }}
+                                title="Select all tracks on this page"
+                              />
+                            </th>
                             <th>Play / Art</th>
                             <th>Featured</th>
                             <th>ISRC</th>
@@ -9677,6 +9839,15 @@ function CataloguePanel({
                         <tbody>
                           {paginatedTracks.map((tr, idx) => (
                             <tr key={tr.isrc || idx}>
+                              <td>
+                                <input
+                                  type="checkbox"
+                                  checked={selectedTrackIsrcs.includes(tr.isrc || tr.id)}
+                                  onChange={() => toggleTrackSelection(tr.isrc || tr.id)}
+                                  style={{ accentColor: '#00f0ff', cursor: 'pointer' }}
+                                  aria-label={`Select ${tr.title}`}
+                                />
+                              </td>
                               <td>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                   <button
@@ -12272,7 +12443,7 @@ function App() {
     const isAdmin = sessionUser?.role === 'admin' || sessionUser?.is_admin === true;
     const scopeParam = (sessionUser && !isAdmin) ? '&scope=workspace' : '';
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
-    fetch(`${BASE}/api/catalog/tracks?all=true${scopeParam}`, { credentials: 'include', headers })
+    fetch(`${BASE}/api/catalog/tracks?all=true&limit=500${scopeParam}`, { credentials: 'include', headers })
       .then(res => {
         const ct = res.headers.get('content-type');
         if (res.ok && ct && ct.includes('application/json')) {

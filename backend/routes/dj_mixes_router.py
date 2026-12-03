@@ -1125,47 +1125,39 @@ def extract_tracks_from_mix(payload: ExtractTracksRequest, current_user: Optiona
         if current_item:
             tracks.append(current_item)
 
-    # If no cue sheet or fewer than 2 parsed, synthesize high-accuracy waveform extraction
+    # If no cue sheet or fewer than 2 parsed, generate blank cue-point time segments
+    # NEVER fabricate or assign arbitrary creators/tracks from unrelated catalog entries!
     if len(tracks) < 2:
-        pool_tracks = list(db.dj_pool_tracks.find({}))
-        catalog_tracks = list(db.catalogs.find({})) if hasattr(db, "catalogs") else []
-        reference_pool = pool_tracks + catalog_tracks
-
-        # Segment duration: average 4 to 6 minutes per track transition
         segment_len = max(180, total_sec // 5)
         num_tracks = max(3, min(8, total_sec // segment_len))
-        
+
         extracted = []
         for i in range(num_tracks):
             start = i * segment_len
             end = min(total_sec, (i + 1) * segment_len) if i < num_tracks - 1 else total_sec
             dur = end - start
 
-            ref = reference_pool[i % len(reference_pool)] if reference_pool else None
-            t_title = ref.get("title") if ref else f"Track {i+1} (Identified Segment)"
-            t_artist = ref.get("artist") if ref else f"Featured Artist {chr(65+i)}"
-            t_bpm = ref.get("bpm", 120 + (i * 2)) if ref else 122 + (i * 2)
-            t_key = ref.get("key", f"{((i * 2) % 12) + 1}A") if ref else "4A"
-            t_genre = ref.get("genre", genre) if ref else genre
-
-            owner_name = f"{t_artist} Publishing & Master Rights"
-            owner_email = f"{re.sub(r'[^a-zA-Z0-9]', '', t_artist.lower())}@tunemavens.com"
-
             extracted.append({
                 "id": secrets.token_hex(4),
-                "track_id": str(ref["_id"]) if ref and "_id" in ref else None,
-                "title": t_title,
-                "artist": t_artist,
-                "ip_owner_name": owner_name,
-                "ip_owner_email": owner_email,
+                "track_id": None,
+                "title": "",
+                "artist": "",
+                "ip_owner_name": "",
+                "ip_owner_email": "",
+                "rights_owner_phone": "",
+                "writers": [],
+                "performers": [],
+                "composers": [],
+                "annexes": [],
+                "requires_manual_attribution": True,
                 "start_time": start,
                 "end_time": end,
                 "duration_seconds": dur,
                 "split_percentage": round(100.0 / num_tracks, 2),
                 "clearance_status": "pending",
-                "genre": t_genre,
-                "bpm": t_bpm,
-                "key": t_key
+                "genre": genre,
+                "bpm": 122 + (i * 2),
+                "key": f"{((i * 2) % 12) + 1}A"
             })
         tracks = extracted
 
@@ -2287,3 +2279,94 @@ def update_track_contact(
     )
 
     return {"status": "success", "message": "Track contact details updated successfully", "track": t}
+
+
+class MixUpdateRequest(BaseModel):
+    title: Optional[str] = None
+    genre: Optional[str] = None
+    bpm_avg: Optional[int] = None
+    description: Optional[str] = None
+    artwork_url: Optional[str] = None
+    commercial_price: Optional[float] = None
+    tracklist: Optional[List[dict]] = None
+
+
+class BulkDeleteMixesRequest(BaseModel):
+    mix_ids: List[str]
+
+
+MixUpdateRequest.model_rebuild()
+BulkDeleteMixesRequest.model_rebuild()
+
+
+def _assert_mix_owner_or_admin(mix: dict, current_user: dict) -> None:
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    if str(mix.get("user_id")) != str(current_user.get("_id")) and current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="Only the mix owner or an admin can modify or delete this mix.")
+
+
+@router.put("/{mix_id}", response_model=dict)
+@alias_router.put("/{mix_id}", response_model=dict)
+def update_dj_mix(mix_id: str, payload: MixUpdateRequest, current_user: dict = Depends(get_current_user)):
+    """Edit an existing DJ mix's metadata, artwork, or tracklist."""
+    if not ObjectId.is_valid(mix_id):
+        raise HTTPException(status_code=400, detail="Invalid mix ID format")
+    mix = db.dj_mixes.find_one({"_id": ObjectId(mix_id)})
+    if not mix:
+        raise HTTPException(status_code=404, detail="DJ Mix not found")
+    _assert_mix_owner_or_admin(mix, current_user)
+
+    updates: dict = {"updated_at": datetime.now(timezone.utc)}
+    if payload.title is not None and payload.title.strip():
+        updates["title"] = payload.title.strip()
+    if payload.genre is not None:
+        updates["genre"] = payload.genre.strip()
+    if payload.bpm_avg is not None:
+        updates["bpm_avg"] = int(payload.bpm_avg)
+    if payload.description is not None:
+        updates["description"] = payload.description
+    if payload.artwork_url is not None and not is_unplayable_media_url(payload.artwork_url):
+        updates["artwork_url"] = normalize_media_url(payload.artwork_url)
+    if payload.commercial_price is not None:
+        updates["commercial_price"] = _validate_price(payload.commercial_price)
+    if payload.tracklist is not None:
+        updates["tracklist"] = payload.tracklist
+
+    db.dj_mixes.update_one({"_id": ObjectId(mix_id)}, {"$set": updates})
+    updated = db.dj_mixes.find_one({"_id": ObjectId(mix_id)})
+    return {"status": "success", "mix": _format_mix_response(updated), "message": "DJ Mix updated successfully."}
+
+
+@router.delete("/{mix_id}", response_model=dict)
+@alias_router.delete("/{mix_id}", response_model=dict)
+def delete_dj_mix(mix_id: str, current_user: dict = Depends(get_current_user)):
+    """Delete a single DJ mix."""
+    if not ObjectId.is_valid(mix_id):
+        raise HTTPException(status_code=400, detail="Invalid mix ID format")
+    mix = db.dj_mixes.find_one({"_id": ObjectId(mix_id)})
+    if not mix:
+        raise HTTPException(status_code=404, detail="DJ Mix not found")
+    _assert_mix_owner_or_admin(mix, current_user)
+    db.dj_mixes.delete_one({"_id": ObjectId(mix_id)})
+    return {"status": "success", "deleted_id": mix_id, "message": "DJ Mix deleted."}
+
+
+@router.post("/bulk-delete", response_model=dict)
+@alias_router.post("/bulk-delete", response_model=dict)
+def bulk_delete_dj_mixes(payload: BulkDeleteMixesRequest, current_user: dict = Depends(get_current_user)):
+    """Bulk delete multiple DJ mixes owned by the current user (or any if admin)."""
+    if not payload.mix_ids:
+        raise HTTPException(status_code=400, detail="No mix IDs provided.")
+    obj_ids = [ObjectId(mid) for mid in payload.mix_ids if ObjectId.is_valid(mid)]
+    if not obj_ids:
+        raise HTTPException(status_code=400, detail="No valid mix IDs provided.")
+    query: dict = {"_id": {"$in": obj_ids}}
+    if current_user.get("role") != "admin":
+        query["user_id"] = str(current_user.get("_id"))
+    res = db.dj_mixes.delete_many(query)
+    return {
+        "status": "success",
+        "deleted_count": res.deleted_count,
+        "message": f"Deleted {res.deleted_count} DJ mix(es)."
+    }

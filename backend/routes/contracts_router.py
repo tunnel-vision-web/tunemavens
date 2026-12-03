@@ -279,3 +279,195 @@ def cancel_contract(contract_id: str, current_user: dict = Depends(get_current_u
     contract.updated_at = datetime.now(timezone.utc)
     db.contracts.update_one({"_id": ObjectId(contract_id)}, {"$set": _to_update(contract)})
     return _serialise(contract)
+
+
+# ---------------------------------------------------------------------------
+# Public / Token-Authenticated Attributed Owner Review, Negotiation & Signing
+# ---------------------------------------------------------------------------
+class SharedNegotiateRequest(BaseModel):
+    clause_id: str = "attribution_credit"
+    proposed_body: Optional[str] = None
+    requested_ownership_pct: Optional[float] = None
+    note: Optional[str] = None
+    signer_email: Optional[str] = None
+    annex: Optional[dict] = None  # { name, url, fileType }
+
+
+class SharedSignRequest(BaseModel):
+    signer_name: Optional[str] = None
+    signer_email: Optional[str] = None
+    signature_text: Optional[str] = None
+
+
+def _serialize_raw_contract(doc: dict) -> dict:
+    out = dict(doc)
+    if "_id" in out:
+        out["id"] = str(out.pop("_id"))
+    for k, v in list(out.items()):
+        if isinstance(v, datetime):
+            out[k] = v.isoformat()
+    return out
+
+
+def _unlock_catalog_track_if_all_signed(contract_doc: dict) -> bool:
+    """When all attribution contracts for a track ISRC are signed, promote track to commercial."""
+    isrc = contract_doc.get("track_isrc") or contract_doc.get("linked_deal_id")
+    subdomain = contract_doc.get("subdomain")
+    if not isrc:
+        return False
+    related = list(db.contracts.find({
+        "kind": "ip_attribution_clearance",
+        "$or": [{"track_isrc": isrc}, {"linked_deal_id": isrc}],
+    }))
+    if not related:
+        return False
+    all_signed = all(c.get("status") == "signed" for c in related)
+    if not all_signed:
+        return False
+
+    def _promote_track_list(tracks_list: list) -> tuple[list, bool]:
+        changed = False
+        updated = []
+        for t in tracks_list or []:
+            if t.get("isrc") == isrc or str(t.get("id")) == str(isrc):
+                t = dict(t)
+                t["commercial_status"] = "commercial"
+                t["is_commercial"] = True
+                t["sale_locked"] = False
+                t["clearance_status"] = "signed"
+                changed = True
+            updated.append(t)
+        return updated, changed
+
+    cat_query = {"subdomain": subdomain} if subdomain else {"tracks.isrc": isrc}
+    for doc in db.catalog_tracks.find(cat_query):
+        new_tracks, changed = _promote_track_list(doc.get("tracks", []))
+        if changed:
+            db.catalog_tracks.update_one({"_id": doc["_id"]}, {"$set": {"tracks": new_tracks}})
+    for epk in db.epks.find(cat_query):
+        new_tracks, changed = _promote_track_list(epk.get("tracks", []))
+        if changed:
+            db.epks.update_one({"_id": epk["_id"]}, {"$set": {"tracks": new_tracks}})
+    if subdomain:
+        cms_doc = db.cms_layouts.find_one({"layout_id": f"epk_{subdomain}"})
+        if cms_doc and isinstance(cms_doc.get("data"), dict):
+            new_tracks, changed = _promote_track_list(cms_doc["data"].get("tracks", []))
+            if changed:
+                db.cms_layouts.update_one({"_id": cms_doc["_id"]}, {"$set": {"data.tracks": new_tracks}})
+    return True
+
+
+@router.get("/shared/{share_token}", response_model=dict)
+def get_shared_contract(share_token: str):
+    """Retrieve a contract by its secure share_token for online review, negotiation, or signing."""
+    doc = db.contracts.find_one({"share_token": share_token})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Contract invitation not found or expired.")
+    return {"status": "success", "contract": _serialize_raw_contract(doc)}
+
+
+@router.post("/shared/{share_token}/negotiate", response_model=dict)
+def negotiate_shared_contract(share_token: str, payload: SharedNegotiateRequest):
+    """Allow an invited attributed owner to propose terms/ownership edits or attach a counter-annex."""
+    doc = db.contracts.find_one({"share_token": share_token})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Contract invitation not found.")
+    if doc.get("status") == "signed":
+        raise HTTPException(status_code=400, detail="Contract is already signed.")
+
+    clauses = list(doc.get("clauses") or [])
+    target = next((c for c in clauses if c.get("id") == payload.clause_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail=f"Clause {payload.clause_id} not found.")
+    if not target.get("negotiable", True):
+        raise HTTPException(status_code=400, detail="This clause is non-negotiable.")
+
+    now = datetime.now(timezone.utc)
+    note_parts = []
+    if payload.requested_ownership_pct is not None:
+        note_parts.append(f"Requested Ownership: {payload.requested_ownership_pct}%")
+    if payload.note:
+        note_parts.append(payload.note)
+
+    proposal = {
+        "proposed_by": payload.signer_email or "invited_owner",
+        "proposed_at": now,
+        "new_body": payload.proposed_body or target.get("body", ""),
+        "note": " | ".join(note_parts) if note_parts else None,
+        "requested_ownership_pct": payload.requested_ownership_pct,
+        "status": "pending",
+    }
+    target.setdefault("proposals", []).append(proposal)
+
+    annexes = list(doc.get("annexes") or [])
+    if payload.annex and payload.annex.get("url"):
+        annex_item = dict(payload.annex)
+        annex_item["uploaded_by"] = payload.signer_email or "invited_owner"
+        annex_item["uploaded_at"] = now.isoformat()
+        annexes.append(annex_item)
+
+    db.contracts.update_one(
+        {"_id": doc["_id"]},
+        {"$set": {"clauses": clauses, "annexes": annexes, "status": "negotiating", "updated_at": now}}
+    )
+    updated = db.contracts.find_one({"_id": doc["_id"]})
+    return {"status": "success", "message": "Negotiation proposal recorded.", "contract": _serialize_raw_contract(updated)}
+
+
+@router.post("/shared/{share_token}/sign", response_model=dict)
+def sign_shared_contract(share_token: str, payload: SharedSignRequest):
+    """Digitally sign an IP attribution contract online and unlock commercial status if all owners signed."""
+    doc = db.contracts.find_one({"share_token": share_token})
+    if not doc:
+        raise HTTPException(status_code=404, detail="Contract invitation not found.")
+
+    now = datetime.now(timezone.utc)
+    invitees = list(doc.get("invitees") or [])
+    signer_email = (payload.signer_email or "").strip().lower()
+    matched = False
+    for inv in invitees:
+        if not signer_email or (inv.get("email") or "").lower() == signer_email:
+            inv["signed_at"] = now
+            inv["signature_name"] = payload.signer_name or payload.signature_text or inv.get("name") or inv.get("email")
+            matched = True
+            if signer_email:
+                break
+    if not matched and invitees:
+        invitees[0]["signed_at"] = now
+        invitees[0]["signature_name"] = payload.signer_name or payload.signature_text or invitees[0].get("email")
+
+    all_invitees_signed = all(i.get("signed_at") for i in invitees)
+    new_status = "signed" if (doc.get("owner_signed_at") and all_invitees_signed) else doc.get("status", "negotiating")
+
+    db.contracts.update_one(
+        {"_id": doc["_id"]},
+        {"$set": {"invitees": invitees, "status": new_status, "updated_at": now}}
+    )
+    updated = db.contracts.find_one({"_id": doc["_id"]})
+    commercial_unlocked = False
+    if new_status == "signed":
+        commercial_unlocked = _unlock_catalog_track_if_all_signed(updated)
+        try:
+            all_emails = [i.get("email") for i in invitees if i.get("email")]
+            for em in set(all_emails):
+                send_contract_executed_notification(
+                    to=em,
+                    name=payload.signer_name or "",
+                    contract_title=updated.get("title") or "TuneMavens IP Attribution Agreement",
+                    contract_id=str(updated["_id"]),
+                    counterparties=", ".join(all_emails),
+                    role="creator",
+                )
+        except Exception:
+            pass
+
+    return {
+        "status": "success",
+        "contract": _serialize_raw_contract(updated),
+        "commercial_unlocked": commercial_unlocked,
+        "message": (
+            "Contract signed! All attributed owners have signed — track is now Commercial."
+            if commercial_unlocked
+            else "Contract signed! Track will become Commercial once all remaining attributed owners sign."
+        ),
+    }

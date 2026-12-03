@@ -53,177 +53,96 @@ export default function ExplicitBadge({
 
   const s = sizeMap[size] || sizeMap.md;
 
-  // 1. INDUSTRY STANDARD ALBUM COVER STICKER (PARENTAL ADVISORY EXPLICIT CONTENT)
-  if (variant === 'cover' || variant === 'parental-advisory') {
+  // 1. ALBUM COVER BADGE — SIMPLY SAYS 'explicit'
+  if (variant === 'cover' || variant === 'parental-advisory' || variant === 'cover-icon') {
     const isSmall = size === 'xs' || size === 'sm';
-    return (
-      <div
-        title={title}
-        aria-label="Parental Advisory Explicit Content"
-        style={{
-          display: 'inline-flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: '#000000',
-          color: '#ffffff',
-          border: '1px solid #ffffff',
-          borderRadius: '2px',
-          padding: isSmall ? '2px 5px' : '3px 7px',
-          lineHeight: 1,
-          fontFamily: 'Impact, "Arial Black", "Helvetica Neue", sans-serif',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.85)',
-          userSelect: 'none',
-          flexShrink: 0,
-          ...style
-        }}
-      >
-        <div style={{
-          fontSize: isSmall ? '6px' : '7.5px',
-          fontWeight: 900,
-          letterSpacing: '0.8px',
-          textTransform: 'uppercase',
-          lineHeight: 1.05
-        }}>
-          PARENTAL
-        </div>
-        <div style={{
-          fontSize: isSmall ? '7.5px' : '9px',
-          fontWeight: 900,
-          letterSpacing: '1px',
-          textTransform: 'uppercase',
-          lineHeight: 1.05
-        }}>
-          ADVISORY
-        </div>
-        <div style={{
-          width: '100%',
-          height: '0.8px',
-          background: '#ffffff',
-          margin: '1.5px 0'
-        }} />
-        <div style={{
-          fontSize: isSmall ? '4.5px' : '5.5px',
-          fontWeight: 800,
-          letterSpacing: '0.5px',
-          textTransform: 'uppercase',
-          lineHeight: 1,
-          fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-        }}>
-          EXPLICIT CONTENT
-        </div>
-      </div>
-    );
-  }
-
-  // 2. ALBUM COVER DIGITAL [ E ] BADGE (High-contrast box with white border)
-  if (variant === 'cover-icon') {
     return (
       <span
         title={title}
-        aria-label="Explicit Lyrics"
+        aria-label="explicit"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
           background: '#000000',
           color: '#ffffff',
-          border: '1px solid #ffffff',
-          fontWeight: 900,
-          fontSize: s.fontSize,
-          lineHeight: 1,
-          width: `${s.width + 1}px`,
-          height: `${s.height + 1}px`,
+          border: '1px solid rgba(255, 255, 255, 0.8)',
           borderRadius: `${s.radius}px`,
+          padding: isSmall ? '2px 6px' : '3px 8px',
+          fontSize: isSmall ? '9px' : '10.5px',
+          fontWeight: 800,
+          lineHeight: 1,
+          letterSpacing: '0.3px',
+          textTransform: 'lowercase',
+          boxShadow: '0 2px 6px rgba(0,0,0,0.85)',
           userSelect: 'none',
           flexShrink: 0,
-          letterSpacing: 0,
-          verticalAlign: 'middle',
-          boxShadow: '0 2px 6px rgba(0,0,0,0.85)',
           fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
           ...style
         }}
       >
-        E
+        explicit
       </span>
     );
   }
 
-  // 3. PILL VARIANT WITH LABEL
+  // 2. PILL / INLINE BADGE — SIMPLY SAYS 'explicit'
   if (showLabel || variant === 'pill') {
     return (
       <span
         title={title}
-        aria-label="Explicit Lyrics Advisory"
+        aria-label="explicit"
         style={{
           display: 'inline-flex',
           alignItems: 'center',
-          gap: '4px',
-          padding: '2px 6px',
-          background: 'rgba(239, 68, 68, 0.14)',
-          border: '1px solid rgba(239, 68, 68, 0.4)',
+          justifyContent: 'center',
+          padding: '2px 7px',
+          background: 'rgba(239, 68, 68, 0.16)',
+          border: '1px solid rgba(239, 68, 68, 0.45)',
           borderRadius: '3px',
           color: '#fca5a5',
-          fontSize: size === 'xs' ? '9px' : '10px',
+          fontSize: size === 'xs' ? '9px' : '10.5px',
           fontWeight: 800,
-          letterSpacing: '0.4px',
-          textTransform: 'uppercase',
+          letterSpacing: '0.3px',
+          textTransform: 'lowercase',
           userSelect: 'none',
-          lineHeight: 1,
+          lineHeight: 1.1,
           flexShrink: 0,
           ...style
         }}
       >
-        <span
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: '#ef4444',
-            color: '#ffffff',
-            fontWeight: 900,
-            fontSize: s.fontSize,
-            lineHeight: 1,
-            width: `${s.width - 2}px`,
-            height: `${s.height - 2}px`,
-            borderRadius: `${s.radius}px`,
-            fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-          }}
-        >
-          E
-        </span>
-        <span style={{ fontWeight: 800 }}>Explicit</span>
+        explicit
       </span>
     );
   }
 
-  // 4. STANDARD STREAMING [ E ] MARK
+  // 3. STANDARD INLINE BADGE — SIMPLY SAYS 'explicit'
   return (
     <span
       title={title}
-      aria-label="Explicit Lyrics"
+      aria-label="explicit"
       style={{
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
         background: '#e2e8f0',
         color: '#090d16',
-        fontWeight: 900,
-        fontSize: s.fontSize,
+        fontWeight: 800,
+        fontSize: size === 'xs' ? '9px' : '10px',
         lineHeight: 1,
-        width: `${s.width}px`,
-        height: `${s.height}px`,
+        padding: size === 'xs' ? '2px 5px' : '2px 7px',
         borderRadius: `${s.radius}px`,
         userSelect: 'none',
         flexShrink: 0,
-        letterSpacing: 0,
+        letterSpacing: '0.2px',
+        textTransform: 'lowercase',
         verticalAlign: 'middle',
         boxShadow: '0 1px 3px rgba(0,0,0,0.5)',
         fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
         ...style
       }}
     >
-      E
+      explicit
     </span>
   );
 }

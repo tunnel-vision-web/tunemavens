@@ -172,6 +172,8 @@ export default function LabelTeamRosterPanel({
   const [newArtistSubdomain, setNewArtistSubdomain] = useState('');
   const [newArtistGenre, setNewArtistGenre] = useState('Afro-fusion');
   const [newArtistBio, setNewArtistBio] = useState('');
+  const [newArtistAvatar, setNewArtistAvatar] = useState('');
+  const [newArtistAvatarUploading, setNewArtistAvatarUploading] = useState(false);
   const [artistError, setArtistError] = useState('');
 
   const currentTier = LABEL_TIERS[currentTierKey] || LABEL_TIERS.scale;
@@ -340,7 +342,7 @@ export default function LabelTeamRosterPanel({
       role: 'Artist',
       genre: newArtistGenre,
       bio: newArtistBio.trim() || `Artist on ${sessionUser?.brand_name || 'Record Label'}.`,
-      avatar: `https://picsum.photos/seed/${cleanSub}/400/400`,
+      avatar: newArtistAvatar || '',
       tracksCount: 0,
       status: 'Active / Signed'
     };
@@ -362,6 +364,7 @@ export default function LabelTeamRosterPanel({
     setNewArtistName('');
     setNewArtistSubdomain('');
     setNewArtistBio('');
+    setNewArtistAvatar('');
     setArtistError('');
     setShowArtistModal(false);
 
@@ -1517,6 +1520,62 @@ export default function LabelTeamRosterPanel({
                   <option value="Hip-Hop">Hip-Hop / Drill</option>
                   <option value="R&B / Soul">R&amp;B / Soul</option>
                 </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#cbd5e1', marginBottom: '4px' }}>
+                  Artist Profile Image (Upload)
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  {newArtistAvatar && (
+                    <img
+                      src={newArtistAvatar}
+                      alt="Artist preview"
+                      style={{ width: '40px', height: '40px', borderRadius: '4px', objectFit: 'cover', border: '1px solid rgba(124,58,237,0.5)' }}
+                    />
+                  )}
+                  <label style={{
+                    background: 'rgba(124,58,237,0.18)',
+                    border: '1px solid rgba(124,58,237,0.45)',
+                    color: '#c4b5fd',
+                    padding: '7px 12px',
+                    borderRadius: '3px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    cursor: newArtistAvatarUploading ? 'wait' : 'pointer'
+                  }}>
+                    {newArtistAvatarUploading ? 'Uploading...' : (newArtistAvatar ? 'Replace Profile Image' : 'Upload Profile Image')}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setNewArtistAvatarUploading(true);
+                        try {
+                          const fd = new FormData();
+                          fd.append('file', file);
+                          fd.append('folder', 'avatars');
+                          fd.append('subdomain', newArtistSubdomain || 'label');
+                          const tok = tokenStore?.get?.();
+                          const r = await fetch(`${BASE}/api/storage/upload`, {
+                            method: 'POST',
+                            headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+                            credentials: 'include',
+                            body: fd
+                          });
+                          if (r.ok) {
+                            const d = await r.json();
+                            const u = d.url || d.public_url || d.asset?.media_url || '';
+                            if (u) setNewArtistAvatar(u);
+                          }
+                        } catch (_) {}
+                        setNewArtistAvatarUploading(false);
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
 
               <div>

@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import { RegionProvider } from './RegionContext.jsx'
+import { installGlobalErrorLogging, logAppError } from './lib/errorLogger.js'
+
+installGlobalErrorLogging('TuneMavens Portal');
 
 class GlobalErrorBoundary extends Component {
   constructor(props) {
@@ -16,6 +19,7 @@ class GlobalErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('[TuneMavens Root Crash Caught]:', error, errorInfo);
+    logAppError('TuneMavens Portal', 'GlobalErrorBoundary', error, { componentStack: errorInfo?.componentStack });
   }
 
   handleReset = () => {

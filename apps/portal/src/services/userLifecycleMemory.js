@@ -1230,6 +1230,25 @@ Want to check your ISRC/ISWC links next?`,
     };
   }
 
+  if (q.includes('annex') || q.includes('attribution') || q.includes('writer') || q.includes('performer') || q.includes('composer') || q.includes('upload tracker') || q.includes('catalogue') || q.includes('catalog') || activeTab === 'catalog' || activeTab === 'catalogue') {
+    return {
+      reply: `In **Catalogue Machine**, artwork selection (Step 1) is separated from audio uploads (Step 2), which run in the background—check the floating **Background Upload Tracker** overlay anytime for live progress and completion alerts.\n\nIn **Step 3**, add all **Writers**, **Performers**, and **Composers** with Name, **required Email**, Phone, and **% Ownership**, plus supporting **Annexes** (handwritten studio notes, split sheets, docs, images). Every external attributed owner receives a TuneMavens email to negotiate and sign online; once all sign, the track unlocks from **Free** to **Commercial**.`,
+      suggestedActions: [
+        { label: 'Open Catalogue Machine', tab: 'catalog' },
+        { label: 'Catalogue Help Guide', link: '/#/help' }
+      ]
+    };
+  }
+
+  if (q.includes('roster') || q.includes('profile image') || q.includes('avatar')) {
+    return {
+      reply: `In the **Artist Roster** selector (or **Label Team Roster**), you can add or edit an artist and upload a **Profile Image** directly from your device (file upload, no URL needed). Changes sync across EPKs, Catalogue Machine, and TuneStream.`,
+      suggestedActions: [
+        { label: 'Open Catalogue & Roster', tab: 'catalog' }
+      ]
+    };
+  }
+
   if (q.includes('sync') || q.includes('placement') || q.includes('supervisor') || activeTab === 'sync' || activeTab === 'sync-placement') {
     return {
       reply: `You have **${memory.catalogStats.registeredTracks} tracks** ready in your catalog. To land sync placements faster on SyncMavens, make sure each track has an **instrumental** and **clean edit** uploaded so supervisors can test them right away.`,

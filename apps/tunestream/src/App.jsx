@@ -1363,7 +1363,7 @@ function TuneStreamHomePanel({ sessionUser, tracks = [], artists = [], userCredi
   );
 }
 
-function TuneStreamLibraryPanel({ tracks = [], onPlayTrack, onBuyDownloadTrack }) {
+function TuneStreamLibraryPanel({ tracks = [], onPlayTrack, onBuyDownloadTrack, onRentTrack, activeRentals = [] }) {
   const [crates, setCrates] = useState([
     { id: 'crate_1', name: 'Nairobi Cyberwave Crate', count: 14, genre: 'Afro-Synth', cover: '/uploads/artwork/ndufo_cover.jpg' },
     { id: 'crate_2', name: 'Sunset Chill & Drive', count: 22, genre: 'Amapiano', cover: '/heroes/ndufo_hero_slide1_retina.jpg' },
@@ -1516,6 +1516,15 @@ function TuneStreamLibraryPanel({ tracks = [], onPlayTrack, onBuyDownloadTrack }
                     style={{ background: 'rgba(16,185,129,0.15)', border: '1px solid rgba(16,185,129,0.4)', color: '#10b981', padding: '5px 10px', borderRadius: '3px', fontSize: '11px', fontWeight: 'bold', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                   >
                     <RiDownloadLine size={13} /> Download FLAC
+                  </button>
+                )}
+                {onRentTrack && (t.rentalEnabled !== false) && (
+                  <button
+                    type="button"
+                    onClick={() => onRentTrack(t)}
+                    style={{ background: 'rgba(168,85,247,0.15)', border: '1px solid rgba(168,85,247,0.4)', color: '#c084fc', padding: '5px 10px', borderRadius: '3px', fontSize: '11px', fontWeight: 'bold', cursor: 'pointer' }}
+                  >
+                    {activeRentals.some(r => r.track_id === (t.isrc || t.id || t.title) || r.isrc === t.isrc) ? 'Rented ✓' : 'Rent'}
                   </button>
                 )}
                 <button
@@ -3246,7 +3255,7 @@ function TuneStreamExplorePanel({
   );
 }
 
-function TuneStreamSinglesPanel({ tracks = [], currentTrack, isPlaying, likes = [], onLike, onPlayTrack, onBuyDownloadTrack, isCreditExempt }) {
+function TuneStreamSinglesPanel({ tracks = [], currentTrack, isPlaying, likes = [], onLike, onPlayTrack, onBuyDownloadTrack, onRentTrack, activeRentals = [], isCreditExempt }) {
   const { formatPrice } = useRegion();
   const [searchQuery, setSearchQuery] = useState('');
   const allSingles = tracks.filter(t => t.releaseType === 'Single' || (t.release && t.release.toLowerCase().includes('single')));
@@ -3340,6 +3349,19 @@ function TuneStreamSinglesPanel({ tracks = [], currentTrack, isPlaying, likes = 
                 >
                   <RiDownloadLine size={13} />
                   {isCreditExempt ? 'Download' : `${formatPrice ? formatPrice((track.priceCredits || 50) / 100) : `$${((track.priceCredits || 50) / 100).toFixed(2)}`} · ${track.priceCredits || 50} Cr`}
+                </button>
+              )}
+              {onRentTrack && (track.rentalEnabled !== false) && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRentTrack(track);
+                  }}
+                  style={{ padding: '5px 10px', background: 'rgba(168,85,247,0.14)', color: '#c084fc', border: '1px solid rgba(168,85,247,0.4)', borderRadius: '3px', fontSize: '11px', fontWeight: 800, cursor: 'pointer', marginRight: '6px' }}
+                  title="Rent this release/track by the hour, day, or week"
+                >
+                  {activeRentals.some(r => r.track_id === (track.isrc || track.id || track.title) || r.isrc === track.isrc) ? 'Rented ✓' : 'Rent'}
                 </button>
               )}
               <button 
@@ -4733,6 +4755,70 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
 
   const isCreditExemptRole = userRole === 'vc' || userRole === 'investor' || userRole === 'admin' || userRole === 'supervisor' || isAdminUser;
 
+  const [rentalModalTrack, setRentalModalTrack] = useState(null);
+  const [rentalUnit, setRentalUnit] = useState('daily');
+  const [rentalQty, setRentalQty] = useState(1);
+  const [rentingProcessing, setRentingProcessing] = useState(false);
+  const [activeRentals, setActiveRentals] = useState([]);
+
+  useEffect(() => {
+    const apiBase = getApiBase();
+    const token = localStorage.getItem('tunemavens_token') || sessionStorage.getItem('tunemavens_token') || '';
+    if (!token) return;
+    fetch(`${apiBase}/api/stream/rentals`, {
+      headers: { Authorization: `Bearer ${token}` },
+      credentials: 'include'
+    })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (Array.isArray(d?.rentals)) setActiveRentals(d.rentals);
+      })
+      .catch(() => {});
+  }, [activeUser?.id]);
+
+  const handleConfirmRental = async () => {
+    if (!rentalModalTrack) return;
+    setRentingProcessing(true);
+    const apiBase = getApiBase();
+    const trackKey = rentalModalTrack.isrc || rentalModalTrack.id || rentalModalTrack.title;
+    const token = localStorage.getItem('tunemavens_token') || sessionStorage.getItem('tunemavens_token') || '';
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`${apiBase}/api/stream/rent/${encodeURIComponent(trackKey)}`, {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify({ duration_unit: rentalUnit, quantity: Number(rentalQty) || 1 })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 402) setIsCreditReloadOpen(true);
+        const msg = (typeof data?.detail === 'string' ? data.detail : data?.detail?.message) || `Rental failed (${res.status})`;
+        setTipToast({ artist: rentalModalTrack.artist || 'TuneStream', amount: 0, trackTitle: msg });
+        setTimeout(() => setTipToast(null), 4000);
+        return;
+      }
+      if (!isCreditExemptRole && typeof data.remaining_credits === 'number') {
+        setUserCredits(data.remaining_credits);
+        localStorage.setItem('tunemavens_user_credits', String(data.remaining_credits));
+      }
+      setActiveRentals(prev => [{ track_id: trackKey, isrc: rentalModalTrack.isrc, expires_at: data.expires_at }, ...prev]);
+      setRentalModalTrack(null);
+      setTipToast({
+        artist: rentalModalTrack.artist || 'Creator',
+        amount: data.credits_charged || 0,
+        trackTitle: data.message || `Rented ${rentalModalTrack.title}`
+      });
+      setTimeout(() => setTipToast(null), 4500);
+    } catch (err) {
+      setTipToast({ artist: 'TuneStream', amount: 0, trackTitle: err?.message || 'Rental failed.' });
+      setTimeout(() => setTipToast(null), 4000);
+    } finally {
+      setRentingProcessing(false);
+    }
+  };
+
   const handleBuyDownloadTrack = async (track) => {
     if (!track) return;
     const costCredits = Number(track.priceCredits || 50);
@@ -4999,6 +5085,8 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
             onPlayTrack={handleTrackSelect}
             onLike={handleLike}
             onBuyDownloadTrack={handleBuyDownloadTrack}
+            onRentTrack={(t) => { setRentalModalTrack(t); setRentalUnit('daily'); setRentalQty(1); }}
+            activeRentals={activeRentals}
             isCreditExempt={isCreditExemptRole}
           />
         );
@@ -5036,6 +5124,8 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
             tracks={catalogTracks}
             onPlayTrack={handleTrackSelect}
             onBuyDownloadTrack={handleBuyDownloadTrack}
+            onRentTrack={(t) => { setRentalModalTrack(t); setRentalUnit('daily'); setRentalQty(1); }}
+            activeRentals={activeRentals}
           />
         );
       case 'favorites':
@@ -5886,6 +5976,101 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
           localStorage.setItem('tunemavens_user_credits', newCredits.toString());
         }}
       />
+
+      {rentalModalTrack && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(2, 6, 23, 0.85)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 99999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px'
+          }}
+          onClick={() => setRentalModalTrack(null)}
+        >
+          <div
+            style={{
+              background: '#090e24',
+              border: '1px solid rgba(168, 85, 247, 0.4)',
+              borderRadius: '8px',
+              maxWidth: '440px',
+              width: '100%',
+              padding: '22px',
+              color: '#fff',
+              boxShadow: '0 25px 60px rgba(0,0,0,0.85)'
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <h3 style={{ margin: '0 0 6px', fontSize: '16px', fontWeight: 900 }}>
+              Rent "{rentalModalTrack.title}"
+            </h3>
+            <p style={{ margin: '0 0 14px', fontSize: '12px', color: '#94a3b8' }}>
+              By {rentalModalTrack.artist || 'TuneMavens Creator'} • Choose your rental window:
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', marginBottom: '14px' }}>
+              {[
+                { key: 'hourly', label: 'Hourly', rate: Number(rentalModalTrack.rentalHourlyCredits || 15) },
+                { key: 'daily', label: 'Daily', rate: Number(rentalModalTrack.rentalDailyCredits || 40) },
+                { key: 'weekly', label: 'Weekly', rate: Number(rentalModalTrack.rentalWeeklyCredits || 100) },
+              ].map(opt => (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => setRentalUnit(opt.key)}
+                  style={{
+                    padding: '10px 8px',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    background: rentalUnit === opt.key ? 'rgba(168, 85, 247, 0.22)' : 'rgba(255,255,255,0.03)',
+                    border: rentalUnit === opt.key ? '1px solid #c084fc' : '1px solid rgba(255,255,255,0.12)',
+                    color: '#fff',
+                    textAlign: 'center'
+                  }}
+                >
+                  <div style={{ fontSize: '12px', fontWeight: 800 }}>{opt.label}</div>
+                  <div style={{ fontSize: '11px', color: '#c084fc', fontWeight: 700, marginTop: '2px' }}>
+                    {opt.rate} Cr (${(opt.rate / 100).toFixed(2)})
+                  </div>
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <label style={{ fontSize: '12px', color: '#cbd5e1', fontWeight: 700 }}>
+                Duration Quantity ({rentalUnit}):
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="30"
+                value={rentalQty}
+                onChange={e => setRentalQty(Math.max(1, Number(e.target.value) || 1))}
+                style={{ width: '80px', padding: '6px 8px', background: '#04060d', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', borderRadius: '4px', textAlign: 'right' }}
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={() => setRentalModalTrack(null)}
+                style={{ padding: '8px 14px', background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', color: '#94a3b8', borderRadius: '4px', cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={rentingProcessing}
+                onClick={handleConfirmRental}
+                style={{ padding: '8px 16px', background: '#a855f7', color: '#fff', border: 'none', borderRadius: '4px', fontWeight: 800, cursor: 'pointer' }}
+              >
+                {rentingProcessing ? 'Processing...' : 'Confirm Rental'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <AffiliatePayoutSettingsModal
         isOpen={isPayoutSettingsModalOpen}
         onClose={() => setIsPayoutSettingsModalOpen(false)}

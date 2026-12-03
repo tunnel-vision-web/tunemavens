@@ -7,11 +7,14 @@ from typing import List, Dict, Any, Optional, Union
 from datetime import datetime, timezone
 import logging
 import re
+import secrets
 from fastapi import APIRouter, HTTPException, Query, status, Depends
 from pydantic import BaseModel, Field
 
 from config import db
 from auth import get_optional_user
+from account_setup import send_email, PUBLIC_APP_URL
+from services.contract_templates import build_contract
 
 
 DEFAULT_ARTWORK_URLS = [
@@ -660,7 +663,7 @@ def get_catalog_tracks(
     all: bool = Query(False),
     scope: str = Query("public"),
     page: int = Query(1, ge=1),
-    limit: int = Query(100, ge=1, le=500),
+    limit: int = Query(500, ge=1, le=2000),
     current_user: Optional[dict] = Depends(get_optional_user)
 ):
     """Retrieve catalog tracks for an artist, or full/scoped catalogue when all=True."""
@@ -723,6 +726,54 @@ def get_catalog_tracks(
                     seen_isrcs.add(isrc)
                     all_tracks.append(t)
 
+        # 4. Pull online DJ Mixes from db.dj_mixes (admin sees all; workspace sees user's mixes)
+        mix_filter: Dict[str, Any] = {}
+        if acct_scope is not None:
+            or_m = []
+            if acct_scope.get("user_ids"):
+                or_m.append({"user_id": {"$in": acct_scope["user_ids"]}})
+            if acct_scope.get("subdomains"):
+                or_m.append({"dj_name": {"$in": [s.capitalize() for s in acct_scope["subdomains"]]}})
+            mix_filter = {"$or": or_m} if or_m else {"_id": None}
+
+        for m in db.dj_mixes.find(mix_filter).sort("created_at", -1):
+            mix_id = str(m.get("_id"))
+            mix_isrc = m.get("isrc") or f"DJMIX-{mix_id[-6:].upper()}"
+            if mix_isrc in seen_isrcs:
+                continue
+            seen_isrcs.add(mix_isrc)
+            dur_s = int(m.get("duration_seconds") or 0)
+            dur_fmt = f"{dur_s // 60}:{dur_s % 60:02d}" if dur_s else "60:00"
+            price_usd = float(m.get("commercial_price") or 4.99)
+            price_credits = int(round(price_usd * 100))
+            sale_locked = bool(m.get("sale_locked"))
+            mix_entry = {
+                "id": mix_id,
+                "mix_id": mix_id,
+                "is_dj_mix": True,
+                "isrc": mix_isrc,
+                "title": m.get("title") or "Untitled DJ Mix",
+                "artist": m.get("dj_name") or "DJ",
+                "release": m.get("title") or "DJ Mix",
+                "releaseType": "DJ Mix",
+                "year": str((m.get("created_at") or datetime.now(timezone.utc)).year) if isinstance(m.get("created_at"), datetime) else str(datetime.now(timezone.utc).year),
+                "genre": m.get("genre") or "Afro House",
+                "duration": dur_fmt,
+                "streams": str(m.get("play_count") or 0),
+                "priceCredits": price_credits,
+                "priceUsd": round(price_usd, 2),
+                "coverArt": m.get("artwork_url") or get_authoritative_cover(m.get("title") or mix_id),
+                "audioUrl": m.get("audio_url") or f"/api/dj-mixes/{mix_id}/stream",
+                "fileUrl": m.get("audio_url") or f"/api/dj-mixes/{mix_id}/stream",
+                "split": f"DJ ({m.get('dj_split_percentage', 40)}%) / IP Owners ({m.get('track_owners_split_percentage', 50)}%) / Platform ({m.get('platform_fee_percentage', 10)}%)",
+                "commercial_status": "free_until_cleared" if sale_locked else "commercial",
+                "is_commercial": not sale_locked,
+                "sale_locked": sale_locked,
+                "tracklist": m.get("tracklist") or [],
+                "status": "valid",
+            }
+            all_tracks.append(mix_entry)
+
         if not all_tracks and acct_scope is None:
             # Seed from default artists if empty
             for artist in DEFAULT_ARTISTS:
@@ -753,6 +804,47 @@ def get_catalog_tracks(
     clean = clean_sub.lower().strip().replace(" ", "")
 
     # Check dedicated catalog_tracks collection
+    def _with_subdomain_mixes(base_tracks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        out = list(base_tracks)
+        seen = {t.get("isrc") for t in out if t.get("isrc")}
+        dj_regex = {"$regex": f"^{re.escape(clean)}", "$options": "i"}
+        for m in db.dj_mixes.find({"$or": [{"subdomain": clean}, {"dj_name": dj_regex}]}).sort("created_at", -1):
+            mix_id = str(m.get("_id"))
+            mix_isrc = m.get("isrc") or f"DJMIX-{mix_id[-6:].upper()}"
+            if mix_isrc in seen:
+                continue
+            seen.add(mix_isrc)
+            dur_s = int(m.get("duration_seconds") or 0)
+            dur_fmt = f"{dur_s // 60}:{dur_s % 60:02d}" if dur_s else "60:00"
+            price_usd = float(m.get("commercial_price") or 4.99)
+            sale_locked = bool(m.get("sale_locked"))
+            out.append({
+                "id": mix_id,
+                "mix_id": mix_id,
+                "is_dj_mix": True,
+                "isrc": mix_isrc,
+                "title": m.get("title") or "Untitled DJ Mix",
+                "artist": m.get("dj_name") or clean.capitalize(),
+                "release": m.get("title") or "DJ Mix",
+                "releaseType": "DJ Mix",
+                "year": str((m.get("created_at") or datetime.now(timezone.utc)).year) if isinstance(m.get("created_at"), datetime) else str(datetime.now(timezone.utc).year),
+                "genre": m.get("genre") or "Afro House",
+                "duration": dur_fmt,
+                "streams": str(m.get("play_count") or 0),
+                "priceCredits": int(round(price_usd * 100)),
+                "priceUsd": round(price_usd, 2),
+                "coverArt": m.get("artwork_url") or get_authoritative_cover(m.get("title") or mix_id),
+                "audioUrl": m.get("audio_url") or f"/api/dj-mixes/{mix_id}/stream",
+                "fileUrl": m.get("audio_url") or f"/api/dj-mixes/{mix_id}/stream",
+                "split": f"DJ ({m.get('dj_split_percentage', 40)}%) / IP Owners ({m.get('track_owners_split_percentage', 50)}%) / Platform ({m.get('platform_fee_percentage', 10)}%)",
+                "commercial_status": "free_until_cleared" if sale_locked else "commercial",
+                "is_commercial": not sale_locked,
+                "sale_locked": sale_locked,
+                "tracklist": m.get("tracklist") or [],
+                "status": "valid",
+            })
+        return out
+
     doc = db.catalog_tracks.find_one({"subdomain": clean})
     if doc and doc.get("tracks") and len(doc["tracks"]) > 0:
         for t in doc["tracks"]:
@@ -763,7 +855,8 @@ def get_catalog_tracks(
             _normalize_catalog_track_media(t)
         if not doc.get("albums") or len(doc.get("albums")) == 0:
             _sync_tracks_to_all_collections(clean, doc["tracks"])
-        return {"subdomain": clean, "count": len(doc["tracks"]), "tracks": doc["tracks"]}
+        combined = _with_subdomain_mixes(doc["tracks"])
+        return {"subdomain": clean, "count": len(combined), "tracks": combined}
 
     # Fallback to db.epks
     epk_doc = db.epks.find_one({"subdomain": clean})
@@ -824,10 +917,19 @@ def get_catalog_pricing_recommendation(
     else:
         rec_usd = 0.50
     rec_credits = int(round(rec_usd * 100))
+    rental_hourly_credits = max(10, int(round(rec_credits * 0.15)))
+    rental_daily_credits = max(20, int(round(rec_credits * 0.40)))
+    rental_weekly_credits = max(50, int(round(rec_credits * 0.70)))
     return {
         "release_type": release_type,
         "recommended_price_usd": rec_usd,
         "recommended_price_credits": rec_credits,
+        "recommended_rental_hourly_credits": rental_hourly_credits,
+        "recommended_rental_hourly_usd": round(rental_hourly_credits / 100.0, 2),
+        "recommended_rental_daily_credits": rental_daily_credits,
+        "recommended_rental_daily_usd": round(rental_daily_credits / 100.0, 2),
+        "recommended_rental_weekly_credits": rental_weekly_credits,
+        "recommended_rental_weekly_usd": round(rental_weekly_credits / 100.0, 2),
         "min_price_usd": 0.10,
         "min_price_credits": 10,
         "max_price_usd": 100.00,
@@ -860,6 +962,202 @@ def _assert_catalog_subdomain_ownership(clean_sub: str, current_user: Optional[d
     raise HTTPException(status_code=403, detail="Access denied: you cannot add, edit, or delete another user's catalog or IP.")
 
 
+def _collect_attributed_owners(track_obj: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Collect normalized attributed creators across writers, performers, and composers."""
+    collected: List[Dict[str, Any]] = []
+    seen = set()
+    category_map = [
+        ("writers", "Writer"),
+        ("performers", "Performer"),
+        ("composers", "Composer"),
+        ("producers", "Producer"),
+        ("attributed_owners", "IP Owner"),
+    ]
+    for key, default_role in category_map:
+        for entry in (track_obj.get(key) or []):
+            if not isinstance(entry, dict):
+                continue
+            name = (entry.get("name") or "").strip()
+            email = (entry.get("email") or "").strip().lower()
+            phone = (entry.get("phone") or "").strip()
+            pct = entry.get("ownership_pct") if entry.get("ownership_pct") is not None else entry.get("share", 0)
+            try:
+                pct_val = float(pct or 0)
+            except (TypeError, ValueError):
+                pct_val = 0.0
+            if not name and not email:
+                continue
+            dedupe_key = (email or name.lower(), entry.get("role") or default_role)
+            if dedupe_key in seen:
+                continue
+            seen.add(dedupe_key)
+            collected.append({
+                "name": name or email,
+                "email": email,
+                "phone": phone,
+                "role": entry.get("role") or default_role,
+                "category": key,
+                "ownership_pct": pct_val,
+                "pro": entry.get("pro", ""),
+                "annexes": entry.get("annexes") or [],
+            })
+    return collected
+
+
+def _process_track_ip_attribution_and_contracts(
+    track_obj: Dict[str, Any],
+    release_title: str,
+    primary_artist: str,
+    subdomain: str,
+    current_user: Optional[dict],
+) -> List[Dict[str, Any]]:
+    """Create online IP attribution contracts and dispatch invitation emails to external owners.
+
+    Tracks with external attributed owners start as `free_until_cleared` (`sale_locked=True`,
+    `is_commercial=False`) until every attributed owner reviews, negotiates if needed, and
+    signs online. Solo 100% self-owned tracks are immediately `commercial`.
+    """
+    attributed = _collect_attributed_owners(track_obj)
+    track_obj["attributed_owners"] = attributed
+    main_annexes = list(track_obj.get("mainUserAnnexes") or track_obj.get("annexes") or [])
+    uploader_email = (current_user.get("email") or "").strip().lower() if current_user else ""
+    uploader_id = str(current_user.get("_id")) if current_user and current_user.get("_id") else f"sub_{subdomain}"
+
+    external_owners = [
+        o for o in attributed
+        if o.get("email") and "@" in o["email"] and o["email"] != uploader_email
+    ]
+
+    if not external_owners:
+        track_obj["commercial_status"] = "commercial"
+        track_obj["is_commercial"] = True
+        track_obj["sale_locked"] = False
+        track_obj["clearance_status"] = "self_owned"
+        return []
+
+    track_obj["commercial_status"] = "free_until_cleared"
+    track_obj["is_commercial"] = False
+    track_obj["sale_locked"] = True
+    track_obj["clearance_status"] = "clearance_pending"
+
+    now = datetime.now(timezone.utc)
+    dispatched: List[Dict[str, Any]] = []
+    isrc = track_obj.get("isrc") or str(track_obj.get("id") or "")
+    track_title = track_obj.get("title") or "Master Track"
+
+    for owner in external_owners:
+        owner_email = owner["email"]
+        owner_name = owner["name"] or owner_email
+        owner_role = owner["role"]
+        ownership_pct = owner["ownership_pct"]
+        owner_annexes = list(owner.get("annexes") or [])
+        combined_annexes = main_annexes + owner_annexes
+
+        # Avoid duplicate active contracts for the same track + email
+        existing = db.contracts.find_one({
+            "kind": "ip_attribution_clearance",
+            "track_isrc": isrc,
+            "invitees.email": owner_email,
+            "status": {"$ne": "cancelled"},
+        })
+        if existing:
+            share_token = existing.get("share_token") or secrets.token_urlsafe(24)
+            contract_id_str = str(existing["_id"])
+        else:
+            c_title, c_clauses = build_contract("ip_attribution_clearance", {
+                "track_title": track_title,
+                "release_title": release_title,
+                "primary_artist": primary_artist,
+                "owner_name": owner_name,
+                "owner_role": owner_role,
+                "ownership_pct": ownership_pct,
+                "annex_count": len(combined_annexes),
+            })
+            share_token = secrets.token_urlsafe(24)
+            contract_doc = {
+                "owner_id": uploader_id,
+                "kind": "ip_attribution_clearance",
+                "linked_deal_id": isrc,
+                "track_isrc": isrc,
+                "subdomain": subdomain,
+                "title": c_title,
+                "status": "negotiating",
+                "clauses": c_clauses,
+                "annexes": combined_annexes,
+                "invitees": [{
+                    "email": owner_email,
+                    "name": owner_name,
+                    "phone": owner.get("phone", ""),
+                    "role": owner_role,
+                    "ownership_pct": ownership_pct,
+                    "channel": "email",
+                    "invited_at": now,
+                    "signed_at": None,
+                }],
+                "owner_signed_at": now,
+                "share_token": share_token,
+                "created_at": now,
+                "updated_at": now,
+            }
+            ins = db.contracts.insert_one(contract_doc)
+            contract_id_str = str(ins.inserted_id)
+
+        sign_url = f"{PUBLIC_APP_URL}/?contract_token={share_token}"
+        subject = f"TuneMavens IP Attribution & Contract Offer: {track_title} ({ownership_pct}% {owner_role})"
+        html_body = (
+            f"<h2 style='margin:0 0 12px 0;color:#f8fafc;'>IP Attribution &amp; Commercial Offer</h2>"
+            f"<p style='color:#cbd5e1;'>Hi {owner_name},</p>"
+            f"<p style='color:#cbd5e1;'><strong>{primary_artist}</strong> has credited you as <strong>{owner_role}</strong> "
+            f"with <strong>{ownership_pct}% ownership</strong> on the track <strong>{track_title}</strong> "
+            f"(Release: {release_title}, ISRC: <code>{isrc}</code>).</p>"
+            f"<p style='color:#cbd5e1;'>Supporting annexes on record: <strong>{len(combined_annexes)}</strong> file(s).</p>"
+            f"<p style='color:#cbd5e1;'>Per TuneMavens IP protocol, this track remains <strong>free / non-commercial</strong> "
+            f"until all attributed IP owners review, negotiate if needed, and digitally sign the agreement online. "
+            f"Once signed by all parties, the track immediately unlocks as <strong>Commercial</strong>.</p>"
+            f"<p style='margin:20px 0;'><a href='{sign_url}' style='background:#00f0ff;color:#020617;"
+            f"padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:700;'>"
+            f"Review Offer, Negotiate &amp; Sign Online</a></p>"
+            f"<p style='color:#94a3b8;font-size:12px;'>Direct link: {sign_url}</p>"
+        )
+        delivery_status = send_email(
+            to=owner_email,
+            subject=subject,
+            html=html_body,
+            text=f"{primary_artist} credited you ({ownership_pct}% {owner_role}) on {track_title}. Review & sign: {sign_url}",
+            event_type="ip_attribution_invitation",
+            role="creator",
+            recipient_name=owner_name,
+            metadata={"track_isrc": isrc, "contract_id": contract_id_str, "ownership_pct": ownership_pct},
+        )
+        dispatched.append({
+            "email": owner_email,
+            "name": owner_name,
+            "role": owner_role,
+            "ownership_pct": ownership_pct,
+            "contract_id": contract_id_str,
+            "share_token": share_token,
+            "delivery_status": delivery_status,
+        })
+
+        # In-app notification if recipient has a TuneMavens account
+        try:
+            rec_user = db.users.find_one({"email": owner_email})
+            if rec_user:
+                db.user_inbox.insert_one({
+                    "user_id": str(rec_user["_id"]),
+                    "type": "ip_attribution_invitation",
+                    "title": f"IP Credit Offer: {track_title} ({ownership_pct}%)",
+                    "body": f"{primary_artist} attributed {ownership_pct}% ({owner_role}) to you. Review & sign online to unlock commercial status.",
+                    "action_url": f"/?contract_token={share_token}",
+                    "read": False,
+                    "created_at": now,
+                })
+        except Exception:
+            pass
+
+    return dispatched
+
+
 @router.post("/tracks", response_model=Dict[str, Any])
 def add_catalog_track(payload: Dict[str, Any], subdomain: str = Query("ndufo"), current_user: Optional[dict] = Depends(get_optional_user)):
     """Add or append single or multiple tracks into the catalog."""
@@ -874,11 +1172,19 @@ def add_catalog_track(payload: Dict[str, Any], subdomain: str = Query("ndufo"), 
 
     merged_tracks = list(existing_tracks)
     existing_isrcs = {t.get("isrc") for t in existing_tracks if t.get("isrc")}
+    dispatched_invitations: List[Dict[str, Any]] = []
 
     for item in new_items:
         isrc = item.get("isrc") or f"KE-TM1-26-{45700 + len(merged_tracks)}"
         item["isrc"] = isrc
         item["status"] = item.get("status", "valid")
+        if not item.get("artist") and current_user:
+            item["artist"] = (
+                current_user.get("artist_name")
+                or current_user.get("display_name")
+                or current_user.get("name")
+                or clean.capitalize()
+            )
         if not item.get("coverArt"):
             item["coverArt"] = get_authoritative_cover(item.get("title", "track"))
         rel_type = (item.get("releaseType") or "Single").lower()
@@ -891,7 +1197,17 @@ def add_catalog_track(payload: Dict[str, Any], subdomain: str = Query("ndufo"), 
         item["priceUsd"] = round(final_credits / 100.0, 2)
         item["recommendedPriceCredits"] = rec_credits
         item["recommendedPriceUsd"] = round(rec_credits / 100.0, 2)
-        
+
+        dispatched_invitations.extend(
+            _process_track_ip_attribution_and_contracts(
+                item,
+                item.get("release") or item.get("title") or "Single",
+                item.get("artist") or clean.capitalize(),
+                clean,
+                current_user,
+            )
+        )
+
         # Replace if ISRC exists, otherwise prepend
         if isrc in existing_isrcs:
             merged_tracks = [item if t.get("isrc") == isrc else t for t in merged_tracks]
@@ -906,13 +1222,14 @@ def add_catalog_track(payload: Dict[str, Any], subdomain: str = Query("ndufo"), 
         "subdomain": clean,
         "count": len(merged_tracks),
         "tracks": merged_tracks,
+        "dispatchedInvitations": dispatched_invitations,
         "message": f"Successfully ingested {len(new_items)} track(s) into catalogue."
     }
 
 
 @router.post("/wizard-ingest", response_model=Dict[str, Any])
 def wizard_ingest_release(payload: WizardIngestPayload, current_user: Optional[dict] = Depends(get_optional_user)):
-    """Complete multi-step wizard ingestion: Project/Album + Audio Tracks + Writers + Splits."""
+    """Complete multi-step wizard ingestion: Project/Album + Audio Tracks + Writers/Performers/Composers + Annexes + Contracts."""
     clean = (payload.subdomain or "ndufo").lower().strip().replace(" ", "")
     _assert_catalog_subdomain_ownership(clean, current_user)
     project = payload.project or payload.release or {}
@@ -930,25 +1247,45 @@ def wizard_ingest_release(payload: WizardIngestPayload, current_user: Optional[d
     album_genre = project.get("genre") or "Afro-House"
     album_year = project.get("year") or str(datetime.now().year)
     album_cover = project.get("coverArt") or get_authoritative_cover(album_title)
-    album_artist = project.get("artist") or clean.capitalize()
+    user_display = (
+        (current_user.get("artist_name") or current_user.get("display_name") or current_user.get("name"))
+        if current_user else None
+    )
+    album_artist = project.get("primaryArtist") or project.get("artist") or user_display or clean.capitalize()
 
+    global_rights = payload.globalRights or {}
+    dispatched_invitations: List[Dict[str, Any]] = []
     ingested_tracks = []
     for idx, t in enumerate(tracks_input):
         isrc = t.get("isrc") or f"KE-TM1-26-{45800 + len(merged_tracks) + idx}"
         title = t.get("title") or f"Track #{idx + 1}"
+        track_artist = t.get("artist") or album_artist
+        writers = t.get("writers") or global_rights.get("writers") or [{"name": track_artist, "pro": "BMI", "share": 100}]
+        performers = t.get("performers") or global_rights.get("performers") or []
+        composers = t.get("composers") or global_rights.get("composers") or []
+        producers = t.get("producers") or global_rights.get("producers") or [{"name": track_artist, "role": "Primary Producer"}]
+        main_annexes = t.get("mainUserAnnexes") or global_rights.get("mainUserAnnexes") or t.get("annexes") or []
+
         track_obj = {
             "id": t.get("id") or int(datetime.now().timestamp() * 1000) + idx,
             "isrc": isrc,
             "title": title,
-            "artist": t.get("artist") or album_artist,
+            "artist": track_artist,
             "release": album_title,
             "releaseType": album_type,
             "year": album_year,
             "genre": t.get("genre") or album_genre,
             "duration": t.get("duration") or "3:30",
-            "streams": t.get("streams") or "100K",
+            "streams": t.get("streams") or "0",
             "priceCredits": max(10, int(t.get("priceCredits") or (round(float(t["priceUsd"]) * 100) if t.get("priceUsd") else 50))),
             "priceUsd": round(max(10, int(t.get("priceCredits") or (round(float(t["priceUsd"]) * 100) if t.get("priceUsd") else 50))) / 100.0, 2),
+            "consumptionType": t.get("consumptionType") or project.get("consumptionType") or "both",
+            "streamPriceCredits": int(t.get("streamPriceCredits") or project.get("streamPriceCredits") or 50),
+            "downloadPriceCredits": int(t.get("downloadPriceCredits") or project.get("downloadPriceCredits") or 150),
+            "rentalEnabled": bool(t.get("rentalEnabled") if t.get("rentalEnabled") is not None else project.get("rentalEnabled", False)),
+            "rentalHourlyCredits": max(10, int(t.get("rentalHourlyCredits") or project.get("rentalHourlyCredits") or 15)),
+            "rentalDailyCredits": max(20, int(t.get("rentalDailyCredits") or project.get("rentalDailyCredits") or 40)),
+            "rentalWeeklyCredits": max(50, int(t.get("rentalWeeklyCredits") or project.get("rentalWeeklyCredits") or 100)),
             "recommendedPriceCredits": 50,
             "recommendedPriceUsd": 0.50,
             "coverArt": t.get("coverArt") or album_cover,
@@ -958,15 +1295,29 @@ def wizard_ingest_release(payload: WizardIngestPayload, current_user: Optional[d
             "fileUrl": t.get("fileUrl") or t.get("audioUrl") or f"/api/stream/track/{isrc}",
             "status": "valid",
             "isFeatured": t.get("isFeatured", idx == 0),
-            "writers": t.get("writers") or [{"name": album_artist, "pro": "BMI", "share": 100}],
-            "producers": t.get("producers") or [{"name": album_artist, "role": "Primary Producer"}],
-            "publishingSplit": t.get("publishingSplit") or "Writer (50%) / Publisher (50%)",
-            "distributionSplit": t.get("distributionSplit") or "Artist (60%) / Producer (25%) / Label (15%)",
-            "split": t.get("split") or t.get("distributionSplit") or "Artist (60%) / Producer (25%) / Label (15%)",
-            "syncCleared": t.get("syncCleared", True),
-            "contentAdvisory": t.get("contentAdvisory") or (payload.globalRights.get("contentAdvisory", "Clean") if payload.globalRights else "Clean"),
-            "isExplicit": bool(t.get("isExplicit")) or (t.get("contentAdvisory") or (payload.globalRights.get("contentAdvisory") if payload.globalRights else "")).lower() == "explicit"
+            "writers": writers,
+            "performers": performers,
+            "composers": composers,
+            "producers": producers,
+            "mainUserAnnexes": main_annexes,
+            "annexes": main_annexes,
+            "publishingSplit": t.get("publishingSplit") or global_rights.get("publishingSplit") or "Writer (50%) / Publisher (50%)",
+            "distributionSplit": t.get("distributionSplit") or global_rights.get("distributionSplit") or "Artist (60%) / Producer (25%) / Label (15%)",
+            "split": t.get("split") or t.get("distributionSplit") or global_rights.get("distributionSplit") or "Artist (60%) / Producer (25%) / Label (15%)",
+            "syncCleared": t.get("syncCleared", global_rights.get("syncCleared", True)),
+            "contentAdvisory": t.get("contentAdvisory") or global_rights.get("contentAdvisory", "Clean"),
+            "isExplicit": bool(t.get("isExplicit")) or (t.get("contentAdvisory") or global_rights.get("contentAdvisory", "")).lower() == "explicit",
         }
+
+        dispatched_invitations.extend(
+            _process_track_ip_attribution_and_contracts(
+                track_obj,
+                album_title,
+                track_artist,
+                clean,
+                current_user,
+            )
+        )
 
         if isrc in existing_isrcs:
             merged_tracks = [track_obj if old.get("isrc") == isrc else old for old in merged_tracks]
@@ -977,6 +1328,7 @@ def wizard_ingest_release(payload: WizardIngestPayload, current_user: Optional[d
         ingested_tracks.append(track_obj)
 
     # 1. Upsert into db.releases first so build_creator_albums incorporates it immediately
+    any_locked = any(t.get("sale_locked") for t in ingested_tracks)
     release_doc = {
         "subdomain": clean,
         "title": album_title,
@@ -987,7 +1339,14 @@ def wizard_ingest_release(payload: WizardIngestPayload, current_user: Optional[d
         "artist": album_artist,
         "trackCount": len(ingested_tracks),
         "isrcs": [t["isrc"] for t in ingested_tracks],
-        "contentAdvisory": project.get("contentAdvisory") or (payload.globalRights.get("contentAdvisory", "Clean") if payload.globalRights else "Clean"),
+        "commercial_status": "free_until_cleared" if any_locked else "commercial",
+        "sale_locked": any_locked,
+        "consumptionType": project.get("consumptionType") or "both",
+        "rentalEnabled": bool(project.get("rentalEnabled", False)),
+        "rentalHourlyCredits": max(10, int(project.get("rentalHourlyCredits") or 15)),
+        "rentalDailyCredits": max(20, int(project.get("rentalDailyCredits") or 40)),
+        "rentalWeeklyCredits": max(50, int(project.get("rentalWeeklyCredits") or 100)),
+        "contentAdvisory": project.get("contentAdvisory") or global_rights.get("contentAdvisory", "Clean"),
         "isExplicit": bool(project.get("isExplicit")) or (project.get("contentAdvisory") or "").lower() == "explicit" or any(t.get("isExplicit") for t in ingested_tracks),
         "created_at": datetime.now(timezone.utc)
     }
@@ -1008,6 +1367,8 @@ def wizard_ingest_release(payload: WizardIngestPayload, current_user: Optional[d
         "releaseType": album_type,
         "count": len(merged_tracks),
         "ingestedCount": len(ingested_tracks),
+        "dispatchedInvitations": dispatched_invitations,
+        "commercial_status": "free_until_cleared" if any_locked else "commercial",
         "tracks": merged_tracks,
         "albums": synced_albums
     }
@@ -1071,6 +1432,35 @@ def delete_catalog_track(isrc: str, subdomain: str = Query("ndufo"), current_use
         "subdomain": clean,
         "remainingCount": len(filtered),
         "tracks": filtered
+    }
+
+
+class BulkDeleteTracksPayload(BaseModel):
+    subdomain: Optional[str] = "ndufo"
+    isrcs: List[str]
+
+
+@router.post("/tracks/bulk-delete", response_model=Dict[str, Any])
+def bulk_delete_catalog_tracks(payload: BulkDeleteTracksPayload, current_user: Optional[dict] = Depends(get_optional_user)):
+    """Bulk delete multiple tracks from the catalogue across all collections."""
+    clean = (payload.subdomain or "ndufo").lower().strip().replace(" ", "")
+    _assert_catalog_subdomain_ownership(clean, current_user)
+    if not payload.isrcs:
+        raise HTTPException(status_code=400, detail="No track ISRCs provided.")
+
+    target_set = {str(x).strip() for x in payload.isrcs if x}
+    existing_res = get_catalog_tracks(subdomain=clean)
+    existing_tracks = existing_res.get("tracks", [])
+    filtered = [t for t in existing_tracks if str(t.get("isrc")) not in target_set and str(t.get("id")) not in target_set]
+    deleted_count = len(existing_tracks) - len(filtered)
+
+    _sync_tracks_to_all_collections(clean, filtered)
+    return {
+        "status": "success",
+        "deletedCount": deleted_count,
+        "remainingCount": len(filtered),
+        "tracks": filtered,
+        "message": f"Permanently deleted {deleted_count} track(s)."
     }
 
 
@@ -1414,6 +1804,11 @@ def create_or_add_artist(
     artist_id = f"art_{clean_sub}"
     now = datetime.now(timezone.utc)
     owner_id = payload.owner_id or (str(current_user["_id"]) if current_user and "_id" in current_user else "default_owner")
+    owner_email = (current_user.get("email") or "").lower().strip() if current_user else ""
+
+    avatar_val = (payload.avatar or "").strip()
+    if not avatar_val or "picsum.photos" in avatar_val:
+        avatar_val = get_authoritative_cover(clean_sub)
 
     artist_doc = {
         "id": artist_id,
@@ -1422,9 +1817,10 @@ def create_or_add_artist(
         "role": payload.role or "Primary Artist",
         "genre": payload.genre or "Afro-fusion",
         "bio": payload.bio or f"Official artist profile for {payload.name}.",
-        "avatar": payload.avatar or get_authoritative_cover(clean_sub),
+        "avatar": avatar_val,
         "is_default": payload.is_default or False,
         "owner_id": owner_id,
+        "owner_email": owner_email,
         "updated_at": now
     }
 
@@ -1434,63 +1830,58 @@ def create_or_add_artist(
         upsert=True
     )
 
-    # Initialize default catalog tracks for this artist if not present
-    existing_tracks = db.catalog_tracks.find_one({"subdomain": clean_sub})
-    if not existing_tracks or not existing_tracks.get("tracks"):
-        init_tracks = get_default_catalog_tracks(payload.name.strip())
-        _sync_tracks_to_all_collections(clean_sub, init_tracks)
-
-    cursor = db.artists.find({}).sort("created_at", 1)
-    all_artists = []
-    for d in cursor:
-        d["id"] = str(d.get("id") or d.get("_id"))
-        d.pop("_id", None)
-        all_artists.append(d)
-
+    scoped = get_artists_roster(scope="workspace" if current_user else "public", current_user=current_user)
     return {
         "status": "success",
         "message": f"Successfully created artist '{payload.name}' ({clean_sub}).",
         "artist": artist_doc,
-        "artists": all_artists
+        "artists": scoped.get("artists", [])
     }
 
 
 @router.put("/artists/{artist_id}", response_model=Dict[str, Any])
 def update_artist_profile(artist_id: str, payload: ArtistPayload, current_user: Optional[dict] = Depends(get_optional_user)):
-    """Edit an existing artist profile in the roster."""
+    """Edit an existing artist profile in the roster (upserts if synthesized from fallback)."""
     clean_sub = re.sub(r"[^a-zA-Z0-9_-]", "", payload.subdomain.lower().strip())
-    _assert_catalog_subdomain_ownership(clean_sub or artist_id.replace("art_", "").lower().strip(), current_user)
+    target_sub = clean_sub or artist_id.replace("art_", "").lower().strip()
+    _assert_catalog_subdomain_ownership(target_sub, current_user)
     now = datetime.now(timezone.utc)
 
     update_fields = {
         "name": payload.name.strip(),
         "role": payload.role or "Primary Artist",
         "genre": payload.genre or "Afro-fusion",
-        "bio": payload.bio,
-        "avatar": payload.avatar,
+        "bio": payload.bio or "",
         "updated_at": now
     }
+    if payload.avatar is not None and str(payload.avatar).strip() and "picsum.photos" not in str(payload.avatar):
+        update_fields["avatar"] = str(payload.avatar).strip()
     if clean_sub:
         update_fields["subdomain"] = clean_sub
+    if current_user and current_user.get("_id"):
+        update_fields.setdefault("owner_id", str(current_user["_id"]))
+        update_fields.setdefault("owner_email", (current_user.get("email") or "").lower().strip())
 
-    res = db.artists.update_one(
-        {"$or": [{"id": artist_id}, {"subdomain": artist_id.replace("art_", "")}]},
-        {"$set": update_fields}
+    db.artists.update_one(
+        {"$or": [{"id": artist_id}, {"subdomain": target_sub}]},
+        {
+            "$set": update_fields,
+            "$setOnInsert": {"id": f"art_{target_sub}", "created_at": now},
+        },
+        upsert=True,
     )
-    if res.matched_count == 0:
-        raise HTTPException(status_code=404, detail=f"Artist '{artist_id}' not found.")
 
-    cursor = db.artists.find({}).sort("created_at", 1)
-    all_artists = []
-    for d in cursor:
-        d["id"] = str(d.get("id") or d.get("_id"))
-        d.pop("_id", None)
-        all_artists.append(d)
+    updated_doc = db.artists.find_one({"$or": [{"id": artist_id}, {"subdomain": target_sub}]}) or {}
+    if "_id" in updated_doc:
+        updated_doc["id"] = str(updated_doc.get("id") or updated_doc.pop("_id"))
+        updated_doc.pop("_id", None)
 
+    scoped = get_artists_roster(scope="workspace" if current_user else "public", current_user=current_user)
     return {
         "status": "success",
         "message": f"Updated artist '{payload.name}'.",
-        "artists": all_artists
+        "artist": updated_doc,
+        "artists": scoped.get("artists", [])
     }
 
 
@@ -1506,17 +1897,11 @@ def delete_artist_profile(artist_id: str, current_user: Optional[dict] = Depends
     if res.deleted_count == 0:
         raise HTTPException(status_code=404, detail=f"Artist '{artist_id}' not found.")
 
-    cursor = db.artists.find({}).sort("created_at", 1)
-    all_artists = []
-    for d in cursor:
-        d["id"] = str(d.get("id") or d.get("_id"))
-        d.pop("_id", None)
-        all_artists.append(d)
-
+    scoped = get_artists_roster(scope="workspace" if current_user else "public", current_user=current_user)
     return {
         "status": "success",
         "message": f"Deleted artist '{artist_id}'.",
-        "artists": all_artists
+        "artists": scoped.get("artists", [])
     }
 
 

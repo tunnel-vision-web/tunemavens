@@ -36,6 +36,31 @@ const FORUM_CATEGORIES = [
 
 const INITIAL_FORUM_TOPICS = [
   {
+    id: 'top-catalogue-ip-attribution',
+    categoryId: 'features',
+    categoryLabel: 'Feature Requests & Off-Grid',
+    title: 'New Catalogue Machine: Background Upload Tracker, Writers/Performers/Composers Annexes & Roster Image Upload',
+    author: {
+      name: 'TuneMavens Product Team',
+      role: 'Platform Architecture',
+      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100'
+    },
+    createdAt: 'Just now',
+    upvotes: 88,
+    hasUpvoted: false,
+    content: 'We upgraded Catalogue Machine & Artist Roster: (1) Artwork is now separated from audio uploads, which continue in the background with a live Upload Tracker overlay and completion alert; (2) You can credit Writers, Performers, and Composers with Name, required Email, Phone, % Ownership, and attach supporting Annexes (e.g. handwritten studio notes); (3) Attributed owners receive an email to review, negotiate, and sign online so the track unlocks as Commercial; (4) Artist Roster now uses direct Profile Image file uploads instead of URLs.',
+    replies: [
+      {
+        id: 'rep-cat-ip-1',
+        author: 'Aisha Wanjiku',
+        role: 'Recording Artist & Songwriter',
+        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100',
+        createdAt: 'Just now',
+        content: 'Being able to attach studio handwritten notes as annexes and have co-writers sign online before a track goes commercial is a huge win for IP protection!'
+      }
+    ]
+  },
+  {
     id: 'top-multi-persona',
     categoryId: 'features',
     categoryLabel: 'Feature Requests & Off-Grid',

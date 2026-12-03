@@ -148,6 +148,12 @@ def generate_ai_chat_response(ticket: Dict[str, Any], user_message: str) -> str:
     if "freeze" in msg or "escrow" in msg or "hold" in msg:
         return f"TuneLedger Escrow Protection is active. When a dispute is filed on {ref}, all outbound disbursements are immediately locked to prevent unrecoverable splits from flowing to third-party accounts. Once you approve the reconciliation, funds are safely unlocked and re-routed."
 
+    if "annex" in msg or "attribution" in msg or "commercial" in msg or "upload tracker" in msg or "roster" in msg:
+        return (
+            "In **Catalogue Machine**, audio uploads run in the background (check the floating Upload Tracker overlay anytime) while you enter **Writers, Performers, and Composers** with Name, required Email, Phone, % Ownership, and supporting **Annexes** (handwritten studio notes, split sheets, images). "
+            "Each external attributed owner receives an email invitation to negotiate and sign online; once all attributed owners sign, the track automatically unlocks from Free to Commercial. For **Artist Roster**, use the Profile Image file upload button when adding or editing an artist."
+        )
+
     if "ddex" in msg or "spotify" in msg or "apple" in msg or "distro" in msg:
         return "Our DDEX Ingestion engine has isolated the audio metadata container discrepancy. We have prepared an automated re-delivery batch (ERN 4.3 standard) with synchronized frame headers. This will re-dispatch to DSPs without consuming any of your upload credits."
 

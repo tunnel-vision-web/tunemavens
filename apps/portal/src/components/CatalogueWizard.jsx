@@ -9,6 +9,7 @@ import {
 } from 'react-icons/ri';
 import { DEFAULT_CANONICAL_GENRES, fetchGenres, getCachedGenres } from '../lib/genres.js';
 import { BASE, tokenStore } from '../lib/api.js';
+import { logAppError } from '../lib/errorLogger.js';
 import BulkCatalogueIngestModal from './BulkCatalogueIngestModal';
 import ExplicitBadge, { isExplicit } from './common/ExplicitBadge';
 
@@ -45,14 +46,29 @@ export default function CatalogueWizard({
   const [ingestedResult, setIngestedResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
+  const resolvedUserArtist =
+    sessionUser?.artist_name || sessionUser?.display_name || sessionUser?.name || sessionUser?.username || '';
+  const resolvedUserSubdomain = (
+    sessionUser?.username || sessionUser?.subdomain || 'ndufo'
+  ).toLowerCase().trim().replace(/\s+/g, '');
+
   // STEP 1: Release Details
   const [releaseType, setReleaseType] = useState('EP'); // Album, EP, Mixtape, Single
   const [releaseTitle, setReleaseTitle] = useState('');
-  const [primaryArtist, setPrimaryArtist] = useState(
-    sessionUser?.artist_name || sessionUser?.name || 'Ndufo'
-  );
+  const [primaryArtist, setPrimaryArtist] = useState(resolvedUserArtist || 'Primary Artist');
   const [releaseYear, setReleaseYear] = useState(new Date().getFullYear().toString());
-  const [genre, setGenre] = useState('Afro-fusion');
+  const [selectedGenres, setSelectedGenres] = useState(['Afro-fusion']);
+  const genre = selectedGenres.join(', ') || 'Afro-fusion';
+  const setGenre = (val) => {
+    if (Array.isArray(val)) {
+      setSelectedGenres(val.length ? val : ['Afro-fusion']);
+    } else if (typeof val === 'string' && val.trim()) {
+      const parts = val.split(',').map(s => s.trim()).filter(Boolean);
+      setSelectedGenres(parts.length ? parts : ['Afro-fusion']);
+    }
+  };
+  const [newGenreInput, setNewGenreInput] = useState('');
+  const [isAddingGenre, setIsAddingGenre] = useState(false);
   const [availableGenres, setAvailableGenres] = useState(getCachedGenres());
   const [rosterArtists, setRosterArtists] = useState([]);
   const [coverArtUrl, setCoverArtUrl] = useState('');
@@ -71,6 +87,32 @@ export default function CatalogueWizard({
   const [consumptionType, setConsumptionType] = useState('both');
   const [streamPriceCredits, setStreamPriceCredits] = useState(50);
   const [downloadPriceCredits, setDownloadPriceCredits] = useState(150);
+  const [rentalEnabled, setRentalEnabled] = useState(true);
+  const [rentalHourlyCredits, setRentalHourlyCredits] = useState(15);
+  const [rentalDailyCredits, setRentalDailyCredits] = useState(40);
+  const [rentalWeeklyCredits, setRentalWeeklyCredits] = useState(100);
+  const [pricingRec, setPricingRec] = useState({
+    recommended_rental_hourly_credits: 15,
+    recommended_rental_hourly_usd: 0.15,
+    recommended_rental_daily_credits: 40,
+    recommended_rental_daily_usd: 0.40,
+    recommended_rental_weekly_credits: 100,
+    recommended_rental_weekly_usd: 1.00,
+  });
+
+  useEffect(() => {
+    fetch(`${BASE}/api/catalog/pricing-recommendation?release_type=${encodeURIComponent(releaseType)}`)
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if (d) {
+          setPricingRec(d);
+          if (d.recommended_rental_hourly_credits) setRentalHourlyCredits(d.recommended_rental_hourly_credits);
+          if (d.recommended_rental_daily_credits) setRentalDailyCredits(d.recommended_rental_daily_credits);
+          if (d.recommended_rental_weekly_credits) setRentalWeeklyCredits(d.recommended_rental_weekly_credits);
+        }
+      })
+      .catch(() => {});
+  }, [releaseType]);
 
   // Bulk Ingestion Modal state
   const [showBulkModal, setShowBulkModal] = useState(false);
@@ -82,28 +124,73 @@ export default function CatalogueWizard({
     };
     window.addEventListener('tunemavens-genres-updated', handleGenres);
 
-    fetch(`${BASE}/api/catalog/artists`)
-      .then(r => r.json())
-      .then(d => {
-        if (Array.isArray(d.artists)) setRosterArtists(d.artists);
+    const loadRosterArtists = () => {
+      const tok = tokenStore.get();
+      const headers = tok ? { Authorization: `Bearer ${tok}` } : {};
+      const isAdmin = sessionUser?.role === 'admin' || sessionUser?.is_admin === true;
+      fetch(`${BASE}/api/catalog/artists?scope=${isAdmin ? 'public' : 'workspace'}`, {
+        headers,
+        credentials: 'include'
       })
-      .catch(() => {});
-
-    const handleArtists = () => {
-      fetch(`${BASE}/api/catalog/artists`)
         .then(r => r.json())
         .then(d => {
           if (Array.isArray(d.artists)) setRosterArtists(d.artists);
         })
         .catch(() => {});
     };
-    window.addEventListener('tunemavens-artists-updated', handleArtists);
+
+    loadRosterArtists();
+    window.addEventListener('tunemavens-artists-updated', loadRosterArtists);
 
     return () => {
       window.removeEventListener('tunemavens-genres-updated', handleGenres);
-      window.removeEventListener('tunemavens-artists-updated', handleArtists);
+      window.removeEventListener('tunemavens-artists-updated', loadRosterArtists);
     };
-  }, []);
+  }, [sessionUser?.id, sessionUser?.role]);
+
+  const handleToggleGenre = (g) => {
+    setSelectedGenres(prev => {
+      if (prev.includes(g)) {
+        return prev.length > 1 ? prev.filter(item => item !== g) : prev;
+      }
+      return [...prev, g];
+    });
+  };
+
+  const handleAddCustomGenre = async () => {
+    const clean = newGenreInput.trim();
+    if (!clean) return;
+    setIsAddingGenre(true);
+    try {
+      const tok = tokenStore.get();
+      const headers = { 'Content-Type': 'application/json' };
+      if (tok) headers.Authorization = `Bearer ${tok}`;
+      const res = await fetch(`${BASE}/api/catalog/genres`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ name: clean })
+      });
+      if (res.ok) {
+        const d = await res.json();
+        if (Array.isArray(d.genres)) {
+          setAvailableGenres(d.genres);
+          window.dispatchEvent(new CustomEvent('tunemavens-genres-updated', { detail: d.genres }));
+        } else if (!availableGenres.includes(clean)) {
+          setAvailableGenres(prev => [...prev, clean]);
+        }
+      } else if (!availableGenres.includes(clean)) {
+        setAvailableGenres(prev => [...prev, clean]);
+      }
+      setSelectedGenres(prev => prev.includes(clean) ? prev : [...prev, clean]);
+      setNewGenreInput('');
+    } catch (_) {
+      if (!availableGenres.includes(clean)) setAvailableGenres(prev => [...prev, clean]);
+      setSelectedGenres(prev => prev.includes(clean) ? prev : [...prev, clean]);
+      setNewGenreInput('');
+    } finally {
+      setIsAddingGenre(false);
+    }
+  };
 
   // Artwork Studio State: 'gradient' (EPK Subtle Gradient) | 'upload' | 'ai'
   const [artworkMode, setArtworkMode] = useState('gradient');
@@ -161,13 +248,26 @@ export default function CatalogueWizard({
       return;
     }
     setUploadedFileName(file.name);
+    setArtworkMode('upload');
+    setErrorMsg(null);
+
+    // Immediate local preview while artwork uploads in the background
     const reader = new FileReader();
     reader.onload = (e) => {
-      setCoverArtUrl(e.target.result);
-      setArtworkMode('upload');
-      setErrorMsg(null);
+      setCoverArtUrl(prev => prev || e.target.result);
     };
     reader.readAsDataURL(file);
+
+    enqueueBackgroundUpload({
+      id: `art_${Date.now()}`,
+      file,
+      folder: 'artwork',
+      kind: 'Release Artwork',
+      label: file.name,
+      onComplete: (finalUrl) => {
+        if (finalUrl) setCoverArtUrl(finalUrl);
+      }
+    });
   };
 
   const handleGenerateAiCover = async () => {
@@ -217,6 +317,78 @@ export default function CatalogueWizard({
     setAiPrompt(suggested);
   };
 
+  // Background Upload Tracker State (runs across all wizard steps)
+  const [uploadQueue, setUploadQueue] = useState([]); // [{ id, fileName, kind, progress, status, url, error, file, folder, onComplete }]
+  const [showUploadTracker, setShowUploadTracker] = useState(false);
+  const [uploadCompletionNotice, setUploadCompletionNotice] = useState(null);
+  const activeUploadPromisesRef = useRef({});
+
+  const enqueueBackgroundUpload = ({ id, file, folder = 'audio', kind = 'Audio Master', label, onComplete }) => {
+    const uploadId = id || `upl_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    setUploadQueue(prev => [
+      ...prev.filter(u => u.id !== uploadId),
+      { id: uploadId, fileName: label || file.name, kind, progress: 0, status: 'uploading', url: '', error: null, file, folder }
+    ]);
+    setUploadCompletionNotice(null);
+
+    const promise = new Promise((resolve) => {
+      try {
+        const xhr = new XMLHttpRequest();
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('folder', folder);
+        formData.append('title', label || file.name);
+        formData.append('subdomain', resolvedUserSubdomain);
+
+        xhr.upload.onprogress = (evt) => {
+          if (evt.lengthComputable) {
+            const pct = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
+            setUploadQueue(prev => prev.map(u => u.id === uploadId ? { ...u, progress: pct } : u));
+          }
+        };
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            let data = {};
+            try { data = JSON.parse(xhr.responseText || '{}'); } catch (_) {}
+            const finalUrl = data.url || data.public_url || data.asset?.media_url || '';
+            setUploadQueue(prev => {
+              const next = prev.map(u => u.id === uploadId ? { ...u, progress: 100, status: 'completed', url: finalUrl } : u);
+              const stillUploading = next.some(u => u.status === 'uploading');
+              if (!stillUploading && next.length > 0) {
+                const doneCount = next.filter(u => u.status === 'completed').length;
+                setUploadCompletionNotice(`All uploads complete (${doneCount}/${next.length} file${next.length === 1 ? '' : 's'} ready).`);
+              }
+              return next;
+            });
+            if (typeof onComplete === 'function' && finalUrl) onComplete(finalUrl);
+            resolve(finalUrl);
+          } else {
+            const errText = `Upload failed (${xhr.status})`;
+            setUploadQueue(prev => prev.map(u => u.id === uploadId ? { ...u, status: 'failed', error: errText } : u));
+            resolve('');
+          }
+        };
+
+        xhr.onerror = () => {
+          setUploadQueue(prev => prev.map(u => u.id === uploadId ? { ...u, status: 'failed', error: 'Network error during upload' } : u));
+          resolve('');
+        };
+
+        xhr.open('POST', `${BASE}/api/storage/upload`, true);
+        const token = tokenStore.get();
+        if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+        xhr.send(formData);
+      } catch (err) {
+        setUploadQueue(prev => prev.map(u => u.id === uploadId ? { ...u, status: 'failed', error: err.message || 'Upload error' } : u));
+        resolve('');
+      }
+    });
+
+    activeUploadPromisesRef.current[uploadId] = promise;
+    return { uploadId, promise };
+  };
+
   // STEP 2: Ingest Audio Tracks
   const [tracks, setTracks] = useState([]);
   const [isDragOver, setIsDragOver] = useState(false);
@@ -226,18 +398,47 @@ export default function CatalogueWizard({
   const [manualTitle, setManualTitle] = useState('');
   const [manualDuration, setManualDuration] = useState('3:30');
 
-  // STEP 3: Writers, Producers & Splits
-  // Option to bulk apply step 3 rules to all tracks
+  // STEP 3: Attributed Creators (Writers, Performers, Composers, Producers) & Annexes & Splits
   const [applyToAllTracks, setApplyToAllTracks] = useState(true);
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
 
-  // Global / default splits & contributors template
+  const defaultCreatorName = resolvedUserArtist || 'Primary Creator';
+  const defaultCreatorEmail = sessionUser?.email || '';
+  const defaultCreatorPhone = sessionUser?.phone || '';
+
   const [sharedWriters, setSharedWriters] = useState([
-    { name: sessionUser?.artist_name || sessionUser?.name || 'Ndufo', pro: 'BMI', share: 100 }
+    { name: defaultCreatorName, email: defaultCreatorEmail, phone: defaultCreatorPhone, pro: 'BMI', share: 100, annexes: [] }
+  ]);
+  const [sharedPerformers, setSharedPerformers] = useState([
+    { name: defaultCreatorName, email: defaultCreatorEmail, phone: defaultCreatorPhone, role: 'Lead Vocal / Performer', share: 100, annexes: [] }
+  ]);
+  const [sharedComposers, setSharedComposers] = useState([
+    { name: defaultCreatorName, email: defaultCreatorEmail, phone: defaultCreatorPhone, pro: 'BMI', share: 100, annexes: [] }
   ]);
   const [sharedProducers, setSharedProducers] = useState([
-    { name: sessionUser?.artist_name || sessionUser?.name || 'Ndufo', role: 'Primary Producer' }
+    { name: defaultCreatorName, email: defaultCreatorEmail, phone: defaultCreatorPhone, role: 'Primary Producer', share: 0, annexes: [] }
   ]);
+  const [mainUserAnnexes, setMainUserAnnexes] = useState([]);
+  const mainAnnexInputRef = useRef(null);
+
+  // Sync primaryArtist & default creator slots when sessionUser finishes loading
+  useEffect(() => {
+    if (!sessionUser) return;
+    const uname = sessionUser.artist_name || sessionUser.display_name || sessionUser.name || sessionUser.username || '';
+    const uemail = sessionUser.email || '';
+    const uphone = sessionUser.phone || '';
+    if (uname) {
+      setPrimaryArtist(prev => (!prev || prev === 'Primary Artist' || prev === 'Ndufo') ? uname : prev);
+      setSharedWriters(prev => prev.map((w, i) => i === 0 && (!w.name || w.name === 'Primary Creator' || w.name === 'Ndufo')
+        ? { ...w, name: uname, email: w.email || uemail, phone: w.phone || uphone } : w));
+      setSharedPerformers(prev => prev.map((p, i) => i === 0 && (!p.name || p.name === 'Primary Creator' || p.name === 'Ndufo')
+        ? { ...p, name: uname, email: p.email || uemail, phone: p.phone || uphone } : p));
+      setSharedComposers(prev => prev.map((c, i) => i === 0 && (!c.name || c.name === 'Primary Creator' || c.name === 'Ndufo')
+        ? { ...c, name: uname, email: c.email || uemail, phone: c.phone || uphone } : c));
+      setSharedProducers(prev => prev.map((p, i) => i === 0 && (!p.name || p.name === 'Primary Creator' || p.name === 'Ndufo')
+        ? { ...p, name: uname, email: p.email || uemail, phone: p.phone || uphone } : p));
+    }
+  }, [sessionUser]);
 
   // Publishing splits
   const [writerPublishingShare, setWriterPublishingShare] = useState(50);
@@ -299,9 +500,25 @@ export default function CatalogueWizard({
       const sequence = existingTracksCount + tracks.length + idx + 1;
       const isrcSeq = String(sequence).padStart(5, '0');
       const generatedIsrc = `KE-TM1-${releaseYear.slice(-2)}-${isrcSeq}`;
+      const trackId = Date.now() + idx;
+      const uploadId = `aud_${trackId}`;
+
+      enqueueBackgroundUpload({
+        id: uploadId,
+        file,
+        folder: 'audio',
+        kind: 'Audio Master',
+        label: `${formattedTitle} (${file.name})`,
+        onComplete: (finalUrl) => {
+          if (finalUrl) {
+            setTracks(prev => prev.map(tr => tr.id === trackId ? { ...tr, audioUrl: finalUrl, fileUrl: finalUrl } : tr));
+          }
+        }
+      });
 
       return {
-        id: Date.now() + idx,
+        id: trackId,
+        uploadId,
         trackNumber: tracks.length + idx + 1,
         title: formattedTitle,
         isrc: generatedIsrc,
@@ -310,7 +527,10 @@ export default function CatalogueWizard({
         fileName: file.name,
         file: file,
         writers: [...sharedWriters],
+        performers: [...sharedPerformers],
+        composers: [...sharedComposers],
         producers: [...sharedProducers],
+        mainUserAnnexes: [...mainUserAnnexes],
         publishingSplit: `Writer (${writerPublishingShare}%) / Publisher (${publisherPublishingShare}%)`,
         distributionSplit: `Artist (${distroArtistSplit}%) / Producer (${distroProducerSplit}%) / Label (${distroLabelSplit}%)`,
         syncCleared: syncCleared,
@@ -340,7 +560,10 @@ export default function CatalogueWizard({
       fileSize: 'Manual Cue',
       fileName: `${manualTitle.trim().toLowerCase().replace(/\s+/g, '_')}.wav`,
       writers: [...sharedWriters],
+      performers: [...sharedPerformers],
+      composers: [...sharedComposers],
       producers: [...sharedProducers],
+      mainUserAnnexes: [...mainUserAnnexes],
       publishingSplit: `Writer (${writerPublishingShare}%) / Publisher (${publisherPublishingShare}%)`,
       distributionSplit: `Artist (${distroArtistSplit}%) / Producer (${distroProducerSplit}%) / Label (${distroLabelSplit}%)`,
       syncCleared: syncCleared,
@@ -361,23 +584,76 @@ export default function CatalogueWizard({
     setTracks(prev => prev.map((t, i) => i === index ? { ...t, [field]: value } : t));
   };
 
-  // Step 3 Writers Management
+  // Step 3 Attributed Creators Management (Writers, Performers, Composers, Producers + Annexes)
   const handleAddWriter = () => {
-    setSharedWriters(prev => [...prev, { name: '', pro: 'BMI', share: 0 }]);
+    setSharedWriters(prev => [...prev, { name: '', email: '', phone: '', pro: 'BMI', share: 0, annexes: [] }]);
   };
-
   const handleUpdateWriter = (index, field, value) => {
     setSharedWriters(prev => prev.map((w, i) => i === index ? { ...w, [field]: value } : w));
   };
-
   const handleRemoveWriter = (index) => {
     if (sharedWriters.length <= 1) return;
     setSharedWriters(prev => prev.filter((_, i) => i !== index));
   };
 
+  const handleAddPerformer = () => {
+    setSharedPerformers(prev => [...prev, { name: '', email: '', phone: '', role: 'Featured Performer', share: 0, annexes: [] }]);
+  };
+  const handleUpdatePerformer = (index, field, value) => {
+    setSharedPerformers(prev => prev.map((p, i) => i === index ? { ...p, [field]: value } : p));
+  };
+  const handleRemovePerformer = (index) => {
+    setSharedPerformers(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleAddComposer = () => {
+    setSharedComposers(prev => [...prev, { name: '', email: '', phone: '', pro: 'BMI', share: 0, annexes: [] }]);
+  };
+  const handleUpdateComposer = (index, field, value) => {
+    setSharedComposers(prev => prev.map((c, i) => i === index ? { ...c, [field]: value } : c));
+  };
+  const handleRemoveComposer = (index) => {
+    setSharedComposers(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Annex upload helper for either Main User or a specific Attributed Creator slot
+  const handleAttachAnnex = (files, targetType, targetIndex = null) => {
+    if (!files || files.length === 0) return;
+    Array.from(files).forEach((file, idx) => {
+      const annexId = `anx_${Date.now()}_${idx}`;
+      enqueueBackgroundUpload({
+        id: annexId,
+        file,
+        folder: 'annexes',
+        kind: 'Supporting Annex',
+        label: file.name,
+        onComplete: (finalUrl) => {
+          const entry = {
+            id: annexId,
+            name: file.name,
+            url: finalUrl,
+            fileType: file.type || 'document',
+            uploadedAt: new Date().toISOString()
+          };
+          if (targetType === 'main') {
+            setMainUserAnnexes(prev => [...prev, entry]);
+          } else if (targetType === 'writer') {
+            setSharedWriters(prev => prev.map((w, i) => i === targetIndex ? { ...w, annexes: [...(w.annexes || []), entry] } : w));
+          } else if (targetType === 'performer') {
+            setSharedPerformers(prev => prev.map((p, i) => i === targetIndex ? { ...p, annexes: [...(p.annexes || []), entry] } : p));
+          } else if (targetType === 'composer') {
+            setSharedComposers(prev => prev.map((c, i) => i === targetIndex ? { ...c, annexes: [...(c.annexes || []), entry] } : c));
+          } else if (targetType === 'producer') {
+            setSharedProducers(prev => prev.map((p, i) => i === targetIndex ? { ...p, annexes: [...(p.annexes || []), entry] } : p));
+          }
+        }
+      });
+    });
+  };
+
   // Step 3 Producers Management
   const handleAddProducer = () => {
-    setSharedProducers(prev => [...prev, { name: '', role: 'Co-Producer' }]);
+    setSharedProducers(prev => [...prev, { name: '', email: '', phone: '', role: 'Co-Producer', share: 0, annexes: [] }]);
   };
 
   const handleUpdateProducer = (index, field, value) => {
@@ -425,6 +701,20 @@ export default function CatalogueWizard({
         setErrorMsg(`Distribution royalty splits must total exactly 100%. Currently: ${totalDistroSplit}%.`);
         return false;
       }
+      const allCreators = [
+        ...sharedWriters.map(w => ({ ...w, cat: 'Writer' })),
+        ...sharedPerformers.map(p => ({ ...p, cat: 'Performer' })),
+        ...sharedComposers.map(c => ({ ...c, cat: 'Composer' })),
+        ...sharedProducers.map(p => ({ ...p, cat: 'Producer' })),
+      ];
+      for (const c of allCreators) {
+        if ((c.name && c.name.trim()) || Number(c.share) > 0) {
+          if (!c.email || !c.email.includes('@')) {
+            setErrorMsg(`Valid email address is required for ${c.cat} "${c.name || 'Unnamed'}" so TuneMavens can dispatch their IP attribution contract.`);
+            return false;
+          }
+        }
+      }
       return true;
     }
 
@@ -433,12 +723,14 @@ export default function CatalogueWizard({
 
   const handleNextStep = () => {
     if (validateStep(currentStep)) {
-      // Sync shared step 3 data to tracks if applyToAllTracks is enabled
       if (currentStep === 2 || currentStep === 3) {
         setTracks(prev => prev.map(t => ({
           ...t,
           writers: [...sharedWriters],
+          performers: [...sharedPerformers],
+          composers: [...sharedComposers],
           producers: [...sharedProducers],
+          mainUserAnnexes: [...mainUserAnnexes],
           publishingSplit: `Writer (${writerPublishingShare}%) / Publisher (${publisherPublishingShare}%)`,
           distributionSplit: `Artist (${distroArtistSplit}%) / Producer (${distroProducerSplit}%) / Label (${distroLabelSplit}%)`,
           split: `Artist (${distroArtistSplit}%) / Producer (${distroProducerSplit}%) / Label (${distroLabelSplit}%)`,
@@ -462,16 +754,24 @@ export default function CatalogueWizard({
     setIsSubmitting(true);
     setErrorMsg(null);
 
-    // Upload any audio files that have not yet been stored in creator storage
+    // Wait for any ongoing background audio/artwork/annex uploads to finish
+    const pendingPromises = Object.values(activeUploadPromisesRef.current || {});
+    if (pendingPromises.length > 0) {
+      await Promise.allSettled(pendingPromises);
+    }
+
     const resolvedTracks = await Promise.all(tracks.map(async (t) => {
       let audioUrl = t.audioUrl || t.fileUrl || '';
+      if (!audioUrl && t.uploadId && activeUploadPromisesRef.current[t.uploadId]) {
+        audioUrl = (await activeUploadPromisesRef.current[t.uploadId]) || '';
+      }
       if (!audioUrl && t.file) {
         try {
           const formData = new FormData();
           formData.append('file', t.file);
           formData.append('folder', 'audio');
           formData.append('title', t.title);
-          formData.append('subdomain', sessionUser?.username || 'ndufo');
+          formData.append('subdomain', resolvedUserSubdomain);
 
           const token = tokenStore.get();
           const uploadRes = await fetch(`${BASE}/api/storage/upload`, {
@@ -506,6 +806,10 @@ export default function CatalogueWizard({
       consumptionType,
       streamPriceCredits: Number(streamPriceCredits) || 50,
       downloadPriceCredits: Number(downloadPriceCredits) || 150,
+      rentalEnabled: Boolean(rentalEnabled || consumptionType === 'rental_only' || consumptionType === 'all'),
+      rentalHourlyCredits: Number(rentalHourlyCredits) || 15,
+      rentalDailyCredits: Number(rentalDailyCredits) || 40,
+      rentalWeeklyCredits: Number(rentalWeeklyCredits) || 100,
       audioUrl: t.audioUrl || `/api/stream/track/${encodeURIComponent(t.isrc || t.title || 'preview')}`,
       fileUrl: t.fileUrl || t.audioUrl || `/api/stream/track/${encodeURIComponent(t.isrc || t.title || 'preview')}`,
       coverArt: effectiveCover,
@@ -514,7 +818,11 @@ export default function CatalogueWizard({
       status: 'valid',
       isFeatured: idx === 0,
       writers: sharedWriters,
+      performers: sharedPerformers,
+      composers: sharedComposers,
       producers: sharedProducers,
+      mainUserAnnexes: mainUserAnnexes,
+      annexes: mainUserAnnexes,
       publishingSplit: `Writer (${writerPublishingShare}%) / Publisher (${publisherPublishingShare}%)`,
       distributionSplit: `Artist (${distroArtistSplit}%) / Producer (${distroProducerSplit}%) / Label (${distroLabelSplit}%)`,
       split: `Artist (${distroArtistSplit}%) / Producer (${distroProducerSplit}%) / Label (${distroLabelSplit}%)`,
@@ -525,16 +833,21 @@ export default function CatalogueWizard({
     }));
 
     const payload = {
-      subdomain: sessionUser?.username || 'ndufo',
+      subdomain: resolvedUserSubdomain,
       release: {
         title: releaseTitle,
         type: releaseType,
         primaryArtist: primaryArtist,
+        artist: primaryArtist,
         year: releaseYear,
         genre: genre,
         consumptionType,
         streamPriceCredits: Number(streamPriceCredits) || 50,
         downloadPriceCredits: Number(downloadPriceCredits) || 150,
+        rentalEnabled: Boolean(rentalEnabled || consumptionType === 'rental_only' || consumptionType === 'all'),
+        rentalHourlyCredits: Number(rentalHourlyCredits) || 15,
+        rentalDailyCredits: Number(rentalDailyCredits) || 40,
+        rentalWeeklyCredits: Number(rentalWeeklyCredits) || 100,
         coverArt: effectiveCover,
         coverBg: subtleEpkGradient,
         coverText: releaseTitle.slice(0, 8) || 'Release',
@@ -546,7 +859,10 @@ export default function CatalogueWizard({
       tracks: finalTracksPayload,
       globalRights: {
         writers: sharedWriters,
+        performers: sharedPerformers,
+        composers: sharedComposers,
         producers: sharedProducers,
+        mainUserAnnexes: mainUserAnnexes,
         publishingSplit: `Writer (${writerPublishingShare}%) / Publisher (${publisherPublishingShare}%)`,
         distributionSplit: `Artist (${distroArtistSplit}%) / Producer (${distroProducerSplit}%) / Label (${distroLabelSplit}%)`,
         syncCleared,
@@ -588,6 +904,7 @@ export default function CatalogueWizard({
       }
     } catch (err) {
       console.error('Wizard Ingestion Error:', err);
+      logAppError('Catalogue Machine', 'CatalogueWizard.handleFinalIngest', err, { releaseTitle, primaryArtist, trackCount: tracks.length });
       setErrorMsg(`Ingestion failed: ${err.message}. Changes were saved locally.`);
       // Fallback local ingestion anyway so the user never loses tracks
       try {
@@ -722,7 +1039,7 @@ export default function CatalogueWizard({
           </div>
           <div>
             <h2 style={{ fontSize: '16px', fontWeight: 900, color: '#fff', margin: 0, letterSpacing: '0.02em' }}>
-              Catalogue Ingestion Wizard
+              Start Here
             </h2>
             <span style={{ fontSize: '11px', color: '#94a3b8' }}>
               Step-by-step master audio ingestion, metadata rights & 3-way royalty split definitions
@@ -964,20 +1281,22 @@ export default function CatalogueWizard({
                 </label>
                 {rosterArtists.length > 0 && (
                   <span style={{ fontSize: '10px', color: '#22d3ee', fontWeight: 700 }}>
-                    Select from roster or add new
+                    Type name or pick from roster
                   </span>
                 )}
               </div>
-              <div style={{ display: 'flex', gap: '6px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <input
                   type="text"
                   list="roster-artists-list"
                   value={primaryArtist}
                   onChange={e => setPrimaryArtist(e.target.value)}
-                  placeholder="e.g. Ndufo, Aisha Wanjiku"
+                  placeholder="Enter Primary Artist Name"
                   className="form-control"
                   style={{
-                    flex: 1,
+                    width: '100%',
+                    minWidth: 0,
+                    boxSizing: 'border-box',
                     background: '#0d1326',
                     border: '1px solid rgba(255,255,255,0.12)',
                     color: '#fff',
@@ -986,57 +1305,62 @@ export default function CatalogueWizard({
                     borderRadius: '4px'
                   }}
                 />
-                <select
-                  value={primaryArtist}
-                  onChange={e => {
-                    if (e.target.value === '__ADD_NEW_ARTIST__') {
-                      setShowAddArtistModal(true);
-                    } else if (e.target.value) {
-                      setPrimaryArtist(e.target.value);
-                      const matched = rosterArtists.find(a => a.name === e.target.value);
-                      if (matched?.genre) setGenre(matched.genre);
-                    }
-                  }}
-                  style={{
-                    background: '#04060d',
-                    border: '1px solid rgba(255,255,255,0.15)',
-                    color: '#22d3ee',
-                    fontSize: '12px',
-                    padding: '8px 10px',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    fontWeight: 700
-                  }}
-                  title="Quick pick from roster artists or add new"
-                >
-                  <option value="">Roster Artists...</option>
-                  <option value="__ADD_NEW_ARTIST__" style={{ color: '#00f0ff', fontWeight: 800 }}>
-                    + Add New Artist...
-                  </option>
-                  {rosterArtists.map(a => (
-                    <option key={a.id || a.subdomain} value={a.name}>
-                      {a.name} ({a.genre || 'Afro-fusion'})
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <select
+                    value={rosterArtists.some(a => a.name === primaryArtist) ? primaryArtist : ''}
+                    onChange={e => {
+                      if (e.target.value === '__ADD_NEW_ARTIST__') {
+                        setShowAddArtistModal(true);
+                      } else if (e.target.value) {
+                        setPrimaryArtist(e.target.value);
+                        const matched = rosterArtists.find(a => a.name === e.target.value);
+                        if (matched?.genre) setGenre(matched.genre);
+                      }
+                    }}
+                    style={{
+                      flex: 1,
+                      minWidth: 0,
+                      background: '#04060d',
+                      border: '1px solid rgba(255,255,255,0.15)',
+                      color: '#22d3ee',
+                      fontSize: '12px',
+                      padding: '8px 10px',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      fontWeight: 700
+                    }}
+                    title="Quick pick from roster artists or add new"
+                  >
+                    <option value="">Select from Roster ({rosterArtists.length})...</option>
+                    <option value="__ADD_NEW_ARTIST__" style={{ color: '#00f0ff', fontWeight: 800 }}>
+                      + Add New Artist...
                     </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => setShowAddArtistModal(true)}
-                  style={{
-                    background: '#00f0ff',
-                    color: '#000',
-                    border: 'none',
-                    padding: '8px 12px',
-                    borderRadius: '4px',
-                    fontSize: '11.5px',
-                    fontWeight: 900,
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap'
-                  }}
-                  title="Add a new artist directly to your roster"
-                >
-                  + Add Artist
-                </button>
+                    {rosterArtists.map(a => (
+                      <option key={a.id || a.subdomain} value={a.name}>
+                        {a.name} ({a.genre || 'Afro-fusion'})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddArtistModal(true)}
+                    style={{
+                      background: '#00f0ff',
+                      color: '#000',
+                      border: 'none',
+                      padding: '8px 12px',
+                      borderRadius: '4px',
+                      fontSize: '11.5px',
+                      fontWeight: 900,
+                      cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0
+                    }}
+                    title="Add a new artist directly to your roster"
+                  >
+                    + Add Artist
+                  </button>
+                </div>
               </div>
               <datalist id="roster-artists-list">
                 {rosterArtists.map(a => (
@@ -1045,28 +1369,81 @@ export default function CatalogueWizard({
               </datalist>
             </div>
 
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', display: 'block', marginBottom: '6px' }}>
-                Primary Genre
-              </label>
-              <select
-                value={genre}
-                onChange={e => setGenre(e.target.value)}
-                className="form-control"
-                style={{
-                  width: '100%',
-                  background: '#0d1326',
-                  border: '1px solid rgba(255,255,255,0.12)',
-                  color: '#fff',
-                  fontSize: '13px',
-                  padding: '10px 12px',
-                  borderRadius: '4px'
-                }}
-              >
-                {availableGenres.map(g => (
-                  <option key={g} value={g}>{g}</option>
-                ))}
-              </select>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', flexWrap: 'wrap', gap: '8px' }}>
+                <label style={{ fontSize: '12px', fontWeight: 700, color: '#cbd5e1', margin: 0 }}>
+                  Genres (Select one or more) — Active: <span style={{ color: '#00f0ff' }}>{selectedGenres.join(', ')}</span>
+                </label>
+                <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                  <input
+                    type="text"
+                    value={newGenreInput}
+                    onChange={e => setNewGenreInput(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddCustomGenre(); } }}
+                    placeholder="Add custom genre..."
+                    style={{
+                      background: '#0d1326',
+                      border: '1px solid rgba(255,255,255,0.15)',
+                      color: '#fff',
+                      fontSize: '11.5px',
+                      padding: '5px 10px',
+                      borderRadius: '4px',
+                      width: '160px'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={isAddingGenre || !newGenreInput.trim()}
+                    onClick={handleAddCustomGenre}
+                    style={{
+                      background: 'rgba(0,240,255,0.15)',
+                      border: '1px solid rgba(0,240,255,0.4)',
+                      color: '#00f0ff',
+                      fontSize: '11px',
+                      fontWeight: 800,
+                      padding: '5px 10px',
+                      borderRadius: '4px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {isAddingGenre ? 'Adding...' : '+ Add Genre'}
+                  </button>
+                </div>
+              </div>
+              <div style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '6px',
+                maxHeight: '130px',
+                overflowY: 'auto',
+                padding: '10px',
+                background: '#0d1326',
+                border: '1px solid rgba(255,255,255,0.12)',
+                borderRadius: '4px'
+              }}>
+                {availableGenres.map(g => {
+                  const isSelected = selectedGenres.includes(g);
+                  return (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => handleToggleGenre(g)}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: '999px',
+                        fontSize: '11px',
+                        fontWeight: isSelected ? 800 : 600,
+                        cursor: 'pointer',
+                        border: isSelected ? '1px solid #00f0ff' : '1px solid rgba(255,255,255,0.12)',
+                        background: isSelected ? 'rgba(0, 240, 255, 0.18)' : 'rgba(255,255,255,0.03)',
+                        color: isSelected ? '#00f0ff' : '#cbd5e1'
+                      }}
+                    >
+                      {isSelected ? '✓ ' : ''}{g}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div>
@@ -1117,12 +1494,19 @@ export default function CatalogueWizard({
                   </label>
                   <select
                     value={consumptionType}
-                    onChange={e => setConsumptionType(e.target.value)}
+                    onChange={e => {
+                      setConsumptionType(e.target.value);
+                      if (e.target.value === 'rental_only' || e.target.value === 'all') {
+                        setRentalEnabled(true);
+                      }
+                    }}
                     style={{ width: '100%', background: '#0d1326', border: '1px solid rgba(255,255,255,0.15)', color: '#00f0ff', padding: '8px 10px', borderRadius: '4px', fontSize: '12px', fontWeight: 700 }}
                   >
+                    <option value="all">All (Stream, Download &amp; Rental)</option>
                     <option value="both">Both (Stream &amp; Download)</option>
                     <option value="stream_only">Stream Only</option>
                     <option value="download_only">Download Only</option>
+                    <option value="rental_only">Rental Only (Hourly / Daily / Weekly)</option>
                   </select>
                 </div>
 
@@ -1151,6 +1535,65 @@ export default function CatalogueWizard({
                     style={{ width: '100%', background: '#0d1326', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '8px 10px', borderRadius: '4px', fontSize: '12px' }}
                   />
                 </div>
+              </div>
+
+              {/* Release Rental Pricing (Hourly, Daily, Weekly + Recommendations) */}
+              <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', marginBottom: '10px' }}>
+                  <input
+                    type="checkbox"
+                    checked={rentalEnabled}
+                    onChange={e => setRentalEnabled(e.target.checked)}
+                    style={{ accentColor: '#00f0ff', width: '15px', height: '15px' }}
+                  />
+                  <span style={{ fontSize: '12px', fontWeight: 800, color: '#fff' }}>
+                    Enable Time-Bound Release Rental on TuneStream (Hourly / Daily / Weekly)
+                  </span>
+                </label>
+
+                {rentalEnabled && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+                    <div>
+                      <label style={{ fontSize: '11px', color: '#94a3b8', display: 'block', marginBottom: '4px', fontWeight: 700 }}>
+                        Hourly Rental (Rec: {pricingRec.recommended_rental_hourly_credits} Cr / ${Number(pricingRec.recommended_rental_hourly_usd || 0.15).toFixed(2)})
+                      </label>
+                      <input
+                        type="number"
+                        min="10"
+                        value={rentalHourlyCredits}
+                        onChange={e => setRentalHourlyCredits(Number(e.target.value))}
+                        className="form-control"
+                        style={{ width: '100%', background: '#0d1326', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '8px 10px', borderRadius: '4px', fontSize: '12px' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '11px', color: '#94a3b8', display: 'block', marginBottom: '4px', fontWeight: 700 }}>
+                        Daily Rental (Rec: {pricingRec.recommended_rental_daily_credits} Cr / ${Number(pricingRec.recommended_rental_daily_usd || 0.40).toFixed(2)})
+                      </label>
+                      <input
+                        type="number"
+                        min="10"
+                        value={rentalDailyCredits}
+                        onChange={e => setRentalDailyCredits(Number(e.target.value))}
+                        className="form-control"
+                        style={{ width: '100%', background: '#0d1326', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '8px 10px', borderRadius: '4px', fontSize: '12px' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: '11px', color: '#94a3b8', display: 'block', marginBottom: '4px', fontWeight: 700 }}>
+                        Weekly Rental (Rec: {pricingRec.recommended_rental_weekly_credits} Cr / ${Number(pricingRec.recommended_rental_weekly_usd || 1.00).toFixed(2)})
+                      </label>
+                      <input
+                        type="number"
+                        min="10"
+                        value={rentalWeeklyCredits}
+                        onChange={e => setRentalWeeklyCredits(Number(e.target.value))}
+                        className="form-control"
+                        style={{ width: '100%', background: '#0d1326', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '8px 10px', borderRadius: '4px', fontSize: '12px' }}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -2056,201 +2499,321 @@ export default function CatalogueWizard({
             </div>
           </div>
 
-          {/* 1. SONGWRITERS & LYRICISTS */}
-          <div style={{
-            background: 'rgba(255,255,255,0.02)',
-            border: '1px solid rgba(255,255,255,0.06)',
-            borderRadius: '6px',
-            padding: '16px'
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <RiUserVoiceFill style={{ color: '#00f0ff' }} />
-                <span style={{ fontSize: '14px', fontWeight: 800, color: '#fff' }}>Songwriters & Lyricists</span>
+          {/* 1. ATTRIBUTED CREATORS: WRITERS, PERFORMERS, COMPOSERS (+ ANNEXES & REQUIRED EMAIL) */}
+          {[
+            {
+              key: 'writer',
+              title: 'Writers & Lyricists',
+              addLabel: '+ Add Writer',
+              accent: '#00f0ff',
+              items: sharedWriters,
+              onAdd: handleAddWriter,
+              onUpdate: handleUpdateWriter,
+              onRemove: handleRemoveWriter,
+              minCount: 1,
+              extraType: 'pro',
+              footerText: `Total Writer Shares: ${totalWritersShare}% ${totalWritersShare === 100 ? '(Balanced)' : '(Must equal 100%)'}`,
+              footerOk: totalWritersShare === 100
+            },
+            {
+              key: 'performer',
+              title: 'Performers & Featured Artists',
+              addLabel: '+ Add Performer',
+              accent: '#a855f7',
+              items: sharedPerformers,
+              onAdd: handleAddPerformer,
+              onUpdate: handleUpdatePerformer,
+              onRemove: handleRemovePerformer,
+              minCount: 0,
+              extraType: 'role',
+              footerText: `${sharedPerformers.length} Performer(s) attributed`,
+              footerOk: true
+            },
+            {
+              key: 'composer',
+              title: 'Composers & Arrangers',
+              addLabel: '+ Add Composer',
+              accent: '#22c55e',
+              items: sharedComposers,
+              onAdd: handleAddComposer,
+              onUpdate: handleUpdateComposer,
+              onRemove: handleRemoveComposer,
+              minCount: 0,
+              extraType: 'pro',
+              footerText: `${sharedComposers.length} Composer(s) attributed`,
+              footerOk: true
+            },
+            {
+              key: 'producer',
+              title: 'Producers & Sound Engineers',
+              addLabel: '+ Add Producer',
+              accent: '#f59e0b',
+              items: sharedProducers,
+              onAdd: handleAddProducer,
+              onUpdate: handleUpdateProducer,
+              onRemove: handleRemoveProducer,
+              minCount: 1,
+              extraType: 'producer_role',
+              footerText: `${sharedProducers.length} Producer(s) attributed`,
+              footerOk: true
+            }
+          ].map((cat) => (
+            <div key={cat.key} style={{
+              background: 'rgba(255,255,255,0.02)',
+              border: '1px solid rgba(255,255,255,0.06)',
+              borderRadius: '6px',
+              padding: '16px'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <RiUserVoiceFill style={{ color: cat.accent }} />
+                  <span style={{ fontSize: '14px', fontWeight: 800, color: '#fff' }}>{cat.title}</span>
+                  <span style={{ fontSize: '10px', color: '#94a3b8' }}>(Email required for contract &amp; commercial clearance)</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={cat.onAdd}
+                  style={{
+                    background: 'rgba(255,255,255,0.08)',
+                    color: cat.accent,
+                    border: `1px solid ${cat.accent}55`,
+                    padding: '4px 10px',
+                    borderRadius: '4px',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  {cat.addLabel}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleAddWriter}
-                style={{
-                  background: 'rgba(255,255,255,0.08)',
-                  color: '#00f0ff',
-                  border: '1px solid rgba(0, 240, 255, 0.3)',
-                  padding: '4px 10px',
-                  borderRadius: '4px',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
-              >
-                + Add Songwriter
-              </button>
-            </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {sharedWriters.map((writer, idx) => (
-                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '2fr 1.2fr 1fr 30px', gap: '8px', alignItems: 'center' }}>
-                  <input
-                    type="text"
-                    placeholder="Full Legal Name"
-                    value={writer.name}
-                    onChange={e => handleUpdateWriter(idx, 'name', e.target.value)}
-                    className="form-control"
-                    style={{
-                      background: '#0d1326',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      color: '#fff',
-                      fontSize: '12px',
-                      padding: '8px',
-                      borderRadius: '4px'
-                    }}
-                  />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {cat.items.map((entry, idx) => (
+                  <div key={idx} style={{
+                    background: 'rgba(13,19,38,0.6)',
+                    border: '1px solid rgba(255,255,255,0.07)',
+                    borderRadius: '5px',
+                    padding: '10px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px'
+                  }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1.6fr 1.2fr 1fr 0.8fr 30px', gap: '8px', alignItems: 'center' }}>
+                      <input
+                        type="text"
+                        placeholder="Full Legal Name"
+                        value={entry.name || ''}
+                        onChange={e => cat.onUpdate(idx, 'name', e.target.value)}
+                        className="form-control"
+                        style={{ background: '#0d1326', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '12px', padding: '7px 8px', borderRadius: '4px' }}
+                      />
+                      <input
+                        type="email"
+                        required
+                        placeholder="Email Address (Required)*"
+                        value={entry.email || ''}
+                        onChange={e => cat.onUpdate(idx, 'email', e.target.value)}
+                        className="form-control"
+                        style={{
+                          background: '#0d1326',
+                          border: (!entry.email || !entry.email.includes('@')) && (entry.name || Number(entry.share) > 0)
+                            ? '1px solid rgba(239,68,68,0.65)'
+                            : '1px solid rgba(255,255,255,0.1)',
+                          color: '#fff',
+                          fontSize: '12px',
+                          padding: '7px 8px',
+                          borderRadius: '4px'
+                        }}
+                      />
+                      <input
+                        type="tel"
+                        placeholder="Phone Number"
+                        value={entry.phone || ''}
+                        onChange={e => cat.onUpdate(idx, 'phone', e.target.value)}
+                        className="form-control"
+                        style={{ background: '#0d1326', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '12px', padding: '7px 8px', borderRadius: '4px' }}
+                      />
+                      {cat.extraType === 'pro' ? (
+                        <select
+                          value={entry.pro || 'BMI'}
+                          onChange={e => cat.onUpdate(idx, 'pro', e.target.value)}
+                          className="form-control"
+                          style={{ background: '#0d1326', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '12px', padding: '7px 8px', borderRadius: '4px' }}
+                        >
+                          {PRO_LIST.map(p => <option key={p} value={p}>{p}</option>)}
+                        </select>
+                      ) : cat.extraType === 'producer_role' ? (
+                        <select
+                          value={entry.role || 'Primary Producer'}
+                          onChange={e => cat.onUpdate(idx, 'role', e.target.value)}
+                          className="form-control"
+                          style={{ background: '#0d1326', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '12px', padding: '7px 8px', borderRadius: '4px' }}
+                        >
+                          {PRODUCER_ROLES.map(r => <option key={r} value={r}>{r}</option>)}
+                        </select>
+                      ) : (
+                        <input
+                          type="text"
+                          placeholder="Performer Role"
+                          value={entry.role || 'Performer'}
+                          onChange={e => cat.onUpdate(idx, 'role', e.target.value)}
+                          className="form-control"
+                          style={{ background: '#0d1326', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '12px', padding: '7px 8px', borderRadius: '4px' }}
+                        />
+                      )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          placeholder="% Own"
+                          value={entry.share ?? 0}
+                          onChange={e => cat.onUpdate(idx, 'share', e.target.value)}
+                          className="form-control"
+                          style={{ background: '#0d1326', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', fontSize: '12px', padding: '7px 6px', borderRadius: '4px', textAlign: 'right' }}
+                        />
+                        <span style={{ color: '#94a3b8', fontSize: '12px' }}>%</span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={cat.items.length <= cat.minCount}
+                        onClick={() => cat.onRemove(idx)}
+                        style={{ background: 'none', border: 'none', color: cat.items.length <= cat.minCount ? '#475569' : '#ef4444', cursor: cat.items.length <= cat.minCount ? 'not-allowed' : 'pointer', padding: '4px' }}
+                        title={`Remove ${cat.key}`}
+                      >
+                        <RiDeleteBin6Line size={14} />
+                      </button>
+                    </div>
 
-                  <select
-                    value={writer.pro}
-                    onChange={e => handleUpdateWriter(idx, 'pro', e.target.value)}
-                    className="form-control"
-                    style={{
-                      background: '#0d1326',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      color: '#fff',
-                      fontSize: '12px',
-                      padding: '8px',
-                      borderRadius: '4px'
-                    }}
-                  >
-                    {PRO_LIST.map(p => (
-                      <option key={p} value={p}>{p}</option>
-                    ))}
-                  </select>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <input
-                      type="number"
-                      min="0"
-                      max="100"
-                      value={writer.share}
-                      onChange={e => handleUpdateWriter(idx, 'share', e.target.value)}
-                      className="form-control"
-                      style={{
-                        background: '#0d1326',
-                        border: '1px solid rgba(255,255,255,0.1)',
-                        color: '#fff',
-                        fontSize: '12px',
-                        padding: '8px',
+                    {/* Per-entry Supporting Annexes */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', paddingTop: '2px' }}>
+                      <label style={{
+                        background: 'rgba(255,255,255,0.05)',
+                        border: '1px dashed rgba(255,255,255,0.2)',
+                        color: '#cbd5e1',
+                        fontSize: '11px',
+                        padding: '3px 9px',
                         borderRadius: '4px',
-                        textAlign: 'right'
-                      }}
-                    />
-                    <span style={{ color: '#94a3b8', fontSize: '12px' }}>%</span>
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px'
+                      }}>
+                        <RiFileTextFill size={12} style={{ color: cat.accent }} />
+                        Attach Annex (Note / Doc / Image)
+                        <input
+                          type="file"
+                          multiple
+                          accept="image/*,.pdf,.doc,.docx,.txt"
+                          style={{ display: 'none' }}
+                          onChange={e => handleAttachAnnex(e.target.files, cat.key, idx)}
+                        />
+                      </label>
+                      {(entry.annexes || []).map((anx, aIdx) => (
+                        <span key={anx.id || aIdx} style={{
+                          background: 'rgba(0,240,255,0.08)',
+                          border: '1px solid rgba(0,240,255,0.25)',
+                          color: '#e2e8f0',
+                          fontSize: '10px',
+                          padding: '2px 7px',
+                          borderRadius: '3px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}>
+                          {anx.name}
+                          <button
+                            type="button"
+                            onClick={() => cat.onUpdate(idx, 'annexes', (entry.annexes || []).filter((_, j) => j !== aIdx))}
+                            style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 0, fontSize: '11px' }}
+                          >×</button>
+                        </span>
+                      ))}
+                    </div>
                   </div>
+                ))}
+              </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveWriter(idx)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#ef4444',
-                      cursor: 'pointer',
-                      padding: '4px'
-                    }}
-                    title="Remove writer"
-                  >
-                    <RiDeleteBin6Line size={14} />
-                  </button>
-                </div>
-              ))}
+              <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'flex-end', fontSize: '11px', color: cat.footerOk ? '#22c55e' : '#ef4444' }}>
+                <strong>{cat.footerText}</strong>
+              </div>
             </div>
+          ))}
 
-            <div style={{ marginTop: '10px', display: 'flex', justifyContent: 'flex-end', fontSize: '11px', color: totalWritersShare === 100 ? '#22c55e' : '#ef4444' }}>
-              Total Writer Shares: <strong>{totalWritersShare}%</strong> {totalWritersShare === 100 ? '(Balanced)' : '(Must equal 100%)'}
-            </div>
-          </div>
-
-          {/* 2. PRODUCERS & SOUND ENGINEERS */}
+          {/* MAIN USER SUPPORTING ANNEXES */}
           <div style={{
-            background: 'rgba(255,255,255,0.02)',
-            border: '1px solid rgba(255,255,255,0.06)',
+            background: 'rgba(0, 240, 255, 0.03)',
+            border: '1px solid rgba(0, 240, 255, 0.18)',
             borderRadius: '6px',
-            padding: '16px'
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <RiEqualizerFill style={{ color: '#f59e0b' }} />
-                <span style={{ fontSize: '14px', fontWeight: 800, color: '#fff' }}>Producers & Sound Engineers</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <div>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: '#fff' }}>
+                  Main Uploader Supporting Annexes
+                </div>
+                <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                  Attach handwritten studio notes, lyric sheets, split sheets, or any image/document supporting your IP claim.
+                </div>
               </div>
               <button
                 type="button"
-                onClick={handleAddProducer}
+                onClick={() => mainAnnexInputRef.current?.click()}
                 style={{
-                  background: 'rgba(255,255,255,0.08)',
-                  color: '#f59e0b',
-                  border: '1px solid rgba(245, 158, 11, 0.3)',
-                  padding: '4px 10px',
+                  background: 'rgba(0, 240, 255, 0.14)',
+                  border: '1px solid rgba(0, 240, 255, 0.4)',
+                  color: '#00f0ff',
+                  padding: '6px 12px',
                   borderRadius: '4px',
                   fontSize: '11px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '5px'
                 }}
               >
-                + Add Producer
+                <RiFileTextFill size={13} /> + Attach Annex
               </button>
+              <input
+                ref={mainAnnexInputRef}
+                type="file"
+                multiple
+                accept="image/*,.pdf,.doc,.docx,.txt"
+                style={{ display: 'none' }}
+                onChange={e => handleAttachAnnex(e.target.files, 'main')}
+              />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {sharedProducers.map((producer, idx) => (
-                <div key={idx} style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 30px', gap: '8px', alignItems: 'center' }}>
-                  <input
-                    type="text"
-                    placeholder="Producer / Sound Engineer Name"
-                    value={producer.name}
-                    onChange={e => handleUpdateProducer(idx, 'name', e.target.value)}
-                    className="form-control"
-                    style={{
-                      background: '#0d1326',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      color: '#fff',
-                      fontSize: '12px',
-                      padding: '8px',
-                      borderRadius: '4px'
-                    }}
-                  />
-
-                  <select
-                    value={producer.role}
-                    onChange={e => handleUpdateProducer(idx, 'role', e.target.value)}
-                    className="form-control"
-                    style={{
-                      background: '#0d1326',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      color: '#fff',
-                      fontSize: '12px',
-                      padding: '8px',
-                      borderRadius: '4px'
-                    }}
-                  >
-                    {PRODUCER_ROLES.map(r => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
-                  </select>
-
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveProducer(idx)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#ef4444',
-                      cursor: 'pointer',
-                      padding: '4px'
-                    }}
-                    title="Remove producer"
-                  >
-                    <RiDeleteBin6Line size={14} />
-                  </button>
-                </div>
-              ))}
-            </div>
+            {mainUserAnnexes.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {mainUserAnnexes.map((anx, idx) => (
+                  <div key={anx.id || idx} style={{
+                    background: '#0d1326',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    borderRadius: '4px',
+                    padding: '5px 10px',
+                    fontSize: '11px',
+                    color: '#e2e8f0',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}>
+                    <RiCheckFill style={{ color: '#22c55e' }} />
+                    <span>{anx.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => setMainUserAnnexes(prev => prev.filter((_, j) => j !== idx))}
+                      style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: 0 }}
+                    >×</button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* 3. THREE-WAY REVENUE SPLIT PIPELINES */}
@@ -2884,7 +3447,7 @@ export default function CatalogueWizard({
       <BulkCatalogueIngestModal
         isOpen={showBulkModal}
         onClose={() => setShowBulkModal(false)}
-        activeSubdomain={sessionUser?.username || 'ndufo'}
+        activeSubdomain={resolvedUserSubdomain}
         rosterArtists={rosterArtists}
         onIngestSuccess={(newTracks) => {
           if (typeof onIngestComplete === 'function') {
@@ -2892,6 +3455,135 @@ export default function CatalogueWizard({
           }
         }}
       />
+
+      {/* Upload Completion Notification Banner */}
+      {uploadCompletionNotice && (
+        <div style={{
+          position: 'fixed',
+          bottom: '84px',
+          right: '24px',
+          zIndex: 9998,
+          background: 'rgba(16, 185, 129, 0.96)',
+          color: '#022c22',
+          padding: '10px 16px',
+          borderRadius: '8px',
+          fontSize: '12px',
+          fontWeight: 800,
+          boxShadow: '0 10px 25px rgba(0,0,0,0.45)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px'
+        }}>
+          <RiCheckboxCircleFill size={16} />
+          <span>{uploadCompletionNotice}</span>
+          <button
+            type="button"
+            onClick={() => setUploadCompletionNotice(null)}
+            style={{ background: 'none', border: 'none', color: '#022c22', cursor: 'pointer', fontWeight: 900 }}
+          >×</button>
+        </div>
+      )}
+
+      {/* Background Upload Tracker Pill + Overlay */}
+      {uploadQueue.length > 0 && (
+        <>
+          <button
+            type="button"
+            onClick={() => setShowUploadTracker(prev => !prev)}
+            style={{
+              position: 'fixed',
+              bottom: '24px',
+              right: '24px',
+              zIndex: 9999,
+              background: '#0f172a',
+              border: '1px solid rgba(0, 240, 255, 0.5)',
+              color: '#fff',
+              padding: '10px 16px',
+              borderRadius: '999px',
+              fontSize: '12px',
+              fontWeight: 800,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.55)'
+            }}
+          >
+            <RiUploadCloud2Fill size={16} style={{ color: '#00f0ff' }} />
+            <span>
+              {uploadQueue.some(u => u.status === 'uploading')
+                ? `Uploading (${uploadQueue.filter(u => u.status === 'completed').length}/${uploadQueue.length})...`
+                : `Uploads Ready (${uploadQueue.filter(u => u.status === 'completed').length}/${uploadQueue.length})`}
+            </span>
+          </button>
+
+          {showUploadTracker && (
+            <div style={{
+              position: 'fixed',
+              bottom: '74px',
+              right: '24px',
+              width: '360px',
+              maxWidth: 'calc(100vw - 32px)',
+              maxHeight: '420px',
+              overflowY: 'auto',
+              zIndex: 9999,
+              background: '#0a0f1d',
+              border: '1px solid rgba(0, 240, 255, 0.35)',
+              borderRadius: '10px',
+              padding: '16px',
+              boxShadow: '0 20px 50px rgba(0,0,0,0.75)'
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <RiUploadCloud2Fill size={16} style={{ color: '#00f0ff' }} />
+                  <span style={{ fontSize: '13px', fontWeight: 900, color: '#fff' }}>Background Upload Tracker</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowUploadTracker(false)}
+                  style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}
+                >
+                  <RiCloseLine size={18} />
+                </button>
+              </div>
+              <div style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '10px' }}>
+                Uploads continue in the background while you complete other wizard steps.
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                {uploadQueue.map(item => (
+                  <div key={item.id} style={{
+                    background: 'rgba(255,255,255,0.03)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    borderRadius: '6px',
+                    padding: '8px 10px'
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', marginBottom: '4px' }}>
+                      <span style={{ color: '#fff', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '210px' }}>
+                        {item.fileName}
+                      </span>
+                      <span style={{
+                        fontWeight: 800,
+                        color: item.status === 'completed' ? '#22c55e' : (item.status === 'failed' ? '#ef4444' : '#00f0ff')
+                      }}>
+                        {item.status === 'completed' ? '100% Done' : (item.status === 'failed' ? 'Failed' : `${item.progress}%`)}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '10px', color: '#64748b', marginBottom: '5px' }}>{item.kind}</div>
+                    <div style={{ height: '4px', background: 'rgba(255,255,255,0.08)', borderRadius: '2px', overflow: 'hidden' }}>
+                      <div style={{
+                        width: `${item.status === 'completed' ? 100 : item.progress}%`,
+                        height: '100%',
+                        background: item.status === 'failed' ? '#ef4444' : (item.status === 'completed' ? '#22c55e' : '#00f0ff'),
+                        transition: 'width 0.2s ease'
+                      }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

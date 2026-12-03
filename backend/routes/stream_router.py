@@ -1086,6 +1086,25 @@ def get_tips_history(
     return {"ok": True, "tips": tips, "count": len(tips)}
 
 
+@router.get("/rentals")
+def list_my_active_rentals(current_user: Optional[dict] = Depends(get_optional_user)):
+    """Return active, non-expired track/release rentals for the authenticated user."""
+    if not current_user:
+        return {"rentals": []}
+    uid = str(current_user["_id"])
+    now = datetime.now(timezone.utc)
+    docs = list(db.track_rentals.find({"renter_id": uid, "expires_at": {"$gt": now}}).sort("created_at", -1))
+    out = []
+    for d in docs:
+        d = dict(d)
+        d.pop("_id", None)
+        for k in ("created_at", "expires_at"):
+            if isinstance(d.get(k), datetime):
+                d[k] = d[k].isoformat()
+        out.append(d)
+    return {"rentals": out}
+
+
 @router.get("/{release_id}")
 def stream_audio(
     release_id: str,
@@ -1650,8 +1669,96 @@ def download_track_or_mix_file(
 
 
 # ==============================================================================
-# TuneStream Featured Playlist & First-Time Visitor Background Music Engine
+# TuneStream Time-Bound Release / Track Rentals (Hourly, Daily, Weekly)
 # ==============================================================================
+class TrackRentalRequest(BaseModel):
+    duration_unit: str = Field(default="daily")  # hourly | daily | weekly
+    quantity: int = Field(default=1, ge=1, le=30)
+
+
+@router.post("/rent/{identifier}")
+def rent_track_or_release(
+    identifier: str,
+    payload: Optional[TrackRentalRequest] = None,
+    current_user: Optional[dict] = Depends(get_optional_user),
+):
+    """Rent a release or track by the hour, day, or week using TM Credits."""
+    import secrets
+    from datetime import timedelta
+
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Sign in to rent tracks or releases.")
+
+    clean_id = identifier.strip()
+    target = get_track_or_release(clean_id)
+    if not target:
+        raise HTTPException(status_code=404, detail=f"Track or release '{clean_id}' not found in catalog.")
+
+    uid = str(current_user["_id"])
+    is_exempt = current_user.get("role") in ("admin", "vc", "investor", "supervisor") or current_user.get("is_admin") is True
+    is_owner = str(target.get("user_id") or "") == uid
+
+    if target.get("sale_locked") and not is_exempt and not is_owner:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This release has pending IP clearances: it streams free with attribution, and commercial rentals unlock once all attributed owners sign.",
+        )
+
+    unit = ((payload.duration_unit if payload else None) or "daily").lower().strip()
+    if unit not in ("hourly", "daily", "weekly"):
+        raise HTTPException(status_code=400, detail="duration_unit must be 'hourly', 'daily', or 'weekly'.")
+    qty = int(payload.quantity if payload else 1)
+
+    hourly_rate = int(target.get("rentalHourlyCredits") or 15)
+    daily_rate = int(target.get("rentalDailyCredits") or 40)
+    weekly_rate = int(target.get("rentalWeeklyCredits") or 100)
+    unit_rate = hourly_rate if unit == "hourly" else (weekly_rate if unit == "weekly" else daily_rate)
+    total_credits = max(1, unit_rate * qty)
+
+    credits_charged = 0
+    remaining_credits = int(current_user.get("credits", 0))
+    if not is_exempt and not is_owner:
+        if remaining_credits < total_credits:
+            raise HTTPException(
+                status_code=402,
+                detail=f"Insufficient TM Credits: need {total_credits} credits ({qty}x {unit}), have {remaining_credits}.",
+            )
+        db.users.update_one({"_id": current_user["_id"]}, {"$inc": {"credits": -total_credits}})
+        remaining_credits -= total_credits
+        credits_charged = total_credits
+
+    now = datetime.now(timezone.utc)
+    delta = timedelta(hours=qty) if unit == "hourly" else (timedelta(weeks=qty) if unit == "weekly" else timedelta(days=qty))
+    expires_at = now + delta
+    rental_id = f"RNT-{secrets.token_hex(4).upper()}"
+
+    rental_doc = {
+        "rental_id": rental_id,
+        "renter_id": uid,
+        "track_id": clean_id,
+        "isrc": target.get("isrc") or clean_id,
+        "title": target.get("title") or clean_id,
+        "artist": target.get("artist") or "TuneMavens Creator",
+        "duration_unit": unit,
+        "quantity": qty,
+        "credits_charged": credits_charged,
+        "created_at": now,
+        "expires_at": expires_at,
+    }
+    db.track_rentals.insert_one(rental_doc)
+
+    return {
+        "status": "success",
+        "rental_id": rental_id,
+        "track_id": clean_id,
+        "title": rental_doc["title"],
+        "duration_unit": unit,
+        "quantity": qty,
+        "credits_charged": credits_charged,
+        "remaining_credits": remaining_credits,
+        "expires_at": expires_at.isoformat(),
+        "message": f"Rented '{rental_doc['title']}' ({qty} {unit}) until {expires_at.strftime('%Y-%m-%d %H:%M UTC')}.",
+    }
 
 
 

@@ -248,3 +248,22 @@ npm test
 ## 🎟️ Home Page Featured Event Routing
 
 - **Frontend Event Showcase:** Clicking **View Event Page** on the home page featured event content row (`HomeView.jsx` and `SyncMavens FeaturedEventRow.jsx`) routes directly to `/tours?tab=concerts&event=<id>` (`ToursView.jsx` -> `LiveEventsSection`), opening the selected event's public frontend detail page rather than the backend dashboard console.
+
+## Catalogue Machine, IP Attribution, Rentals & Error Logging (Latest)
+
+- **Start Here Wizard & Background Upload Tracker:** Artwork selection (Step 1) is separated from Master Audio Uploads (Step 2) and Annexes (Step 3). Audio, artwork, and annex files upload in the background with a floating **Background Upload Tracker** overlay and completion notification.
+- **Primary Artist & Multi-Genre Selector:** Full-width Primary Artist input paired with workspace-scoped Roster dropdown and `+ Add Artist`; multi-select genre chips with inline `+ Add Genre` (`POST /api/catalog/genres`).
+- **Accurate IP Attribution, Annexes & Online Commercial Clearance:**
+  - Writers, Performers, Composers, and Producers each support `+ Add` slots with **Name**, **Email (required)**, **Phone**, **% Ownership**, and **Attach Annex** (supporting studio notes, split sheets, images, PDFs), plus **Main Uploader Supporting Annexes**.
+  - External attributed owners receive a TuneMavens email (`send_email`) and in-app notification with a `share_token` link (`GET /api/contracts/shared/{share_token}`, `POST /api/contracts/shared/{share_token}/negotiate`, `POST /api/contracts/shared/{share_token}/sign`).
+  - Tracks with external attributed owners remain `free_until_cleared` (`sale_locked: true`) until all attributed owners sign online, automatically unlocking as `commercial`.
+  - DJ Mix track extraction (`/api/dj-mixes/extract-tracks`) never fabricates arbitrary creators from unrelated catalog entries.
+- **Release Rentals (Hourly / Daily / Weekly) & TuneStream Checkout:**
+  - `GET /api/catalog/pricing-recommendation` returns hourly, daily, and weekly rental credit/USD recommendations.
+  - IP owners can enable rentals and set custom Hourly/Daily/Weekly rates in Catalogue Machine; TuneStream listeners can rent via `POST /api/stream/rent/{identifier}` and view active rentals via `GET /api/stream/rentals`.
+- **Catalogue Reconciliation, Bulk Actions & DJ Mixes:**
+  - `GET /api/catalog/tracks` reconciles online `db.dj_mixes` alongside `db.catalog_tracks`, `db.epks`, and `db.cms_layouts` (default `limit=500`), with release-type (`All`, `Albums`, `EPs`, `Singles`, `DJ Mixes`, `Mixtapes`), genre, and commercial-status filters.
+  - Bulk select, bulk delete (`POST /api/catalog/tracks/bulk-delete`, `POST /api/dj-mixes/bulk-delete`), edit (`PUT /api/dj-mixes/{mix_id}`), and bottom pagination are enabled across track and DJ mix grids.
+- **Artist Roster Profile Image Upload:** Replaced external avatar URL inputs with direct image file uploads (`/api/storage/upload`, `folder='avatars'`) in `ArtistRosterSelector.jsx` and `LabelTeamRosterPanel.jsx`, with workspace-scoped `POST`/`PUT`/`DELETE /api/catalog/artists`.
+- **Centralized Error Logging:** `POST /api/bugs/error-log` (and admin `GET /api/bugs/error-logs`) captures runtime errors from `portal`, `syncmavens`, `tunestream`, and `Catalogue Machine`.
+- **Explicit Badge:** `ExplicitBadge` renders `explicit` cleanly across Portal and TuneStream.

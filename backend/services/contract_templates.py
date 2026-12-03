@@ -487,12 +487,69 @@ def dj_remix_clearance_template(context: dict) -> tuple[str, list[dict]]:
     return title, clauses
 
 
+def ip_attribution_clearance_template(context: dict) -> tuple[str, list[dict]]:
+    track_title = context.get("track_title", "Master Track")
+    release_title = context.get("release_title", "Release")
+    primary_artist = context.get("primary_artist", "Primary Creator")
+    owner_name = context.get("owner_name", "Attributed Creator")
+    owner_role = context.get("owner_role", "Writer / Performer / Composer")
+    ownership_pct = context.get("ownership_pct", 0)
+    annex_count = int(context.get("annex_count", 0) or 0)
+    title = f"IP Attribution & Commercial Clearance — {track_title} ({owner_name})"
+    clauses = [
+        {
+            "id": "attribution_credit",
+            "heading": "1. Credit Attribution & Ownership Split",
+            "body": (
+                f"Attributed Creator ({owner_name}) is formally credited in the capacity of {owner_role} on "
+                f"'{track_title}' (from '{release_title}') submitted by {primary_artist}, with an allocated "
+                f"IP ownership & royalty share of {ownership_pct}%."
+            ),
+            "negotiable": True,
+        },
+        {
+            "id": "annexes_evidence",
+            "heading": "2. Supporting Annexes & Studio Evidence",
+            "body": (
+                f"Supporting documentation and studio annexes ({annex_count} attached file(s) on record) "
+                "form part of this attribution record. Either party may attach additional studio notes, "
+                "split sheets, or stems prior to final execution."
+            ),
+            "negotiable": True,
+        },
+        {
+            "id": "commercial_unlock",
+            "heading": "3. Free-Until-Cleared & Commercial Activation",
+            "body": (
+                "Prior to full execution by all attributed IP owners, the track remains non-commercial and free "
+                "with mandatory credit attribution. Upon digital signature by all attributed owners, the track "
+                "automatically transitions to Commercial status across TuneMavens, TuneStream, and SyncMavens, "
+                "and royalties cascade per the agreed ownership percentages."
+            ),
+            "negotiable": False,
+            "non_negotiable_reason": "Standard TuneMavens IP protection and commercial activation policy.",
+        },
+        {
+            "id": "electronic_execution",
+            "heading": "4. Electronic Execution & Cryptographic Seal",
+            "body": (
+                "Both parties agree that electronic signatures executed online on TuneMavens carry full legal "
+                "validity and are sealed with a timestamped audit record."
+            ),
+            "negotiable": False,
+            "non_negotiable_reason": "Standard electronic execution clause.",
+        },
+    ]
+    return title, clauses
+
+
 TEMPLATES = {
     "publishing": publishing_template,
     "distribution": distribution_template,
     "catalogue_acquisition": catalogue_acquisition_template,
     "dj_mix_clearance": dj_mix_clearance_template,
     "dj_remix_clearance": dj_remix_clearance_template,
+    "ip_attribution_clearance": ip_attribution_clearance_template,
 }
 
 
