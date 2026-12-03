@@ -1,5 +1,5 @@
 // TuneStream & TuneMavens Service Worker — PWA & Offline Support
-const CACHE_NAME = 'tunemavens-cache-v6';
+const CACHE_NAME = 'tunemavens-cache-v7';
 const OFFLINE_URLS = [
   '/',
   '/native',
@@ -56,13 +56,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Cache-first for images, fonts, static assets
+  // Cache-first for images, fonts, static assets (never cache text/html under JS/CSS/asset URLs)
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
-        return cachedResponse;
+        const cachedType = (cachedResponse.headers.get('content-type') || '').toLowerCase();
+        const isScriptOrStyle = /\.(js|mjs|css|wasm)(\?|$)/i.test(url.pathname) || url.pathname.startsWith('/assets/');
+        if (!(isScriptOrStyle && cachedType.includes('text/html'))) {
+          return cachedResponse;
+        }
       }
       return fetch(event.request).then((networkResponse) => {
+        const contentType = (networkResponse?.headers?.get('content-type') || '').toLowerCase();
+        const isScriptOrStyle = /\.(js|mjs|css|wasm)(\?|$)/i.test(url.pathname) || url.pathname.startsWith('/assets/');
+        if (isScriptOrStyle && contentType.includes('text/html')) {
+          return networkResponse;
+        }
         if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
           const clone = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));

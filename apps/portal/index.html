@@ -195,6 +195,24 @@
       </div>
     </div>
     <script src="/js/localization.js?v=50"></script>
+    <script>
+      // Auto-recover once if a stale cached index.html references an old hashed module bundle
+      window.addEventListener('error', function (e) {
+        var target = e && e.target;
+        if (target && target.tagName === 'SCRIPT' && target.type === 'module') {
+          if (!sessionStorage.getItem('tm_chunk_reload')) {
+            sessionStorage.setItem('tm_chunk_reload', '1');
+            if ('caches' in window) {
+              caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+              }).finally(function () { window.location.reload(); });
+            } else {
+              window.location.reload();
+            }
+          }
+        }
+      }, true);
+    </script>
     <script type="module" src="/src/main.jsx"></script>
     <script>
       if ('serviceWorker' in navigator && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
