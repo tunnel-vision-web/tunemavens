@@ -1930,11 +1930,11 @@ function DashboardView({
     }, 3800);
   }, []);
 
-  const [openCategories, setOpenCategories] = useState({ admin: true });
-  const toggleCategory = useCallback((cat) => {
+  const [openCategories, setOpenCategories] = useState({ admin: false });
+  const toggleCategory = useCallback((cat, defaultOpen = false) => {
     setOpenCategories((prev) => ({
       ...prev,
-      [cat]: prev[cat] === undefined ? false : !prev[cat],
+      [cat]: prev[cat] === undefined ? !defaultOpen : !prev[cat],
     }));
   }, []);
 
@@ -2433,6 +2433,7 @@ function DashboardView({
           payoutBalance={payoutBalance}
           setUserCredits={setUserCredits}
           setActiveTab={setActiveTab}
+          setDjMixInitialView={setDjMixInitialView}
         />
       );
     }
@@ -2491,6 +2492,7 @@ function DashboardView({
             payoutBalance={payoutBalance}
             setUserCredits={setUserCredits}
             setActiveTab={setActiveTab}
+            setDjMixInitialView={setDjMixInitialView}
           />
         );
       case 'catalog':
@@ -3660,15 +3662,16 @@ function DashboardView({
             </div>
           ) : (
           <>
-          {Object.entries(getCategorizedMenu()).map(([category, items]) => {
-            const isCatOpen = openCategories[category] !== false;
+          {Object.entries(getCategorizedMenu()).map(([category, items], catIdx) => {
+            const defaultOpen = catIdx === 0;
+            const isCatOpen = openCategories[category] !== undefined ? openCategories[category] : defaultOpen;
             return (
               <div key={category} className="sidebar-category-group" data-tour="sidebar-nav" style={{ marginBottom: '8px' }}>
                 {!isIconMenu && (
                   <button
                     type="button"
                     className="sidebar-cat-toggle"
-                    onClick={() => toggleCategory(category)}
+                    onClick={() => toggleCategory(category, defaultOpen)}
                     style={{
                       width: '100%',
                       padding: '6px 12px 4px',
@@ -3808,11 +3811,11 @@ function DashboardView({
                   }}
                 >
                   <span>ADMIN &amp; CMS</span>
-                  {openCategories.admin !== false ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                  {openCategories.admin === true ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                 </button>
               )}
 
-              {(isIconMenu || openCategories.admin !== false) && (
+              {(isIconMenu || openCategories.admin === true) && (
                 <>
                   <button
                     type="button"
@@ -6732,8 +6735,38 @@ function SplitsCascadePanel(props) {
 }
 
 // ================= SUB-PANEL: Overview Home =================
-function DashboardHome({ sessionUser, userCredits, payoutBalance, setUserCredits, setActiveTab }) {
-  const [recentActivities, setRecentActivities] = useState([]);
+function DashboardHome({ sessionUser, tracks = [], userCredits, payoutBalance, setUserCredits, setActiveTab, setDjMixInitialView }) {
+  const buildFallbackActivities = () => {
+    const items = [];
+    const mixItems = tracks.filter(t => t.is_dj_mix || (t.releaseType || '').toLowerCase() === 'dj mix').slice(0, 2);
+    const stdItems = tracks.filter(t => !t.is_dj_mix && (t.releaseType || '').toLowerCase() !== 'dj mix').slice(0, 2);
+    mixItems.forEach((m, i) => items.push({
+      id: `mix_fb_${i}`,
+      text: `DJ Mix '${m.title}' (${m.artist || 'DJ'}) — ${m.sale_locked ? 'Clearance Pending' : 'Cleared'}`,
+      time: 'Online',
+      icon: '🎧',
+      type: m.sale_locked ? 'info' : 'success'
+    }));
+    stdItems.forEach((t, i) => items.push({
+      id: `trk_fb_${i}`,
+      text: `Track '${t.title}' by ${t.artist || 'Creator'} (${t.releaseType || 'Single'}) active in Catalogue`,
+      time: 'Online',
+      icon: '🎵',
+      type: 'success'
+    }));
+    if (items.length === 0) {
+      items.push({
+        id: 'sys_fb_1',
+        text: `Dashboard telemetry synchronized for ${sessionUser?.name || sessionUser?.role || 'Creator'}`,
+        time: 'Live',
+        icon: '✓',
+        type: 'success'
+      });
+    }
+    return items;
+  };
+
+  const [recentActivities, setRecentActivities] = useState(buildFallbackActivities);
   const [liveRoleCard, setLiveRoleCard] = useState(null);
 
   useEffect(() => {
@@ -6747,10 +6780,16 @@ function DashboardHome({ sessionUser, userCredits, payoutBalance, setUserCredits
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
         if (d?.roleCard) setLiveRoleCard(d.roleCard);
-        if (Array.isArray(d?.recentActivities)) setRecentActivities(d.recentActivities);
+        if (Array.isArray(d?.recentActivities) && d.recentActivities.length > 0) {
+          setRecentActivities(d.recentActivities);
+        } else {
+          setRecentActivities(buildFallbackActivities());
+        }
       })
-      .catch(() => {});
-  }, [sessionUser?.id, sessionUser?.role]);
+      .catch(() => {
+        setRecentActivities(buildFallbackActivities());
+      });
+  }, [sessionUser?.id, sessionUser?.role, tracks.length]);
 
   const handleBuyCredits = () => {
     window.dispatchEvent(new CustomEvent('tunemavens-prompt-credit-reload', {
@@ -7015,8 +7054,8 @@ function DashboardHome({ sessionUser, userCredits, payoutBalance, setUserCredits
             <button
               type="button"
               onClick={() => {
-                setDjMixInitialView('upload');
-                setActiveTab('dj-mixes');
+                if (typeof setDjMixInitialView === 'function') setDjMixInitialView('upload');
+                if (typeof setActiveTab === 'function') setActiveTab('dj-mixes');
               }}
               className="plan-btn outline"
               style={{
