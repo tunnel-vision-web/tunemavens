@@ -18,7 +18,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 
 from config import CORS_ORIGINS, DB_NAME, MONGO_URL, db, validate_production_security, DATABASE_MODE
 from routes import (
-    admin_router, auth_router, contracts_router, dashboard_router,
+    admin_router, admin_console_router, mother_cms_router, sentinel_router, admin_seo_router,
+    auth_router, contracts_router, dashboard_router,
     deals_router, users_router, sso_router, payments_router,
     ticketing_router, storefront_router, distro_router, stream_router,
     match_router, social_ai_router, crm_router, cms_router, seo_router,
@@ -231,6 +232,10 @@ app.include_router(bugs_router)
 app.include_router(marketplace_router)
 app.include_router(ai_router)
 app.include_router(careers_router)
+app.include_router(admin_console_router)
+app.include_router(mother_cms_router)
+app.include_router(sentinel_router)
+app.include_router(admin_seo_router)
 
 
 @app.exception_handler(StarletteHTTPException)
