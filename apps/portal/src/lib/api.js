@@ -362,6 +362,29 @@ export const djMixesApi = {
   updateTrackContact: (id, trackId, payload) => request(`/api/dj/mixes/${id}/tracks/${trackId}/contact`, { method: 'PUT', body: payload }),
 };
 
+// --- Producer Beat Marketplace & Licensing ---
+export const beatsApi = {
+  listBeats: (params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.genre && params.genre !== 'All') qs.append('genre', params.genre);
+    if (params.q) qs.append('q', params.q);
+    if (params.producer_subdomain) qs.append('producer_subdomain', params.producer_subdomain);
+    if (params.bpm_min) qs.append('bpm_min', String(params.bpm_min));
+    if (params.bpm_max) qs.append('bpm_max', String(params.bpm_max));
+    if (params.key) qs.append('key', params.key);
+    if (params.mine) qs.append('mine', 'true');
+    const qStr = qs.toString();
+    return request(`/api/beats${qStr ? `?${qStr}` : ''}`);
+  },
+  getBeat: (id) => request(`/api/beats/${id}`),
+  createBeat: (payload) => request('/api/beats', { method: 'POST', body: payload }),
+  updateBeat: (id, payload) => request(`/api/beats/${id}`, { method: 'PUT', body: payload }),
+  deleteBeat: (id) => request(`/api/beats/${id}`, { method: 'DELETE' }),
+  purchaseBeat: (id, payload = {}) => request(`/api/beats/${id}/purchase`, { method: 'POST', body: payload }),
+  downloadBeat: (id) => request(`/api/beats/${id}/download`),
+  listMyPurchases: () => request('/api/beats/my/purchases'),
+};
+
 // --- Sync Marketplace & Brief Matching (Phase 6) ---
 export const syncApi = {
   listBriefs: (params = {}) => {
@@ -955,6 +978,7 @@ export default {
   contractsApi,
   djPoolApi,
   djMixesApi,
+  beatsApi,
   syncApi,
   storageApi,
   catalogApi,

@@ -1970,5 +1970,13 @@ export const FREQUENT_FAQS = [
   {
     q: 'How do I update an artist\'s profile image in the Artist Roster?',
     a: 'Open the Artist Roster selector (or Label Team Roster), click Add or Edit Artist, and use the Profile Image Upload button to upload an image file directly from your device—no external URL is needed.'
+  },
+  {
+    q: 'How does the Producer Beat Marketplace work across TuneMavens and TuneStream?',
+    a: 'Producers can upload beats with separated Cover Artwork (Upload, AI Cover Art, or EPK Gradient) and background-tracked Preview Audio, 24-Bit WAV Master, and Multitrack Stems ZIP. Published beats automatically reconcile with the Producer\'s EPK (/epk/<subdomain>?persona=producer) and are available for 3-tier licensing (MP3 Lease, 24-Bit WAV + Stems, Exclusive Buyout) on both TuneMavens and TuneStream.'
+  },
+  {
+    q: 'What payment, sign-on, and contract protocols are enforced on the Beat Marketplace?',
+    a: 'All Beat Marketplace uploads and purchases require an authenticated, onboarded account. Purchases settle via your Unified TM Credits wallet (1 USD = 100 TM Credits, topped up via M-Pesa STK Push or Stripe Card), automatically generate a SHA-256 verified Beat License Agreement in MyContracts, distribute Split Cascade payouts (90% Producer / 10% Platform), and lock Exclusive Buyouts against duplicate sales.'
   }
 ];

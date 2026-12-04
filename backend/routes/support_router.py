@@ -148,6 +148,12 @@ def generate_ai_chat_response(ticket: Dict[str, Any], user_message: str) -> str:
     if "freeze" in msg or "escrow" in msg or "hold" in msg:
         return f"TuneLedger Escrow Protection is active. When a dispute is filed on {ref}, all outbound disbursements are immediately locked to prevent unrecoverable splits from flowing to third-party accounts. Once you approve the reconciliation, funds are safely unlocked and re-routed."
 
+    if "beat" in msg or "stems" in msg or "buyout" in msg or "lease" in msg or "producer" in msg:
+        return (
+            "On the **Producer Beat Marketplace** (available on both TuneMavens and TuneStream), producers upload beats with separated Cover Artwork (Upload, AI Art, or EPK Gradient) and a live Background Upload Tracker for Preview Audio, 24-Bit WAV, and Stems ZIP. "
+            "Every published beat automatically reconciles with the Producer EPK. Purchases enforce sign-on, onboarding, and TM Credits wallet settlement (1 USD = 100 Credits), generate a SIG-SHA256 Beat License Agreement, and distribute 90/10 Split Cascade payouts."
+        )
+
     if "annex" in msg or "attribution" in msg or "commercial" in msg or "upload tracker" in msg or "roster" in msg:
         return (
             "In **Catalogue Machine**, audio uploads run in the background (check the floating Upload Tracker overlay anytime) while you enter **Writers, Performers, and Composers** with Name, required Email, Phone, % Ownership, and supporting **Annexes** (handwritten studio notes, split sheets, images). "

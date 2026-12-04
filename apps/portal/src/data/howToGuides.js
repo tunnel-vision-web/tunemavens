@@ -412,6 +412,30 @@ export const HOW_TO_GUIDES = {
     ]
   },
 
+  'beat-marketplace': {
+    appKey: 'beat-marketplace',
+    appTitle: 'Producer Beat Marketplace & Stem Store',
+    category: 'Pools & Sync',
+    accent: '#ec4899',
+    intelligenceSummary: 'Unites separated Artwork Studio, Background Upload Tracker, 3-tier Beat Licensing, and automatic Producer EPK reconciliation across TuneMavens and TuneStream.',
+    guides: [
+      {
+        title: 'Upload Beats with Separated Artwork, Background Tracker & EPK Sync',
+        badge: 'Producer Studio',
+        steps: [
+          'Choose your separated Cover Artwork mode (EPK Gradient, Upload Artwork, or AI Cover Art) independently of audio.',
+          'Upload Preview Audio, 24-Bit WAV Master, and Multitrack Stems ZIP—monitor progress anytime in the floating Upload Tracker while entering BPM, Key, and 3-tier pricing.',
+          'Publish to sync instantly with your Producer EPK and sell MP3 Leases, WAV + Stems, or Exclusive Buyouts with SIG-SHA256 contracts.'
+        ],
+        prompts: [
+          'How does the Producer Beat Marketplace sync with my Producer EPK?',
+          'How do MP3 Lease, 24-Bit WAV Stems, and Exclusive Buyout contracts work?',
+          'What payment and sign-on protocols are enforced on the Beat Marketplace?'
+        ]
+      }
+    ]
+  },
+
   tours: {
     appKey: 'tours',
     appTitle: 'Live Events, Tours & FIFO Waitlists',

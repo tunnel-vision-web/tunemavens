@@ -29,6 +29,7 @@ export default function RegisterView({ onLogin }) {
   const roleLabels = {
     consumer: 'Consumer',
     creator: 'Creator',
+    producer: 'Producer / Beatmaker',
     label: 'Record Label',
     dj: 'DJ',
     studio: 'Music Supervisor',
@@ -885,7 +886,8 @@ export default function RegisterView({ onLogin }) {
                   <div className="multiselect-dropdown">
                     {[
                       { id: 'consumer', emoji: '🎧', title: 'Consumer', desc: 'Stream ad-free, downloads & merch' },
-                      { id: 'creator', emoji: '🎸', title: 'Creator', desc: 'Artist, producer, sync & splits' },
+                      { id: 'creator', emoji: '🎸', title: 'Creator', desc: 'Artist, songwriting, sync & splits' },
+                      { id: 'producer', emoji: '🎹', title: 'Producer / Beatmaker', desc: 'Beat Marketplace, 24-bit stems & Producer EPK' },
                       { id: 'label', emoji: '🏢', title: 'Record Label', desc: 'Roster & bulk catalogue splits' },
                       { id: 'dj', emoji: '🎚️', title: 'DJ', desc: 'HQ lossless pools & stem clearances' },
                       { id: 'studio', emoji: '🎬', title: 'Music Supervisor', desc: 'Browse syncs & AI music briefs' },

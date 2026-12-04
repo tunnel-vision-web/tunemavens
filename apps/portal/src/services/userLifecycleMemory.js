@@ -1230,6 +1230,16 @@ Want to check your ISRC/ISWC links next?`,
     };
   }
 
+  if (q.includes('beat') || q.includes('stems') || q.includes('buyout') || q.includes('lease') || q.includes('producer') || activeTab === 'beat-marketplace') {
+    return {
+      reply: `On the **Producer Beat Marketplace** (available on both **TuneMavens** and **TuneStream**), producers upload beats with **separated Cover Artwork** (EPK Gradient, Upload, or AI Cover Art) and a live **Background Upload Tracker** for Preview Audio, 24-Bit WAV Master, and Multitrack Stems ZIP.\n\nAll published beats automatically reconcile with your **Producer EPK** (\`/epk/<subdomain>?persona=producer\`). Buyers must be signed in and onboarded, and purchases settle via **TM Credits** (M-Pesa / Card top-up), generating a **SIG-SHA256 Beat License Contract** and **90/10 Split Cascade** payout.`,
+      suggestedActions: [
+        { label: 'Open Beat Marketplace', tab: 'beat-marketplace' },
+        { label: 'Beat Marketplace Help', link: '/#/help' }
+      ]
+    };
+  }
+
   if (q.includes('annex') || q.includes('attribution') || q.includes('writer') || q.includes('performer') || q.includes('composer') || q.includes('upload tracker') || q.includes('catalogue') || q.includes('catalog') || activeTab === 'catalog' || activeTab === 'catalogue') {
     return {
       reply: `In **Catalogue Machine**, artwork selection (Step 1) is separated from audio uploads (Step 2), which run in the background—check the floating **Background Upload Tracker** overlay anytime for live progress and completion alerts.\n\nIn **Step 3**, add all **Writers**, **Performers**, and **Composers** with Name, **required Email**, Phone, and **% Ownership**, plus supporting **Annexes** (handwritten studio notes, split sheets, docs, images). Every external attributed owner receives a TuneMavens email to negotiate and sign online; once all sign, the track unlocks from **Free** to **Commercial**.`,

@@ -580,6 +580,51 @@ def get_public_epk(subdomain: str, response: Response):
         })
     merged["dj_mixes"] = serialized_mixes
 
+    # Reconcile live Producer Beats from db.producer_beats into Producer EPKs
+    try:
+        from routes.beats_router import _ensure_canonical_beats_seeded, _serialize_beat
+        _ensure_canonical_beats_seeded()
+        beat_conditions = [
+            {"producer_subdomain": clean_subdomain},
+            {"producer_subdomain": {"$regex": f"^{re.escape(clean_subdomain)}$", "$options": "i"}},
+            {"producer_name": {"$regex": f"^{re.escape(effective_name)}$", "$options": "i"}},
+            {"user_id": clean_subdomain},
+        ]
+        if merged.get("user_id"):
+            beat_conditions.append({"user_id": str(merged["user_id"])})
+        if owner_email:
+            beat_conditions.append({"producer_email": {"$regex": f"^{re.escape(owner_email)}$", "$options": "i"}})
+        live_beats = list(db.producer_beats.find({"$or": beat_conditions}).sort("created_at", -1))
+        if live_beats:
+            merged["beats"] = [_serialize_beat(b) for b in live_beats]
+    except Exception:
+        pass
+
+    # If this creator is a producer and has no single catalog tracks, serialize their beats as tracks
+    if merged.get("creator_type") == "producer" and (not merged.get("tracks") or not len(merged["tracks"])) and merged.get("beats"):
+        beat_tracks = []
+        for idx, sb in enumerate(merged["beats"]):
+            beat_tracks.append({
+                "id": sb.get("id") or f"beat-{idx}",
+                "_id": sb.get("id") or f"beat-{idx}",
+                "title": sb.get("title"),
+                "artist": sb.get("producer_name") or effective_name,
+                "producer": sb.get("producer_name") or effective_name,
+                "isrc": f"BEAT-PR-{str(sb.get('id') or idx)[-6:]}",
+                "duration": sb.get("duration") or "3:15",
+                "bpm": sb.get("bpm") or 120,
+                "key": sb.get("musical_key") or sb.get("key") or "C Minor",
+                "streams": f"{sb.get('plays_count', 0)}",
+                "release": "Producer Beat Catalog",
+                "priceCredits": sb.get("lease_credits") or 4500,
+                "price_credits": sb.get("lease_credits") or 4500,
+                "coverArt": _norm_epk_media(sb.get("artwork_url") or sb.get("coverArt") or "/uploads/artwork/674a412e-1be4-44ba-8125-e7aa4190b437.jpg"),
+                "audioUrl": _norm_epk_media(sb.get("audio_url") or sb.get("audioUrl")),
+                "is_producer_beat": True,
+                "category": sb.get("genre") or "Beat Store",
+            })
+        merged["tracks"] = beat_tracks
+
     # If this creator is a DJ and has no single catalog tracks, serialize their mixes as tracks
     if (not merged.get("tracks") or not len(merged["tracks"])) and serialized_mixes:
         mix_tracks = []

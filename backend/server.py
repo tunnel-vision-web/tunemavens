@@ -29,6 +29,7 @@ from routes import (
     publishing_router, confidentiality_router, social_graph_router,
     community_router, backend_admin_router, media_house_router, dj_mixes_router, dj_mixes_alias_router, playlists_router
 )
+from routes.beats_router import router as beats_router, alias_router as beats_alias_router
 from routes.communications_router import router as communications_router
 from routes.bugs_router import router as bugs_router
 from routes.marketplace import router as marketplace_router
@@ -228,6 +229,8 @@ app.include_router(backend_admin_router)
 app.include_router(media_house_router)
 app.include_router(dj_mixes_router)
 app.include_router(dj_mixes_alias_router)
+app.include_router(beats_router)
+app.include_router(beats_alias_router)
 app.include_router(playlists_router)
 app.include_router(bugs_router)
 app.include_router(marketplace_router)

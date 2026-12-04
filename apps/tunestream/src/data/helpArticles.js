@@ -1878,5 +1878,13 @@ export const FREQUENT_FAQS = [
   {
     q: 'Do I need to spend Universal Credits to monitor my telemetry in TuneCompanion?',
     a: 'No. Accessing the TuneCompanion dashboard, toggling mobile/desktop views, auditing split sheets, reviewing sync briefs, checking listener telemetry, and initiating standard cashouts costs zero credits forever. Platform credits are only consumed when you run deep MasterLab AI mastering passes or submit priority pitches to commercial television sync briefs.'
+  },
+  {
+    q: 'How does the Producer Beat Marketplace work on TuneStream and TuneMavens?',
+    a: 'Producers can upload beats with separated Cover Artwork (Upload, AI Cover Art, or EPK Gradient) and background-tracked Preview Audio, 24-Bit WAV Master, and Multitrack Stems ZIP. Published beats automatically reconcile with the Producer\'s EPK and are available for 3-tier licensing (MP3 Lease, 24-Bit WAV + Stems, Exclusive Buyout) on both TuneStream and TuneMavens.'
+  },
+  {
+    q: 'How do I license a beat or download 24-bit stems on TuneStream?',
+    a: 'Sign in to your account, open Beat Marketplace, preview any instrumental, and select MP3 Lease, WAV + Stems, or Exclusive Buyout. Licenses settle via TM Credits (top up via M-Pesa or Card), immediately generate a SHA-256 Beat License Contract, and unlock your MP3, 24-Bit WAV, and Stems ZIP downloads.'
   }
 ];

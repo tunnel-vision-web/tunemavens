@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { resolveAudioStreamUrl, normalizeMediaUrl } from '../../lib/api.js';
+import { resolveAudioStreamUrl, normalizeMediaUrl, beatsApi, tokenStore } from '../../lib/api.js';
 import {
   RiHomeFill,
   RiUserFill,
@@ -1957,7 +1957,44 @@ export function DjTechRiderSection({
 // ==============================================================================
 export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayBeat, accentColor = '#ec4899', beats, onNotify }) {
   const [selectedLicense, setSelectedLicense] = useState(null);
+  const [licenseError, setLicenseError] = useState(null);
+  const [busyBeatKey, setBusyBeatKey] = useState(null);
   const sampleBeats = pickEditable(beats, CANONICAL_PRODUCER_BEATS);
+
+  const handleLicenseClick = async (b, tierKey, tierLabel, priceUsd) => {
+    setLicenseError(null);
+    const isObjectId = /^[a-f0-9]{24}$/i.test(String(b.id || ''));
+    if (!isObjectId) {
+      setSelectedLicense({ beat: b, tier: tierLabel, price: priceUsd });
+      onNotify && onNotify(`${tierLabel} contract generated for ${b.title}`);
+      return;
+    }
+    if (!tokenStore.get()) {
+      const msg = 'Sign in or register to license this beat and unlock 24-bit WAV stems.';
+      setLicenseError(msg);
+      onNotify && onNotify(msg);
+      return;
+    }
+    setBusyBeatKey(`${b.id}_${tierKey}`);
+    try {
+      const res = await beatsApi.purchaseBeat(b.id, { tier: tierKey, payment_method: 'wallet' });
+      setSelectedLicense({
+        beat: b,
+        tier: tierLabel,
+        price: priceUsd,
+        signatureHash: res?.signature_hash,
+        orderRef: res?.order_reference,
+        downloadUrls: res?.download_urls,
+      });
+      onNotify && onNotify(res?.message || `${tierLabel} licensed for ${b.title}`);
+    } catch (err) {
+      const msg = err?.message || 'Unable to complete beat license.';
+      setLicenseError(msg);
+      onNotify && onNotify(msg);
+    } finally {
+      setBusyBeatKey(null);
+    }
+  };
 
   return (
     <div style={{ padding: '20px 0' }} data-testid="producer-epk-beat-store">
@@ -1973,14 +2010,34 @@ export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayB
         </p>
       </div>
 
+      {licenseError && (
+        <div style={{ marginBottom: '18px', padding: '14px 18px', background: 'rgba(239,68,68,0.14)', border: '1px solid #ef4444', borderRadius: '4px', color: '#fecaca', fontSize: '13px' }}>
+          {licenseError}
+        </div>
+      )}
+
       {selectedLicense && (
         <div style={{ marginBottom: '18px', padding: '14px 18px', background: 'rgba(16,185,129,0.14)', border: '1px solid #10b981', borderRadius: '4px', color: '#ecfdf5', fontSize: '13px' }}>
-          ✓ License contract generated for <strong>{selectedLicense.beat.title}</strong> ({selectedLicense.tier} — {formatPrice(selectedLicense.price)}). Split Cascade registered at 50% Writer / 50% Producer.
+          ✓ License contract generated for <strong>{selectedLicense.beat.title}</strong> ({selectedLicense.tier} — {formatPrice(selectedLicense.price)}).
+          {selectedLicense.signatureHash && <> Contract: <code>{selectedLicense.signatureHash}</code>.</>}
+          {' '}Split Cascade registered at 50% Writer / 50% Producer.
+          {selectedLicense.downloadUrls && (
+            <div style={{ marginTop: '8px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {selectedLicense.downloadUrls.mp3 && <a href={normalizeMediaUrl(selectedLicense.downloadUrls.mp3)} target="_blank" rel="noreferrer" style={{ color: '#00f2fe', fontWeight: 800 }}>Download MP3</a>}
+              {selectedLicense.downloadUrls.wav && <a href={normalizeMediaUrl(selectedLicense.downloadUrls.wav)} target="_blank" rel="noreferrer" style={{ color: '#00f2fe', fontWeight: 800 }}>Download 24-Bit WAV</a>}
+              {selectedLicense.downloadUrls.stems && <a href={normalizeMediaUrl(selectedLicense.downloadUrls.stems)} target="_blank" rel="noreferrer" style={{ color: '#f472b6', fontWeight: 800 }}>Download Stems ZIP</a>}
+            </div>
+          )}
         </div>
       )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        {sampleBeats.map((b) => (
+        {sampleBeats.map((b) => {
+          const leasePrice = b.leaseUsd ?? b.lease_usd ?? 45;
+          const stemsPrice = b.stemsUsd ?? b.stems_usd ?? 180;
+          const buyoutPrice = b.buyoutUsd ?? b.buyout_usd ?? 750;
+          const isExclusiveSold = Boolean(b.exclusive_sold);
+          return (
           <div
             key={b.id}
             style={{
@@ -2002,8 +2059,8 @@ export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayB
                   id: b.id,
                   title: b.title,
                   bpm: b.bpm,
-                  key: b.key,
-                  audioUrl: b.audioUrl || resolveAudioStreamUrl(b.id || b.title),
+                  key: b.key || b.musical_key,
+                  audioUrl: normalizeMediaUrl(b.audioUrl || b.audio_url) || resolveAudioStreamUrl(b.id || b.title),
                   isrc: `KE-PRD-26-00${b.id}`,
                   badge: `🎹 Producer Beat • ${b.bpm || 120} BPM`
                 })}
@@ -2013,10 +2070,10 @@ export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayB
               </button>
               <div>
                 <h4 style={{ fontSize: '17px', fontWeight: 800, color: '#fff', margin: '0 0 4px' }}>
-                  {b.title}
+                  {b.title} {isExclusiveSold && <span style={{ fontSize: '10px', color: '#f87171', marginLeft: '6px' }}>[EXCLUSIVE SOLD]</span>}
                 </h4>
                 <div style={{ fontSize: '12px', color: '#94a3b8' }}>
-                  <strong style={{ color: accentColor }}>{b.bpm} BPM</strong> • Key: {b.key} • 24-Bit / 96kHz Master Stems Included
+                  <strong style={{ color: accentColor }}>{b.bpm} BPM</strong> • Key: {b.key || b.musical_key} • 24-Bit / 96kHz Master Stems Included
                 </div>
               </div>
             </div>
@@ -2024,7 +2081,8 @@ export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayB
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
               <button
                 type="button"
-                onClick={() => { setSelectedLicense({ beat: b, tier: 'MP3 Lease', price: b.leaseUsd }); onNotify && onNotify(`MP3 Lease contract generated for ${b.title}`); }}
+                disabled={isExclusiveSold || busyBeatKey === `${b.id}_lease`}
+                onClick={() => handleLicenseClick(b, 'lease', 'MP3 Lease', leasePrice)}
                 style={{
                   padding: '8px 14px',
                   background: 'rgba(255,255,255,0.05)',
@@ -2033,15 +2091,17 @@ export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayB
                   color: '#fff',
                   fontSize: '11.5px',
                   fontWeight: 700,
-                  cursor: 'pointer'
+                  cursor: isExclusiveSold ? 'not-allowed' : 'pointer',
+                  opacity: isExclusiveSold ? 0.45 : 1
                 }}
               >
-                MP3 Lease ({formatPrice(b.leaseUsd)})
+                MP3 Lease ({formatPrice(leasePrice)})
               </button>
 
               <button
                 type="button"
-                onClick={() => setSelectedLicense({ beat: b, tier: '24-Bit WAV Stems', price: b.stemsUsd })}
+                disabled={isExclusiveSold || busyBeatKey === `${b.id}_stems`}
+                onClick={() => handleLicenseClick(b, 'stems', '24-Bit WAV Stems', stemsPrice)}
                 style={{
                   padding: '8px 14px',
                   background: 'rgba(0, 240, 255, 0.1)',
@@ -2050,15 +2110,17 @@ export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayB
                   color: '#00f2fe',
                   fontSize: '11.5px',
                   fontWeight: 800,
-                  cursor: 'pointer'
+                  cursor: isExclusiveSold ? 'not-allowed' : 'pointer',
+                  opacity: isExclusiveSold ? 0.45 : 1
                 }}
               >
-                WAV Stems ({formatPrice(b.stemsUsd)})
+                WAV Stems ({formatPrice(stemsPrice)})
               </button>
 
               <button
                 type="button"
-                onClick={() => setSelectedLicense({ beat: b, tier: 'Exclusive Buyout', price: b.buyoutUsd })}
+                disabled={isExclusiveSold || busyBeatKey === `${b.id}_buyout`}
+                onClick={() => handleLicenseClick(b, 'buyout', 'Exclusive Buyout', buyoutPrice)}
                 style={{
                   padding: '8px 18px',
                   background: accentColor,
@@ -2067,14 +2129,16 @@ export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayB
                   borderRadius: '3px',
                   fontSize: '11.5px',
                   fontWeight: 900,
-                  cursor: 'pointer'
+                  cursor: isExclusiveSold ? 'not-allowed' : 'pointer',
+                  opacity: isExclusiveSold ? 0.45 : 1
                 }}
               >
-                Exclusive Buyout ({formatPrice(b.buyoutUsd)})
+                Exclusive Buyout ({formatPrice(buyoutPrice)})
               </button>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

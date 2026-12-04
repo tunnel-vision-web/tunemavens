@@ -1119,6 +1119,16 @@ Would you like me to inspect your ISRC/ISWC mapping to make sure no royalties ar
     };
   }
 
+  if (q.includes('beat') || q.includes('stems') || q.includes('buyout') || q.includes('lease') || q.includes('producer') || activeTab === 'beat-marketplace') {
+    return {
+      reply: `On the **Producer Beat Marketplace** (synced across **TuneStream** and **TuneMavens**), producers upload instrumentals with **separated Cover Artwork** and a live **Background Upload Tracker** for Preview Audio, 24-Bit WAV Master, and Multitrack Stems ZIP.\n\nPublished beats sync automatically to the **Producer EPK**. Licensing enforces sign-on, onboarding, and **TM Credits** checkout (M-Pesa / Card), generating a **SIG-SHA256 Beat License Contract** and unlocking instant stem downloads.`,
+      suggestedActions: [
+        { label: 'Open Beat Marketplace', tab: 'beat-marketplace' },
+        { label: 'Knowledge Base', link: '/#/help' }
+      ]
+    };
+  }
+
   if (q.includes('credit') || q.includes('balance') || q.includes('wallet')) {
     return {
       reply: `Your universal balance currently stands at **${memory.creditsBalance} Universal Credits**.

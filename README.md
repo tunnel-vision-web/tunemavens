@@ -267,3 +267,13 @@ npm test
 - **Artist Roster Profile Image Upload:** Replaced external avatar URL inputs with direct image file uploads (`/api/storage/upload`, `folder='avatars'`) in `ArtistRosterSelector.jsx` and `LabelTeamRosterPanel.jsx`, with workspace-scoped `POST`/`PUT`/`DELETE /api/catalog/artists`.
 - **Centralized Error Logging:** `POST /api/bugs/error-log` (and admin `GET /api/bugs/error-logs`) captures runtime errors from `portal`, `syncmavens`, `tunestream`, and `Catalogue Machine`.
 - **Explicit Badge:** `ExplicitBadge` renders `explicit` cleanly across Portal and TuneStream.
+
+## Producer Persona, Beat Marketplace & Producer EPK Reconciliation
+
+- **First-Class Producer Role & Onboarding:** Preserved `"producer"` in `backend/routes/auth_router.py` (`normalize_role`, `DEFAULT_APPS_BY_ROLE`, `ROLE_DEMO_PROFILES`, `role_to_portal="producers"`) and added `Producer / Beatmaker` to `RegisterView.jsx` (Portal & TuneStream), Portal `App.jsx` (`roleAllowed`, `visibleKeys`), and TuneStream `PERSONA_ROLES`.
+- **Beat Marketplace (`backend/routes/beats_router.py`, `BeatMarketplace.jsx` in Portal & TuneStream):**
+  - Endpoints under `/api/beats` and `/api/producer/beats` (`GET`, `POST`, `PUT`, `DELETE`, `POST /{id}/purchase`, `GET /{id}/download`, `GET /my/purchases`).
+  - Separated **Cover Artwork Studio** (`EPK Gradient`, `Upload Artwork`, `AI Cover Art`) from background-tracked **Preview Audio**, **24-Bit WAV Master**, and **Multitrack Stems ZIP** uploads with a live floating **Beat & Artwork Upload Tracker**.
+  - Enforces sign-on (`401`), onboarding/email verification (`403`), Unified TM Credits wallet settlement (`1 USD = 100 Credits`, `402` prompting M-Pesa/Card top-up), `SIG-SHA256` `beat_license` contract generation (`backend/services/contract_templates.py`), `90% Producer / 10% Platform` Split Cascade distribution, idempotent re-purchase, and `exclusive_sold` buyout locking (`403`).
+- **Producer EPK Reconciliation (`epk_router.py`, `PersonaEpkSections.jsx`):** `GET /api/epk/{subdomain}` queries `db.producer_beats` live and reconciles beats/tracks onto Producer EPKs; `ProducerBeatStoreSection` executes real `beatsApi.purchaseBeat` transactions with contract hashes and stem download links.
+- **Help, Guides & Ask AI:** Updated `helpArticles.js`, `howToGuides.js`, `userLifecycleMemory.js`, and `backend/routes/support_router.py` for Beat Marketplace, stem licensing, separated artwork, and upload tracker workflows.

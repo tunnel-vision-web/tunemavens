@@ -29,7 +29,8 @@ from pydantic import BaseModel
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 DEFAULT_APPS_BY_ROLE = {
-    "creator": ["epk-builder", "catalog-porting", "split-cascade"],
+    "creator": ["epk-builder", "catalog-porting", "split-cascade", "beat-marketplace"],
+    "producer": ["epk-builder", "catalog-porting", "split-cascade", "beat-marketplace", "sync-marketplace", "escrow-contracts"],
     "podcaster": ["podcaster-studio", "podcaster-episodes", "podcaster-epk", "split-cascade", "corporate-ads"],
     "label": ["catalog-porting", "split-cascade", "publishing-election", "distribution-election", "sync-marketplace", "label-team"],
     "dj": ["djpool", "tunemavens-library"],
@@ -55,6 +56,11 @@ ROLE_DEMO_PROFILES = {
         "email": "creator_member@tunemavens.com",
         "name": "Aisha Okoro",
         "brand_name": "Okoro Sounds",
+    },
+    "producer": {
+        "email": "producer_demo@tunemavens.com",
+        "name": "Brian Omondi",
+        "brand_name": "Omondi Sound Lab",
     },
     "podcaster": {
         "email": "podcaster_demo@tunemavens.com",
@@ -113,7 +119,9 @@ def normalize_role(r: str) -> str:
     if not r:
         return "creator"
     r_lower = r.lower().strip()
-    if r_lower in ("artist", "producer", "creator", "creators"):
+    if r_lower in ("producer", "producers", "beatmaker", "beatmakers"):
+        return "producer"
+    if r_lower in ("artist", "creator", "creators"):
         return "creator"
     if r_lower in ("record label", "label", "labels"):
         return "label"
@@ -168,6 +176,7 @@ def _to_public(user: dict) -> UserPublic:
     )
     role_to_portal = {
         "creator": "artists",
+        "producer": "producers",
         "dj": "djs",
         "label": "labels",
         "supervisor": "producers",

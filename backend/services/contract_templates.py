@@ -543,6 +543,62 @@ def ip_attribution_clearance_template(context: dict) -> tuple[str, list[dict]]:
     return title, clauses
 
 
+def beat_license_template(context: dict) -> tuple[str, list[dict]]:
+    beat_title = context.get("beat_title", "Untitled Beat")
+    producer_name = context.get("producer_name", "Producer")
+    buyer_name = context.get("buyer_name", "Licensee")
+    tier_label = context.get("tier_label", "MP3 Lease")
+    tier_key = context.get("tier", "lease")
+    price_usd = context.get("price_usd", 45.0)
+    bpm = context.get("bpm", 120)
+    musical_key = context.get("musical_key", "C Minor")
+    is_exclusive = tier_key == "buyout"
+
+    title = f"Beat License Agreement — {beat_title} ({tier_label})"
+    clauses = [
+        {
+            "key": "license_grant",
+            "title": "1. Grant of License & Scope",
+            "body": (
+                f"{producer_name} ('Licensor') grants {buyer_name} ('Licensee') a "
+                f"{'exclusive, worldwide, perpetual' if is_exclusive else 'non-exclusive, worldwide'} "
+                f"license to record, distribute, and perform the instrumental '{beat_title}' "
+                f"({bpm} BPM, {musical_key}) under the '{tier_label}' tier (${price_usd:.2f} USD)."
+            ),
+            "editable": False,
+            "non_negotiable_reason": "Core license grant.",
+        },
+        {
+            "key": "deliverables",
+            "title": "2. Master Audio & Stem Deliverables",
+            "body": (
+                "Deliverables unlocked upon payment: "
+                + ("Tagged/Untagged Master MP3." if tier_key == "lease" else "24-Bit / 96kHz Uncompressed WAV Master + Full Multitrack Stems ZIP.")
+            ),
+            "editable": False,
+            "non_negotiable_reason": "Tier deliverable specification.",
+        },
+        {
+            "key": "publishing_splits",
+            "title": "3. Publishing & Split Cascade Registration",
+            "body": (
+                "Publishing ownership is automatically registered at 50% Writer/Vocalist and 50% Producer "
+                "via TuneMavens Split Cascade, unless superseded by an executed Exclusive Buyout addendum."
+            ),
+            "editable": False,
+            "non_negotiable_reason": "Automated Split Cascade governance.",
+        },
+        {
+            "key": "electronic_execution",
+            "title": "4. Electronic Execution & Cryptographic Verification",
+            "body": "Settled via TuneLedger unified credits with SHA-256 signature verification.",
+            "editable": False,
+            "non_negotiable_reason": "Standard electronic execution clause.",
+        },
+    ]
+    return title, clauses
+
+
 TEMPLATES = {
     "publishing": publishing_template,
     "distribution": distribution_template,
@@ -550,6 +606,7 @@ TEMPLATES = {
     "dj_mix_clearance": dj_mix_clearance_template,
     "dj_remix_clearance": dj_remix_clearance_template,
     "ip_attribution_clearance": ip_attribution_clearance_template,
+    "beat_license": beat_license_template,
 }
 
 

@@ -44,6 +44,7 @@ import ToursView from './views/landing/ToursView.jsx';
 import CreatorEpkView from './views/creator/CreatorEpkView.jsx';
 import CreatorProfileView from './components/creator/CreatorProfileView.jsx';
 import SyncMarketplacePanel from './components/sync/SyncMarketplacePanel.jsx';
+import BeatMarketplace from './components/producer/BeatMarketplace.jsx';
 import CreditReloadModal from './components/common/CreditReloadModal.jsx';
 import LiveEventsSection from './components/events/LiveEventsSection.jsx';
 import { RiTicket2Fill } from 'react-icons/ri';
@@ -77,6 +78,7 @@ export const PERSONA_ROLES = [
   { id: 'admin', label: 'Administrator', shortLabel: 'Admin', shortDesc: 'All 14 apps & admin panels', icon: RiShieldFill, color: '#38bdf8' },
   { id: 'affiliate', label: 'Affiliate Partner', shortLabel: 'Affiliate', shortDesc: 'Links, Matrix & Payouts', icon: RiExchangeDollarLine, color: '#22d3ee' },
   { id: 'creator', label: 'Creator / Artist', shortLabel: 'Creator', shortDesc: 'EPK, Catalog, Splits', icon: RiMusicLine, color: '#22d3ee' },
+  { id: 'producer', label: 'Producer / Beatmaker', shortLabel: 'Producer', shortDesc: 'Beats, Stems, EPK & Splits', icon: RiDiscFill, color: '#ec4899' },
   { id: 'podcaster', label: 'Podcaster / Show Host', shortLabel: 'Podcaster', shortDesc: 'Shows, Episodes, EPK & Ads', icon: RiMicFill, color: '#ec4899' },
   { id: 'vc', label: 'Tour Venture Capital (VC)', shortLabel: 'VC / Investor', shortDesc: 'Tour Vault, Syndicates & Telemetry', icon: RiFundsBoxFill, color: '#00f2fe' },
   { id: 'label', label: 'Record Label', shortLabel: 'Label', shortDesc: 'Roster, Rights, Splits & Sync', icon: RiFolderMusicLine, color: '#a855f7' },
@@ -561,6 +563,8 @@ function AppContent() {
           <Route path="/vc-capital" element={<Navigate to="/tour-capital" replace />} />
           <Route path="/stream" element={<PlayerDashboard sessionUser={sessionUser} onPlayGlobalTrack={handlePlayGlobalTrack} initialTab="home" onLogout={handleLogout} />} />
           <Route path="/dj-mixes" element={<PlayerDashboard sessionUser={sessionUser} onPlayGlobalTrack={handlePlayGlobalTrack} initialTab="dj-mixes" onLogout={handleLogout} />} />
+          <Route path="/beats" element={<PlayerDashboard sessionUser={sessionUser} onPlayGlobalTrack={handlePlayGlobalTrack} initialTab="beat-marketplace" onLogout={handleLogout} />} />
+          <Route path="/beat-marketplace" element={<PlayerDashboard sessionUser={sessionUser} onPlayGlobalTrack={handlePlayGlobalTrack} initialTab="beat-marketplace" onLogout={handleLogout} />} />
           <Route path="/singles" element={<PlayerDashboard sessionUser={sessionUser} onPlayGlobalTrack={handlePlayGlobalTrack} initialTab="singles" onLogout={handleLogout} />} />
           <Route path="/artists" element={<PlayerDashboard sessionUser={sessionUser} onPlayGlobalTrack={handlePlayGlobalTrack} initialTab="artists" onLogout={handleLogout} />} />
           <Route path="/catalog" element={<PlayerDashboard sessionUser={sessionUser} onPlayGlobalTrack={handlePlayGlobalTrack} initialTab="my-catalog" onLogout={handleLogout} />} />
@@ -4794,13 +4798,14 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
     } else if (userRole === 'corporate' || userRole === 'media_house') {
       add('Brand & Media Campaigns', { id: 'corporate', label: 'Audio Ad Flights & Vault', icon: RiBriefcaseLine, color: '#f97316', badge: 'BRAND' });
       add('Brand & Media Campaigns', { id: 'sync-marketplace', label: 'Sync & Broadcast Rights', icon: RiCompass3Line, color: '#10b981' });
-    } else if (userRole === 'creator' || userRole === 'dj') {
-      add('Creator & DJ Studio', { id: 'upload', label: 'Upload Track / DJ Mix', icon: RiUpload2Line, color: '#10b981', badge: 'UPLOAD' });
-      add('Creator & DJ Studio', { id: 'my-catalog', label: 'My Catalog & IP Splits', icon: RiFolderMusicLine, color: '#00f2fe' });
+    } else if (userRole === 'creator' || userRole === 'dj' || userRole === 'producer') {
+      add('Creator & Producer Studio', { id: 'beat-marketplace', label: 'Beat Marketplace', icon: RiDiscFill, color: '#ec4899', badge: 'BEATS' });
+      add('Creator & Producer Studio', { id: 'upload', label: 'Upload Track / DJ Mix', icon: RiUpload2Line, color: '#10b981', badge: 'UPLOAD' });
+      add('Creator & Producer Studio', { id: 'my-catalog', label: 'My Catalog & IP Splits', icon: RiFolderMusicLine, color: '#00f2fe' });
       if (userRole === 'dj') {
-        add('Creator & DJ Studio', { id: 'dj-mixes', label: 'DJ Mixes & Clearance', icon: RiDiscFill, color: '#f59e0b', badge: 'DJ' });
+        add('Creator & Producer Studio', { id: 'dj-mixes', label: 'DJ Mixes & Clearance', icon: RiDiscFill, color: '#f59e0b', badge: 'DJ' });
       }
-      add('Creator & DJ Studio', { id: 'tips', label: 'Creator Tips & Payouts', icon: RiCoinsFill, color: '#ec4899' });
+      add('Creator & Producer Studio', { id: 'tips', label: 'Creator Tips & Payouts', icon: RiCoinsFill, color: '#ec4899' });
     }
 
     if (userRole === 'podcaster' || activeTab === 'podcaster-studio') {
@@ -4808,6 +4813,7 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
     }
     add('Discover & Stream', { id: 'home', label: 'For You & Mixes', icon: RiHomeFill });
     add('Discover & Stream', { id: 'explore', label: 'Explore & Stream', icon: RiCompass3Line });
+    add('Discover & Stream', { id: 'beat-marketplace', label: 'Beat Marketplace', icon: RiDiscFill, color: '#ec4899', badge: 'BEATS' });
     add('Discover & Stream', { id: 'dj-mixes', label: 'DJ Mixes & Sets', icon: RiDiscFill, color: '#00f2fe', badge: 'MIXES' });
     add('Discover & Stream', { id: 'podcasts', label: 'Podcasts & Shows', icon: RiMicFill, color: '#10b981', badge: 'PODCASTS' });
     add('Discover & Stream', { id: 'radio', label: 'Live Radio Node', icon: RiRadioLine });
@@ -5241,6 +5247,18 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
             onOpenCreditReload={() => setIsCreditReloadOpen(true)}
           />
         );
+      case 'beat-marketplace':
+        return (
+          <BeatMarketplace
+            sessionUser={activeUser}
+            userCredits={userCredits}
+            setUserCredits={setUserCredits}
+            onPlayTrack={handleTrackSelect}
+            onOpenCreditReload={() => setIsCreditReloadOpen(true)}
+            onRequireAuth={() => navigate('/login')}
+            appMode="tunestream"
+          />
+        );
       case 'vc-discover':
         return <VcDiscoverCreatorsApp sessionUser={activeUser} onNavigateTab={setActiveTab} />;
       case 'podcaster-studio':
@@ -5543,6 +5561,7 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
                     blog: 'Editorial & Community Forum',
                     settings: 'Listener Taste & Audio Preferences',
                     'dj-mixes': 'DJ Mixes & Clearance Hub',
+                    'beat-marketplace': 'Producer Beat Marketplace & Stem Store',
                     podcasts: 'Podcasts & Shows',
                     'podcaster-studio': 'Podcaster Studio & EPK',
                     upload: 'Upload Track / DJ Mix',

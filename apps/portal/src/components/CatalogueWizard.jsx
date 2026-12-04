@@ -1223,7 +1223,8 @@ export default function CatalogueWizard({
                 { id: 'Album', label: 'Studio Album', icon: '💿', desc: '8+ Master Tracks' },
                 { id: 'EP', label: 'Extended Play (EP)', icon: '🎵', desc: '4 - 7 Master Tracks' },
                 { id: 'Single', label: 'Master Single', icon: '🔥', desc: '1 - 3 Master Tracks' },
-                { id: 'Mixtape', label: 'DJ / Live Mixtape', icon: '📼', desc: 'Continuous mix or tape' }
+                { id: 'Mixtape', label: 'DJ / Live Mixtape', icon: '📼', desc: 'Continuous mix or tape' },
+                { id: 'Beat Pack', label: 'Producer Beat Pack', icon: '🎹', desc: 'Beats, Stems & Licensing' }
               ].map(opt => {
                 const isSelected = releaseType === opt.id;
                 return (
