@@ -192,6 +192,7 @@ export default function HiFiAudioPlayer({
 
   const [audioMissingError, setAudioMissingError] = useState('');
   const audioRef = useRef(null);
+  const playEventLoggedRef = useRef(false);
   const isDraggingRef = useRef(false);
   const dragStartRef = useRef({ mouseX: 0, mouseY: 0, posX: 0, posY: 0 });
 
@@ -242,6 +243,7 @@ export default function HiFiAudioPlayer({
       audio.src = streamSrc;
       audio.currentTime = 0;
       setPlaybackProgress(0);
+      playEventLoggedRef.current = false;
       setPreviewLimitReached(false);
       setIsMutedForAutoplay(false);
       setAudioMissingError('');
@@ -340,6 +342,20 @@ export default function HiFiAudioPlayer({
     if (!audio) return;
     const current = audio.currentTime;
     setPlaybackProgress(Math.floor(current));
+
+    // Verified play: report once per track after 30s of listening (backend applies anti-fraud + payouts)
+    if (current >= 30 && !playEventLoggedRef.current && currentTrack) {
+      playEventLoggedRef.current = true;
+      try {
+        const evtTrackId = String(currentTrack.is_dj_mix ? (currentTrack.id || currentTrack.isrc) : (currentTrack.isrc || currentTrack.id));
+        const authTok = tokenStore.get();
+        fetch(`${getApiBase()}/api/stream/event`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...(authTok ? { Authorization: `Bearer ${authTok}` } : {}) },
+          body: JSON.stringify({ track_id: evtTrackId, duration_listened_sec: Math.floor(current) })
+        }).catch(() => {});
+      } catch (_) {}
+    }
 
     if (!isRegistered && current >= PREVIEW_LIMIT) {
       audio.pause();

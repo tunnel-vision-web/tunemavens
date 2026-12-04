@@ -558,6 +558,32 @@ def get_public_epk(subdomain: str, response: Response):
 
     DEFAULT_DJ_ART = "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80"
 
+    def _fmt_plays(n: int) -> str:
+        n = int(n or 0)
+        if n >= 1_000_000:
+            return f"{n / 1_000_000:.1f}M".replace(".0M", "M")
+        if n >= 1_000:
+            return f"{n / 1_000:.1f}K".replace(".0K", "K")
+        return str(n)
+
+    def _play_counts(id_list) -> dict:
+        """Verified (>=30s, non-fraud) plays from db.stream_events keyed by track_id."""
+        ids = list({str(x) for x in id_list if x})
+        if not ids:
+            return {}
+        try:
+            rows = db.stream_events.aggregate([
+                {"$match": {"track_id": {"$in": ids}, "is_qualified_play": True}},
+                {"$group": {"_id": "$track_id", "n": {"$sum": 1}}},
+            ])
+            return {r["_id"]: int(r["n"]) for r in rows}
+        except Exception:
+            return {}
+
+    mix_play_counts = _play_counts(
+        [str(m.get("_id")) for m in creator_mixes] + [m.get("title") for m in creator_mixes]
+    )
+
     def _safe_dj_art(raw: Optional[str]) -> str:
         val = (raw or "").strip()
         if not val or "default_dj_mix.jpg" in val or val.startswith(("blob:", "data:")):
@@ -568,6 +594,7 @@ def get_public_epk(subdomain: str, response: Response):
     for m in creator_mixes:
         art = _safe_dj_art(m.get("artwork_url") or m.get("cover_image_url"))
         aud = _norm_epk_media(m.get("audio_url") or "")
+        mix_plays = int(m.get("plays_count") or 0) + mix_play_counts.get(str(m.get("_id")), 0) + mix_play_counts.get(m.get("title") or "", 0)
         serialized_mixes.append({
             "id": str(m.get("_id")),
             "title": m.get("title"),
@@ -580,6 +607,8 @@ def get_public_epk(subdomain: str, response: Response):
             "price_credits": int(m.get("price_credits") or 500),
             "audio_url": aud,
             "artwork_url": art,
+            "plays_count": mix_plays,
+            "streams": _fmt_plays(mix_plays),
             "is_original_ip_only": bool(m.get("is_original_ip_only", False)),
             "sale_locked": bool(m.get("sale_locked", True)),
             "status": m.get("status", "published_for_sale"),
@@ -645,7 +674,8 @@ def get_public_epk(subdomain: str, response: Response):
                 "dj_name": sm["dj_name"],
                 "isrc": f"MIX-DJ-{sm['id'][-6:]}",
                 "duration": sm["duration"],
-                "streams": "18.4K",
+                "streams": sm["streams"],
+                "plays_count": sm["plays_count"],
                 "release": "DJ Mix 2026",
                 "priceCredits": sm["price_credits"],
                 "price_credits": sm["price_credits"],
@@ -689,7 +719,7 @@ def get_public_epk(subdomain: str, response: Response):
                     "type": "DJ MIX",
                     "cover": sm["artwork_url"],
                     "tracksCount": len(sm.get("tracklist", [])) or 1,
-                    "streams": "18.4K",
+                    "streams": sm["streams"],
                     "priceCredits": sm["price_credits"],
                     "isrc": f"ALB-DJ-{sm['id'][-6:]}",
                     "is_dj_mix": True

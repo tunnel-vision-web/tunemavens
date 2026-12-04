@@ -4638,10 +4638,10 @@ Direct Management Contact: mgmt@intermaven.io`
                               )}
                             </div>
 
-                            <h4 style={{ margin: '2px 0 4px', fontSize: '1rem', fontWeight: 800, color: isLight ? '#0f172a' : '#fff', lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</h4>
+                            <h4 title={t.title} style={{ margin: '4px 0', fontSize: '1rem', fontWeight: 800, color: isLight ? '#0f172a' : '#fff', lineHeight: 1.3, whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{t.title}</h4>
                             <div style={{ fontSize: '0.74rem', color: isLight ? '#64748b' : '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                               <span>ISRC: {t.isrc}</span>
-                              <span>{t.streams} plays</span>
+                              <span data-testid="featured-play-count">{(t.streams !== undefined && t.streams !== null && t.streams !== '') ? t.streams : (t.plays_count ?? 0)} plays</span>
                             </div>
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '12px' }}>
@@ -4808,10 +4808,10 @@ Direct Management Contact: mgmt@intermaven.io`
                             )}
                           </div>
 
-                          <h4 style={{ margin: '4px 0', fontSize: '1.05rem', fontWeight: 800, color: isLight ? '#0f172a' : '#fff', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</h4>
+                          <h4 title={t.title} style={{ margin: '4px 0', fontSize: '1.05rem', fontWeight: 800, color: isLight ? '#0f172a' : '#fff', lineHeight: 1.3, whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{t.title}</h4>
                           <div style={{ fontSize: '0.75rem', color: isLight ? '#64748b' : '#94a3b8', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <span>ISRC: {t.isrc}</span>
-                            <span>{t.streams} plays</span>
+                            <span data-testid="featured-play-count">{(t.streams !== undefined && t.streams !== null && t.streams !== '') ? t.streams : (t.plays_count ?? 0)} plays</span>
                           </div>
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '14px' }}>

@@ -280,8 +280,42 @@ def test_demo_login_and_ghost_token_blocked_in_production():
         cfg.ENV = prev_env
 
 
+def test_dj_epk_mix_play_counts_from_verified_stream_events():
+    from routes.epk_router import router as epk_router
+    epk_app = FastAPI()
+    epk_app.include_router(epk_router)
+    epk_app.include_router(stream_router)
+    c = TestClient(epk_app)
+
+    mix_id = ObjectId()
+    db.dj_mixes.insert_one({
+        "_id": mix_id, "title": "A Very Long DJ Mix Title That Used To Be Cut Off Vol 20 Wenyeji Biz Mix 2026",
+        "dj_name": "DJ Plays", "subdomain": "djplaystest", "audio_url": "/uploads/audio/e2e_master.mp3",
+        "artwork_url": "/uploads/artwork/x.png",
+    })
+    db.epks.insert_one({"subdomain": "djplaystest", "artist_name": "DJ Plays", "creator_type": "dj"})
+
+    # No plays yet -> real zero (never blank / never a fake 18.4K)
+    d0 = c.get("/api/epk/public/djplaystest").json()
+    assert d0["dj_mixes"][0]["plays_count"] == 0 and d0["dj_mixes"][0]["streams"] == "0"
+
+    # 3 verified (>=30s) plays from different listeners + 1 partial (<30s) that must NOT count
+    for i, secs in enumerate((45, 61, 33, 12)):
+        db.stream_events.insert_one({
+            "track_id": str(mix_id), "listener_id": f"l{i}", "client_ip": f"10.0.0.{i}",
+            "duration_listened_sec": float(secs), "is_qualified_play": secs >= 30, "fraud_flag": None,
+            "timestamp": datetime.now(timezone.utc),
+        })
+    d1 = c.get("/api/epk/public/djplaystest").json()
+    mix = d1["dj_mixes"][0]
+    assert mix["plays_count"] == 3 and mix["streams"] == "3"
+    assert d1["tracks"][0]["streams"] == "3"  # featured cards read this field
+    assert "18.4K" not in str(d1["albums"])
+
+
 if __name__ == "__main__":
     test_full_stream_download_rent_protocols()
     test_login_and_upload_to_stream_chain_for_every_persona()
     test_demo_login_and_ghost_token_blocked_in_production()
+    test_dj_epk_mix_play_counts_from_verified_stream_events()
     print("ALL_STREAM_COMMERCE_PROTOCOL_ASSERTIONS_PASSED")
