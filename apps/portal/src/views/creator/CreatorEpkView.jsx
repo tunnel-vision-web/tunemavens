@@ -10379,6 +10379,11 @@ Direct Management Contact: mgmt@intermaven.io`
                     <span style={{ fontSize: '0.68rem', color: isLight ? '#64748b' : '#94a3b8' }}>
                       Track {playlistIndex + 1} of {currentPlaylistTracks.length}
                     </span>
+                    {!isRegistered && (
+                      <span data-testid="epk-player-preview-badge" style={{ background: 'rgba(245, 158, 11, 0.16)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.45)', padding: '1px 6px', borderRadius: '3px', fontSize: '0.62rem', fontWeight: 900 }}>
+                        30s Preview Limit
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -10415,8 +10420,8 @@ Direct Management Contact: mgmt@intermaven.io`
                     onChange={(e) => handleSeek(Number(e.target.value))}
                     style={{ flex: 1, accentColor: effectiveAccent, cursor: 'pointer', height: '4px' }}
                   />
-                  <span style={{ fontSize: '0.72rem', color: isLight ? '#64748b' : '#94a3b8', fontFamily: 'monospace', minWidth: '32px', textAlign: 'right' }}>
-                    {!isRegistered ? '0:30' : `${Math.floor((trackDuration || 210) / 60)}:${('0' + ((trackDuration || 210) % 60)).slice(-2)}`}
+                  <span style={{ fontSize: '0.72rem', color: !isRegistered ? '#f59e0b' : (isLight ? '#64748b' : '#94a3b8'), fontFamily: 'monospace', minWidth: '72px', textAlign: 'right', fontWeight: !isRegistered ? 800 : 400 }}>
+                    {!isRegistered ? '0:30 (Preview)' : `${Math.floor((trackDuration || 210) / 60)}:${('0' + ((trackDuration || 210) % 60)).slice(-2)}`}
                   </span>
                 </div>
               </div>
@@ -10597,6 +10602,58 @@ Direct Management Contact: mgmt@intermaven.io`
                   <strong>Master Audio Unavailable:</strong> {audioMissingError}
                 </div>
               )}
+
+              {/* Strict TuneStream CTAs: Buy, Download, Register */}
+              <div data-testid="epk-player-ctas" style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (creatorType === 'producer') {
+                      setActiveTab('beat-store')
+                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                    } else if (currentTrack) {
+                      handlePurchaseTrackWithCredits(currentTrack)
+                    }
+                  }}
+                  style={{ flex: 1, minWidth: '90px', background: effectiveAccent, color: '#050914', border: 'none', borderRadius: '3px', padding: '6px 10px', fontSize: '0.72rem', fontWeight: 900, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
+                >
+                  <RiCoinsFill size={13} />
+                  {creatorType === 'dj' ? `Buy Mix (${currentTrack?.priceCredits || 500} Cr)` : creatorType === 'producer' ? 'License Beat' : `Buy (${currentTrack?.priceCredits || 50} Cr)`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isRegistered) {
+                      showToast('Sign up free or purchase to download 24-bit lossless masters.', 'info')
+                      navigate('/register')
+                      return
+                    }
+                    const dlUrl = resolveAudioStreamUrl(currentTrack)
+                    if (dlUrl) {
+                      const a = document.createElement('a')
+                      a.href = dlUrl
+                      a.download = `${currentTrack?.title || 'master'}.wav`
+                      a.target = '_blank'
+                      document.body.appendChild(a)
+                      a.click()
+                      a.remove()
+                    }
+                  }}
+                  style={{ flex: 1, minWidth: '85px', background: 'rgba(255,255,255,0.08)', color: isLight ? '#0f172a' : '#fff', border: '1px solid rgba(255,255,255,0.18)', borderRadius: '3px', padding: '6px 10px', fontSize: '0.72rem', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
+                >
+                  <RiDownloadFill size={13} /> Download
+                </button>
+                {!isRegistered && (
+                  <button
+                    type="button"
+                    data-testid="epk-player-register-cta"
+                    onClick={() => navigate('/register')}
+                    style={{ flex: 1, minWidth: '95px', background: '#22c55e', color: '#04120c', border: 'none', borderRadius: '3px', padding: '6px 10px', fontSize: '0.72rem', fontWeight: 900, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
+                  >
+                    <RiUserAddFill size={13} /> Register Free
+                  </button>
+                )}
+              </div>
 
               {/* Volume & TuneStream Engine Status */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', paddingTop: '4px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
