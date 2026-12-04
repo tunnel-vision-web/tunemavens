@@ -5034,7 +5034,16 @@ Direct Management Contact: mgmt@intermaven.io`
               {paginatedAlbums.map(a => (
                 <div key={a.id} style={{ background: isLight ? 'rgba(0,0,0,0.02)' : 'rgba(0,0,0,0.4)', border: isLight ? '1px solid rgba(0,0,0,0.08)' : '1px solid rgba(255,255,255,0.08)', padding: '20px', borderRadius: '4px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
-                    <img src={a.cover} alt={a.title} style={{ width: '100%', height: '220px', objectFit: 'cover', borderRadius: '3px', marginBottom: '14px' }} />
+                    <img
+                      src={normalizeMediaUrl(a.cover) || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800'}
+                      alt={a.title}
+                      onError={(e) => {
+                        if (e.currentTarget.dataset.fallback) return;
+                        e.currentTarget.dataset.fallback = 'true';
+                        e.currentTarget.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800';
+                      }}
+                      style={{ width: '100%', height: '220px', objectFit: 'cover', borderRadius: '3px', marginBottom: '14px' }}
+                    />
                     <span style={{ fontSize: '0.75rem', color: effectiveAccent, fontWeight: 700, textTransform: 'uppercase' }}>{a.type} • {a.year}</span>
                     <h3 style={{ margin: '4px 0 6px', fontSize: '1.2rem', fontWeight: 800, color: isLight ? '#0f172a' : '#fff' }}>{a.title}</h3>
                     <div style={{ fontSize: '0.8rem', color: isLight ? '#64748b' : '#94a3b8' }}>{a.tracksCount} Tracks • {a.streams} Streams</div>
@@ -10199,8 +10208,13 @@ Direct Management Contact: mgmt@intermaven.io`
           {isPlayerMinimized ? (
             <div style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '10px' }}>
               <img
-                src={currentTrack?.coverArt || 'https://picsum.photos/seed/track_art/400'}
+                src={normalizeMediaUrl(currentTrack?.coverArt) || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800'}
                 alt={currentTrack?.title}
+                onError={(e) => {
+                  if (e.currentTarget.dataset.fallback) return;
+                  e.currentTarget.dataset.fallback = 'true';
+                  e.currentTarget.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800';
+                }}
                 style={{ width: '36px', height: '36px', borderRadius: '3px', objectFit: 'cover', border: `1px solid ${effectiveAccent}44` }}
               />
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -10322,8 +10336,13 @@ Direct Management Contact: mgmt@intermaven.io`
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: isLight ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px', padding: '10px 12px' }}>
                 <div style={{ position: 'relative' }}>
                   <img
-                    src={currentTrack?.coverArt || 'https://picsum.photos/seed/track_art/400'}
+                    src={normalizeMediaUrl(currentTrack?.coverArt) || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800'}
                     alt={currentTrack?.title}
+                    onError={(e) => {
+                      if (e.currentTarget.dataset.fallback) return;
+                      e.currentTarget.dataset.fallback = 'true';
+                      e.currentTarget.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800';
+                    }}
                     style={{
                       width: '52px',
                       height: '52px',

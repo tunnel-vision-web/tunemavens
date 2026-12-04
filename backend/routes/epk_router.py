@@ -662,9 +662,12 @@ def get_public_epk(subdomain: str, response: Response):
     mix_by_title = {(sm.get("title") or "").strip().lower(): sm for sm in serialized_mixes}
     reconciled_albums = []
     seen_album_titles = set()
+    ndufo_template_titles = {"nairobi cyberwave (deluxe lp)", "rift valley soundscapes", "afro-synth cascade", "midnight mara starlight"}
     for alb in existing_albums:
         a_copy = dict(alb)
         t_key = (a_copy.get("title") or "").strip().lower()
+        if merged.get("creator_type") == "dj" and clean_subdomain != "ndufo" and t_key in ndufo_template_titles:
+            continue
         if t_key in mix_by_title and mix_by_title[t_key].get("artwork_url"):
             a_copy["cover"] = mix_by_title[t_key]["artwork_url"]
         elif a_copy.get("cover") or a_copy.get("coverArt"):
