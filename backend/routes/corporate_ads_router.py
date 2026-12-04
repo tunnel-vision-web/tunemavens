@@ -146,7 +146,7 @@ def seed_default_ad_rates_if_empty():
         
         # Also seed sample campaigns if empty
         camp_count = db.corporate_ad_campaigns.count_documents({})
-        if camp_count == 0:
+        if False:  # Demo campaign auto-seeding disabled
             sample_campaigns = [
                 {
                     "brand_name": "Safaricom Neon Beats",

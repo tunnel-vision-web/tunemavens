@@ -475,19 +475,7 @@ def init_affiliate_seed_data():
             })
             logger.info("Initialized affiliate compensation matrix configuration.")
 
-        # Seed Affiliates
-        if db.affiliates.count_documents({}) == 0:
-            db.affiliates.insert_many(DEMO_AFFILIATES)
-            logger.info("Seeded initial affiliate profiles.")
-
-        # Seed Conversions
-        if db.affiliate_conversions.count_documents({}) == 0:
-            db.affiliate_conversions.insert_many(DEMO_CONVERSIONS)
-            logger.info("Seeded initial affiliate conversions ledger.")
-
-        # Seed Linked Users
-        if db.affiliate_linked_users.count_documents({}) == 0:
-            db.affiliate_linked_users.insert_many(DEMO_LINKED_USERS)
+        # Demo affiliate/conversion/linked-user auto-seeding removed; only matrix config is initialized.
             logger.info("Seeded initial affiliate linked network roster.")
     except Exception as e:
         logger.warning(f"Affiliate seed data warning: {e}")

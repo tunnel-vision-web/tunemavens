@@ -209,61 +209,8 @@ class InboxReplyRequest(BaseModel):
 
 
 def seed_crm_campaigns_if_empty():
-    """Seed vibrant initial campaigns so admins immediately see historical metrics."""
-    if db.crm_campaigns.count_documents({}) > 0:
-        return
-
-    now = datetime.now(timezone.utc)
-    seed_campaigns = [
-        {
-            "name": "Wall of Fame Inaugural Inductions",
-            "subject": "You're nominated for the TuneMavens Wall of Fame & Living Social Graph",
-            "body": "Hi {{name}},\n\nWe are thrilled to announce your nomination to the TuneMavens Wall of Fame. As modern music-business pioneers, your contributions to the diaspora sonic landscape have set new benchmarks.\n\nActivate your official EPK, audition stem packs, and connect directly with music supervisors.",
-            "segment": "creator",
-            "target_roles": ["creator", "producer"],
-            "channels": ["email", "in_app", "social_dm"],
-            "cta_label": "Claim Your EPK",
-            "cta_url": "/community",
-            "status": "dispatched",
-            "recipient_count": 38,
-            "stats": {"sent": 38, "delivered": 38, "opened": 32, "clicked": 24, "replied": 9},
-            "created_at": now,
-            "dispatched_at": now
-        },
-        {
-            "name": "SyncMavens Netflix & HBO Placement Briefs Q4",
-            "subject": "Pre-cleared sync opportunities: 90/10 split waterfall with $0 advances",
-            "body": "Dear {{name}},\n\n3 new major broadcast briefs are currently accepting cues on SyncMavens. Stems are verified through TuneLedger, giving you 90% direct placement fee payouts with 100% retained publishing.",
-            "segment": "supervisor",
-            "target_roles": ["supervisor", "creator"],
-            "channels": ["email", "in_app"],
-            "cta_label": "View Placement Briefs",
-            "cta_url": "/for/supervisor",
-            "status": "dispatched",
-            "recipient_count": 29,
-            "stats": {"sent": 29, "delivered": 29, "opened": 26, "clicked": 21, "replied": 7},
-            "created_at": now,
-            "dispatched_at": now
-        },
-        {
-            "name": "TuneStream Lossless Audio Beta Expansion",
-            "subject": "24-bit uncompressed FLAC streaming and 1-tap direct creator tipping",
-            "body": "Hey {{name}},\n\nTuneStream is now active for lossless audiophile streaming. Experience uncompressed 24-bit masters with an 8GB offline crate and support artists with 100% transparent tips.",
-            "segment": "consumer",
-            "target_roles": ["consumer"],
-            "channels": ["in_app", "social_dm"],
-            "cta_label": "Launch TuneStream",
-            "cta_url": "/stream",
-            "status": "active",
-            "recipient_count": 45,
-            "stats": {"sent": 45, "delivered": 45, "opened": 41, "clicked": 35, "replied": 12},
-            "created_at": now,
-            "dispatched_at": now
-        }
-    ]
-
-    for c in seed_campaigns:
-        db.crm_campaigns.insert_one(c)
+    """No-op: demo CRM campaign auto-seeding has been removed."""
+    return
 
 
 # ======================================================================
@@ -282,7 +229,7 @@ def list_audience_segments():
     for key, info in AUDIENCE_SEGMENTS.items():
         count = 0
         if key == "all":
-            count = max(total_users, 48)
+            count = total_users
         elif key == "luminaries":
             count = total_luminaries
         elif key == "unclaimed_inductees":
@@ -302,10 +249,10 @@ def list_audience_segments():
             "name": info["name"],
             "description": info["description"],
             "default_cta": info["default_cta"],
-            "count": max(count, 3 if key != "all" else 48)
+            "count": count
         })
 
-    return {"segments": segments, "total_users": max(total_users, 48)}
+    return {"segments": segments, "total_users": total_users}
 
 
 # ======================================================================

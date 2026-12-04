@@ -612,14 +612,8 @@ SEED_FEED_POSTS = [
 
 
 def seed_feed_posts_if_empty():
-    if db.feed_posts.count_documents({}) > 0:
-        return
-    now = datetime.now(timezone.utc)
-    for p in SEED_FEED_POSTS:
-        doc = p.copy()
-        doc["created_at"] = now
-        doc["updated_at"] = now
-        db.feed_posts.insert_one(doc)
+    """No-op: demo feed post auto-seeding has been removed."""
+    return
 
 
 @router.get("/feed/posts")

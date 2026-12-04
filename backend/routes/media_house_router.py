@@ -234,13 +234,8 @@ STEM_CATALOG_SAMPLES = [
 # --- Seed Helper ---
 
 def ensure_channels_seeded():
-    """Ensure initial broadcast stations are populated."""
-    count = db.broadcast_channels.count_documents({})
-    if count == 0:
-        now = datetime.now(timezone.utc)
-        for item in CANONICAL_CHANNELS:
-            doc = {**item, "created_at": now, "updated_at": now}
-            db.broadcast_channels.insert_one(doc)
+    """No-op: demo broadcast channel auto-seeding has been removed."""
+    return
 
 
 # --- Endpoints ---

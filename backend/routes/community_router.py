@@ -340,31 +340,8 @@ SEED_WALL_OF_FAME = [
 
 
 def seed_wall_of_fame_if_empty():
-    """Seed initial Wall of Fame luminaries if empty or below standard roster and ensure EPK and media_type sync."""
-    now = datetime.now(timezone.utc)
-    for item in SEED_WALL_OF_FAME:
-        existing = db.featured_profiles.find_one({"subject_name": item["subject_name"]})
-        if not existing:
-            doc = item.copy()
-            doc["created_at"] = now
-            doc["updated_at"] = now
-            db.featured_profiles.insert_one(doc)
-        else:
-            set_fields = {}
-            if "media_type" in item:
-                set_fields["media_type"] = item["media_type"]
-            if "image_url" in item:
-                set_fields["image_url"] = item["image_url"]
-            if item.get("has_epk") and not existing.get("has_epk"):
-                set_fields["has_epk"] = item.get("has_epk", False)
-                set_fields["epk_slug"] = item.get("epk_slug")
-            if "social_links" in item and not existing.get("social_links"):
-                set_fields["social_links"] = item["social_links"]
-            if set_fields:
-                db.featured_profiles.update_one(
-                    {"_id": existing["_id"]},
-                    {"$set": set_fields}
-                )
+    """No-op: demo Wall of Fame auto-seeding has been removed."""
+    return
 
 
 # ======================================================================

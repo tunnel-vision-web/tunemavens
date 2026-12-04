@@ -900,64 +900,15 @@ def _normalize_event_fields(event: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def seed_event_guest_lists_if_empty():
-    """Seed initial Smart CRM invitations & confirmed RSVPs for seeded free_rsvp events."""
-    if db is None:
-        return
-    try:
-        if db.event_invitations.count_documents({}) == 0:
-            db.event_invitations.insert_many([dict(inv) for inv in INITIAL_EVENT_INVITATIONS])
-            # Also seed corresponding confirmed RSVP records for already-confirmed invites
-            for inv in INITIAL_EVENT_INVITATIONS:
-                if inv["status"] == "confirmed":
-                    exists = db.event_rsvps.find_one({
-                        "event_id": inv["event_id"],
-                        "fan_email": inv["guest_email"].lower(),
-                    })
-                    if not exists:
-                        db.event_rsvps.insert_one({
-                            "rsvp_id": f"rsvp-{inv['invitation_id']}",
-                            "event_id": inv["event_id"],
-                            "fan_name": inv["guest_name"],
-                            "fan_email": inv["guest_email"].lower(),
-                            "fan_phone": inv.get("guest_phone"),
-                            "city": "Nairobi",
-                            "role_tag": inv.get("role_tag", "Invited Guest"),
-                            "additional_guests": inv.get("additional_guests", 0),
-                            "party_size": inv.get("party_size", 1),
-                            "attendance_type": inv.get("attendance_type", "seating"),
-                            "guest_names": [],
-                            "was_invited": True,
-                            "invitation_id": inv["invitation_id"],
-                            "crm_contact_id": inv.get("crm_contact_id"),
-                            "synced_to_crm": True,
-                            "qr_code_hash": f"tm_rsvp_{inv['invitation_id']}",
-                            "created_at": inv.get("confirmed_at") or datetime.now(timezone.utc).isoformat(),
-                        })
-    except Exception as e:
-        logger.warning(f"Failed to seed event invitations/RSVPs: {e}")
+    """No-op: demo event invitation/RSVP auto-seeding has been removed."""
+    return
 
 
 def get_or_seed_events() -> List[Dict[str, Any]]:
-    """Ensure live_events collection exists, contains all authoritative events, and has unified RSVP fields."""
+    """Return live events from MongoDB with normalized RSVP fields."""
     if db is None:
-        return [_normalize_event_fields(e) for e in INITIAL_EVENTS]
+        return []
     try:
-        seed_event_guest_lists_if_empty()
-        existing_ids = {
-            doc["id"] for doc in db.live_events.find({}, {"_id": 0, "id": 1}) if doc.get("id")
-        }
-        deleted_ids = {
-            doc["id"] for doc in db.deleted_events.find({}, {"_id": 0, "id": 1}) if doc.get("id")
-        }
-        now_iso = datetime.now(timezone.utc).isoformat()
-        missing = [
-            dict(_normalize_event_fields(item), created_at=now_iso)
-            for item in INITIAL_EVENTS
-            if item["id"] not in existing_ids and item["id"] not in deleted_ids
-        ]
-        if missing:
-            db.live_events.insert_many(missing)
-
         docs = list(db.live_events.find({}, {"_id": 0}))
         if docs and not any(d.get("is_featured") for d in docs):
             first_id = docs[0].get("id")
@@ -966,8 +917,8 @@ def get_or_seed_events() -> List[Dict[str, Any]]:
                 docs[0]["is_featured"] = True
         return [_normalize_event_fields(d) for d in docs]
     except Exception as e:
-        logger.warning(f"Failed to query Mongo for live events, using memory seed: {e}")
-        return [_normalize_event_fields(e) for e in INITIAL_EVENTS]
+        logger.warning(f"Failed to query Mongo for live events: {e}")
+        return []
 
 
 def build_event_guest_list_and_telemetry(event: Dict[str, Any]) -> Dict[str, Any]:

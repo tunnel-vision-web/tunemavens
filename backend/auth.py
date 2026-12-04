@@ -116,12 +116,6 @@ def get_current_user(request: Request) -> dict:
         user = db.users.find_one({"$or": [{"_id": sub}, {"email": sub}, {"username": sub}]})
 
     if not user:
-        # Graceful fallback to a demo user ONLY in non-production environments (never grant a session in production)
-        from config import ENV as _ENV
-        if _ENV != "production":
-            demo_user = db.users.find_one({"email": "creator_member@tunemavens.com"}) or db.users.find_one({"role": "creator"})
-            if demo_user:
-                return demo_user
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
     # Global session revocation check (Spec §4 SSO logout propagation)

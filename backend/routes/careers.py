@@ -164,12 +164,8 @@ DEFAULT_CAREER_POSITIONS: List[Dict[str, Any]] = [
 
 
 def _seed_positions_if_empty() -> None:
-    if db is None:
-        return
-    if db.career_positions.count_documents({}) == 0:
-        now = datetime.now(timezone.utc).isoformat()
-        docs = [{**pos, "created_at": now, "updated_at": now} for pos in DEFAULT_CAREER_POSITIONS]
-        db.career_positions.insert_many(docs)
+    """No-op: demo career position auto-seeding has been removed."""
+    return
 
 
 def _clean_doc(doc: Dict[str, Any]) -> Dict[str, Any]:

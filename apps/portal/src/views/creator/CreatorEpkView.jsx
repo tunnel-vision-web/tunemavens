@@ -1583,43 +1583,16 @@ export function CreatorEpkView(props = {}) {
     return null
   }
 
-  const CANONICAL_EPK_VIDEOS = [
-    { id: 300, type: 'video', title: 'Machero', url: 'https://www.youtube.com/watch?v=2y3NvAVU2xE', youtubeUrl: 'https://www.youtube.com/embed/2y3NvAVU2xE', thumbnail: 'https://img.youtube.com/vi/2y3NvAVU2xE/hqdefault.jpg', views: '850K views', category: 'Official Video' },
-    { id: 301, type: 'video', title: `${artistName} — Nairobi Cyberwave (Official 4K Music Video)`, url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', youtubeUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', thumbnail: 'https://picsum.photos/seed/yt_vid1/600/340', views: '1.2M views', category: 'Official Video' },
-    { id: 303, type: 'video', title: 'Live at SyncMavens Vault (Full Concert 4K)', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', youtubeUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', thumbnail: 'https://picsum.photos/seed/yt_vid2/600/340', views: '840K views', category: 'Live Concert' },
-    { id: 305, type: 'video', title: 'Inside the Synthesizer Soundscapes', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', youtubeUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', thumbnail: 'https://picsum.photos/seed/yt_vid3/600/340', views: '320K views', category: 'Behind the Scenes' },
-    { id: 307, type: 'video', title: `${artistName} — Rift Valley Sunset (Acoustic Session 4K)`, url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', youtubeUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', thumbnail: 'https://picsum.photos/seed/yt_vid4/600/340', views: '620K views', category: 'Studio Session' },
-    { id: 309, type: 'video', title: `${artistName} — Afro-Synth Cascade (Live at O2)`, url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', youtubeUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ', thumbnail: 'https://picsum.photos/seed/yt_vid5/600/340', views: '490K views', category: 'Live Concert' }
-  ]
+  const CANONICAL_EPK_VIDEOS = []
 
   // Dynamic Media Items synchronized with Backend CMS Studio & MongoDB
   const mediaItems = React.useMemo(() => {
-    const list = Array.isArray(epkData?.videos) ? epkData.videos : []
-    let rawVideos = list
-    if (rawVideos.length === 0) {
-      rawVideos = CANONICAL_EPK_VIDEOS
-    } else {
-      const existingTitles = new Set(rawVideos.map(v => (v.title || '').toLowerCase().trim()))
-      const existingIds = new Set(rawVideos.map(v => v.id))
-      const missing = CANONICAL_EPK_VIDEOS.filter(cfv => {
-        const titleLower = cfv.title.toLowerCase()
-        const hasTitle = Array.from(existingTitles).some(et => 
-          (et.includes('machero') && titleLower.includes('machero')) ||
-          (et.includes('cyberwave') && titleLower.includes('cyberwave')) ||
-          (et.includes('syncmavens vault') && titleLower.includes('syncmavens vault')) ||
-          (et.includes('synthesizer soundscapes') && titleLower.includes('synthesizer soundscapes')) ||
-          (et.includes('rift valley sunset') && titleLower.includes('rift valley sunset')) ||
-          (et.includes('afro-synth') && titleLower.includes('afro-synth'))
-        )
-        return !existingIds.has(cfv.id) && !hasTitle
-      })
-      rawVideos = [...rawVideos, ...missing]
-    }
+    const rawVideos = Array.isArray(epkData?.videos) ? epkData.videos : []
 
     const processedVideos = rawVideos.map((v, idx) => {
-      const directUrl = v.url || v.youtubeUrl || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-      const embed = toEmbedUrl(directUrl) || v.youtubeUrl || 'https://www.youtube.com/embed/dQw4w9WgXcQ'
-      const autoThumb = getYouTubeThumbnail(directUrl) || v.thumbnail || `https://picsum.photos/seed/yt_vid${idx + 1}/600/340`
+      const directUrl = v.url || v.youtubeUrl || ''
+      const embed = toEmbedUrl(directUrl) || v.youtubeUrl || ''
+      const autoThumb = getYouTubeThumbnail(directUrl) || v.thumbnail || ''
       return {
         id: v.id || (300 + idx),
         type: 'video',
@@ -1627,38 +1600,17 @@ export function CreatorEpkView(props = {}) {
         url: directUrl,
         youtubeUrl: embed,
         thumbnail: autoThumb,
-        views: liveYtStats[directUrl] || liveYtStats[v.url] || liveYtStats[v.youtubeUrl] || v.views || `${(Math.max(1, (idx + 1) * 230))}K views`,
+        views: liveYtStats[directUrl] || liveYtStats[v.url] || liveYtStats[v.youtubeUrl] || v.views || '',
         category: v.category || 'Official Video'
       }
     })
 
-    const galleryItems = [
-      { id: 401, type: 'gallery', title: 'Live at Nairobi Cyberdome Stage Highlight', thumbnail: 'https://picsum.photos/seed/gal1/600/340', views: 'Photo Gallery' },
-      { id: 402, type: 'gallery', title: 'Behind the Scenes: Recording MP3 Singles at Intermaven Studio', thumbnail: 'https://picsum.photos/seed/gal2/600/340', views: 'Photo Gallery' },
-      { id: 403, type: 'gallery', title: 'London O2 Backstage Session', thumbnail: 'https://picsum.photos/seed/gal3/600/340', views: 'Photo Gallery' },
-      { id: 404, type: 'gallery', title: 'Modular Synthesizer Rig & Live Sound Plot', thumbnail: 'https://picsum.photos/seed/gal4/600/340', views: 'Photo Gallery' },
-      { id: 405, type: 'gallery', title: 'World Tour Soundcheck & VIP Meet and Greet', thumbnail: 'https://picsum.photos/seed/gal5/600/340', views: 'Photo Gallery' }
-    ]
-
-    const combined = []
-    const maxLen = Math.max(processedVideos.length, galleryItems.length)
-    for (let i = 0; i < maxLen; i++) {
-      if (i < processedVideos.length) combined.push(processedVideos[i])
-      if (i < galleryItems.length) combined.push(galleryItems[i])
-    }
-    return combined
+    return processedVideos
   }, [epkData?.videos, artistName, liveYtStats])
 
   const videoCarouselItems = mediaItems.filter(m => m.type === 'video')
   const safeVideoIndex = (landingVideoIndex >= 0 && landingVideoIndex < videoCarouselItems.length) ? landingVideoIndex : 0
-  const currentVideoItem = videoCarouselItems[safeVideoIndex] || videoCarouselItems[0] || {
-    id: 301,
-    type: 'video',
-    title: `${artistName} — Official Video`,
-    youtubeUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    thumbnail: 'https://picsum.photos/seed/yt_vid1/600/340',
-    views: '1.2M views'
-  }
+  const currentVideoItem = videoCarouselItems[safeVideoIndex] || videoCarouselItems[0] || null
 
   // Photo Gallery Photos Collection for Carousel Lightbox
   const galleryPhotos = React.useMemo(() => {
@@ -4719,6 +4671,7 @@ Direct Management Contact: mgmt@intermaven.io`
                     </div>
                   </div>
 
+                  {currentVideoItem ? (
                   <div style={{ position: 'relative', borderRadius: '3px', overflow: 'hidden' }}>
                     <img src={currentVideoItem.thumbnail} alt="Featured Video" style={{ width: '100%', height: '300px', objectFit: 'cover', borderRadius: '3px' }} />
                     <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 100%)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '20px' }}>
@@ -4742,6 +4695,11 @@ Direct Management Contact: mgmt@intermaven.io`
                       </div>
                     </div>
                   </div>
+                  ) : (
+                  <div style={{ padding: '32px', textAlign: 'center', color: isLight ? '#64748b' : '#94a3b8', fontSize: '0.88rem', border: '1px dashed rgba(255,255,255,0.15)', borderRadius: '3px' }}>
+                    No featured videos published yet.
+                  </div>
+                  )}
 
                   {/* View All Videos Link at Bottom Right */}
                   <div style={{ marginTop: '14px', textAlign: 'right' }}>
@@ -4918,6 +4876,7 @@ Direct Management Contact: mgmt@intermaven.io`
                   </div>
                 </div>
 
+                {currentVideoItem ? (
                 <div style={{ position: 'relative', borderRadius: '3px', overflow: 'hidden' }}>
                   <img src={currentVideoItem.thumbnail} alt="Featured Video" style={{ width: '100%', height: '320px', objectFit: 'cover', borderRadius: '3px' }} />
                   <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.3) 100%)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '24px' }}>
@@ -4941,6 +4900,11 @@ Direct Management Contact: mgmt@intermaven.io`
                     </div>
                   </div>
                 </div>
+                ) : (
+                <div style={{ padding: '32px', textAlign: 'center', color: isLight ? '#64748b' : '#94a3b8', fontSize: '0.88rem', border: '1px dashed rgba(255,255,255,0.15)', borderRadius: '3px' }}>
+                  No featured videos published yet.
+                </div>
+                )}
 
                 {/* View All Videos Link at Bottom */}
                 <div style={{ marginTop: '16px', textAlign: 'right' }}>

@@ -206,18 +206,8 @@ INITIAL_OPPORTUNITIES = [
 
 
 def _seed_opportunities_if_empty():
-    """Seed initial tour opportunities if collection is empty."""
-    try:
-        count = db.tour_opportunities.count_documents({})
-        if count == 0:
-            for opp in INITIAL_OPPORTUNITIES:
-                doc = opp.copy()
-                doc["created_at"] = datetime.now(timezone.utc).isoformat()
-                doc["updated_at"] = datetime.now(timezone.utc).isoformat()
-                db.tour_opportunities.insert_one(doc)
-            logger.info("Seeded %d tour underwriting opportunities into db", len(INITIAL_OPPORTUNITIES))
-    except Exception as e:
-        logger.warning("Could not check or seed tour opportunities: %s", e)
+    """No-op: demo tour opportunity auto-seeding has been removed."""
+    return
 
 
 # ---------------------------------------------------------

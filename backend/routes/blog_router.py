@@ -980,31 +980,8 @@ SEED_COMMENTS = [
 # ======================================================================
 
 def seed_blog_data_if_empty(force: bool = False):
-    """Populates MongoDB with rich articles and comments if collection is empty."""
-    try:
-        articles_count = db.blog_articles.count_documents({})
-        if articles_count == 0 or force:
-            logger.info("Seeding blog articles into MongoDB...")
-            if force:
-                db.blog_articles.delete_many({})
-                db.blog_comments.delete_many({})
-
-            for art in SEED_ARTICLES:
-                item = art.copy()
-                item["created_at"] = datetime.now(timezone.utc)
-                db.blog_articles.update_one(
-                    {"slug": item["slug"]},
-                    {"$set": item},
-                    upsert=True
-                )
-
-            for com in SEED_COMMENTS:
-                c_item = com.copy()
-                db.blog_comments.insert_one(c_item)
-
-            logger.info(f"Successfully seeded {len(SEED_ARTICLES)} articles and {len(SEED_COMMENTS)} comments.")
-    except Exception as e:
-        logger.warning(f"Error seeding blog database: {e}")
+    """No-op: demo blog auto-seeding has been removed."""
+    return
 
 
 # Run seed check on module load

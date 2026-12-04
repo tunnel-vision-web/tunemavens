@@ -42,35 +42,28 @@ export default function RegisterView({ onLogin, onClose }) {
       setErrorMsg('Please read and agree to the Terms of Service and Privacy Policy to continue.');
       return;
     }
+    if (!password || password.length < 8) {
+      setErrorMsg('Please enter a password of at least 8 characters.');
+      return;
+    }
     setSubmitting(true);
     try {
-      try {
-        const { user, access_token } = await authApi.register({
-          email,
-          password: password && password.length >= 8 ? password : 'SandboxPass123!',
-          name: name || (email.split('@')[0] || 'Sync User').replace(/^\w/, c => c.toUpperCase()),
-          role,
-        });
-        tokenStore.set(access_token);
-        user.role = role;
-        onLogin(reconcileUserApps(user));
-      } catch (err) {
-        if (err?.status === 409) {
-          setErrorMsg('An account with this email already exists. Please log in.');
-          return;
-        }
-        const stubName = name || (email.split('@')[0] || 'Sync User').replace(/^\w/, c => c.toUpperCase());
-        onLogin(reconcileUserApps({
-          email,
-          name: stubName,
-          role,
-          credits: 600,
-          plan: role === 'supervisor' ? 'supervisor' : 'creator',
-          brand_name: `${stubName} Productions`,
-          country: 'KE'
-        }));
-      }
+      const { user, access_token } = await authApi.register({
+        email,
+        password,
+        name: name || (email.split('@')[0] || 'Sync User').replace(/^\w/, c => c.toUpperCase()),
+        role,
+      });
+      if (access_token) tokenStore.set(access_token);
+      user.role = role;
+      onLogin(reconcileUserApps(user));
       navigate('/dashboard');
+    } catch (err) {
+      if (err?.status === 409) {
+        setErrorMsg('An account with this email already exists. Please log in.');
+      } else {
+        setErrorMsg(err?.data?.detail || err?.message || 'Registration failed. Please try again.');
+      }
     } finally {
       setSubmitting(false);
     }

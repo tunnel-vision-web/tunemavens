@@ -22,74 +22,8 @@ router = APIRouter(prefix="/api/match", tags=["matching"])
 
 
 def seed_sync_marketplace_if_empty():
-    """Synchronizes authoritative briefs and all 24 pre-cleared catalog tracks with valid covers in MongoDB."""
-    # 1. Sync Authoritative Briefs
-    for b in AUTHORITATIVE_SYNC_BRIEFS:
-        existing = db.briefs.find_one({
-            "$or": [
-                {"brief_id": b.get("brief_id")},
-                {"title": b.get("title")}
-            ]
-        })
-        brief_doc = {
-            "brief_id": b["brief_id"],
-            "title": b["title"],
-            "client": b.get("client", "Commercial / Film Client"),
-            "production_house": b.get("production_house", ""),
-            "project_type": b.get("project_type", "Film / TV"),
-            "budget": float(b.get("budget", 15000.0)),
-            "budget_fee": float(b.get("budget", 15000.0)),
-            "currency": b.get("currency", "USD"),
-            "genres": b.get("genres", []),
-            "required_genres": b.get("genres", []),
-            "moods": b.get("moods", []),
-            "required_moods": b.get("moods", []),
-            "target_bpm": int(b.get("target_bpm", 120)),
-            "duration_needed": b.get("duration_needed", "Full Track"),
-            "deadline": b.get("deadline", "2026-12-25"),
-            "deadline_date": b.get("deadline_date", "In 5 days"),
-            "status": b.get("status", "OPEN"),
-            "urgency": b.get("urgency", "medium"),
-            "synopsis": b.get("synopsis", ""),
-            "reference_tracks": b.get("reference_tracks", ""),
-            "creator_split_promise": b.get("creator_split_promise", "90% Gross via TuneLedger Cascade")
-        }
-        if not existing:
-            brief_doc["created_at"] = datetime.now(timezone.utc)
-            db.briefs.insert_one(brief_doc)
-        else:
-            db.briefs.update_one({"_id": existing["_id"]}, {"$set": brief_doc})
-
-    # 2. Sync Authoritative Catalog (24 Tracks with covers)
-    for t in AUTHORITATIVE_SYNC_CATALOG:
-        existing = db.sync_catalogs.find_one({
-            "$or": [
-                {"track_id": t["track_id"]},
-                {"title": t["title"]}
-            ]
-        })
-        track_doc = dict(t)
-        if not existing:
-            track_doc["created_at"] = datetime.now(timezone.utc)
-            db.sync_catalogs.insert_one(track_doc)
-        else:
-            # Strictly synchronize authoritative fields ensuring cover, pricing, audio_url, etc. are 100% matched
-            db.sync_catalogs.update_one({"_id": existing["_id"]}, {"$set": track_doc})
-
-    # 3. Clean up broken test tracks that lack title or track_id
-    db.sync_catalogs.delete_many({
-        "$or": [
-            {"title": {"$exists": False}},
-            {"title": None},
-            {"title": ""}
-        ]
-    })
-
-    # 4. Ensure any remaining custom/user tracks in database have valid non-empty cover
-    db.sync_catalogs.update_many(
-        {"$or": [{"cover": {"$exists": False}}, {"cover": None}, {"cover": ""}]},
-        {"$set": {"cover": DEFAULT_SYNC_COVERS[0]}}
-    )
+    """No-op: demo sync marketplace auto-seeding has been removed."""
+    return
 
 
 # Seed on load

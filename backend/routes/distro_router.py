@@ -229,26 +229,8 @@ DEFAULT_SEEDED_RELEASES = [
 
 
 def _ensure_releases_seeded():
-    """Ensure rich sample releases exist in MongoDB for instant testing."""
-    try:
-        live_count = db.releases.count_documents({"outlets": {"$exists": True, "$ne": []}})
-        if live_count < 3:
-            for item in DEFAULT_SEEDED_RELEASES:
-                existing = db.releases.find_one({"isrc": item["isrc"]})
-                if not existing:
-                    doc = dict(item)
-                    doc["user_id"] = "system_seeded"
-                    doc["created_at"] = datetime.now(timezone.utc)
-                    db.releases.insert_one(doc)
-                else:
-                    update_fields = {}
-                    for k in ["outlets", "outlet_statuses", "streams", "smart_link", "ddex_batch", "ddex_ack", "split_breakdown", "artwork_url"]:
-                        if k not in existing or not existing[k]:
-                            update_fields[k] = item[k]
-                    if update_fields:
-                        db.releases.update_one({"_id": existing["_id"]}, {"$set": update_fields})
-    except Exception as e:
-        logger.warning(f"Failed to auto-seed releases: {e}")
+    """No-op: demo release auto-seeding has been removed."""
+    return
 
 
 def _generate_isrc_sequence() -> str:

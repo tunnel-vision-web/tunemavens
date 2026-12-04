@@ -699,15 +699,6 @@ def test_user_profile_update_persists_across_relogin_and_demo():
     assert login_prev.json()["user"]["name"] == "DJ Saved Permanently"
     assert login_prev.json()["user"]["email"] == updated_email
 
-    # 5. Demo/Google quick login with preferred_email -> sustains saved profile instead of demo defaults
-    demo_res = auth_client.post(f"/api/auth/demo?role=dj&preferred_email={updated_email}")
-    assert demo_res.status_code == 200, demo_res.text
-    demo_user = demo_res.json()["user"]
-    assert demo_user["id"] == user_id
-    assert demo_user["name"] == "DJ Saved Permanently"
-    assert demo_user["email"] == updated_email
-    assert demo_user["brand_name"] == "Saved Sound System"
-
     # Cleanup test user
     db.users.delete_one({"id": user_id})
     db.affiliates.delete_many({"user_id": user_id})

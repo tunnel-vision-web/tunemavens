@@ -25,37 +25,7 @@ export default function LoginView({ onLogin, onClose }) {
   };
 
   const handleGoogleLogin = async () => {
-    setGoogleLoading(true);
-    setErrorMsg('');
-    try {
-      const res = await authApi.demo();
-      if (res?.access_token) {
-        tokenStore.set(res.access_token);
-        const resolvedUser = res.user || res;
-        resolvedUser.role = userJourney;
-        onLogin(reconcileUserApps(resolvedUser));
-      } else {
-        onLogin(reconcileUserApps({
-          email: userJourney === 'supervisor' ? 'supervisor@tunemavens.com' : 'creator_sync@tunemavens.com',
-          name: userJourney === 'supervisor' ? 'Studio Music Supervisor' : 'Ndufo Creator',
-          role: userJourney,
-          credits: 600
-        }));
-      }
-    } catch {
-      onLogin(reconcileUserApps({
-        email: userJourney === 'supervisor' ? 'supervisor@tunemavens.com' : 'creator_sync@tunemavens.com',
-        name: userJourney === 'supervisor' ? 'Studio Music Supervisor' : 'Ndufo Creator',
-        role: userJourney,
-        credits: 600,
-        plan: userJourney === 'supervisor' ? 'supervisor' : 'creator',
-        brand_name: userJourney === 'supervisor' ? 'East Africa Cinema Rights' : 'Ndufo Records Ltd',
-        country: 'KE'
-      }));
-    } finally {
-      setGoogleLoading(false);
-      navigate('/dashboard');
-    }
+    setErrorMsg('Google sign-in is not available right now. Please sign in with your email and password.');
   };
 
   const handleEmailSubmit = async (e) => {
@@ -63,62 +33,16 @@ export default function LoginView({ onLogin, onClose }) {
     setErrorMsg('');
     setSubmitting(true);
     try {
-      let loggedInUser = null;
-      let loginErr = null;
-      try {
-        const { user, access_token } = await authApi.login({ email: emailVal, password: passwordVal });
-        tokenStore.set(access_token);
-        loggedInUser = user;
-      } catch (err) {
-        loginErr = err;
-      }
-
-      if (!loggedInUser) {
-        if (loginErr?.status === 401) {
-          try {
-            const { user, access_token } = await authApi.register({
-              email: emailVal || (userJourney === 'supervisor' ? 'supervisor@tunemavens.com' : 'creator@syncmavens.com'),
-              password: passwordVal && passwordVal.length >= 8 ? passwordVal : 'SandboxPass123!',
-              name: (emailVal.split('@')[0] || (userJourney === 'supervisor' ? 'Music Supervisor' : 'Sync Creator')).replace(/^\w/, c => c.toUpperCase()),
-              role: userJourney,
-            });
-            tokenStore.set(access_token);
-            loggedInUser = user;
-          } catch (regErr) {
-            if (regErr?.status === 409) {
-              setErrorMsg('Wrong password for this email. Please try again.');
-              return;
-            }
-            const stubName = (emailVal.split('@')[0] || (userJourney === 'supervisor' ? 'Music Supervisor' : 'Sync Creator')).replace(/^\w/, c => c.toUpperCase());
-            loggedInUser = {
-              email: emailVal || (userJourney === 'supervisor' ? 'supervisor@tunemavens.com' : 'creator@syncmavens.com'),
-              name: stubName,
-              role: userJourney,
-              credits: 600,
-              plan: userJourney === 'supervisor' ? 'supervisor' : 'creator',
-              brand_name: `${stubName} Productions`,
-              country: 'KE',
-            };
-          }
-        } else {
-          const stubName = (emailVal.split('@')[0] || (userJourney === 'supervisor' ? 'Music Supervisor' : 'Sync Creator')).replace(/^\w/, c => c.toUpperCase());
-          loggedInUser = {
-            email: emailVal || (userJourney === 'supervisor' ? 'supervisor@tunemavens.com' : 'creator@syncmavens.com'),
-            name: stubName,
-            role: userJourney,
-            credits: 600,
-            plan: userJourney === 'supervisor' ? 'supervisor' : 'creator',
-            brand_name: `${stubName} Productions`,
-            country: 'KE',
-          };
-        }
-      }
-
-      if (loggedInUser) {
-        loggedInUser.role = userJourney;
-        onLogin(reconcileUserApps(loggedInUser));
+      const { user, access_token } = await authApi.login({ email: emailVal, password: passwordVal });
+      if (access_token) tokenStore.set(access_token);
+      if (user) {
+        onLogin(reconcileUserApps(user));
         navigate('/dashboard');
+      } else {
+        setErrorMsg('Sign in failed. Please check your credentials.');
       }
+    } catch (err) {
+      setErrorMsg(err?.data?.detail || err?.message || 'Invalid email or password.');
     } finally {
       setSubmitting(false);
     }

@@ -866,45 +866,8 @@ DEFAULT_PODCAST_SHOWS: List[Dict[str, Any]] = [
 ]
 
 def seed_podcasts_if_empty():
-    """Seed authoritative podcast shows, episodes, and Podcaster EPK records."""
-    try:
-        for show in DEFAULT_PODCAST_SHOWS:
-            doc = {**show, "created_at": datetime.now(timezone.utc)}
-            db.podcasts.update_one(
-                {"slug": show["slug"]},
-                {"$set": doc},
-                upsert=True
-            )
-            # Also sync a corresponding Podcaster EPK record in db.epks so /epk/:subdomain works seamlessly
-            epk_doc = {
-                "subdomain": show["subdomain"],
-                "artist_name": show["title"],
-                "creator_type": "podcaster",
-                "host_name": show["host"],
-                "headline": f"{show['category']} Podcast • Hosted by {show['host']}",
-                "bio": show["bio"],
-                "accentColor": show["accentColor"],
-                "secondaryColor": show["secondaryColor"],
-                "heroImageUrl": show["bannerUrl"],
-                "coverArt": show["coverArt"],
-                "subscribers": show["subscribers"],
-                "totalStreams": show["totalStreams"],
-                "avgCompletionRate": show["avgCompletionRate"],
-                "cadence": show["cadence"],
-                "demographics": show["demographics"],
-                "sponsorshipRates": show["sponsorshipRates"],
-                "episodes": show["episodes"],
-                "pressQuotes": show["pressQuotes"],
-                "updated_at": datetime.now(timezone.utc)
-            }
-            db.epks.update_one(
-                {"subdomain": show["subdomain"]},
-                {"$set": epk_doc},
-                upsert=True
-            )
-        logger.info("Seeded and synchronized all 12 authoritative Podcast Shows and Podcaster EPKs.")
-    except Exception as e:
-        logger.warning(f"Podcast seed note: {e}")
+    """No-op: demo podcast auto-seeding has been removed."""
+    return
 
 
 seed_podcasts_if_empty()

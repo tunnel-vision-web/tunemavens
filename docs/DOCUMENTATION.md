@@ -3941,3 +3941,14 @@ esend_response metadata fields, enabling real-time inspection of delivery attemp
 - **Producer EPK Reconciliation & Help/AI Updates (`epk_router.py`, `PersonaEpkSections.jsx`, `helpArticles.js`, `howToGuides.js`, `userLifecycleMemory.js`, `support_router.py`)**:
   - `GET /api/epk/{subdomain}` reconciles live `db.producer_beats` into `merged["beats"]` and `merged["tracks"]`, and `ProducerBeatStoreSection` executes real `beatsApi.purchaseBeat` transactions with contract verification and stem downloads.
   - Updated Help FAQs, How-To Guides, Ask AI (`userLifecycleMemory.js`), and `support_router.py` for Beat Marketplace and Producer workflows.
+
+### 9.44.56 Phase 16: Strict Player/Commerce Protocols, Producer/Label EPK Audit & Demo Data Removal
+
+- **Strict Stream, Rent, Purchase, Download & Storage Protocols (`stream_router.py`, `storage_router.py`, `HiFiAudioPlayer.jsx`, `CreatorEpkView.jsx`)**:
+  - Server-side `30`s preview byte cap (`X-Preview-Limit-Seconds: 30`) for unauthenticated guests on `GET /api/stream/track/{id}`, plus route-scoped media tokens (`POST /api/stream/media-token`, `?mt=`) for authenticated `<audio>` playback.
+  - Full Rent (`POST /api/stream/rent/{id}`), Purchase (`POST /api/stream/purchase/{id}`), Download (`GET /api/stream/download/{id}`), and Upload/Asset ownership (`401`/`402`/`403`/`409`) enforcement across Portal and TuneStream EPKs and players.
+  - Producer & Label EPK reconciliation in `GET /api/epk/public/{sub}` serving live `db.producer_beats` and `db.artists` catalogues with verified play counts.
+- **Complete Demo Login & Demo Data Removal (`auth_router.py`, `auth.py`, `backend/routes/*.py`, `apps/*`, `backend/scripts/cleanup_demo_data.py`)**:
+  - Removed `ROLE_DEMO_PROFILES`, `POST /api/auth/demo`, `backend/auth.py` demo user fallback, `dj_mixes_router.py` unauthenticated fallback, and all frontend `authApi.demo`, `handleDemoSignIn`, `handleBypassOnboarding`, `SandboxPass123!`, and stub-session fallbacks across `portal`, `tunestream`, and `syncmavens`.
+  - Disabled demo-record auto-seeding across backend routers and removed Rick Astley (`dQw4w9WgXcQ`) placeholder videos and `picsum.photos` gallery stubs from `epk_router.py`, `CreatorEpkView.jsx`, `DashboardCmsStudio.jsx`, and `CommunityView.jsx` while preserving Ndufo and `DEFAULT_ARTISTS` flagship roster + structural config.
+  - Added `backend/scripts/cleanup_demo_data.py` (`--dry-run` default, `--execute` to delete demo users, seeded beats/mixes/pool tracks/releases/tickets/campaigns/affiliates, and strip placeholder EPK videos).

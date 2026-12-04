@@ -454,8 +454,7 @@ def seed_dj_mixes_if_empty():
     except Exception:
         pass
 
-    if db.dj_mixes.count_documents({}) >= 2:
-        return
+    return  # Demo DJ mix auto-seeding disabled; only real reconciliation runs above.
 
     seeds = [
         {
@@ -1512,12 +1511,7 @@ def publish_original_ip_mix(
         raise HTTPException(status_code=400, detail="Invalid mix ID format")
 
     if not current_user:
-        current_user = db.users.find_one({"role": "dj"}) or db.users.find_one({"email": "creator_member@tunemavens.com"}) or {
-            "_id": ObjectId(),
-            "name": "DJ Kalonje",
-            "email": "dj@tunemavens.com",
-            "role": "dj"
-        }
+        raise HTTPException(status_code=401, detail="Authentication required")
 
     mix = db.dj_mixes.find_one({"_id": ObjectId(mix_id)})
     if not mix:
@@ -1579,12 +1573,7 @@ def request_all_clearances(
         raise HTTPException(status_code=400, detail="Invalid mix ID format")
 
     if not current_user:
-        current_user = db.users.find_one({"role": "dj"}) or db.users.find_one({"email": "creator_member@tunemavens.com"}) or {
-            "_id": ObjectId(),
-            "name": "DJ Kalonje",
-            "email": "dj@tunemavens.com",
-            "role": "dj"
-        }
+        raise HTTPException(status_code=401, detail="Authentication required")
 
     mix = db.dj_mixes.find_one({"_id": ObjectId(mix_id)})
     if not mix:
@@ -1739,12 +1728,7 @@ def sign_track_clearance(
         raise HTTPException(status_code=400, detail="Invalid mix ID format")
 
     if not current_user:
-        current_user = db.users.find_one({"role": "dj"}) or db.users.find_one({"email": "creator_member@tunemavens.com"}) or {
-            "_id": ObjectId(),
-            "name": "DJ Kalonje",
-            "email": "dj@tunemavens.com",
-            "role": "dj"
-        }
+        raise HTTPException(status_code=401, detail="Authentication required")
 
     mix = db.dj_mixes.find_one({"_id": ObjectId(mix_id)})
     if not mix:
@@ -2094,12 +2078,7 @@ def post_mix_message(
         raise HTTPException(status_code=400, detail="Invalid mix ID format")
 
     if not current_user:
-        current_user = db.users.find_one({"role": "dj"}) or db.users.find_one({"email": "creator_member@tunemavens.com"}) or {
-            "_id": ObjectId(),
-            "name": "DJ Kalonje",
-            "email": "dj@tunemavens.com",
-            "role": "dj"
-        }
+        raise HTTPException(status_code=401, detail="Authentication required")
 
     mix = db.dj_mixes.find_one({"_id": ObjectId(mix_id)})
     if not mix:
@@ -2162,12 +2141,7 @@ def resend_clearance_reminder(
         raise HTTPException(status_code=400, detail="Invalid mix ID format")
 
     if not current_user:
-        current_user = db.users.find_one({"role": "dj"}) or db.users.find_one({"email": "creator_member@tunemavens.com"}) or {
-            "_id": ObjectId(),
-            "name": "DJ Kalonje",
-            "email": "dj@tunemavens.com",
-            "role": "dj"
-        }
+        raise HTTPException(status_code=401, detail="Authentication required")
 
     mix = db.dj_mixes.find_one({"_id": ObjectId(mix_id)})
     if not mix:

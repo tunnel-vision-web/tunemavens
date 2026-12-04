@@ -1031,9 +1031,9 @@ export default function CommunityView({ sessionUser, initialTab = 'wall-of-fame'
                 const isLiked = likedProfiles[p.id];
                 const isFollowing = followingMap[p.id];
                 const isImageMedia = p.media_type === 'image';
-                const videoId = p.youtube_video_id || 'dQw4w9WgXcQ';
+                const videoId = p.youtube_video_id || '';
                 const cleanVid = videoId.replace('v=', '').trim();
-                const mediaThumb = isImageMedia
+                const mediaThumb = isImageMedia || !cleanVid
                   ? (p.image_url || p.youtube_thumbnail_url || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80')
                   : (p.youtube_thumbnail_url || `https://img.youtube.com/vi/${cleanVid}/hqdefault.jpg`);
 

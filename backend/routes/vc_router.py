@@ -177,16 +177,8 @@ class InvestmentOfferRequest(BaseModel):
 # Helpers
 # ---------------------------------------------------------
 def _seed_sponsorship_candidates():
-    try:
-        count = db.vc_sponsorship_candidates.count_documents({})
-        if count == 0:
-            for c in INITIAL_SPONSORSHIP_CANDIDATES:
-                doc = c.copy()
-                doc["created_at"] = datetime.now(timezone.utc).isoformat()
-                db.vc_sponsorship_candidates.insert_one(doc)
-            logger.info("Seeded %d VC sponsorship creator candidates", len(INITIAL_SPONSORSHIP_CANDIDATES))
-    except Exception as e:
-        logger.warning("Error seeding VC candidates: %s", e)
+    """No-op: demo VC candidate auto-seeding has been removed."""
+    return
 
 
 # ---------------------------------------------------------
@@ -194,14 +186,18 @@ def _seed_sponsorship_candidates():
 # ---------------------------------------------------------
 @router.get("/stats")
 def get_vc_macro_stats():
-    """Return high-level macroeconomic portfolio metrics for the VC persona."""
+    """Return high-level macroeconomic portfolio metrics for the VC persona from live DB records."""
+    deals = list(db.vc_deals.find({}, {"amount_usd": 1, "recouped_usd": 1})) if db is not None else []
+    sponsorships = db.vc_sponsorships.count_documents({}) if db is not None else 0
+    total_deployed = sum(float(d.get("amount_usd") or 0) for d in deals)
+    recouped = sum(float(d.get("recouped_usd") or 0) for d in deals)
     return {
-        "total_capital_deployed_usd": 14200000,
-        "active_creator_investments": 42,
-        "average_portfolio_irr": "22.6%",
-        "recouped_capital_usd": 9480000,
-        "monthly_payout_velocity_usd": 685000,
-        "active_corridors": 48,
+        "total_capital_deployed_usd": total_deployed,
+        "active_creator_investments": len(deals) + sponsorships,
+        "average_portfolio_irr": "0.0%" if not deals else "N/A",
+        "recouped_capital_usd": recouped,
+        "monthly_payout_velocity_usd": 0,
+        "active_corridors": 0,
         "supported_products_count": len(SUPPORTED_SERVICES)
     }
 
@@ -221,12 +217,10 @@ def get_creators_seeking_investment(service: Optional[str] = None):
         if service:
             query["seeking_services"] = service
         candidates = list(db.vc_sponsorship_candidates.find(query, {"_id": 0}))
-        if not candidates:
-            return INITIAL_SPONSORSHIP_CANDIDATES
         return candidates
     except Exception as e:
         logger.warning("Error querying VC candidates: %s", e)
-        return INITIAL_SPONSORSHIP_CANDIDATES
+        return []
 
 
 @router.get("/portfolio")

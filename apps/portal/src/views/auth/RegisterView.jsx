@@ -375,69 +375,8 @@ export default function RegisterView({ onLogin }) {
   };
 
   const handleGoogleSignup = () => {
-    setGoogleLoading(true);
-    setTimeout(() => {
-      setGoogleLoading(false);
-      setName('Alex Rivera');
-      setEmail('alex.rivera@gmail.com');
-      alert('Google credentials fetched! Account details auto-populated.');
-      setStep(1);
-    }, 1200);
-  };
-
-  const handleBypassOnboarding = () => {
-    const sp = new URLSearchParams(location.search);
-    const tp = sp.get('tool') || sessionStorage.getItem('signup_interest_tool');
-    const toolMeta = getToolById(tp);
-    const targetApp = sp.get('app') || toolMeta?.appSlug;
-    const targetTab = sp.get('tab') || toolMeta?.tab || sessionStorage.getItem('preferred_dashboard_tab');
-
-    const bypassRole = activeTool?.role || sp.get('role') || 'creator';
-    const bypassRoles = activeTool ? [activeTool.role] : [bypassRole];
-    setRoles(bypassRoles);
-    setName('Alex Rivera');
-    setEmail('alex.rivera@tunemavens.com');
-    setPassword('sandbox123456');
-    
-    authApi.register({
-      email: 'alex.rivera@tunemavens.com',
-      password: 'sandbox123456',
-      name: 'Alex Rivera',
-      role: bypassRole,
-      brand_name: 'Alex Rivera Productions',
-      country: 'KE',
-      sandbox: true,
-    }).then(({ user, access_token }) => {
-      tokenStore.set(access_token);
-      if (targetApp) {
-        try { persistAppActivation(targetApp, user); } catch(e){}
-      }
-      onLogin(reconcileUserApps(user));
-      clearSignupMemory();
-      const defaultTab = (createEpkOptIn && ['creator', 'podcaster'].includes(bypassRole)) ? 'epk-builder' : (PERSONA_DASHBOARDS[bypassRole] || 'home');
-      const resolvedTab = targetTab || defaultTab;
-      sessionStorage.setItem('preferred_dashboard_tab', resolvedTab);
-      navigate(`/dashboard?tab=${resolvedTab}${tp ? `&tool=${tp}` : ''}`);
-    }).catch(() => {
-      const fallbackUser = {
-        email: 'alex.rivera@tunemavens.com',
-        name: 'Alex Rivera',
-        role: bypassRole,
-        credits: 600,
-        plan: 'creator',
-        brand_name: 'Alex Rivera Productions',
-        country: 'KE',
-      };
-      if (targetApp) {
-        try { persistAppActivation(targetApp, fallbackUser); } catch(e){}
-      }
-      onLogin(reconcileUserApps(fallbackUser));
-      clearSignupMemory();
-      const defaultTab = (createEpkOptIn && ['creator', 'podcaster'].includes(bypassRole)) ? 'epk-builder' : (PERSONA_DASHBOARDS[bypassRole] || 'home');
-      const resolvedTab = targetTab || defaultTab;
-      sessionStorage.setItem('preferred_dashboard_tab', resolvedTab);
-      navigate(`/dashboard?tab=${resolvedTab}${tp ? `&tool=${tp}` : ''}`);
-    });
+    setGoogleLoading(false);
+    alert('Google sign-up is not available right now. Please register with your email and password.');
   };
 
   const handleCatalogSync = (platform) => {
@@ -448,8 +387,6 @@ export default function RegisterView({ onLogin }) {
       setSyncStatus('success');
       const count = platform === 'ASCAP / BMI' ? 18 : 24;
       setSyncedCount(count);
-      if (!name) setName('Alex Rivera');
-      if (!email) setEmail(`alex.rivera@${platform.toLowerCase().replace(/\s/g, '')}.com`);
       alert(`Successfully synced with ${platform}! Imported ${count} releases and metadata.`);
     }, 2000);
   };

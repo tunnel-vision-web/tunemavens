@@ -294,59 +294,8 @@ export default function RegisterView({ onLogin, onClose }) {
   };
 
   const handleGoogleSignup = () => {
-    setGoogleLoading(true);
-    setTimeout(() => {
-      setGoogleLoading(false);
-      setName('Alex Rivera');
-      setEmail('alex.rivera@gmail.com');
-      alert('Google credentials fetched! Account details auto-populated.');
-      setStep(1);
-    }, 1200);
-  };
-
-  const handleBypassOnboarding = () => {
-    const bypassRoles = ['consumer'];
-    setRoles(bypassRoles);
-    setName('Alex Rivera');
-    setEmail('alex.rivera@tunemavens.com');
-    setPassword('sandbox123456');
-    
-    const defaultInterests = {
-      genres: ['Afrobeat', 'Amapiano', 'Highlife'],
-      favorite_artists: ['Ndufo', 'Burna Boy', 'Tems'],
-      vibe: 'chill',
-      saved_at: new Date().toISOString()
-    };
-    try {
-      localStorage.setItem('tunestream_user_interests', JSON.stringify(defaultInterests));
-      localStorage.setItem('tunestream_visited', 'true');
-    } catch (e) {}
-
-    authApi.register({
-      email: 'alex.rivera@tunemavens.com',
-      password: 'sandbox123456',
-      name: 'Alex Rivera',
-      role: 'consumer',
-      brand_name: 'Alex Rivera Productions',
-      country: 'KE',
-    }).then(({ user, access_token }) => {
-      tokenStore.set(access_token);
-      onLogin(user);
-      clearSignupMemory();
-      navigate('/dashboard');
-    }).catch(() => {
-      onLogin({
-        email: 'alex.rivera@tunemavens.com',
-        name: 'Alex Rivera',
-        role: 'consumer',
-        credits: 600,
-        plan: 'creator',
-        brand_name: 'Alex Rivera Productions',
-        country: 'KE',
-      });
-      clearSignupMemory();
-      navigate('/dashboard');
-    });
+    setGoogleLoading(false);
+    alert('Google sign-up is not available right now. Please register with your email and password.');
   };
 
   const handleCatalogSync = (platform) => {
@@ -357,8 +306,6 @@ export default function RegisterView({ onLogin, onClose }) {
       setSyncStatus('success');
       const count = platform === 'ASCAP / BMI' ? 18 : 24;
       setSyncedCount(count);
-      if (!name) setName('Alex Rivera');
-      if (!email) setEmail(`alex.rivera@${platform.toLowerCase().replace(/\s/g, '')}.com`);
       alert(`Successfully synced with ${platform}! Imported ${count} releases and metadata.`);
     }, 2000);
   };

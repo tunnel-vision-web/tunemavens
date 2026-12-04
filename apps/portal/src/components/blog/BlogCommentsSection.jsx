@@ -123,24 +123,6 @@ export default function BlogCommentsSection({
     }
   };
 
-  const handleDemoSignIn = async () => {
-    try {
-      const res = await authApi.demo();
-      if (res?.access_token) {
-        tokenStore.set(res.access_token);
-        window.location.reload();
-      }
-    } catch (_) {
-      sessionStorage.setItem('tunemavens_session', JSON.stringify({
-        name: 'Creator Roster Member',
-        role: 'Creator',
-        email: 'creator_member@tunemavens.com',
-        username: 'demo_creator'
-      }));
-      window.location.reload();
-    }
-  };
-
   return (
     <section className="blog-comments-section" style={{ marginTop: '56px', textAlign: 'left' }}>
       {/* Section Header Box */}
@@ -410,22 +392,6 @@ export default function BlogCommentsSection({
               >
                 Create Account
               </Link>
-              <button
-                type="button"
-                onClick={handleDemoSignIn}
-                style={{
-                  padding: '10px 18px',
-                  background: 'rgba(0, 240, 255, 0.12)',
-                  border: '1px solid rgba(0, 240, 255, 0.35)',
-                  color: '#00f0ff',
-                  borderRadius: '3px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
-              >
-                Demo Sign-In (Test Commenting)
-              </button>
             </div>
           </div>
         )}

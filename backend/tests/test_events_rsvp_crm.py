@@ -218,14 +218,27 @@ def test_featured_event_admin_only_and_guest_reconciliation():
     assert unauth.status_code == 403
 
     creator_client = TestClient(app)
-    creator_client.post("/api/auth/demo?role=creator")
+    creator_reg = creator_client.post("/api/auth/register", json={
+        "email": "test_event_creator@example.com",
+        "password": "TestPassword123!",
+        "name": "Test Event Creator",
+        "role": "creator",
+    })
+    assert creator_reg.status_code in (200, 201), creator_reg.text
     creator_res = creator_client.post("/api/events/evt-ndufo-album-listening-nairobi/feature")
     assert creator_res.status_code == 403
 
     # 2. Admin can set a specific featured event
     admin_client = TestClient(app)
-    admin_login = admin_client.post("/api/auth/demo?role=admin")
-    assert admin_login.status_code == 200
+    admin_reg = admin_client.post("/api/auth/register", json={
+        "email": "test_event_admin@example.com",
+        "password": "TestPassword123!",
+        "name": "Test Event Admin",
+        "role": "creator",
+    })
+    assert admin_reg.status_code in (200, 201), admin_reg.text
+    from config import db as _db
+    _db.users.update_one({"email": "test_event_admin@example.com"}, {"$set": {"role": "admin", "is_admin": True}})
 
     feat_set = admin_client.post("/api/events/evt-ndufo-album-listening-nairobi/feature")
     assert feat_set.status_code == 200

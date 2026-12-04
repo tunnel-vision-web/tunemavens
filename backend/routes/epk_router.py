@@ -58,58 +58,7 @@ class EPKProfileModel(BaseModel):
 
 
 def get_default_videos(artist_name: str = "Ndufo") -> List[Dict[str, Any]]:
-    return [
-        {
-            "id": 301,
-            "type": "video",
-            "title": f"{artist_name} — Nairobi Cyberwave (Official 4K Music Video)",
-            "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-            "youtubeUrl": "https://www.youtube.com/embed/dQw4w9WgXcQ",
-            "thumbnail": "https://picsum.photos/seed/yt_vid1/600/340",
-            "views": "1.2M views",
-            "category": "Official Video"
-        },
-        {
-            "id": 303,
-            "type": "video",
-            "title": "Live at SyncMavens Vault (Full Concert 4K)",
-            "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-            "youtubeUrl": "https://www.youtube.com/embed/dQw4w9WgXcQ",
-            "thumbnail": "https://picsum.photos/seed/yt_vid2/600/340",
-            "views": "840K views",
-            "category": "Live Concert"
-        },
-        {
-            "id": 305,
-            "type": "video",
-            "title": "Inside the Synthesizer Soundscapes",
-            "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-            "youtubeUrl": "https://www.youtube.com/embed/dQw4w9WgXcQ",
-            "thumbnail": "https://picsum.photos/seed/yt_vid3/600/340",
-            "views": "320K views",
-            "category": "Behind the Scenes"
-        },
-        {
-            "id": 307,
-            "type": "video",
-            "title": f"{artist_name} — Rift Valley Sunset (Acoustic Session 4K)",
-            "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-            "youtubeUrl": "https://www.youtube.com/embed/dQw4w9WgXcQ",
-            "thumbnail": "https://picsum.photos/seed/yt_vid4/600/340",
-            "views": "620K views",
-            "category": "Studio Session"
-        },
-        {
-            "id": 309,
-            "type": "video",
-            "title": f"{artist_name} — Afro-Synth Cascade (Live at O2)",
-            "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-            "youtubeUrl": "https://www.youtube.com/embed/dQw4w9WgXcQ",
-            "thumbnail": "https://picsum.photos/seed/yt_vid5/600/340",
-            "views": "490K views",
-            "category": "Live Concert"
-        }
-    ]
+    return []
 
 
 def _get_allowed_epk_scope(current_user: dict) -> Optional[Dict[str, Any]]:

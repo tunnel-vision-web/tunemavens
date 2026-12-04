@@ -261,21 +261,21 @@ def test_login_and_upload_to_stream_chain_for_every_persona():
     assert client.get("/api/auth/me", headers=h2).status_code == 401
 
 
-def test_demo_login_and_ghost_token_blocked_in_production():
-    import auth as auth_mod
+def test_demo_login_removed_and_ghost_token_blocked():
     import config as cfg
     from jose import jwt as jose_jwt
 
     prev_env = cfg.ENV
     try:
-        cfg.ENV = "production"
-        # Credential-less admin demo login must be impossible in production
-        assert client.post("/api/auth/demo?role=admin").status_code == 403
-        assert client.post("/api/auth/demo?role=creator").status_code == 403
-        # A validly-signed token for a non-existent user must NOT fall back to a demo account in production
-        ghost = jose_jwt.encode({"sub": str(ObjectId()), "iat": int(datetime.now(timezone.utc).timestamp()), "exp": datetime.now(timezone.utc).timestamp() + 3600},
-                                cfg.JWT_SECRET, algorithm=cfg.JWT_ALGORITHM)
-        assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {ghost}"}).status_code == 401
+        for env_val in ("development", "production"):
+            cfg.ENV = env_val
+            # /api/auth/demo endpoint has been removed completely
+            assert client.post("/api/auth/demo?role=admin").status_code in (404, 405)
+            assert client.post("/api/auth/demo?role=creator").status_code in (404, 405)
+            # A validly-signed token for a non-existent user must NEVER fall back to a demo account
+            ghost = jose_jwt.encode({"sub": str(ObjectId()), "iat": int(datetime.now(timezone.utc).timestamp()), "exp": datetime.now(timezone.utc).timestamp() + 3600},
+                                    cfg.JWT_SECRET, algorithm=cfg.JWT_ALGORITHM)
+            assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {ghost}"}).status_code == 401
     finally:
         cfg.ENV = prev_env
 
@@ -447,7 +447,7 @@ def test_label_epk_real_roster_catalogue_and_no_demo_content():
 if __name__ == "__main__":
     test_full_stream_download_rent_protocols()
     test_login_and_upload_to_stream_chain_for_every_persona()
-    test_demo_login_and_ghost_token_blocked_in_production()
+    test_demo_login_removed_and_ghost_token_blocked()
     test_dj_epk_mix_play_counts_from_verified_stream_events()
     test_stream_fallback_resolution_and_clean_404_never_500()
     test_producer_epk_live_beats_guarded_preview_licensing_and_payouts()

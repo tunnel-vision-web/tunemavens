@@ -6414,16 +6414,6 @@ function ProfileSettingsPanel({ sessionUser, onUpdateUser, setActiveTab }) {
 
     try {
       let token = tokenStore?.get() || localStorage.getItem('tunemavens_token');
-      // If no active JWT is stored yet, obtain one for the current session so MongoDB save succeeds
-      if (!token) {
-        try {
-          const demoRes = await authApi.demo(sessionUser?.role || 'creator', sessionUser?.email);
-          if (demoRes?.access_token) {
-            tokenStore.set(demoRes.access_token);
-            token = demoRes.access_token;
-          }
-        } catch (_) {}
-      }
 
       const res = await fetch(`${BASE}/api/users/me`, {
         method: 'PUT',

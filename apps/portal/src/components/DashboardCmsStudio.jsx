@@ -97,56 +97,6 @@ const DEFAULT_VIDEOS_CMS = [
     thumbnail: 'https://img.youtube.com/vi/2y3NvAVU2xE/hqdefault.jpg',
     views: '850K views',
     category: 'Official Video'
-  },
-  {
-    id: 301,
-    type: 'video',
-    title: 'Ndufo — Nairobi Cyberwave (Official 4K Music Video)',
-    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-    youtubeUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    thumbnail: 'https://picsum.photos/seed/yt_vid1/600/340',
-    views: '1.2M views',
-    category: 'Official Video'
-  },
-  {
-    id: 303,
-    type: 'video',
-    title: 'Live at SyncMavens Vault (Full Concert 4K)',
-    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-    youtubeUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    thumbnail: 'https://picsum.photos/seed/yt_vid2/600/340',
-    views: '840K views',
-    category: 'Live Concert'
-  },
-  {
-    id: 305,
-    type: 'video',
-    title: 'Inside the Synthesizer Soundscapes',
-    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-    youtubeUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    thumbnail: 'https://picsum.photos/seed/yt_vid3/600/340',
-    views: '320K views',
-    category: 'Behind the Scenes'
-  },
-  {
-    id: 307,
-    type: 'video',
-    title: 'Ndufo — Rift Valley Sunset (Acoustic Session 4K)',
-    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-    youtubeUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    thumbnail: 'https://picsum.photos/seed/yt_vid4/600/340',
-    views: '620K views',
-    category: 'Studio Session'
-  },
-  {
-    id: 309,
-    type: 'video',
-    title: 'Ndufo — Afro-Synth Cascade (Live at O2)',
-    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-    youtubeUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-    thumbnail: 'https://picsum.photos/seed/yt_vid5/600/340',
-    views: '490K views',
-    category: 'Live Concert'
   }
 ]
 
@@ -3348,10 +3298,10 @@ export default function DashboardCmsStudio({ sessionUser, epk, setEpk, tracks: i
                           id: newId,
                           type: 'video',
                           title: `New Video #${activeVideos.length + 1}`,
-                          url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-                          youtubeUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-                          thumbnail: `https://picsum.photos/seed/video_${newId}/600/340`,
-                          views: '100K views',
+                          url: '',
+                          youtubeUrl: '',
+                          thumbnail: '',
+                          views: '',
                           category: 'Official Video'
                         }
                         const next = [...activeVideos, newVideo]

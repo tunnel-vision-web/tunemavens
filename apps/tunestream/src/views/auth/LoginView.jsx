@@ -24,38 +24,7 @@ export default function LoginView({ onLogin, onClose }) {
   };
 
   const handleGoogleLogin = async () => {
-    setGoogleLoading(true);
-    setErrorMsg('');
-    try {
-      // In sandbox/dev, /api/auth/demo mints a valid JWT for the built-in account
-      const res = await authApi.demo();
-      if (res?.access_token) {
-        tokenStore.set(res.access_token);
-        const resolvedUser = res.user || res;
-        resolvedUser.role = userJourney === 'listener' ? 'consumer' : 'creator';
-        onLogin(reconcileUserApps(resolvedUser));
-      } else {
-        onLogin(reconcileUserApps({
-          email: userJourney === 'listener' ? 'listener@tunestream.co' : 'creator@tunestream.co',
-          name: userJourney === 'listener' ? 'East Africa Listener' : 'Aisha Okoro',
-          role: userJourney === 'listener' ? 'consumer' : 'creator',
-          credits: 600
-        }));
-      }
-    } catch {
-      onLogin(reconcileUserApps({
-        email: userJourney === 'listener' ? 'listener@tunestream.co' : 'creator@tunestream.co',
-        name: userJourney === 'listener' ? 'East Africa Listener' : 'Aisha Okoro',
-        role: userJourney === 'listener' ? 'consumer' : 'creator',
-        credits: 600,
-        plan: 'free',
-        brand_name: userJourney === 'listener' ? 'TuneStream Audio VIP' : 'Okoro Sounds',
-        country: 'KE'
-      }));
-    } finally {
-      setGoogleLoading(false);
-      navigate('/dashboard');
-    }
+    setErrorMsg('Google sign-in is not available right now. Please sign in with your email and password.');
   };
 
   const handleEmailSubmit = async (e) => {
@@ -63,62 +32,16 @@ export default function LoginView({ onLogin, onClose }) {
     setErrorMsg('');
     setSubmitting(true);
     try {
-      let loggedInUser = null;
-      let loginErr = null;
-      try {
-        const { user, access_token } = await authApi.login({ email: emailVal, password: passwordVal });
-        tokenStore.set(access_token);
-        loggedInUser = user;
-      } catch (err) {
-        loginErr = err;
-      }
-
-      if (!loggedInUser) {
-        if (loginErr?.status === 401) {
-          try {
-            const { user, access_token } = await authApi.register({
-              email: emailVal || 'listener@tunestream.co',
-              password: passwordVal && passwordVal.length >= 8 ? passwordVal : 'SandboxPass123!',
-              name: (emailVal.split('@')[0] || 'TuneStream User').replace(/^\w/, c => c.toUpperCase()),
-              role: userJourney === 'listener' ? 'consumer' : 'creator',
-            });
-            tokenStore.set(access_token);
-            loggedInUser = user;
-          } catch (regErr) {
-            if (regErr?.status === 409) {
-              setErrorMsg('Wrong password for this email. Please try again.');
-              return;
-            }
-            const stubName = (emailVal.split('@')[0] || 'TuneStream User').replace(/^\w/, c => c.toUpperCase());
-            loggedInUser = {
-              email: emailVal || 'listener@tunestream.co',
-              name: stubName,
-              role: userJourney === 'listener' ? 'consumer' : 'creator',
-              credits: 600,
-              plan: 'free',
-              brand_name: `${stubName} Stream`,
-              country: 'KE',
-            };
-          }
-        } else {
-          const stubName = (emailVal.split('@')[0] || 'TuneStream User').replace(/^\w/, c => c.toUpperCase());
-          loggedInUser = {
-            email: emailVal || 'listener@tunestream.co',
-            name: stubName,
-            role: userJourney === 'listener' ? 'consumer' : 'creator',
-            credits: 600,
-            plan: 'free',
-            brand_name: `${stubName} Stream`,
-            country: 'KE',
-          };
-        }
-      }
-
-      if (loggedInUser) {
-        loggedInUser.role = userJourney === 'listener' ? 'consumer' : 'creator';
-        onLogin(reconcileUserApps(loggedInUser));
+      const { user, access_token } = await authApi.login({ email: emailVal, password: passwordVal });
+      if (access_token) tokenStore.set(access_token);
+      if (user) {
+        onLogin(reconcileUserApps(user));
         navigate('/dashboard');
+      } else {
+        setErrorMsg('Sign in failed. Please check your credentials.');
       }
+    } catch (err) {
+      setErrorMsg(err?.data?.detail || err?.message || 'Invalid email or password.');
     } finally {
       setSubmitting(false);
     }
