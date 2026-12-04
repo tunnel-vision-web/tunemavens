@@ -10,6 +10,8 @@ import {
   RiShieldCheckFill, RiRefreshLine, RiAlertFill
 } from 'react-icons/ri'
 import { tokenStore } from '../lib/api.js'
+import ImageUploadControl from './common/ImageUploadControl.jsx'
+import { CANONICAL_DJ_RATE_CARD } from '../views/creator/PersonaEpkSections.jsx'
 
 // Curated Google Fonts Library
 const GOOGLE_FONTS_CATALOG = [
@@ -2177,6 +2179,114 @@ function Step7Content({ data, onChange, tracks, sessionUser }) {
               </div>
             )
           })}
+        </div>
+      </div>
+
+      {/* ── 6. Booking Rates, Videos & Albums Showcase (EPK Builder) ── */}
+      <div style={{ display:'flex', flexDirection:'column', gap:16, borderTop:`1px solid ${C.border}`, paddingTop:18 }}>
+        <div>
+          <Label sub="Set your DJ/Creator booking packages, video reels, and album covers directly inside the EPK Builder">
+            Booking Rates, Videos &amp; Albums
+          </Label>
+          <div style={{ fontSize:11.5, color:'#94a3b8', background:'rgba(34,211,238,0.06)', border:'1px solid rgba(34,211,238,0.22)', borderRadius:6, padding:'10px 14px', lineHeight:1.5 }}>
+            <strong style={{ color:'#22d3ee' }}>Guidance:</strong> Enter booking fees in <strong>USD base</strong> — TuneMavens automatically localizes rates for promoters worldwide. Recommended escrow deposit is <strong>50%</strong> to lock the date.
+          </div>
+        </div>
+
+        {/* Booking Rates Editor */}
+        <div style={{ background:'rgba(255,255,255,0.02)', border:`1px solid ${C.border}`, borderRadius:6, padding:14 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:8, marginBottom:10 }}>
+            <strong style={{ color:'#fff', fontSize:13 }}>DJ / Performance Booking Rates ({(data.rate_card || []).length})</strong>
+            <div style={{ display:'flex', gap:6 }}>
+              <button
+                type="button"
+                onClick={() => update('rate_card', CANONICAL_DJ_RATE_CARD)}
+                style={{ background:'rgba(34,211,238,0.14)', border:'1px solid rgba(34,211,238,0.4)', color:'#22d3ee', padding:'5px 10px', borderRadius:4, fontSize:11, fontWeight:800, cursor:'pointer' }}
+              >
+                Load Standard DJ Tiers
+              </button>
+              <button
+                type="button"
+                onClick={() => update('rate_card', [...(data.rate_card || []), { id:`tier_${Date.now()}`, tier:'Club / Event Set', duration:'2 Hours', price_usd:500, deposit_pct:50, audience:'', deliverables:'' }])}
+                style={{ background:C.cyan, color:'#000', border:'none', padding:'5px 10px', borderRadius:4, fontSize:11, fontWeight:800, cursor:'pointer' }}
+              >
+                + Add Rate Tier
+              </button>
+            </div>
+          </div>
+          {(data.rate_card || []).length === 0 ? (
+            <div style={{ fontSize:11.5, color:C.muted }}>No custom rate tiers yet. Click <strong>Load Standard DJ Tiers</strong> or <strong>+ Add Rate Tier</strong>.</div>
+          ) : (
+            <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+              {(data.rate_card || []).map((rc, idx) => (
+                <div key={rc.id || idx} style={{ display:'grid', gridTemplateColumns:'2fr 1fr 1fr 1fr auto', gap:8, alignItems:'center', background:'rgba(0,0,0,0.22)', padding:8, borderRadius:4 }}>
+                  <FInput value={rc.tier || ''} placeholder="Package Name" onChange={e => { const next = [...(data.rate_card || [])]; next[idx] = { ...rc, tier: e.target.value }; update('rate_card', next); }} />
+                  <FInput value={rc.duration || ''} placeholder="Duration (e.g. 2 Hours)" onChange={e => { const next = [...(data.rate_card || [])]; next[idx] = { ...rc, duration: e.target.value }; update('rate_card', next); }} />
+                  <FInput type="number" value={rc.price_usd ?? 500} placeholder="Fee USD" onChange={e => { const next = [...(data.rate_card || [])]; next[idx] = { ...rc, price_usd: Number(e.target.value) || 0, credits: (Number(e.target.value) || 0) * 10 }; update('rate_card', next); }} />
+                  <FInput type="number" value={rc.deposit_pct ?? 50} placeholder="Deposit %" onChange={e => { const next = [...(data.rate_card || [])]; next[idx] = { ...rc, deposit_pct: Number(e.target.value) || 50 }; update('rate_card', next); }} />
+                  <button type="button" onClick={() => update('rate_card', (data.rate_card || []).filter((_, i) => i !== idx))} style={{ background:'rgba(239,68,68,0.14)', border:'1px solid rgba(239,68,68,0.35)', color:'#fca5a5', padding:'6px 8px', borderRadius:4, cursor:'pointer' }}>
+                    <RiDeleteBinFill size={13} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Videos Editor */}
+        <div style={{ background:'rgba(255,255,255,0.02)', border:`1px solid ${C.border}`, borderRadius:6, padding:14 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
+            <strong style={{ color:'#fff', fontSize:13 }}>Videos &amp; Live Reels ({(data.videos || []).length})</strong>
+            <button
+              type="button"
+              onClick={() => update('videos', [...(data.videos || []), { id:`vid_${Date.now()}`, title:'Live Performance Reel', url:'', platform:'YouTube', duration:'10:00' }])}
+              style={{ background:C.cyan, color:'#000', border:'none', padding:'5px 10px', borderRadius:4, fontSize:11, fontWeight:800, cursor:'pointer' }}
+            >
+              + Add Video
+            </button>
+          </div>
+          {(data.videos || []).map((vid, idx) => (
+            <div key={vid.id || idx} style={{ display:'grid', gridTemplateColumns:'1fr 1.5fr auto', gap:8, alignItems:'center', marginBottom:6 }}>
+              <FInput value={vid.title || ''} placeholder="Video Title" onChange={e => { const next = [...(data.videos || [])]; next[idx] = { ...vid, title: e.target.value }; update('videos', next); }} />
+              <FInput value={vid.url || ''} placeholder="YouTube / Vimeo / MP4 URL" onChange={e => { const next = [...(data.videos || [])]; next[idx] = { ...vid, url: e.target.value }; update('videos', next); }} />
+              <button type="button" onClick={() => update('videos', (data.videos || []).filter((_, i) => i !== idx))} style={{ background:'rgba(239,68,68,0.14)', border:'1px solid rgba(239,68,68,0.35)', color:'#fca5a5', padding:'6px 8px', borderRadius:4, cursor:'pointer' }}>
+                <RiDeleteBinFill size={13} />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        {/* Albums & Covers Editor */}
+        <div style={{ background:'rgba(255,255,255,0.02)', border:`1px solid ${C.border}`, borderRadius:6, padding:14 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
+            <strong style={{ color:'#fff', fontSize:13 }}>Albums &amp; Mix Covers ({(data.albums || []).length})</strong>
+            <button
+              type="button"
+              onClick={() => update('albums', [...(data.albums || []), { id:`alb_${Date.now()}`, title:'New Release', year:'2026', type:'Album', cover:'' }])}
+              style={{ background:C.cyan, color:'#000', border:'none', padding:'5px 10px', borderRadius:4, fontSize:11, fontWeight:800, cursor:'pointer' }}
+            >
+              + Add Album / Release
+            </button>
+          </div>
+          {(data.albums || []).map((alb, idx) => (
+            <div key={alb.id || idx} style={{ display:'flex', flexDirection:'column', gap:8, background:'rgba(0,0,0,0.2)', padding:10, borderRadius:4, marginBottom:8 }}>
+              <div style={{ display:'grid', gridTemplateColumns:'2fr 1fr 1fr auto', gap:8, alignItems:'center' }}>
+                <FInput value={alb.title || ''} placeholder="Album / Mix Title" onChange={e => { const next = [...(data.albums || [])]; next[idx] = { ...alb, title: e.target.value }; update('albums', next); }} />
+                <FInput value={alb.year || ''} placeholder="Year" onChange={e => { const next = [...(data.albums || [])]; next[idx] = { ...alb, year: e.target.value }; update('albums', next); }} />
+                <FInput value={alb.type || ''} placeholder="Type (Album / DJ MIX)" onChange={e => { const next = [...(data.albums || [])]; next[idx] = { ...alb, type: e.target.value }; update('albums', next); }} />
+                <button type="button" onClick={() => update('albums', (data.albums || []).filter((_, i) => i !== idx))} style={{ background:'rgba(239,68,68,0.14)', border:'1px solid rgba(239,68,68,0.35)', color:'#fca5a5', padding:'6px 8px', borderRadius:4, cursor:'pointer' }}>
+                  <RiDeleteBinFill size={13} />
+                </button>
+              </div>
+              <ImageUploadControl
+                value={alb.cover || ''}
+                onChange={(url) => { const next = [...(data.albums || [])]; next[idx] = { ...alb, cover: url }; update('albums', next); }}
+                label="Cover Artwork"
+                folder="artwork"
+                compact
+              />
+            </div>
+          ))}
         </div>
       </div>
     </div>

@@ -33,7 +33,8 @@ import {
   RiSendPlaneFill,
   RiPhoneFill,
   RiHistoryFill,
-  RiInboxArchiveFill
+  RiInboxArchiveFill,
+  RiPlayListAddFill
 } from 'react-icons/ri';
 import {
   RiCoinsFill,
@@ -46,6 +47,7 @@ import { djMixesApi, storageApi, resolveAudioStreamUrl, normalizeMediaUrl, getAp
 import { fetchGenres, getCachedGenres } from '../../lib/genres.js';
 import MultiGenreSelector from '../common/MultiGenreSelector.jsx';
 import ImageUploadControl from '../common/ImageUploadControl.jsx';
+import DjPlaylistsPanel, { PlaylistPickerModal } from './DjPlaylistsPanel.jsx';
 import { useRegion, CURRENCIES_MAP, EXCHANGE_RATES } from '../../RegionContext.jsx';
 import './DJMixesManager.css';
 
@@ -104,6 +106,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
   const [bulkDeletingMixes, setBulkDeletingMixes] = useState(false);
   const [editingMix, setEditingMix] = useState(null);
   const [savingMixEdit, setSavingMixEdit] = useState(false);
+  const [playlistPickerMix, setPlaylistPickerMix] = useState(null);
 
   const toggleMixSelection = (mixId) => {
     setSelectedMixIds(prev =>
@@ -835,6 +838,15 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
               <span>Reload Credits</span>
             </button>
           )}
+          <button
+            type="button"
+            className={`btn-secondary ${activeView === 'playlists' ? 'active' : ''}`}
+            onClick={() => setActiveView(activeView === 'playlists' ? 'catalog' : 'playlists')}
+            data-testid="dj-playlists-toggle-btn"
+          >
+            <RiPlayListAddFill />
+            <span>{activeView === 'playlists' ? 'Back to Mixes' : 'Playlists'}</span>
+          </button>
           <button
             className={`btn-primary ${activeView === 'upload' ? 'active' : ''}`}
             onClick={() => {
@@ -2372,6 +2384,15 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                           <button
                             type="button"
                             className="btn-secondary mini"
+                            onClick={() => setPlaylistPickerMix(mix)}
+                            title="Add mix to a playlist"
+                          >
+                            <RiPlayListAddFill size={13} />
+                            <span>+ Playlist</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-secondary mini"
                             onClick={() => setEditingMix({
                               id: mix.id,
                               title: mix.title || '',
@@ -3613,6 +3634,24 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
           </div>
         </div>
       )}
+
+      {/* ===================================================================== */}
+      {/* VIEW: DJ PLAYLISTS */}
+      {/* ===================================================================== */}
+      {activeView === 'playlists' && (
+        <DjPlaylistsPanel
+          mixes={mixes}
+          onPlayTrack={(track) => togglePlayMix(track)}
+          onNotify={showNotification}
+        />
+      )}
+
+      <PlaylistPickerModal
+        mix={playlistPickerMix}
+        isOpen={Boolean(playlistPickerMix)}
+        onClose={() => setPlaylistPickerMix(null)}
+        onNotify={showNotification}
+      />
 
       {/* EDIT DJ MIX MODAL */}
       {editingMix && (

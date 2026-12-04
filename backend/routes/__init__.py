@@ -35,6 +35,7 @@ from .community_router import router as community_router
 from .backend_admin_router import router as backend_admin_router
 from .media_house_router import router as media_house_router
 from .dj_mixes_router import router as dj_mixes_router, alias_router as dj_mixes_alias_router
+from .playlists_router import router as playlists_router
 from .admin import router as admin_console_router
 from .cms import router as mother_cms_router
 from .ai import router as ai_cms_router

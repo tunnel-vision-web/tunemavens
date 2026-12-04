@@ -139,6 +139,30 @@ const SCHEMAS = {
       { key: 'listeners', label: 'Listeners' },
       { key: 'avatar', label: 'Photo', type: 'image', wide: true }
     ]
+  },
+  videos: {
+    title: 'Videos & Live Performance Reels',
+    hint: 'Displayed in the Videos tab on your EPK. Paste YouTube/Vimeo links or hosted MP4s.',
+    defaults: [],
+    blank: () => ({ id: `vid_${Date.now()}`, title: 'Live Set Highlights', url: '', platform: 'YouTube', duration: '12:00' }),
+    fields: [
+      { key: 'title', label: 'Video Title', wide: true },
+      { key: 'url', label: 'Video URL (YouTube / Vimeo / MP4)', wide: true },
+      { key: 'platform', label: 'Platform' },
+      { key: 'duration', label: 'Duration' }
+    ]
+  },
+  albums: {
+    title: 'Albums, EPs & Mix Compilations',
+    hint: 'Add or customize album/mix covers shown on your EPK Discography & Releases section.',
+    defaults: [],
+    blank: () => ({ id: `alb_${Date.now()}`, title: 'New Release', year: '2026', type: 'Album', cover: '' }),
+    fields: [
+      { key: 'title', label: 'Release Title', wide: true },
+      { key: 'year', label: 'Year' },
+      { key: 'type', label: 'Type (Album / EP / DJ MIX)' },
+      { key: 'cover', label: 'Cover Artwork', type: 'image', wide: true }
+    ]
   }
 }
 
@@ -302,6 +326,23 @@ export default function PersonaEpkEditor({ formData = {}, updateField, accent = 
 
       {persona === 'dj' && (
         <>
+          <div style={{ background: 'rgba(34,211,238,0.06)', border: '1px solid rgba(34,211,238,0.28)', borderRadius: '4px', padding: '14px 16px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: '#22d3ee', marginBottom: '4px' }}>
+              DJ Booking Rate Card — Quick Guidance
+            </div>
+            <p style={{ margin: '0 0 8px', fontSize: '12px', color: '#cbd5e1', lineHeight: 1.5 }}>
+              Set your booking fees in <strong>USD base</strong> below — TuneMavens automatically converts and displays them in each promoter&apos;s local currency (KES, NGN, ZAR, GBP, EUR, USD). Recommended escrow deposit is <strong>50%</strong> to lock the date, with the remaining 50% released on performance check-in.
+            </p>
+            {(!Array.isArray(formData.rate_card) || formData.rate_card.length === 0) && (
+              <button
+                type="button"
+                onClick={() => updateField('rate_card', CANONICAL_DJ_RATE_CARD)}
+                style={{ background: '#22d3ee', color: '#050914', border: 'none', borderRadius: '4px', padding: '6px 12px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer' }}
+              >
+                Load Recommended DJ Rate Card Tiers
+              </button>
+            )}
+          </div>
           <RowListEditor schemaKey="dj_mixes" value={formData.dj_mixes} onChange={v => updateField('dj_mixes', v)} accent={accent} />
           <RowListEditor schemaKey="rate_card" value={formData.rate_card} onChange={v => updateField('rate_card', v)} accent={accent} />
           <RowListEditor schemaKey="tech_rider_console" value={techRider.console} onChange={v => setTechRider('console', v)} accent={accent} />
@@ -339,6 +380,10 @@ export default function PersonaEpkEditor({ formData = {}, updateField, accent = 
       {(persona === 'label' || persona === 'publisher') && (
         <RowListEditor schemaKey="roster" value={formData.roster} onChange={v => updateField('roster', v)} accent={accent} />
       )}
+
+      {/* Universal Videos & Albums Showcase Editors (available in EPK Builder & Persona Editor) */}
+      <RowListEditor schemaKey="videos" value={formData.videos} onChange={v => updateField('videos', v)} accent={accent} />
+      <RowListEditor schemaKey="albums" value={formData.albums} onChange={v => updateField('albums', v)} accent={accent} />
 
       {persona === 'artist' && (
         <div style={{ color: '#94a3b8', fontSize: '12.5px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px', padding: '14px' }}>

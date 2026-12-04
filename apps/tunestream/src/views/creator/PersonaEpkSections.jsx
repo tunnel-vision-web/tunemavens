@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { resolveAudioStreamUrl } from '../../lib/api.js';
+import { resolveAudioStreamUrl, normalizeMediaUrl } from '../../lib/api.js';
 import {
   RiHomeFill,
   RiUserFill,
@@ -1115,7 +1115,7 @@ export function DjMixesAndSetsSection({
               <div>
                 <div style={{ position: 'relative', height: '185px', background: '#050811' }}>
                   <img
-                    src={mix.artwork_url || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80'}
+                    src={normalizeMediaUrl(mix.artwork_url || mix.coverArt || mix.cover) || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80'}
                     alt={mix.title}
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                   />
@@ -2156,6 +2156,97 @@ export function LabelRosterSection({ accentColor = '#a855f7', roster: rosterProp
             </a>
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+
+export function DjPlaylistsSection({ playlists = [], accentColor = '#22d3ee', onPlayTrack }) {
+  const [expandedId, setExpandedId] = useState(null);
+  const list = Array.isArray(playlists) ? playlists.filter((p) => p && (p.visibility || 'public') !== 'private') : [];
+  if (list.length === 0) return null;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }} data-testid="dj-epk-playlists-section">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+        <div>
+          <span style={{ fontSize: '11px', fontWeight: 800, color: accentColor, textTransform: 'uppercase', letterSpacing: '1px' }}>
+            Curated Mix Queues
+          </span>
+          <h3 style={{ margin: '4px 0 0', fontSize: '22px', fontWeight: 900, color: '#fff' }}>
+            DJ Playlists ({list.length})
+          </h3>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '16px' }}>
+        {list.map((pl, idx) => {
+          const plId = pl.id || `pl_${idx}`;
+          const isExp = expandedId === plId;
+          const tracks = Array.isArray(pl.tracks) ? pl.tracks : [];
+          const cover = normalizeMediaUrl(pl.cover || pl.coverArt || tracks[0]?.cover || tracks[0]?.coverArt || '')
+            || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80';
+          return (
+            <div key={plId} style={{ background: '#0a0e20', border: `1px solid ${accentColor}33`, borderRadius: '4px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+              <div style={{ position: 'relative', height: '150px', background: '#050811' }}>
+                <img src={cover} alt={pl.title || pl.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <span style={{ position: 'absolute', bottom: '10px', right: '10px', background: 'rgba(6,8,19,0.88)', color: accentColor, padding: '3px 8px', borderRadius: '3px', fontSize: '10.5px', fontWeight: 800 }}>
+                  {tracks.length} Track{tracks.length === 1 ? '' : 's'}
+                </span>
+              </div>
+              <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '10px', flex: 1 }}>
+                <div>
+                  <h4 style={{ margin: '0 0 4px', fontSize: '16px', fontWeight: 900, color: '#fff' }}>{pl.title || pl.name}</h4>
+                  {pl.description && <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8', lineHeight: 1.45 }}>{pl.description}</p>}
+                </div>
+                <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
+                  {tracks.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const first = tracks[0];
+                        onPlayTrack?.({
+                          ...first,
+                          coverArt: normalizeMediaUrl(first.cover || first.coverArt || cover),
+                          audioUrl: resolveAudioStreamUrl(first.audioUrl || first.audio_url || first.id || first.title),
+                        });
+                      }}
+                      style={{ flex: 1, background: accentColor, color: '#050914', border: 'none', borderRadius: '3px', padding: '7px 10px', fontSize: '11.5px', fontWeight: 900, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
+                    >
+                      <RiPlayFill size={14} /> Play Playlist
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setExpandedId(isExp ? null : plId)}
+                    style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)', color: '#fff', borderRadius: '3px', padding: '7px 10px', fontSize: '11.5px', fontWeight: 700, cursor: 'pointer' }}
+                  >
+                    {isExp ? 'Hide' : 'Queue'}
+                  </button>
+                </div>
+                {isExp && tracks.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '10px', maxHeight: '170px', overflowY: 'auto' }}>
+                    {tracks.map((t, tIdx) => (
+                      <div
+                        key={t.id || tIdx}
+                        onClick={() => onPlayTrack?.({
+                          ...t,
+                          coverArt: normalizeMediaUrl(t.cover || t.coverArt || cover),
+                          audioUrl: resolveAudioStreamUrl(t.audioUrl || t.audio_url || t.id || t.title),
+                        })}
+                        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 8px', background: 'rgba(255,255,255,0.03)', borderRadius: '3px', fontSize: '11.5px', cursor: 'pointer', color: '#e2e8f0' }}
+                      >
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tIdx + 1}. {t.title}</span>
+                        <span style={{ color: '#94a3b8', fontSize: '10.5px', flexShrink: 0, marginLeft: '8px' }}>{t.duration || '45:00'}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

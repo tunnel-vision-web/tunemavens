@@ -536,6 +536,9 @@ def get_public_epk(subdomain: str, response: Response):
     ]
     if merged.get("user_id"):
         dj_conditions.append({"user_id": str(merged["user_id"])})
+    owner_email = (merged.get("owner_email") or merged.get("email") or "").strip().lower()
+    if owner_email:
+        dj_conditions.append({"dj_email": {"$regex": f"^{re.escape(owner_email)}$", "$options": "i"}})
     if clean_subdomain in djcj_aliases:
         dj_conditions.extend([
             {"subdomain": "djcjkenya"},
@@ -544,8 +547,19 @@ def get_public_epk(subdomain: str, response: Response):
         ])
     dj_query = {"$or": dj_conditions}
     creator_mixes = list(db.dj_mixes.find(dj_query))
+
+    def _norm_epk_media(u: Optional[str]) -> str:
+        if not u or not isinstance(u, str):
+            return ""
+        s = u.strip()
+        if s.startswith(("/uploads/", "/heroes/", "/headers/")):
+            return f"/api{s}"
+        return s
+
     serialized_mixes = []
     for m in creator_mixes:
+        art = _norm_epk_media(m.get("artwork_url") or m.get("cover_image_url") or "/uploads/artwork/default_dj_mix.jpg")
+        aud = _norm_epk_media(m.get("audio_url") or "")
         serialized_mixes.append({
             "id": str(m.get("_id")),
             "title": m.get("title"),
@@ -556,8 +570,8 @@ def get_public_epk(subdomain: str, response: Response):
             "commercial_price": float(m.get("commercial_price") or 4.99),
             "recommended_price": float(m.get("recommended_price") or m.get("commercial_price") or 4.99),
             "price_credits": int(m.get("price_credits") or 500),
-            "audio_url": m.get("audio_url"),
-            "artwork_url": m.get("artwork_url") or m.get("cover_image_url") or "/uploads/artwork/default_dj_mix.jpg",
+            "audio_url": aud,
+            "artwork_url": art,
             "is_original_ip_only": bool(m.get("is_original_ip_only", False)),
             "sale_locked": bool(m.get("sale_locked", True)),
             "status": m.get("status", "published_for_sale"),
@@ -589,40 +603,68 @@ def get_public_epk(subdomain: str, response: Response):
             })
         merged["tracks"] = mix_tracks
 
-    if (not merged.get("albums") or not len(merged["albums"])) and serialized_mixes:
-        merged["albums"] = [
-            {
-                "id": f"alb-mix-{sm['id']}",
-                "title": sm["title"],
-                "artist": sm["dj_name"],
-                "year": "2026",
-                "type": "DJ MIX",
-                "cover": sm["artwork_url"],
-                "tracksCount": len(sm.get("tracklist", [])) or 1,
-                "streams": "18.4K",
-                "priceCredits": sm["price_credits"],
-                "isrc": f"ALB-DJ-{sm['id'][-6:]}",
-                "is_dj_mix": True
-            }
-            for sm in serialized_mixes
-        ]
+    # Reconcile DJ mix covers and entries into albums so DJ EPKs always show up-to-date mixes & covers
+    existing_albums = list(merged.get("albums") or [])
+    mix_by_title = {(sm.get("title") or "").strip().lower(): sm for sm in serialized_mixes}
+    reconciled_albums = []
+    seen_album_titles = set()
+    for alb in existing_albums:
+        a_copy = dict(alb)
+        t_key = (a_copy.get("title") or "").strip().lower()
+        if t_key in mix_by_title and mix_by_title[t_key].get("artwork_url"):
+            a_copy["cover"] = mix_by_title[t_key]["artwork_url"]
+        elif a_copy.get("cover") or a_copy.get("coverArt"):
+            a_copy["cover"] = _norm_epk_media(a_copy.get("cover") or a_copy.get("coverArt"))
+        if t_key:
+            seen_album_titles.add(t_key)
+        reconciled_albums.append(a_copy)
 
-    # Fetch playlists strictly belonging to this creator
+    if (not reconciled_albums or merged.get("creator_type") == "dj") and serialized_mixes:
+        for sm in serialized_mixes:
+            t_key = (sm.get("title") or "").strip().lower()
+            if t_key and t_key not in seen_album_titles:
+                seen_album_titles.add(t_key)
+                reconciled_albums.append({
+                    "id": f"alb-mix-{sm['id']}",
+                    "title": sm["title"],
+                    "artist": sm["dj_name"],
+                    "year": "2026",
+                    "type": "DJ MIX",
+                    "cover": sm["artwork_url"],
+                    "tracksCount": len(sm.get("tracklist", [])) or 1,
+                    "streams": "18.4K",
+                    "priceCredits": sm["price_credits"],
+                    "isrc": f"ALB-DJ-{sm['id'][-6:]}",
+                    "is_dj_mix": True
+                })
+    merged["albums"] = reconciled_albums
+
+    # Fetch playlists strictly belonging to this creator (public/unlisted)
+    playlist_or = [
+        {"subdomain": clean_subdomain},
+        {"user_id": clean_subdomain},
+        {"creator": {"$regex": f"^{re.escape(effective_name)}$", "$options": "i"}},
+        {"creator_id": clean_subdomain}
+    ]
+    if merged.get("user_id"):
+        playlist_or.append({"user_id": str(merged["user_id"])})
     creator_playlists = list(db.playlists.find({
-        "$or": [
-            {"subdomain": clean_subdomain},
-            {"user_id": clean_subdomain},
-            {"creator": {"$regex": f"^{re.escape(effective_name)}$", "$options": "i"}},
-            {"creator_id": clean_subdomain}
+        "$and": [
+            {"$or": playlist_or},
+            {"visibility": {"$ne": "private"}}
         ]
-    }))
+    }).sort("updated_at", -1))
     merged["playlists"] = [
         {
             "id": str(p.get("_id")),
             "title": p.get("title") or p.get("name"),
             "name": p.get("name") or p.get("title"),
             "description": p.get("description", ""),
-            "cover": p.get("cover") or p.get("coverArt"),
+            "visibility": p.get("visibility", "public"),
+            "cover": _norm_epk_media(p.get("cover") or p.get("coverArt") or "") or (
+                _norm_epk_media((p.get("tracks") or [{}])[0].get("cover") or (p.get("tracks") or [{}])[0].get("coverArt") or "")
+                if p.get("tracks") else ""
+            ),
             "tracks": p.get("tracks", []),
             "track_count": len(p.get("tracks", []))
         }

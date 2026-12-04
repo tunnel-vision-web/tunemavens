@@ -417,6 +417,27 @@ export const catalogApi = {
   }),
 };
 
+// --- YouTube-Style DJ & Creator Playlists ---
+export const playlistsApi = {
+  list: (params = {}) => {
+    const qs = new URLSearchParams();
+    if (params.mine_only) qs.set('mine_only', 'true');
+    if (params.subdomain) qs.set('subdomain', params.subdomain);
+    if (params.creator) qs.set('creator', params.creator);
+    if (params.visibility) qs.set('visibility', params.visibility);
+    if (params.q) qs.set('q', params.q);
+    const s = qs.toString();
+    return request(`/api/playlists${s ? `?${s}` : ''}`);
+  },
+  get: (id) => request(`/api/playlists/${id}`),
+  create: (payload) => request('/api/playlists', { method: 'POST', body: payload }),
+  update: (id, payload) => request(`/api/playlists/${id}`, { method: 'PUT', body: payload }),
+  delete: (id) => request(`/api/playlists/${id}`, { method: 'DELETE' }),
+  addItem: (id, item) => request(`/api/playlists/${id}/items`, { method: 'POST', body: item }),
+  removeItem: (id, itemId) => request(`/api/playlists/${id}/items/${encodeURIComponent(itemId)}`, { method: 'DELETE' }),
+  reorder: (id, orderedIds) => request(`/api/playlists/${id}/reorder`, { method: 'PUT', body: { ordered_ids: orderedIds } }),
+};
+
 // --- Blog & Editorial Management ---
 export const blogApi = {
   listArticles: (params = {}) => {

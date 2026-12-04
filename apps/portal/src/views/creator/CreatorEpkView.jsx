@@ -5,6 +5,7 @@ import {
   PodcasterAdRatesSection,
   PodcasterDemographicsSection,
   DjMixesAndSetsSection,
+  DjPlaylistsSection,
   DjRateCardSection,
   DjGigBookingSection,
   DjTechRiderSection,
@@ -42,7 +43,7 @@ import heroSlide1 from '../../assets/creator_hero_banner.jpg'
 import heroSlide2 from '../../assets/creator_hero_slide2.jpg'
 import heroSlide3 from '../../assets/creator_hero_slide3.jpg'
 import { persistAppActivation } from '../../lib/activatedApps.js'
-import { resolveAudioStreamUrl } from '../../lib/api.js'
+import { resolveAudioStreamUrl, normalizeMediaUrl } from '../../lib/api.js'
 import RegionSwitcher from '../../RegionSwitcher.jsx'
 
 // 20 Pre-populated Theme Templates Specification
@@ -857,7 +858,7 @@ export function CreatorEpkView(props = {}) {
         isrc: m.isrc || `MIX-DJ-${idx + 1}`,
         duration: m.duration || '60:00',
         audioUrl: resolveAudioStreamUrl(m.audio_url || m.audioUrl || m.id || m.title),
-        coverArt: m.artwork_url || m.coverArt || m.cover || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800',
+        coverArt: normalizeMediaUrl(m.artwork_url || m.coverArt || m.cover) || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800',
         badge: '🎧 DJ Mix • Lossless Master',
         category: m.genre || 'Electronic / Live Set',
         is_dj_mix: true
@@ -1317,7 +1318,7 @@ export function CreatorEpkView(props = {}) {
     }
 
     return list;
-  }, [epkData?.albums, tracks]);
+  }, [epkData?.albums, tracks, djMixTracks, creatorType]);
 
 
 
@@ -4232,6 +4233,11 @@ Direct Management Contact: mgmt@intermaven.io`
                   onPlayMix={(mixTrack) => handleSelectAndPlayTrack(mixTrack)}
                   onNotify={(msg) => showToast(msg)}
                 />
+                <DjPlaylistsSection
+                  playlists={epkData?.playlists}
+                  accentColor={effectiveAccent}
+                  onPlayTrack={(trk) => handleSelectAndPlayTrack(trk)}
+                />
                 <DjRateCardSection
                   djName={effectiveArtistName}
                   rateCard={epkData?.rate_card || CANONICAL_DJ_RATE_CARD}
@@ -5681,6 +5687,13 @@ Direct Management Contact: mgmt@intermaven.io`
               onPlayMix={(mixTrack) => handleSelectAndPlayTrack(mixTrack)}
               onNotify={(msg) => showToast(msg)}
             />
+            <div style={{ marginTop: '32px' }}>
+              <DjPlaylistsSection
+                playlists={epkData?.playlists}
+                accentColor={effectiveAccent}
+                onPlayTrack={(trk) => handleSelectAndPlayTrack(trk)}
+              />
+            </div>
           </div>
         )}
 
