@@ -13,7 +13,8 @@ export default function AppDownloadModal({
   isOpen,
   onClose,
   onLaunchSimulator,
-  defaultPlatform = 'all' // 'ios' | 'android' | 'stores' | 'all'
+  defaultPlatform = 'all', // 'ios' | 'android' | 'stores' | 'all'
+  appName = 'TuneMavens Native Apps'
 }) {
   const [deviceType, setDeviceType] = useState('desktop'); // 'ios' | 'android' | 'desktop'
   const [activeTab, setActiveTab] = useState('stores'); // 'stores' | 'install' | 'apk' | 'simulator'
