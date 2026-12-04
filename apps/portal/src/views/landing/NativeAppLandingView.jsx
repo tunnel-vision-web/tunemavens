@@ -2891,7 +2891,7 @@ export default function NativeAppLandingView({
                       <button 
                         type="button" 
                         className="store-cta" 
-                        onClick={ap.onAction}
+                        onClick={() => setDownloadModalPlatform('ios')}
                         style={{ cursor: 'pointer', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 10px', borderRadius: '3px', color: '#fff', textAlign: 'left', width: '100%', outline: 'none', justifyContent: 'center' }}
                       >
                         <RiAppleFill size={16} />
@@ -2903,7 +2903,7 @@ export default function NativeAppLandingView({
                       <button 
                         type="button" 
                         className="store-cta" 
-                        onClick={ap.onAction}
+                        onClick={() => setDownloadModalPlatform('android')}
                         style={{ cursor: 'pointer', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 10px', borderRadius: '3px', color: '#fff', textAlign: 'left', width: '100%', outline: 'none', justifyContent: 'center' }}
                       >
                         <RiDownloadFill size={16} />

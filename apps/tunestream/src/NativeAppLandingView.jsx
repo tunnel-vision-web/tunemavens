@@ -3560,7 +3560,7 @@ export default function NativeAppLandingView({
                     <button 
                       type="button" 
                       className="store-cta" 
-                      onClick={() => navigate('/dashboard')}
+                      onClick={() => setDownloadModalPlatform('ios')}
                       style={{ cursor: 'pointer', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', borderRadius: '6px', color: '#fff', textAlign: 'left', width: '100%', outline: 'none', justifyContent: 'center', transition: 'all 0.2s ease' }}
                     >
                       <RiAppleFill size={22} style={{ color: '#fff', flexShrink: 0 }} />
@@ -3572,7 +3572,7 @@ export default function NativeAppLandingView({
                     <button 
                       type="button" 
                       className="store-cta" 
-                      onClick={() => navigate('/dashboard')}
+                      onClick={() => setDownloadModalPlatform('android')}
                       style={{ cursor: 'pointer', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 14px', borderRadius: '6px', color: '#fff', textAlign: 'left', width: '100%', outline: 'none', justifyContent: 'center', transition: 'all 0.2s ease' }}
                     >
                       <RiDownloadFill size={22} style={{ color: '#00f2fe', flexShrink: 0 }} />
