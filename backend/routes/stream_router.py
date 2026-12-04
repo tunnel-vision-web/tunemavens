@@ -1530,6 +1530,9 @@ def purchase_track_or_mix(
     if not target:
         raise HTTPException(status_code=404, detail=f"Track or mix '{clean_id}' not found in catalog.")
 
+    if target.get("is_producer_beat"):
+        raise HTTPException(status_code=400, detail="Beats are licensed (MP3 Lease / WAV + Stems / Exclusive) through the Beat Marketplace, not the single-track store.")
+
     if not _is_track_audio_available(target, clean_id):
         raise HTTPException(
             status_code=409,
@@ -1700,6 +1703,9 @@ def download_track_or_mix_file(
     clean_id = identifier.strip()
     target = get_track_or_release(clean_id)
 
+    if target and target.get("is_producer_beat"):
+        raise HTTPException(status_code=400, detail="Beat masters, WAVs and stems are delivered after licensing via GET /api/beats/{id}/download.")
+
     uid = str(current_user["_id"]) if current_user and current_user.get("_id") else ""
     is_exempt = bool(current_user and (current_user.get("role") in ("admin", "vc", "investor", "supervisor") or current_user.get("is_admin") is True))
     is_owner = bool(uid and target and str(target.get("user_id") or "") == uid)
@@ -1760,6 +1766,9 @@ def rent_track_or_release(
     target = get_track_or_release(clean_id)
     if not target:
         raise HTTPException(status_code=404, detail=f"Track or release '{clean_id}' not found in catalog.")
+
+    if target.get("is_producer_beat"):
+        raise HTTPException(status_code=400, detail="Beats cannot be rented; license them through the Beat Marketplace.")
 
     uid = str(current_user["_id"])
     is_exempt = current_user.get("role") in ("admin", "vc", "investor", "supervisor") or current_user.get("is_admin") is True

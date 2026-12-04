@@ -617,50 +617,164 @@ def get_public_epk(subdomain: str, response: Response):
         })
     merged["dj_mixes"] = serialized_mixes
 
-    # Reconcile live Producer Beats from db.producer_beats into Producer EPKs
-    try:
-        from routes.beats_router import _ensure_canonical_beats_seeded, _serialize_beat
-        _ensure_canonical_beats_seeded()
-        beat_conditions = [
-            {"producer_subdomain": clean_subdomain},
-            {"producer_subdomain": {"$regex": f"^{re.escape(clean_subdomain)}$", "$options": "i"}},
-            {"producer_name": {"$regex": f"^{re.escape(effective_name)}$", "$options": "i"}},
-            {"user_id": clean_subdomain},
-        ]
-        if merged.get("user_id"):
-            beat_conditions.append({"user_id": str(merged["user_id"])})
-        if owner_email:
-            beat_conditions.append({"producer_email": {"$regex": f"^{re.escape(owner_email)}$", "$options": "i"}})
-        live_beats = list(db.producer_beats.find({"$or": beat_conditions}).sort("created_at", -1))
-        if live_beats:
-            merged["beats"] = [_serialize_beat(b) for b in live_beats]
-    except Exception:
-        pass
+    # ------------------------------------------------------------------------------------------------
+    # PRODUCER & LABEL EPK RECONCILIATION (live data only: never the cloned Ndufo template catalogue)
+    # ------------------------------------------------------------------------------------------------
+    ctype_now = merged.get("creator_type")
+    _DEMO_AUDIO_FILES = {
+        "enenda.wav", "running.wav", "pray_tell.wav", "hii_game_si_bano.wav",
+        "i_ll_come_back_home.wav", "machete_wail_song.wav", "haiya.wav",
+    }
 
-    # If this creator is a producer and has no single catalog tracks, serialize their beats as tracks
-    if merged.get("creator_type") == "producer" and (not merged.get("tracks") or not len(merged["tracks"])) and merged.get("beats"):
+    def _is_template_track(t: Dict[str, Any]) -> bool:
+        """Tracks cloned from the Ndufo demo catalogue (placeholder picsum covers / bundled demo WAVs)."""
+        aud = str(t.get("audioUrl") or t.get("audio_url") or "").split("?")[0].lower()
+        cov = str(t.get("coverArt") or t.get("cover") or t.get("artwork_url") or "")
+        return "picsum.photos" in cov or aud.rsplit("/", 1)[-1] in _DEMO_AUDIO_FILES
+
+    if ctype_now in ("producer", "label", "publisher") and clean_subdomain != "ndufo":
+        merged["tracks"] = [t for t in (merged.get("tracks") or []) if isinstance(t, dict) and not _is_template_track(t)]
+
+    if ctype_now == "producer":
+        beats_out: List[Dict[str, Any]] = []
+        try:
+            from routes.beats_router import _ensure_canonical_beats_seeded, _serialize_beat
+            _ensure_canonical_beats_seeded()
+            beat_conditions = [
+                {"producer_subdomain": clean_subdomain},
+                {"producer_subdomain": {"$regex": f"^{re.escape(clean_subdomain)}$", "$options": "i"}},
+                {"user_id": clean_subdomain},
+            ]
+            if merged.get("artist_name"):
+                beat_conditions.append({"producer_name": {"$regex": f"^{re.escape(str(merged['artist_name']))}$", "$options": "i"}})
+            if merged.get("user_id"):
+                beat_conditions.append({"user_id": str(merged["user_id"])})
+            if owner_email:
+                beat_conditions.append({"producer_email": {"$regex": f"^{re.escape(owner_email)}$", "$options": "i"}})
+            beats_out = [_serialize_beat(b) for b in db.producer_beats.find({"$or": beat_conditions}).sort("created_at", -1)]
+        except Exception as _beat_err:
+            import logging as _lg
+            _lg.getLogger(__name__).warning("Producer beat reconciliation failed for %s: %s", clean_subdomain, _beat_err)
+        merged["beats"] = beats_out
+
+        # Identity fallbacks so a thin producer EPK never renders as an anonymous/blank page
+        prod_name = (
+            merged.get("artist_name") or merged.get("siteName")
+            or (beats_out[0].get("producer_name") if beats_out else None)
+            or clean_subdomain.replace("-", " ").replace("_", " ").title()
+        )
+        merged.setdefault("artist_name", prod_name)
+        merged.setdefault("siteName", prod_name)
+        if not merged.get("headline"):
+            merged["headline"] = f"{prod_name} — Official Producer EPK • Beat Store • Stem Licensing"
+        if not merged.get("bio"):
+            merged["bio"] = f"{prod_name} is a beatmaker and producer on TuneMavens. License lossless instrumentals, 24-bit WAV stems or exclusive buyouts with automatic Split Cascade publishing."
+
         beat_tracks = []
-        for idx, sb in enumerate(merged["beats"]):
+        for idx, sb in enumerate(beats_out):
             beat_tracks.append({
                 "id": sb.get("id") or f"beat-{idx}",
                 "_id": sb.get("id") or f"beat-{idx}",
                 "title": sb.get("title"),
-                "artist": sb.get("producer_name") or effective_name,
-                "producer": sb.get("producer_name") or effective_name,
+                "artist": sb.get("producer_name") or prod_name,
+                "producer": sb.get("producer_name") or prod_name,
                 "isrc": f"BEAT-PR-{str(sb.get('id') or idx)[-6:]}",
                 "duration": sb.get("duration") or "3:15",
                 "bpm": sb.get("bpm") or 120,
                 "key": sb.get("musical_key") or sb.get("key") or "C Minor",
-                "streams": f"{sb.get('plays_count', 0)}",
+                "streams": sb.get("streams", "0"),
+                "plays_count": sb.get("plays_count", 0),
                 "release": "Producer Beat Catalog",
                 "priceCredits": sb.get("lease_credits") or 4500,
                 "price_credits": sb.get("lease_credits") or 4500,
-                "coverArt": _norm_epk_media(sb.get("artwork_url") or sb.get("coverArt") or "/uploads/artwork/674a412e-1be4-44ba-8125-e7aa4190b437.jpg"),
-                "audioUrl": _norm_epk_media(sb.get("audio_url") or sb.get("audioUrl")),
+                "coverArt": _norm_epk_media(sb.get("artwork_url") or ""),
+                "audioUrl": sb.get("audio_url") or "",
                 "is_producer_beat": True,
                 "category": sb.get("genre") or "Beat Store",
             })
-        merged["tracks"] = beat_tracks
+        merged["tracks"] = list(merged.get("tracks") or []) + beat_tracks
+
+    if ctype_now in ("label", "publisher"):
+        # Signed roster + one-stop catalogue come from db.artists / db.catalog_tracks, never a hard-coded demo roster.
+        owner_ids = {str(x) for x in (merged.get("user_id"), merged.get("owner_id")) if x}
+        owner_emails = {owner_email} if owner_email else set()
+        if owner_email:
+            try:
+                u_doc = db.users.find_one({"email": {"$regex": f"^{re.escape(owner_email)}$", "$options": "i"}}, {"_id": 1})
+                if u_doc:
+                    owner_ids.add(str(u_doc["_id"]))
+            except Exception:
+                pass
+        clauses = [{"label_subdomain": clean_subdomain}]
+        if owner_ids:
+            clauses += [{"owner_id": {"$in": list(owner_ids)}}, {"label_id": {"$in": list(owner_ids)}}]
+        if owner_emails:
+            clauses.append({"owner_email": {"$in": list(owner_emails)}})
+        try:
+            roster_docs = list(db.artists.find({"$or": clauses}))
+            if not roster_docs:  # seeded / default labels manage the authoritative default roster
+                roster_docs = list(db.artists.find({"$or": [{"owner_id": "default_owner"}, {"owner_id": ""}, {"owner_id": {"$exists": False}}]}))
+        except Exception:
+            roster_docs = []
+
+        roster_out: List[Dict[str, Any]] = []
+        roster_subs: List[str] = []
+        for a in roster_docs:
+            a_sub = str(a.get("subdomain") or "").strip().lower()
+            a_type = str(a.get("creator_type") or a.get("persona") or "").lower()
+            if not a_sub or a_sub == clean_subdomain or a_type in ("label", "publisher"):
+                continue
+            if not a_type:
+                role_txt = str(a.get("role") or "").lower()
+                a_type = "dj" if ("dj" in role_txt or "selector" in role_txt) else ("producer" if "produc" in role_txt else ("podcaster" if "pod" in role_txt else "artist"))
+            avatar = _norm_epk_media(a.get("avatar") or "")
+            if "picsum.photos" in avatar:
+                avatar = ""
+            roster_subs.append(a_sub)
+            roster_out.append({
+                "id": str(a.get("id") or a_sub),
+                "name": a.get("name") or a_sub,
+                "slug": a_sub,
+                "persona": a_type,
+                "genre": a.get("genre") or a.get("role") or "",
+                "listeners": a.get("listeners") or "",
+                "avatar": avatar,
+                "bio": a.get("bio") or "",
+            })
+        if not merged.get("roster"):
+            merged["roster"] = roster_out
+
+        # One-stop catalogue: real tracks from the roster's catalogues (playable, priced, real play counts)
+        label_tracks: List[Dict[str, Any]] = []
+        seen_keys = {str(t.get("isrc") or t.get("id") or t.get("title")).lower() for t in (merged.get("tracks") or [])}
+        name_by_sub = {r["slug"]: r["name"] for r in roster_out}
+        for sub in roster_subs:
+            try:
+                cat = db.catalog_tracks.find_one({"subdomain": sub}) or {}
+            except Exception:
+                cat = {}
+            for t in (cat.get("tracks") or [])[:6]:
+                key = str(t.get("isrc") or t.get("id") or t.get("title")).lower()
+                if key in seen_keys:
+                    continue
+                seen_keys.add(key)
+                label_tracks.append({
+                    **{k: v for k, v in t.items() if k != "_id"},
+                    "id": str(t.get("id") or t.get("isrc") or t.get("title")),
+                    "artist": t.get("artist") or name_by_sub.get(sub) or sub,
+                    "coverArt": _norm_epk_media(t.get("coverArt") or t.get("cover") or ""),
+                    "audioUrl": t.get("audioUrl") or t.get("audio_url") or "",
+                })
+        if label_tracks:
+            lt_counts = _play_counts([str(t.get("isrc") or "") for t in label_tracks] + [str(t.get("id") or "") for t in label_tracks])
+            for lt in label_tracks:
+                real = lt_counts.get(str(lt.get("isrc") or ""), 0) + lt_counts.get(str(lt.get("id") or ""), 0)
+                if real:
+                    lt["streams"] = _fmt_plays(real)
+                    lt["plays_count"] = real
+                else:
+                    lt["streams"] = lt.get("streams") if lt.get("streams") not in (None, "") else "0"
+        merged["tracks"] = list(merged.get("tracks") or []) + label_tracks
 
     # Reconcile DJ mixes from db.dj_mixes into DJ EPK tracks so Featured DJ Mixes & Sets always pulls live DJ Mixes & artwork
     if (merged.get("creator_type") == "dj" or not merged.get("tracks") or not len(merged["tracks"])) and serialized_mixes:
@@ -696,7 +810,7 @@ def get_public_epk(subdomain: str, response: Response):
     for alb in existing_albums:
         a_copy = dict(alb)
         t_key = (a_copy.get("title") or "").strip().lower()
-        if merged.get("creator_type") == "dj" and clean_subdomain != "ndufo" and t_key in ndufo_template_titles:
+        if merged.get("creator_type") in ("dj", "producer", "label", "publisher") and clean_subdomain != "ndufo" and t_key in ndufo_template_titles:
             continue
         if t_key in mix_by_title and mix_by_title[t_key].get("artwork_url"):
             a_copy["cover"] = mix_by_title[t_key]["artwork_url"]

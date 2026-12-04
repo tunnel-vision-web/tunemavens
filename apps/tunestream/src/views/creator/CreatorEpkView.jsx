@@ -798,7 +798,7 @@ export function CreatorEpkView(props = {}) {
   const tracks = rawTracks.map((t, idx) => {
     const rawCover = t.coverArt || t.artwork_url || t.cover || '';
     const resolvedCover = (!rawCover || rawCover.includes('default_dj_mix.jpg'))
-      ? (creatorType === 'dj' ? 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800' : `https://picsum.photos/seed/${encodeURIComponent(t.title || 'single')}/600/600`)
+      ? (['dj', 'producer', 'label', 'publisher'].includes(creatorType) ? 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800' : `https://picsum.photos/seed/${encodeURIComponent(t.title || 'single')}/600/600`)
       : normalizeMediaUrl(rawCover);
     return {
       ...t,
@@ -907,7 +907,11 @@ export function CreatorEpkView(props = {}) {
       bpm: b.bpm || 120,
       key: b.key || 'C Minor',
       audioUrl: resolveAudioStreamUrl(b.audioUrl || b.audio_url || b.fileUrl || b.url || b.id || b.title),
-      coverArt: b.coverArt || b.artwork_url || b.cover || 'https://picsum.photos/seed/producer_beat/400',
+      coverArt: normalizeMediaUrl(b.artwork_url || b.coverArt || b.cover) || '',
+      streams: (b.streams !== undefined && b.streams !== null && b.streams !== '') ? b.streams : String(b.plays_count ?? 0),
+      plays_count: b.plays_count ?? 0,
+      is_producer_beat: true,
+      priceCredits: b.lease_credits || b.priceCredits || 4500,
       badge: `🎹 Producer Beat • ${b.bpm || 120} BPM`,
       category: 'Beat Store'
     }));
@@ -4416,8 +4420,11 @@ Direct Management Contact: mgmt@intermaven.io`
                   beats={epkData?.beats}
                   formatPrice={formatEpkPrice}
                   accentColor={effectiveAccent}
+                  currentPlayingId={isPlaying ? activeTrack?.id : null}
                   onPlayBeat={(beatTrack) => handleSelectAndPlayTrack(beatTrack)}
                   onNotify={(msg) => showToast(msg)}
+                  onRequireLogin={() => requireLoginFor('license beats')}
+                  onTopUp={() => setQuickTopUpModalOpen(true)}
                 />
               </div>
             )}
@@ -4425,6 +4432,7 @@ Direct Management Contact: mgmt@intermaven.io`
               <div style={{ display: 'flex', flexDirection: 'column', gap: '36px', marginBottom: '44px' }}>
                 <LabelRosterSection
                   roster={epkData?.roster}
+                  labelName={effectiveArtistName}
                   accentColor={effectiveAccent}
                   onRequestBlanketLicense={() => {
                     setActiveTab('contact');
@@ -4541,10 +4549,10 @@ Direct Management Contact: mgmt@intermaven.io`
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '12px' }}>
                     <div>
                       <h2 style={{ fontSize: '1.6rem', fontWeight: 900, color: effectiveAccent, margin: 0, fontFamily: effectiveFont }}>
-                        {creatorType === 'dj' ? 'Featured DJ Mixes & Sets' : 'Featured Singles'}
+                        {creatorType === 'dj' ? 'Featured DJ Mixes & Sets' : creatorType === 'producer' ? 'Featured Beats' : (creatorType === 'label' || creatorType === 'publisher') ? 'Featured Label Catalogue' : 'Featured Singles'}
                       </h2>
                       <div style={{ fontSize: '0.85rem', color: isLight ? '#64748b' : '#94a3b8', marginTop: '2px' }}>
-                        {creatorType === 'dj' ? 'Official DJ Mixes & Live Master Sets (Lossless Stream & Download)' : 'Official MP3 Digital Singles & Audio Releases (2 Rows × 3 Columns)'}
+                        {creatorType === 'dj' ? 'Official DJ Mixes & Live Master Sets (Lossless Stream & Download)' : creatorType === 'producer' ? 'Instrumentals with 30-second previews • License MP3 Lease, 24-Bit WAV Stems or Exclusive Buyout' : (creatorType === 'label' || creatorType === 'publisher') ? 'One-stop catalogue from the label roster (Lossless Stream, Buy & Rent)' : 'Official MP3 Digital Singles & Audio Releases (2 Rows × 3 Columns)'}
                       </div>
                     </div>
 
@@ -4604,8 +4612,8 @@ Direct Management Contact: mgmt@intermaven.io`
                             <button onClick={() => handleSelectAndPlayTrack(t)} style={{ background: isCurrent && isPlaying ? effectiveAccent : (isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.08)'), color: isCurrent && isPlaying ? '#000' : (isLight ? '#0f172a' : '#fff'), border: `1px solid ${effectiveAccent}44`, padding: '8px', borderRadius: '3px', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '0.82rem' }}>
                               {isCurrent && isPlaying ? <><RiPauseFill /> Playing Master</> : <><RiPlayFill /> Stream on TuneStream</>}
                             </button>
-                            <button onClick={() => handlePurchaseTrackWithCredits(t)} style={{ background: effectiveAccent, color: '#000', border: 'none', padding: '8px', borderRadius: '3px', fontWeight: 800, cursor: 'pointer', fontSize: '0.82rem' }}>
-                              {creatorType === 'dj' ? 'Buy DJ Mix' : 'Buy MP3 Single'} ({t.priceCredits || 500} Credits)
+                            <button onClick={() => (t.is_producer_beat ? (setActiveTab('beat-store'), window.scrollTo({ top: 0, behavior: 'smooth' })) : handlePurchaseTrackWithCredits(t))} style={{ background: effectiveAccent, color: '#000', border: 'none', padding: '8px', borderRadius: '3px', fontWeight: 800, cursor: 'pointer', fontSize: '0.82rem' }}>
+                              {t.is_producer_beat ? 'License Beat' : (creatorType === 'dj' ? 'Buy DJ Mix' : 'Buy MP3 Single')} ({t.priceCredits || 500} Credits)
                             </button>
                           </div>
                         </div>
@@ -4711,10 +4719,10 @@ Direct Management Contact: mgmt@intermaven.io`
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '12px' }}>
                   <div>
                     <h2 style={{ fontSize: '1.8rem', fontWeight: 900, color: effectiveAccent, margin: 0, fontFamily: effectiveFont }}>
-                      {creatorType === 'dj' ? 'Featured DJ Mixes & Sets' : 'Featured Singles'}
+                      {creatorType === 'dj' ? 'Featured DJ Mixes & Sets' : creatorType === 'producer' ? 'Featured Beats' : (creatorType === 'label' || creatorType === 'publisher') ? 'Featured Label Catalogue' : 'Featured Singles'}
                     </h2>
                     <div style={{ fontSize: '0.85rem', color: isLight ? '#64748b' : '#94a3b8', marginTop: '2px' }}>
-                      {creatorType === 'dj' ? 'Official DJ Mixes & Live Master Sets (Lossless Stream & Download)' : 'Official MP3 Digital Singles & Audio Releases (2 Rows × 3 Columns)'} • Balance: <strong style={{ color: effectiveAccent }}>{userCredits} TM Credits</strong>
+                      {creatorType === 'dj' ? 'Official DJ Mixes & Live Master Sets (Lossless Stream & Download)' : creatorType === 'producer' ? 'Instrumentals with 30-second previews • License MP3 Lease, 24-Bit WAV Stems or Exclusive Buyout' : (creatorType === 'label' || creatorType === 'publisher') ? 'One-stop catalogue from the label roster (Lossless Stream, Buy & Rent)' : 'Official MP3 Digital Singles & Audio Releases (2 Rows × 3 Columns)'} • Balance: <strong style={{ color: effectiveAccent }}>{userCredits} TM Credits</strong>
                     </div>
                   </div>
 
@@ -4774,8 +4782,8 @@ Direct Management Contact: mgmt@intermaven.io`
                           <button onClick={() => { setActiveTrack(t); setIsPlaying(isCurrent ? !isPlaying : true); }} style={{ background: isCurrent && isPlaying ? effectiveAccent : (isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.08)'), color: isCurrent && isPlaying ? '#000' : (isLight ? '#0f172a' : '#fff'), border: `1px solid ${effectiveAccent}44`, padding: '8px', borderRadius: '3px', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '0.85rem' }}>
                             {isCurrent && isPlaying ? <><RiPauseFill /> Playing Master</> : <><RiPlayFill /> Stream on TuneStream</>}
                           </button>
-                          <button onClick={() => handlePurchaseTrackWithCredits(t)} style={{ background: effectiveAccent, color: '#000', border: 'none', padding: '8px', borderRadius: '3px', fontWeight: 800, cursor: 'pointer', fontSize: '0.85rem' }}>
-                            {creatorType === 'dj' ? 'Buy DJ Mix' : 'Buy MP3 Single'} ({t.priceCredits || 500} Credits)
+                          <button onClick={() => (t.is_producer_beat ? (setActiveTab('beat-store'), window.scrollTo({ top: 0, behavior: 'smooth' })) : handlePurchaseTrackWithCredits(t))} style={{ background: effectiveAccent, color: '#000', border: 'none', padding: '8px', borderRadius: '3px', fontWeight: 800, cursor: 'pointer', fontSize: '0.85rem' }}>
+                            {t.is_producer_beat ? 'License Beat' : (creatorType === 'dj' ? 'Buy DJ Mix' : 'Buy MP3 Single')} ({t.priceCredits || 500} Credits)
                           </button>
                         </div>
                       </div>
@@ -10241,7 +10249,7 @@ Direct Management Contact: mgmt@intermaven.io`
             if (creatorType === 'producer') { setActiveTab('beat-store'); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
             handlePurchaseTrackWithCredits(t)
           }}
-          onRentTrack={(t) => handleOpenRent(t)}
+          onRentTrack={(t) => { if (t?.is_producer_beat) { showToast('Beats are licensed (Lease / WAV + Stems / Exclusive), not rented.', 'info'); setActiveTab('beat-store'); window.scrollTo({ top: 0, behavior: 'smooth' }); return } handleOpenRent(t) }}
           onTipArtist={() => {
             if (!isRegistered) { navigate('/register'); return }
             setActiveTab('contact')

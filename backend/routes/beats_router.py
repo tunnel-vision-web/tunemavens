@@ -105,6 +105,24 @@ class PurchaseBeatRequest(BaseModel):
     project_title: Optional[str] = ""
 
 
+def _beat_play_count(bid: str, doc: Dict[str, Any]) -> int:
+    """Verified plays (>=30s, non-fraud) from db.stream_events plus any stored legacy counter."""
+    try:
+        verified = db.stream_events.count_documents({"track_id": bid, "is_qualified_play": True})
+    except Exception:
+        verified = 0
+    return int(doc.get("plays_count") or 0) + int(verified)
+
+
+def _fmt_plays(n: int) -> str:
+    n = int(n or 0)
+    if n >= 1_000_000:
+        return f"{n / 1_000_000:.1f}M".replace(".0M", "M")
+    if n >= 1_000:
+        return f"{n / 1_000:.1f}K".replace(".0K", "K")
+    return str(n)
+
+
 def _serialize_beat(doc: Dict[str, Any], current_user: Optional[dict] = None) -> Dict[str, Any]:
     bid = str(doc["_id"])
     uid = str(current_user["_id"]) if current_user and current_user.get("_id") else None
@@ -113,6 +131,11 @@ def _serialize_beat(doc: Dict[str, Any], current_user: Optional[dict] = None) ->
     if uid:
         sales = list(db.beat_purchases.find({"beat_id": bid, "buyer_id": uid}, {"tier": 1}))
         purchased_tiers = [s.get("tier") for s in sales if s.get("tier")]
+
+    # STRICT PROTOCOL: the public preview URL is ALWAYS the guarded stream endpoint (guests: server-capped 30s preview).
+    # The raw master / WAV / stems file URLs are only ever returned by the authenticated purchase + download endpoints.
+    stream_url = f"/api/stream/track/{bid}"
+    plays = _beat_play_count(bid, doc)
 
     return {
         "id": bid,
@@ -127,8 +150,8 @@ def _serialize_beat(doc: Dict[str, Any], current_user: Optional[dict] = None) ->
         "artwork_mode": doc.get("artwork_mode") or "gradient",
         "artwork_url": normalize_media_url(doc.get("artwork_url") or ""),
         "coverArt": normalize_media_url(doc.get("artwork_url") or ""),
-        "audio_url": normalize_media_url(doc.get("audio_url") or ""),
-        "audioUrl": normalize_media_url(doc.get("audio_url") or ""),
+        "audio_url": stream_url,
+        "audioUrl": stream_url,
         "has_wav": bool(doc.get("wav_url")),
         "has_stems": bool(doc.get("stems_url")),
         "lease_usd": float(doc.get("lease_usd", 45.0)),
@@ -149,7 +172,8 @@ def _serialize_beat(doc: Dict[str, Any], current_user: Optional[dict] = None) ->
         "exclusive_sold": bool(doc.get("exclusive_sold", False)),
         "exclusive_buyer_id": doc.get("exclusive_buyer_id") or "",
         "sales_count": int(doc.get("sales_count", 0)),
-        "plays_count": int(doc.get("plays_count", 0)),
+        "plays_count": plays,
+        "streams": _fmt_plays(plays),
         "is_owner": is_owner,
         "purchased_tiers": purchased_tiers,
         "created_at": doc.get("created_at").isoformat() if hasattr(doc.get("created_at"), "isoformat") else str(doc.get("created_at") or ""),
@@ -158,6 +182,18 @@ def _serialize_beat(doc: Dict[str, Any], current_user: Optional[dict] = None) ->
 
 def _ensure_canonical_beats_seeded() -> None:
     """Ensure canonical producer beats exist in `db.producer_beats` so marketplace & EPKs stay reconciled."""
+    # Migration: earlier seeds pointed at non-existent stream ids (/api/stream/track/b1) -> repoint to a real master file.
+    try:
+        db.producer_beats.update_many(
+            {"user_id": "seed_brian_omondi", "audio_url": {"$regex": "^/api/stream/track/b[0-9]+$"}},
+            {"$set": {"audio_url": "/uploads/audio/enenda.wav", "wav_url": "/uploads/audio/enenda.wav", "stems_url": "/uploads/audio/enenda.wav"}},
+        )
+        db.producer_beats.update_many(
+            {"user_id": "seed_brian_omondi", "audio_url": {"$regex": "^/api/uploads/audio/"}},
+            [{"$set": {"audio_url": {"$replaceOne": {"input": "$audio_url", "find": "/api/uploads/", "replacement": "/uploads/"}}}}],
+        )
+    except Exception:
+        pass
     if db.producer_beats.count_documents({}) > 0:
         return
     now = datetime.now(timezone.utc)
@@ -172,9 +208,9 @@ def _ensure_canonical_beats_seeded() -> None:
             "duration": "3:28",
             "artwork_mode": "upload",
             "artwork_url": "/uploads/artwork/674a412e-1be4-44ba-8125-e7aa4190b437.jpg",
-            "audio_url": "/api/stream/track/b1",
-            "wav_url": "/api/stream/track/b1",
-            "stems_url": "/api/stream/track/b1",
+            "audio_url": "/uploads/audio/enenda.wav",
+            "wav_url": "/uploads/audio/enenda.wav",
+            "stems_url": "/uploads/audio/enenda.wav",
             "lease_usd": 45.0,
             "stems_usd": 180.0,
             "buyout_usd": 750.0,
@@ -199,9 +235,9 @@ def _ensure_canonical_beats_seeded() -> None:
             "duration": "3:42",
             "artwork_mode": "upload",
             "artwork_url": "/headers/header_brian_custom.jpg",
-            "audio_url": "/api/uploads/audio/running.wav",
-            "wav_url": "/api/uploads/audio/running.wav",
-            "stems_url": "/api/uploads/audio/running.wav",
+            "audio_url": "/uploads/audio/running.wav",
+            "wav_url": "/uploads/audio/running.wav",
+            "stems_url": "/uploads/audio/running.wav",
             "lease_usd": 40.0,
             "stems_usd": 160.0,
             "buyout_usd": 650.0,
@@ -226,9 +262,9 @@ def _ensure_canonical_beats_seeded() -> None:
             "duration": "3:05",
             "artwork_mode": "gradient",
             "artwork_url": "/heroes/ndufo_hero_slide1_retina.jpg",
-            "audio_url": "/api/uploads/audio/pray_tell.wav",
-            "wav_url": "/api/uploads/audio/pray_tell.wav",
-            "stems_url": "/api/uploads/audio/pray_tell.wav",
+            "audio_url": "/uploads/audio/pray_tell.wav",
+            "wav_url": "/uploads/audio/pray_tell.wav",
+            "stems_url": "/uploads/audio/pray_tell.wav",
             "lease_usd": 50.0,
             "stems_usd": 200.0,
             "buyout_usd": 900.0,
@@ -631,6 +667,47 @@ def purchase_beat_license(
             for c in co_producers
         ],
     }
+
+    # Real TuneLedger payouts (credit-funded sales only): producer(s) are credited in TM Credits.
+    payout_log: List[Dict[str, Any]] = []
+    if credits_charged > 0:
+        from services import ledger_service as _ledger
+
+        def _credit_payout(account_ref: str, email: str, amount_usd: float, label: str) -> None:
+            amount_credits = int(round(amount_usd * CREDITS_PER_USD))
+            if amount_credits <= 0:
+                return
+            target_user = None
+            if account_ref and ObjectId.is_valid(account_ref):
+                target_user = db.users.find_one({"_id": ObjectId(account_ref)}, {"_id": 1})
+            if not target_user and email:
+                target_user = db.users.find_one({"email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}}, {"_id": 1})
+            if target_user:
+                try:
+                    _ledger.record_transaction(
+                        user_id=target_user["_id"],
+                        amount=amount_credits,
+                        entry_type="ROYALTY_BEAT_LICENSE_PAYOUT",
+                        provider="tunemavens_beat_marketplace",
+                        provider_ref=f"{order_ref}-{label}",
+                        description=f"Beat license payout ({tier_label}): {beat.get('title')}",
+                        metadata={"beat_id": beat_id, "tier": tier, "role": label},
+                    )
+                    payout_log.append({"to": label, "credits": amount_credits, "status": "paid"})
+                    return
+                except Exception as _e:  # never fail the sale because a payout ledger write failed
+                    payout_log.append({"to": label, "credits": amount_credits, "status": "error", "detail": str(_e)})
+            # Unclaimed account (e.g. demo/seeded producer or co-producer without an account) -> held until they sign up
+            db.pending_payouts.insert_one({
+                "order_reference": order_ref, "beat_id": beat_id, "role": label, "email": email,
+                "account_ref": account_ref, "credits": amount_credits, "status": "pending_claim", "created_at": now,
+            })
+            payout_log.append({"to": label, "credits": amount_credits, "status": "pending_claim"})
+
+        _credit_payout(str(beat.get("user_id") or ""), beat.get("producer_email") or "", split_cascade["primary_producer_usd"], "PRODUCER")
+        for idx, cp in enumerate(split_cascade["co_producer_payouts"]):
+            _credit_payout("", cp.get("email") or "", cp.get("amount_usd") or 0.0, f"COPRODUCER{idx + 1}")
+    split_cascade["payouts"] = payout_log
 
     purchase_doc = {
         "beat_id": beat_id,

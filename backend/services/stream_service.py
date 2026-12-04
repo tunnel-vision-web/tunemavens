@@ -175,6 +175,24 @@ def get_track_or_release(identifier: str) -> Optional[Dict[str, Any]]:
             "user_id": pool_track.get("user_id"),
         }
 
+    # 5. Producer Beat Marketplace beats (preview streaming only; licensing goes through /api/beats/{id}/purchase)
+    try:
+        beat = db.producer_beats.find_one({"_id": ObjectId(clean_id)}) if ObjectId.is_valid(clean_id) else None
+    except Exception:
+        beat = None
+    if beat:
+        return {
+            "id": str(beat.get("_id")),
+            "title": beat.get("title"),
+            "artist": beat.get("producer_name", "Verified Producer"),
+            "genre": beat.get("genre", "Beats"),
+            "audioUrl": beat.get("audio_url"),
+            "audio_url": beat.get("audio_url"),
+            "priceCredits": int(round(float(beat.get("lease_usd") or 45.0) * 100)),
+            "user_id": beat.get("user_id"),
+            "is_producer_beat": True,
+        }
+
     return None
 
 

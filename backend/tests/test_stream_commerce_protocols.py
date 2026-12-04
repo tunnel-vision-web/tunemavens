@@ -336,10 +336,120 @@ def test_stream_fallback_resolution_and_clean_404_never_500():
         assert r.json()["detail"]["error"] == "AUDIO_FILE_MISSING"
 
 
+def test_producer_epk_live_beats_guarded_preview_licensing_and_payouts():
+    from routes.epk_router import router as epk_router
+    from routes.beats_router import router as beats_router
+    pa = FastAPI()
+    pa.include_router(epk_router)
+    pa.include_router(beats_router)
+    pa.include_router(stream_router)
+    c = TestClient(pa)
+
+    producer = _mk_user("producer_epk@example.com", "producer", 0)
+    buyer = _mk_user("beat_buyer@example.com", "consumer", 10000)
+    # A thin producer EPK cloned from the Ndufo demo template (placeholder tracks + template albums)
+    db.epks.insert_one({
+        "subdomain": "prodtest", "creator_type": "producer", "user_id": str(producer),
+        "tracks": [{"id": 1, "title": "Nairobi Cyberwave (Master)", "audioUrl": "/uploads/audio/enenda.wav", "coverArt": "https://picsum.photos/seed/cyberwave_cover/600/600"}],
+        "albums": [{"id": "a1", "title": "Nairobi Cyberwave (Deluxe LP)", "cover": "/x.jpg"}],
+    })
+    beat_id = db.producer_beats.insert_one({
+        "title": "A Really Long Beat Title That Must Never Be Cut Off Vol 7 (Afro-Tech Master)", "bpm": 124, "musical_key": "F# Minor",
+        "genre": "Afro-Tech", "audio_url": "/uploads/audio/e2e_master.mp3", "wav_url": "/uploads/audio/e2e_master.mp3",
+        "stems_url": "/uploads/audio/e2e_master.mp3", "lease_usd": 45.0, "stems_usd": 180.0, "buyout_usd": 750.0,
+        "producer_name": "Prod Test", "producer_subdomain": "prodtest", "producer_email": "producer_epk@example.com",
+        "user_id": str(producer), "co_producers": [], "created_at": datetime.now(timezone.utc),
+    }).inserted_id
+    bid = str(beat_id)
+
+    epk = c.get("/api/epk/public/prodtest").json()
+    assert len(epk["beats"]) == 1 and epk["beats"][0]["id"] == bid
+    # Public payload exposes ONLY the guarded stream URL, never the raw master file
+    assert epk["beats"][0]["audio_url"] == f"/api/stream/track/{bid}"
+    assert "e2e_master" not in str(epk["beats"]) and "e2e_master" not in str(epk["tracks"])
+    # Template demo tracks / albums removed; the real beat is the featured track with a real play count
+    assert [t["title"] for t in epk["tracks"]] == [epk["beats"][0]["title"]]
+    assert epk["tracks"][0]["streams"] == "0" and epk["tracks"][0]["is_producer_beat"] is True
+    assert all(a["title"] != "Nairobi Cyberwave (Deluxe LP)" for a in epk["albums"])
+    assert epk["artist_name"] and epk["headline"] and epk["bio"]  # identity fallbacks
+
+    # Preview streaming obeys the strict protocol: guests capped to 30s, signed-in listeners get the full master
+    g = c.get(f"/api/stream/track/{bid}")
+    assert g.status_code == 200 and len(g.content) == _guest_preview_byte_limit(".mp3") < 4_000_000
+    assert len(c.get(f"/api/stream/track/{bid}", headers=_hdr(buyer)).content) == 4_000_000
+
+    # Beats can NOT be bought / rented / downloaded through the single-track store (must be licensed)
+    assert c.post(f"/api/stream/purchase/{bid}", json={"payment_method": "wallet"}, headers=_hdr(buyer)).status_code == 400
+    assert c.post(f"/api/stream/rent/{bid}", json={"duration_unit": "daily"}, headers=_hdr(buyer)).status_code == 400
+    assert c.get(f"/api/stream/download/{bid}", headers=_hdr(buyer)).status_code == 400
+
+    # Licensing: login required, credits debited, producer actually paid 90% via the ledger
+    assert c.post(f"/api/beats/{bid}/purchase", json={"tier": "lease"}).status_code == 401
+    lic = c.post(f"/api/beats/{bid}/purchase", json={"tier": "lease", "payment_method": "wallet"}, headers=_hdr(buyer))
+    assert lic.status_code == 200, lic.text
+    assert db.users.find_one({"_id": buyer})["credits"] == 10000 - 4500
+    assert db.users.find_one({"_id": producer})["credits"] == round(45 * 0.90 * 100)
+    assert lic.json()["splits_distributed"]["payouts"][0]["status"] == "paid"
+    # A verified play now shows on the EPK
+    db.stream_events.insert_one({"track_id": bid, "listener_id": "x1", "is_qualified_play": True, "duration_listened_sec": 40.0, "timestamp": datetime.now(timezone.utc)})
+    assert c.get("/api/epk/public/prodtest").json()["beats"][0]["streams"] == "1"
+
+    # A seeded/demo producer (no real account) -> payout is held for claim, never silently lost or crashing the sale
+    seeded_id = db.producer_beats.insert_one({
+        "title": "Seeded Demo Beat", "bpm": 100, "musical_key": "C Minor", "genre": "Afro-Soul", "audio_url": "/uploads/audio/e2e_master.mp3",
+        "lease_usd": 40.0, "stems_usd": 160.0, "buyout_usd": 650.0, "producer_name": "Seed", "producer_subdomain": "seedprod",
+        "producer_email": "nobody_claimed@example.com", "user_id": "seed_brian_omondi", "created_at": datetime.now(timezone.utc),
+    }).inserted_id
+    seeded = c.post(f"/api/beats/{seeded_id}/purchase", json={"tier": "lease", "payment_method": "wallet"}, headers=_hdr(buyer))
+    assert seeded.status_code == 200 and seeded.json()["splits_distributed"]["payouts"][0]["status"] == "pending_claim"
+    assert db.pending_payouts.count_documents({"beat_id": str(seeded_id)}) == 1
+
+
+def test_label_epk_real_roster_catalogue_and_no_demo_content():
+    from routes.epk_router import router as epk_router
+    la = FastAPI()
+    la.include_router(epk_router)
+    c = TestClient(la)
+
+    label_user = _mk_user("label_epk@example.com", "label", 0)
+    now = datetime.now(timezone.utc)
+    for sub, name, ctype in (("lbl-artist-1", "Signed Artist One", "artist"), ("lbl-dj-2", "Signed DJ Two", "dj")):
+        db.artists.insert_one({"id": f"art_{sub}", "subdomain": sub, "name": name, "genre": "Afro-Soul", "creator_type": ctype,
+                               "avatar": "/uploads/artwork/x.jpg", "owner_id": str(label_user), "created_at": now})
+    db.artists.insert_one({"id": "art_other", "subdomain": "other-label-artist", "name": "Someone Else", "owner_id": "another-owner", "created_at": now})
+    db.catalog_tracks.insert_one({"subdomain": "lbl-artist-1", "tracks": [{
+        "id": "t1", "isrc": "KE-LBL-26-00001", "title": "Label Hit", "artist": "Signed Artist One",
+        "audioUrl": "/uploads/audio/e2e_master.mp3", "coverArt": "/uploads/artwork/hit.jpg", "priceCredits": 50, "streams": "12"}]})
+    db.epks.insert_one({
+        "subdomain": "labeltest", "creator_type": "label", "user_id": str(label_user), "artist_name": "Label Test Records",
+        "tracks": [{"id": 9, "title": "Demo Clone", "audioUrl": "/uploads/audio/running.wav", "coverArt": "https://picsum.photos/seed/x/600/600"}],
+        "albums": [{"id": "a1", "title": "Rift Valley Soundscapes", "cover": "/x.jpg"}],
+    })
+    db.stream_events.insert_one({"track_id": "KE-LBL-26-00001", "listener_id": "l1", "is_qualified_play": True, "duration_listened_sec": 50.0, "timestamp": now})
+
+    epk = c.get("/api/epk/public/labeltest").json()
+    roster = epk["roster"]
+    assert sorted(r["slug"] for r in roster) == ["lbl-artist-1", "lbl-dj-2"], roster   # own signed artists only
+    assert {r["persona"] for r in roster} == {"artist", "dj"}
+    assert all(r["slug"] != "other-label-artist" for r in roster)
+    titles = [t["title"] for t in epk["tracks"]]
+    assert titles == ["Label Hit"], titles                                             # demo clone removed, real catalogue added
+    assert epk["tracks"][0]["streams"] == "1" and epk["tracks"][0]["plays_count"] == 1  # verified plays, not a made-up number
+    assert all(a["title"] != "Rift Valley Soundscapes" for a in epk["albums"])
+
+    # A label with no linked artists and no owner falls back to the authoritative default roster (never an empty/crashed page)
+    db.artists.insert_one({"id": "art_default_1", "subdomain": "default-artist", "name": "Default Artist", "owner_id": "default_owner", "created_at": now})
+    db.epks.insert_one({"subdomain": "ownerlesslabel", "creator_type": "label", "artist_name": "Ownerless Label"})
+    odr = c.get("/api/epk/public/ownerlesslabel").json()
+    assert any(r["slug"] == "default-artist" for r in odr["roster"])
+
+
 if __name__ == "__main__":
     test_full_stream_download_rent_protocols()
     test_login_and_upload_to_stream_chain_for_every_persona()
     test_demo_login_and_ghost_token_blocked_in_production()
     test_dj_epk_mix_play_counts_from_verified_stream_events()
     test_stream_fallback_resolution_and_clean_404_never_500()
+    test_producer_epk_live_beats_guarded_preview_licensing_and_payouts()
+    test_label_epk_real_roster_catalogue_and_no_demo_content()
     print("ALL_STREAM_COMMERCE_PROTOCOL_ASSERTIONS_PASSED")

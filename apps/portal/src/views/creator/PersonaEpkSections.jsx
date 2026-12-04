@@ -1955,24 +1955,27 @@ export function DjTechRiderSection({
 // ==============================================================================
 // 3. PRODUCER EPK SECTIONS
 // ==============================================================================
-export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayBeat, accentColor = '#ec4899', beats, onNotify }) {
+export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayBeat, accentColor = '#ec4899', beats, onNotify, onRequireLogin, onTopUp, currentPlayingId = null }) {
   const [selectedLicense, setSelectedLicense] = useState(null);
   const [licenseError, setLicenseError] = useState(null);
   const [busyBeatKey, setBusyBeatKey] = useState(null);
-  const sampleBeats = pickEditable(beats, CANONICAL_PRODUCER_BEATS);
+  // LIVE beats only (db.producer_beats via the EPK API). Never fall back to demo beats that could be "licensed" without payment.
+  const list = Array.isArray(beats) ? beats.filter((b) => b && b.id) : [];
+  const FALLBACK_ART = 'linear-gradient(135deg, #ec4899 0%, #6366f1 100%)';
 
   const handleLicenseClick = async (b, tierKey, tierLabel, priceUsd) => {
     setLicenseError(null);
-    const isObjectId = /^[a-f0-9]{24}$/i.test(String(b.id || ''));
-    if (!isObjectId) {
-      setSelectedLicense({ beat: b, tier: tierLabel, price: priceUsd });
-      onNotify && onNotify(`${tierLabel} contract generated for ${b.title}`);
+    if (!/^[a-f0-9]{24}$/i.test(String(b.id || ''))) {
+      const msg = 'This beat is not available for licensing yet.';
+      setLicenseError(msg);
+      onNotify && onNotify(msg);
       return;
     }
     if (!tokenStore.get()) {
-      const msg = 'Sign in or register to license this beat and unlock 24-bit WAV stems.';
+      const msg = 'Sign in or register free to license this beat and unlock 24-bit WAV stems.';
       setLicenseError(msg);
       onNotify && onNotify(msg);
+      onRequireLogin && onRequireLogin();
       return;
     }
     setBusyBeatKey(`${b.id}_${tierKey}`);
@@ -1991,6 +1994,8 @@ export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayB
       const msg = err?.message || 'Unable to complete beat license.';
       setLicenseError(msg);
       onNotify && onNotify(msg);
+      if (err?.status === 402 && onTopUp) onTopUp();
+      if (err?.status === 401 && onRequireLogin) onRequireLogin();
     } finally {
       setBusyBeatKey(null);
     }
@@ -2006,7 +2011,7 @@ export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayB
           Instant Beat Store, 24-Bit Stem Packages &amp; Split Cascade Buyouts
         </h3>
         <p style={{ fontSize: '13px', color: '#94a3b8', margin: 0 }}>
-          Every instrumental is delivered with 24-bit uncompressed WAV stems and automatic 50/50 publishing split registration.
+          Every licence generates a signed SIG-SHA256 contract, settles from your TM Credits wallet and registers the Split Cascade automatically. Guests hear a 30-second preview.
         </p>
       </div>
 
@@ -2018,11 +2023,10 @@ export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayB
 
       {selectedLicense && (
         <div style={{ marginBottom: '18px', padding: '14px 18px', background: 'rgba(16,185,129,0.14)', border: '1px solid #10b981', borderRadius: '4px', color: '#ecfdf5', fontSize: '13px' }}>
-          ✓ License contract generated for <strong>{selectedLicense.beat.title}</strong> ({selectedLicense.tier} — {formatPrice(selectedLicense.price)}).
+          ✓ Licensed <strong>{selectedLicense.beat.title}</strong> ({selectedLicense.tier} — {formatPrice(selectedLicense.price)}).
           {selectedLicense.signatureHash && <> Contract: <code>{selectedLicense.signatureHash}</code>.</>}
-          {' '}Split Cascade registered at 50% Writer / 50% Producer.
           {selectedLicense.downloadUrls && (
-            <div style={{ marginTop: '8px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ marginTop: '8px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
               {selectedLicense.downloadUrls.mp3 && <a href={normalizeMediaUrl(selectedLicense.downloadUrls.mp3)} target="_blank" rel="noreferrer" style={{ color: '#00f2fe', fontWeight: 800 }}>Download MP3</a>}
               {selectedLicense.downloadUrls.wav && <a href={normalizeMediaUrl(selectedLicense.downloadUrls.wav)} target="_blank" rel="noreferrer" style={{ color: '#00f2fe', fontWeight: 800 }}>Download 24-Bit WAV</a>}
               {selectedLicense.downloadUrls.stems && <a href={normalizeMediaUrl(selectedLicense.downloadUrls.stems)} target="_blank" rel="noreferrer" style={{ color: '#f472b6', fontWeight: 800 }}>Download Stems ZIP</a>}
@@ -2031,115 +2035,89 @@ export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayB
         </div>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-        {sampleBeats.map((b) => {
-          const leasePrice = b.leaseUsd ?? b.lease_usd ?? 45;
-          const stemsPrice = b.stemsUsd ?? b.stems_usd ?? 180;
-          const buyoutPrice = b.buyoutUsd ?? b.buyout_usd ?? 750;
-          const isExclusiveSold = Boolean(b.exclusive_sold);
-          return (
-          <div
-            key={b.id}
-            style={{
-              background: '#0a0e20',
-              border: '1px solid rgba(255,255,255,0.08)',
-              borderRadius: '4px',
-              padding: '18px 22px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: '16px'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+      {list.length === 0 ? (
+        <div data-testid="producer-epk-no-beats" style={{ padding: '36px 20px', textAlign: 'center', background: '#0a0e20', border: '1px dashed rgba(255,255,255,0.18)', borderRadius: '4px', color: '#94a3b8', fontSize: '13px' }}>
+          No beats published yet. New instrumentals appear here the moment the producer publishes them in the Beat Marketplace.
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {list.map((b) => {
+            const leasePrice = b.leaseUsd ?? b.lease_usd ?? 45;
+            const stemsPrice = b.stemsUsd ?? b.stems_usd ?? 180;
+            const buyoutPrice = b.buyoutUsd ?? b.buyout_usd ?? 750;
+            const isExclusiveSold = Boolean(b.exclusive_sold);
+            const art = normalizeMediaUrl(b.artwork_url || b.coverArt || '');
+            const plays = (b.streams !== undefined && b.streams !== null && b.streams !== '') ? b.streams : (b.plays_count ?? 0);
+            const isCurrent = currentPlayingId && String(currentPlayingId) === String(b.id);
+            const tierBtn = (key, label, price, style) => (
               <button
                 type="button"
-                onClick={() => onPlayBeat && onPlayBeat({
-                  id: b.id,
-                  title: b.title,
-                  bpm: b.bpm,
-                  key: b.key || b.musical_key,
-                  audioUrl: normalizeMediaUrl(b.audioUrl || b.audio_url) || resolveAudioStreamUrl(b.id || b.title),
-                  isrc: `KE-PRD-26-00${b.id}`,
-                  badge: `🎹 Producer Beat • ${b.bpm || 120} BPM`
-                })}
-                style={{ width: '40px', height: '40px', borderRadius: '3px', background: accentColor, color: '#fff', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                data-testid={`beat-${key}-${b.id}`}
+                disabled={isExclusiveSold || busyBeatKey === `${b.id}_${key}`}
+                onClick={() => handleLicenseClick(b, key, label, price)}
+                style={{ ...style, cursor: isExclusiveSold ? 'not-allowed' : 'pointer', opacity: isExclusiveSold ? 0.45 : 1 }}
               >
-                <RiPlayFill size={18} />
+                {busyBeatKey === `${b.id}_${key}` ? 'Processing…' : `${label} (${formatPrice(price)})`}
               </button>
-              <div>
-                <h4 style={{ fontSize: '17px', fontWeight: 800, color: '#fff', margin: '0 0 4px' }}>
-                  {b.title} {isExclusiveSold && <span style={{ fontSize: '10px', color: '#f87171', marginLeft: '6px' }}>[EXCLUSIVE SOLD]</span>}
-                </h4>
-                <div style={{ fontSize: '12px', color: '#94a3b8' }}>
-                  <strong style={{ color: accentColor }}>{b.bpm} BPM</strong> • Key: {b.key || b.musical_key} • 24-Bit / 96kHz Master Stems Included
+            );
+            return (
+              <div
+                key={b.id}
+                style={{ background: '#0a0e20', border: `1px solid ${isCurrent ? accentColor : 'rgba(255,255,255,0.08)'}`, borderRadius: '4px', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: '1 1 320px', minWidth: 0 }}>
+                  <div style={{ position: 'relative', width: '64px', height: '64px', flexShrink: 0, borderRadius: '3px', overflow: 'hidden', background: FALLBACK_ART }}>
+                    {art && (
+                      <img
+                        src={art}
+                        alt={b.title}
+                        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      data-testid={`beat-play-${b.id}`}
+                      title="Play 30s preview"
+                      onClick={() => onPlayBeat && onPlayBeat({
+                        ...b,
+                        id: b.id,
+                        title: b.title,
+                        artist: b.producer_name || b.producer,
+                        bpm: b.bpm,
+                        key: b.key || b.musical_key,
+                        audioUrl: b.audioUrl || b.audio_url,
+                        coverArt: art,
+                        isrc: `BEAT-PR-${String(b.id).slice(-6)}`,
+                        is_producer_beat: true,
+                        badge: `🎹 Producer Beat • ${b.bpm || 120} BPM`
+                      })}
+                      style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.42)', border: 'none', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      <RiPlayFill size={22} />
+                    </button>
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <h4 title={b.title} style={{ fontSize: '17px', fontWeight: 800, color: '#fff', margin: '0 0 4px', lineHeight: 1.3, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                      {b.title} {isExclusiveSold && <span style={{ fontSize: '10px', color: '#f87171', marginLeft: '6px' }}>[EXCLUSIVE SOLD]</span>}
+                    </h4>
+                    <div style={{ fontSize: '12px', color: '#94a3b8', lineHeight: 1.5 }}>
+                      <strong style={{ color: accentColor }}>{b.bpm} BPM</strong> • Key: {b.key || b.musical_key} • {b.genre || 'Beat'} • <span data-testid="beat-play-count">{plays} plays</span>
+                      {b.has_stems ? ' • 24-Bit Stems Included' : ''}
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {tierBtn('lease', 'MP3 Lease', leasePrice, { padding: '8px 14px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '3px', color: '#fff', fontSize: '11.5px', fontWeight: 700 })}
+                  {tierBtn('stems', 'WAV Stems', stemsPrice, { padding: '8px 14px', background: 'rgba(0, 240, 255, 0.1)', border: '1px solid rgba(0, 240, 255, 0.35)', borderRadius: '3px', color: '#00f2fe', fontSize: '11.5px', fontWeight: 800 })}
+                  {tierBtn('buyout', 'Exclusive Buyout', buyoutPrice, { padding: '8px 18px', background: accentColor, color: '#fff', border: 'none', borderRadius: '3px', fontSize: '11.5px', fontWeight: 900 })}
                 </div>
               </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                disabled={isExclusiveSold || busyBeatKey === `${b.id}_lease`}
-                onClick={() => handleLicenseClick(b, 'lease', 'MP3 Lease', leasePrice)}
-                style={{
-                  padding: '8px 14px',
-                  background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid rgba(255,255,255,0.15)',
-                  borderRadius: '3px',
-                  color: '#fff',
-                  fontSize: '11.5px',
-                  fontWeight: 700,
-                  cursor: isExclusiveSold ? 'not-allowed' : 'pointer',
-                  opacity: isExclusiveSold ? 0.45 : 1
-                }}
-              >
-                MP3 Lease ({formatPrice(leasePrice)})
-              </button>
-
-              <button
-                type="button"
-                disabled={isExclusiveSold || busyBeatKey === `${b.id}_stems`}
-                onClick={() => handleLicenseClick(b, 'stems', '24-Bit WAV Stems', stemsPrice)}
-                style={{
-                  padding: '8px 14px',
-                  background: 'rgba(0, 240, 255, 0.1)',
-                  border: '1px solid rgba(0, 240, 255, 0.35)',
-                  borderRadius: '3px',
-                  color: '#00f2fe',
-                  fontSize: '11.5px',
-                  fontWeight: 800,
-                  cursor: isExclusiveSold ? 'not-allowed' : 'pointer',
-                  opacity: isExclusiveSold ? 0.45 : 1
-                }}
-              >
-                WAV Stems ({formatPrice(stemsPrice)})
-              </button>
-
-              <button
-                type="button"
-                disabled={isExclusiveSold || busyBeatKey === `${b.id}_buyout`}
-                onClick={() => handleLicenseClick(b, 'buyout', 'Exclusive Buyout', buyoutPrice)}
-                style={{
-                  padding: '8px 18px',
-                  background: accentColor,
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '3px',
-                  fontSize: '11.5px',
-                  fontWeight: 900,
-                  cursor: isExclusiveSold ? 'not-allowed' : 'pointer',
-                  opacity: isExclusiveSold ? 0.45 : 1
-                }}
-              >
-                Exclusive Buyout ({formatPrice(buyoutPrice)})
-              </button>
-            </div>
-          </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -2147,8 +2125,10 @@ export function ProducerBeatStoreSection({ formatPrice = (v) => `$${v}`, onPlayB
 // ==============================================================================
 // 4. RECORD LABEL & PUBLISHER EPK SECTIONS
 // ==============================================================================
-export function LabelRosterSection({ accentColor = '#a855f7', roster: rosterProp, onRequestBlanketLicense }) {
-  const roster = pickEditable(rosterProp, CANONICAL_LABEL_ROSTER);
+export function LabelRosterSection({ accentColor = '#a855f7', roster: rosterProp, onRequestBlanketLicense, labelName }) {
+  // Roster comes ONLY from the label's real signed artists (db.artists) or the EPK Builder; no hard-coded demo roster.
+  const roster = Array.isArray(rosterProp) ? rosterProp.filter((r) => r && (r.name || r.slug)) : [];
+  const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
   return (
     <div style={{ padding: '20px 0' }} data-testid="label-epk-roster-section">
@@ -2157,7 +2137,7 @@ export function LabelRosterSection({ accentColor = '#a855f7', roster: rosterProp
           Signed Artists, Producers &amp; Resident DJs
         </span>
         <h3 style={{ fontSize: '26px', fontWeight: 900, color: '#fff', margin: '6px 0 8px' }}>
-          Official Roster &amp; One-Stop Sync Catalog
+          Official Roster &amp; One-Stop Sync Catalog{roster.length > 0 ? ` (${roster.length})` : ''}
         </h3>
         <p style={{ fontSize: '13px', color: '#94a3b8', margin: 0 }}>
           Managed and distributed on the TuneMavens Split Cascade network with global DDEX DSP syndication and instant sync clearance.
@@ -2173,54 +2153,54 @@ export function LabelRosterSection({ accentColor = '#a855f7', roster: rosterProp
         )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px' }}>
-        {roster.map((art) => (
-          <div
-            key={art.name}
-            style={{
-              background: '#0a0e20',
-              border: '1px solid rgba(255,255,255,0.08)',
-              borderRadius: '4px',
-              padding: '20px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '14px'
-            }}
-          >
-            <img
-              src={art.avatar}
-              alt={art.name}
-              style={{ width: '100%', height: '170px', objectFit: 'cover', borderRadius: '3px' }}
-            />
-            <div>
-              <span style={{ fontSize: '10px', fontWeight: 800, color: accentColor, background: `${accentColor}22`, padding: '2px 7px', borderRadius: '3px', textTransform: 'uppercase' }}>
-                {art.persona} EPK
-              </span>
-              <h4 style={{ fontSize: '18px', fontWeight: 900, color: '#fff', margin: '6px 0 2px' }}>{art.name}</h4>
-              <div style={{ fontSize: '12px', color: accentColor, fontWeight: 700 }}>{art.genre}</div>
-              <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>{art.listeners} • Split Cascade Verified</div>
-            </div>
-            <a
-              href={`#/epk/${art.slug}?persona=${art.persona}`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '9px',
-                background: 'rgba(255,255,255,0.05)',
-                border: '1px solid rgba(255,255,255,0.14)',
-                borderRadius: '3px',
-                color: '#fff',
-                fontSize: '12px',
-                fontWeight: 800,
-                textDecoration: 'none'
-              }}
-            >
-              Inspect {(art.persona || 'artist').toUpperCase()} EPK &rarr;
-            </a>
-          </div>
-        ))}
-      </div>
+      {roster.length === 0 ? (
+        <div data-testid="label-epk-no-roster" style={{ padding: '36px 20px', textAlign: 'center', background: '#0a0e20', border: '1px dashed rgba(255,255,255,0.18)', borderRadius: '4px', color: '#94a3b8', fontSize: '13px' }}>
+          {labelName ? `${labelName} hasn't published its roster yet.` : "This label hasn't published its roster yet."} Signed artists appear here automatically once they are added in Roster &amp; Team Seats.
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px' }}>
+          {roster.map((art) => {
+            const persona = String(art.persona || 'artist').toLowerCase();
+            const avatar = normalizeMediaUrl(art.avatar || '');
+            return (
+              <div
+                key={art.id || art.slug || art.name}
+                style={{ background: '#0a0e20', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '4px', padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}
+              >
+                <div style={{ position: 'relative', width: '100%', height: '170px', borderRadius: '3px', overflow: 'hidden', background: `linear-gradient(135deg, ${accentColor}66 0%, #0f172a 100%)`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span style={{ fontSize: '42px', fontWeight: 900, color: 'rgba(255,255,255,0.75)' }}>{initials(art.name)}</span>
+                  {avatar && (
+                    <img
+                      src={avatar}
+                      alt={art.name}
+                      onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  )}
+                </div>
+                <div>
+                  <span style={{ fontSize: '10px', fontWeight: 800, color: accentColor, background: `${accentColor}22`, padding: '2px 7px', borderRadius: '3px', textTransform: 'uppercase' }}>
+                    {persona} EPK
+                  </span>
+                  <h4 title={art.name} style={{ fontSize: '18px', fontWeight: 900, color: '#fff', margin: '6px 0 2px', lineHeight: 1.3, whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{art.name}</h4>
+                  {art.genre && <div style={{ fontSize: '12px', color: accentColor, fontWeight: 700 }}>{art.genre}</div>}
+                  <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
+                    {art.listeners ? `${art.listeners} • ` : ''}Split Cascade Verified
+                  </div>
+                </div>
+                {art.slug && (
+                  <a
+                    href={`#/epk/${art.slug}?persona=${persona}`}
+                    style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '9px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: '3px', color: '#fff', fontSize: '12px', fontWeight: 800, textDecoration: 'none' }}
+                  >
+                    Inspect {persona.toUpperCase()} EPK &rarr;
+                  </a>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
