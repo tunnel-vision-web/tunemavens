@@ -618,7 +618,16 @@ export function CreatorEpkView(props = {}) {
   const [trackDuration, setTrackDuration] = useState(210)
   const [previewEnded, setPreviewEnded] = useState(false)
   const [audioMissingError, setAudioMissingError] = useState('')
-  const isRegistered = Boolean(sessionUser && (sessionUser.email || sessionUser.id || sessionUser._id))
+  const isRegistered = Boolean(
+    props?.sessionUser?.email ||
+    props?.sessionUser?.id ||
+    props?.sessionUser?._id ||
+    (typeof window !== 'undefined' && (
+      sessionStorage.getItem('tunemavens_token') ||
+      localStorage.getItem('tunemavens_token') ||
+      localStorage.getItem('tunemavens_user')
+    ))
+  )
   const PREVIEW_LIMIT = isRegistered ? 999999 : 30
   const [selectedTrackModal, setSelectedTrackModal] = useState(null)
 
