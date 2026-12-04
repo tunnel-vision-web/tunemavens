@@ -6,7 +6,8 @@ import {
   RiRepeatLine, RiRepeatOneLine, RiVolumeUpFill,
   RiVolumeMuteFill, RiDragMove2Fill, RiSubtractFill,
   RiAddFill, RiCloseFill, RiDiscFill, RiPlayList2Fill,
-  RiArrowUpSLine, RiArrowDownSLine, RiHeadphoneFill
+  RiArrowUpSLine, RiArrowDownSLine, RiHeadphoneFill, RiCoinsFill,
+  RiDownload2Line, RiTimeLine, RiUserAddLine
 } from 'react-icons/ri';
 import { normalizeMediaUrl, resolveAudioStreamUrl, getApiBase } from '../../lib/api.js';
 
@@ -19,7 +20,11 @@ export default function HiFiAudioPlayer({
   playlistName = '',
   accentColor = '#00f2fe',
   sessionUser = null,
-  onClose
+  onClose,
+  onTipArtist,
+  onBuyDownloadTrack,
+  onRentTrack,
+  onSignUp
 }) {
   const [isPlayerVisible, setIsPlayerVisible] = useState(true);
   const [isPlayerMinimized, setIsPlayerMinimized] = useState(false);
@@ -83,8 +88,26 @@ export default function HiFiAudioPlayer({
   const rawUserCredits = effectiveUser?.credits ?? savedCredits ?? 150;
   const userCredits = simulateZeroCredits ? 0 : rawUserCredits;
   const hasCredits = userCredits > 0;
-  // Always-Free accounts & 0-credit transitioned accounts get full track streaming supported by Corporate Ad intervals
-  const PREVIEW_LIMIT = 999999;
+  const isRegistered = Boolean(effectiveUser && (effectiveUser.id || effectiveUser._id || effectiveUser.email));
+  // Unregistered guests are strictly capped at a 30-second preview; registered users get full track streaming
+  const PREVIEW_LIMIT = isRegistered ? 999999 : 30;
+
+  const [isMobileViewport, setIsMobileViewport] = useState(() => (
+    typeof window !== 'undefined' ? window.innerWidth <= 640 : false
+  ));
+  useEffect(() => {
+    const handleResize = () => setIsMobileViewport(window.innerWidth <= 640);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const triggerSignUpFlow = () => {
+    if (typeof onSignUp === 'function') {
+      onSignUp();
+    } else if (typeof window !== 'undefined') {
+      window.location.assign('/register');
+    }
+  };
 
   const triggerCorporateAdSpot = () => {
     if (activeCorporateAd) return;
@@ -224,7 +247,7 @@ export default function HiFiAudioPlayer({
     }
 
     if (isPlaying) {
-      if (!hasCredits && audio.currentTime >= PREVIEW_LIMIT) {
+      if (!isRegistered && audio.currentTime >= PREVIEW_LIMIT) {
         audio.pause();
         setPreviewLimitReached(true);
         if (onTogglePlay) onTogglePlay(false);
@@ -294,7 +317,7 @@ export default function HiFiAudioPlayer({
     } else {
       audio.pause();
     }
-  }, [currentTrack, isPlaying, hasCredits]);
+  }, [currentTrack, isPlaying, hasCredits, isRegistered]);
 
   // Sync volume & mute
   useEffect(() => {
@@ -311,7 +334,7 @@ export default function HiFiAudioPlayer({
     const current = audio.currentTime;
     setPlaybackProgress(Math.floor(current));
 
-    if (!hasCredits && current >= PREVIEW_LIMIT) {
+    if (!isRegistered && current >= PREVIEW_LIMIT) {
       audio.pause();
       audio.currentTime = PREVIEW_LIMIT;
       setPlaybackProgress(PREVIEW_LIMIT);
@@ -374,18 +397,22 @@ export default function HiFiAudioPlayer({
   };
 
   const handleSeek = (newSec) => {
-    const targetSec = !hasCredits ? Math.min(newSec, PREVIEW_LIMIT) : newSec;
+    const targetSec = !isRegistered ? Math.min(newSec, PREVIEW_LIMIT) : newSec;
     setPlaybackProgress(targetSec);
     if (audioRef.current) {
       audioRef.current.currentTime = targetSec;
-      if (!hasCredits && targetSec < PREVIEW_LIMIT) {
+      if (!isRegistered && targetSec < PREVIEW_LIMIT) {
         setPreviewLimitReached(false);
+      } else if (!isRegistered && targetSec >= PREVIEW_LIMIT) {
+        audioRef.current.pause();
+        setPreviewLimitReached(true);
+        if (onTogglePlay) onTogglePlay(false);
       }
     }
   };
 
   const handleTogglePlay = () => {
-    if (!isPlaying && !hasCredits && playbackProgress >= PREVIEW_LIMIT) {
+    if (!isPlaying && !isRegistered && playbackProgress >= PREVIEW_LIMIT) {
       if (audioRef.current) {
         audioRef.current.currentTime = 0;
         setPlaybackProgress(0);
@@ -446,7 +473,7 @@ export default function HiFiAudioPlayer({
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  const effectiveMaxDuration = hasCredits ? (trackDuration || 210) : PREVIEW_LIMIT;
+  const effectiveMaxDuration = !isRegistered ? PREVIEW_LIMIT : (trackDuration || 210);
 
   return (
     <>
@@ -653,11 +680,14 @@ export default function HiFiAudioPlayer({
           data-testid="hifi-player-card"
           style={{
             position: 'fixed',
-            left: `${playerPos.x}px`,
-            top: `${playerPos.y}px`,
+            left: isMobileViewport ? '8px' : `${playerPos.x}px`,
+            top: isMobileViewport ? 'auto' : `${playerPos.y}px`,
+            bottom: isMobileViewport ? '8px' : 'auto',
             zIndex: 9000,
-            width: isPlayerMinimized ? '340px' : '450px',
-            maxWidth: 'calc(100vw - 24px)',
+            width: isMobileViewport ? 'calc(100vw - 16px)' : (isPlayerMinimized ? '340px' : '460px'),
+            maxWidth: isMobileViewport ? 'calc(100vw - 16px)' : 'calc(100vw - 24px)',
+            maxHeight: isMobileViewport ? 'calc(100vh - 16px)' : 'none',
+            overflowY: isMobileViewport ? 'auto' : 'visible',
             background: 'rgba(10, 14, 28, 0.97)',
             backdropFilter: 'blur(22px)',
             border: `1.5px solid ${accentColor}66`,
@@ -953,6 +983,17 @@ export default function HiFiAudioPlayer({
                     <span>{currentTrack.artist}</span>
                     <span>•</span>
                     <span>{currentTrack.genre || '24-Bit Studio FLAC'}</span>
+                    {currentTrack.isrc && (
+                      <>
+                        <span>•</span>
+                        <span style={{ color: '#94a3b8', fontFamily: 'monospace', fontSize: '0.64rem' }}>{currentTrack.isrc}</span>
+                      </>
+                    )}
+                    {currentTrack.sale_locked && (
+                      <span style={{ background: 'rgba(245,158,11,0.16)', color: '#fbbf24', border: '1px solid rgba(245,158,11,0.35)', padding: '0 5px', borderRadius: '3px', fontSize: '0.58rem', fontWeight: 800 }}>
+                        Clearance Pending · Free Stream
+                      </span>
+                    )}
                   </div>
                   <div style={{ marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                     <span data-no-i18n="true" data-testid="hifi-credit-badge" style={{
@@ -988,6 +1029,130 @@ export default function HiFiAudioPlayer({
                     >
                       {simulateZeroCredits ? 'Restore Credits' : 'Test 0-Credit Ad Mode'}
                     </button>
+                    <button
+                      type="button"
+                      data-testid="player-tip-btn"
+                      onClick={() => {
+                        if (!isRegistered) {
+                          triggerSignUpFlow();
+                          return;
+                        }
+                        if (typeof onTipArtist === 'function') {
+                          onTipArtist(currentTrack);
+                        } else {
+                          window.dispatchEvent(new CustomEvent('tunestreamQuickTip', { detail: { track: currentTrack } }));
+                        }
+                      }}
+                      title="Tip this artist directly (Starts at KSh 50+ / USD $1+)"
+                      style={{
+                        background: 'rgba(236, 72, 153, 0.15)',
+                        border: '1px solid rgba(236, 72, 153, 0.45)',
+                        color: '#f43f5e',
+                        borderRadius: '3px',
+                        padding: '2px 7px',
+                        fontSize: '0.62rem',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px'
+                      }}
+                    >
+                      <RiCoinsFill size={10} color="#f43f5e" />
+                      <span>Tip · KSh 50+</span>
+                    </button>
+                    {!currentTrack?.sale_locked && (
+                      <button
+                        type="button"
+                        data-testid="player-download-btn"
+                        onClick={() => {
+                          if (!isRegistered) {
+                            triggerSignUpFlow();
+                            return;
+                          }
+                          if (typeof onBuyDownloadTrack === 'function') {
+                            onBuyDownloadTrack(currentTrack);
+                          } else {
+                            window.dispatchEvent(new CustomEvent('tunestreamQuickDownload', { detail: { track: currentTrack } }));
+                          }
+                        }}
+                        title="Purchase & download lossless track"
+                        style={{
+                          background: 'rgba(0, 242, 254, 0.14)',
+                          border: '1px solid rgba(0, 242, 254, 0.45)',
+                          color: '#00f2fe',
+                          borderRadius: '3px',
+                          padding: '2px 7px',
+                          fontSize: '0.62rem',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}
+                      >
+                        <RiDownload2Line size={10} />
+                        <span>Download</span>
+                      </button>
+                    )}
+                    {currentTrack?.rental_enabled && (
+                      <button
+                        type="button"
+                        data-testid="player-rent-btn"
+                        onClick={() => {
+                          if (!isRegistered) {
+                            triggerSignUpFlow();
+                            return;
+                          }
+                          if (typeof onRentTrack === 'function') {
+                            onRentTrack(currentTrack);
+                          } else {
+                            window.dispatchEvent(new CustomEvent('tunestreamQuickRent', { detail: { track: currentTrack } }));
+                          }
+                        }}
+                        title="Rent this release (Hourly / Daily / Weekly)"
+                        style={{
+                          background: 'rgba(168, 85, 247, 0.16)',
+                          border: '1px solid rgba(168, 85, 247, 0.45)',
+                          color: '#c084fc',
+                          borderRadius: '3px',
+                          padding: '2px 7px',
+                          fontSize: '0.62rem',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}
+                      >
+                        <RiTimeLine size={10} />
+                        <span>Rent</span>
+                      </button>
+                    )}
+                    {!isRegistered && (
+                      <button
+                        type="button"
+                        data-testid="player-signup-btn"
+                        onClick={triggerSignUpFlow}
+                        title="Sign up free to unlock full-length streaming, purchases, and rentals"
+                        style={{
+                          background: 'linear-gradient(135deg, #22c55e 0%, #10b981 100%)',
+                          border: 'none',
+                          color: '#04120c',
+                          borderRadius: '3px',
+                          padding: '2px 8px',
+                          fontSize: '0.62rem',
+                          fontWeight: 900,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}
+                      >
+                        <RiUserAddLine size={10} />
+                        <span>Sign Up Free</span>
+                      </button>
+                    )}
                     <span style={{ fontSize: '0.66rem', color: '#94a3b8' }}>
                       • {safeIndex + 1}/{tracks.length || 1}
                     </span>
@@ -1182,6 +1347,51 @@ setActiveCorporateAd(null);
                 </div>
               )}
 
+              {/* 30-Second Guest Preview Limit Banner */}
+              {!isRegistered && previewLimitReached && (
+                <div
+                  data-testid="guest-preview-limit-banner"
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: '3px',
+                    background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(15, 23, 42, 0.96) 100%)',
+                    border: '1px solid rgba(245, 158, 11, 0.6)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    flexWrap: 'wrap'
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: '170px' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 900, color: '#fbbf24', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      30s Guest Preview Ended
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: '#e2e8f0', marginTop: '2px' }}>
+                      Sign up free to stream full tracks, download lossless masters, rent, or tip creators.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="preview-limit-signup-cta"
+                    onClick={triggerSignUpFlow}
+                    style={{
+                      background: '#22c55e',
+                      color: '#04120c',
+                      border: 'none',
+                      borderRadius: '3px',
+                      padding: '6px 12px',
+                      fontSize: '0.72rem',
+                      fontWeight: 900,
+                      cursor: 'pointer',
+                      flexShrink: 0
+                    }}
+                  >
+                    Sign Up Free &rarr;
+                  </button>
+                </div>
+              )}
+
               {/* Scrubber & Timers */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1196,8 +1406,8 @@ setActiveCorporateAd(null);
                     onChange={(e) => handleSeek(Number(e.target.value))}
                     style={{ flex: 1, accentColor, cursor: 'pointer', height: '4px' }}
                   />
-                  <span style={{ fontSize: '0.72rem', color: !hasCredits ? '#f59e0b' : '#94a3b8', fontFamily: 'monospace', minWidth: '32px', textAlign: 'right' }}>
-                    {formatSec(trackDuration)}
+                  <span style={{ fontSize: '0.72rem', color: !isRegistered ? '#f59e0b' : (!hasCredits ? '#f59e0b' : '#94a3b8'), fontFamily: 'monospace', minWidth: '32px', textAlign: 'right' }}>
+                    {!isRegistered ? `${formatSec(PREVIEW_LIMIT)} (Preview)` : formatSec(trackDuration)}
                   </span>
                 </div>
               </div>
