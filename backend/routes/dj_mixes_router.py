@@ -1381,7 +1381,8 @@ def list_dj_mixes(
             and_clauses.append({"creation_type": creation_type})
 
     if genre and genre.lower() != "all":
-        and_clauses.append({"genre": {"$regex": f"^{genre}$", "$options": "i"}})
+        genre_pattern = re.escape(genre.strip()).replace(r"\-", r"[\s\-]").replace(r"\ ", r"[\s\-]")
+        and_clauses.append({"genre": {"$regex": f"(?:^|,\\s*){genre_pattern}(?:\\s*,|$)", "$options": "i"}})
 
     if q and q.strip():
         search_rgx = {"$regex": q.strip(), "$options": "i"}
@@ -2306,10 +2307,30 @@ MixUpdateRequest.model_rebuild()
 BulkDeleteMixesRequest.model_rebuild()
 
 
+def _is_admin_user(current_user: Optional[dict]) -> bool:
+    if not current_user:
+        return False
+    return bool(
+        current_user.get("role") == "admin"
+        or current_user.get("original_role") == "admin"
+        or current_user.get("is_admin") is True
+        or "admin" in (current_user.get("roles") or [])
+        or current_user.get("admin_sandbox")
+    )
+
+
 def _assert_mix_owner_or_admin(mix: dict, current_user: dict) -> None:
     if not current_user:
         raise HTTPException(status_code=401, detail="Authentication required.")
-    if str(mix.get("user_id")) != str(current_user.get("_id")) and current_user.get("role") != "admin":
+    if _is_admin_user(current_user):
+        return
+    uid = str(current_user.get("_id") or "")
+    email = (current_user.get("email") or "").strip().lower()
+    is_owner = (
+        (uid and str(mix.get("user_id") or "") == uid)
+        or (email and (mix.get("dj_email") or "").strip().lower() == email)
+    )
+    if not is_owner:
         raise HTTPException(status_code=403, detail="Only the mix owner or an admin can modify or delete this mix.")
 
 
@@ -2369,8 +2390,13 @@ def bulk_delete_dj_mixes(payload: BulkDeleteMixesRequest, current_user: dict = D
     if not obj_ids:
         raise HTTPException(status_code=400, detail="No valid mix IDs provided.")
     query: dict = {"_id": {"$in": obj_ids}}
-    if current_user.get("role") != "admin":
-        query["user_id"] = str(current_user.get("_id"))
+    if not _is_admin_user(current_user):
+        uid = str(current_user.get("_id") or "")
+        email = (current_user.get("email") or "").strip().lower()
+        owner_or = [{"user_id": uid}]
+        if email:
+            owner_or.append({"dj_email": {"$regex": f"^{re.escape(email)}$", "$options": "i"}})
+        query["$or"] = owner_or
     res = db.dj_mixes.delete_many(query)
     return {
         "status": "success",

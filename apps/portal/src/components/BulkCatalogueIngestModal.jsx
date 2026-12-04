@@ -7,6 +7,7 @@ import {
   RiMusic2Fill, RiShieldCheckFill, RiAddLine, RiCheckLine
 } from 'react-icons/ri';
 import { getCachedGenres } from '../lib/genres.js';
+import MultiGenreSelector from './common/MultiGenreSelector.jsx';
 import { BASE, tokenStore } from '../lib/api.js';
 
 export default function BulkCatalogueIngestModal({
@@ -741,19 +742,13 @@ export default function BulkCatalogueIngestModal({
                     />
                   </div>
 
-                  <div>
-                    <label style={{ fontSize: '11.5px', fontWeight: 700, color: '#cbd5e1', display: 'block', marginBottom: '6px' }}>
-                      Genre
-                    </label>
-                    <select
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <MultiGenreSelector
                       value={batchGenre}
-                      onChange={e => setBatchGenre(e.target.value)}
-                      style={{ width: '100%', background: '#050914', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '4px', padding: '8px 12px', color: '#fff', fontSize: '12.5px' }}
-                    >
-                      {availableGenres.map(g => (
-                        <option key={g} value={g}>{g}</option>
-                      ))}
-                    </select>
+                      onChange={(val) => setBatchGenre(val)}
+                      label="Batch Genres (Select one or more)"
+                      compact
+                    />
                   </div>
 
                   <div>

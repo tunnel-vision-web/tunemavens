@@ -1715,8 +1715,10 @@ def _get_catalog_account_scope(current_user: Optional[dict]) -> Optional[Dict[st
         return None
     if (
         current_user.get("role") == "admin"
+        or current_user.get("original_role") == "admin"
         or current_user.get("is_admin") is True
         or "admin" in (current_user.get("roles") or [])
+        or current_user.get("admin_sandbox")
     ):
         return None
 

@@ -43,6 +43,8 @@ import {
   RiArrowRightLine
 } from 'react-icons/ri';
 import { djMixesApi, storageApi, resolveAudioStreamUrl, getApiBase, tokenStore } from '../../lib/api';
+import { fetchGenres, getCachedGenres } from '../../lib/genres.js';
+import MultiGenreSelector from '../common/MultiGenreSelector.jsx';
 import { useRegion, CURRENCIES_MAP, EXCHANGE_RATES } from '../../RegionContext.jsx';
 import './DJMixesManager.css';
 
@@ -56,8 +58,28 @@ const resolvePlayableAudioUrl = (mix) => {
   }
   return resolveAudioStreamUrl(mix);
 };
-const GENRES = ['All', 'Amapiano', 'Afro House', 'House', 'Techno', 'Gengetone', 'Dancehall', 'Hip-Hop', 'Electronic'];
 export default function DJMixesManager({ sessionUser, initialView = 'catalog', onOpenCreditReload }) {
+  const [canonicalGenres, setCanonicalGenres] = useState(() => getCachedGenres());
+
+  useEffect(() => {
+    let mounted = true;
+    fetchGenres().then((list) => {
+      if (mounted && Array.isArray(list) && list.length > 0) {
+        setCanonicalGenres(list);
+      }
+    });
+    const onGenresUpdated = (e) => {
+      const next = Array.isArray(e.detail) ? e.detail : e.detail?.genres;
+      if (Array.isArray(next) && next.length > 0) {
+        setCanonicalGenres(next);
+      }
+    };
+    window.addEventListener('tunemavens-genres-updated', onGenresUpdated);
+    return () => {
+      mounted = false;
+      window.removeEventListener('tunemavens-genres-updated', onGenresUpdated);
+    };
+  }, []);
   const {
     formatPrice,
     convertPrice,
@@ -154,7 +176,8 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
           genre: editingMix.genre,
           bpm_avg: Number(editingMix.bpm_avg) || 124,
           description: editingMix.description,
-          commercial_price: Number(editingMix.commercial_price) || 4.99
+          commercial_price: Number(editingMix.commercial_price) || 4.99,
+          ...(editingMix.artwork_url ? { artwork_url: editingMix.artwork_url } : {})
         })
       });
       if (!res.ok) {
@@ -1024,17 +1047,12 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                   </>
                 )}
 
-                <div className="form-group">
-                  <label>Genre</label>
-                  <select
-                    className="input-dark"
+                <div className="form-group full-width">
+                  <MultiGenreSelector
                     value={newMix.genre}
-                    onChange={e => setNewMix({ ...newMix, genre: e.target.value })}
-                  >
-                    {GENRES.filter(g => g !== 'All').map(g => (
-                      <option key={g} value={g}>{g}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setNewMix({ ...newMix, genre: val })}
+                    label="Genres (Select one or more)"
+                  />
                 </div>
                 <div className="form-group">
                   <label>Average BPM</label>
@@ -1203,6 +1221,14 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                                 src={artworkFileInfo?.previewUrl || newMix.artwork_url}
                                 alt="Cover Preview"
                                 className="dj-art-thumbnail"
+                                style={{ cursor: 'pointer' }}
+                                title="Click to replace artwork"
+                                onClick={() => {
+                                  if (fileInputArtRef.current) {
+                                    fileInputArtRef.current.value = '';
+                                    fileInputArtRef.current.click();
+                                  }
+                                }}
                               />
                               <div className="dj-file-details">
                                 <div className="dj-file-name">{artworkFileInfo?.name || 'Cover Artwork Poster'}</div>
@@ -1212,16 +1238,33 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                                   <span>1:1 High-Res</span>
                                 </div>
                               </div>
-                              <button
-                                type="button"
-                                className="dj-file-remove-btn"
-                                onClick={() => {
-                                  setArtworkFileInfo(null);
-                                  setNewMix({ ...newMix, artwork_url: '' });
-                                }}
-                              >
-                                Replace
-                              </button>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, flexWrap: 'wrap' }}>
+                                <button
+                                  type="button"
+                                  className="dj-file-remove-btn"
+                                  style={{ background: 'rgba(34, 211, 238, 0.14)', borderColor: 'rgba(34, 211, 238, 0.45)', color: '#22d3ee' }}
+                                  onClick={() => {
+                                    if (fileInputArtRef.current) {
+                                      fileInputArtRef.current.value = '';
+                                      fileInputArtRef.current.click();
+                                    }
+                                  }}
+                                >
+                                  Replace
+                                </button>
+                                <button
+                                  type="button"
+                                  className="dj-file-remove-btn"
+                                  onClick={() => {
+                                    setArtworkFileInfo(null);
+                                    setNewMix({ ...newMix, artwork_url: '' });
+                                    if (fileInputArtRef.current) fileInputArtRef.current.value = '';
+                                  }}
+                                  title="Clear artwork"
+                                >
+                                  Clear
+                                </button>
+                              </div>
                             </div>
                           ) : (
                             <>
@@ -2095,7 +2138,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
               />
             </div>
             <div className="genre-pill-list">
-              {GENRES.map(g => (
+              {['All', ...canonicalGenres].map(g => (
                 <button
                   key={g}
                   className={`genre-pill ${selectedGenre === g ? 'active' : ''}`}
@@ -2345,10 +2388,11 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                             onClick={() => setEditingMix({
                               id: mix.id,
                               title: mix.title || '',
-                              genre: mix.genre || 'Afro House',
+                              genre: mix.genre || 'Afro-House',
                               bpm_avg: mix.bpm_avg || 124,
                               description: mix.description || '',
-                              commercial_price: mix.commercial_price || 4.99
+                              commercial_price: mix.commercial_price || 4.99,
+                              artwork_url: mix.artwork_url || ''
                             })}
                             title="Edit mix details"
                           >
@@ -3605,16 +3649,15 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                     onChange={e => setEditingMix({ ...editingMix, title: e.target.value })}
                   />
                 </div>
+                <div className="form-group">
+                  <MultiGenreSelector
+                    value={editingMix.genre}
+                    onChange={(val) => setEditingMix({ ...editingMix, genre: val })}
+                    label="Genres (Select one or more)"
+                    compact
+                  />
+                </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                  <div className="form-group">
-                    <label>Genre</label>
-                    <input
-                      type="text"
-                      className="input-dark"
-                      value={editingMix.genre}
-                      onChange={e => setEditingMix({ ...editingMix, genre: e.target.value })}
-                    />
-                  </div>
                   <div className="form-group">
                     <label>Average BPM</label>
                     <input
@@ -3624,17 +3667,70 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                       onChange={e => setEditingMix({ ...editingMix, bpm_avg: e.target.value })}
                     />
                   </div>
+                  <div className="form-group">
+                    <label>Commercial Price (USD)</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.99"
+                      className="input-dark"
+                      value={editingMix.commercial_price}
+                      onChange={e => setEditingMix({ ...editingMix, commercial_price: e.target.value })}
+                    />
+                  </div>
                 </div>
                 <div className="form-group">
-                  <label>Commercial Price (USD)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0.99"
-                    className="input-dark"
-                    value={editingMix.commercial_price}
-                    onChange={e => setEditingMix({ ...editingMix, commercial_price: e.target.value })}
-                  />
+                  <label>Cover Artwork (URL or Upload Replacement)</label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    {editingMix.artwork_url && (
+                      <img
+                        src={editingMix.artwork_url}
+                        alt="Mix cover"
+                        style={{ width: '48px', height: '48px', borderRadius: '4px', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.15)', flexShrink: 0 }}
+                      />
+                    )}
+                    <input
+                      type="url"
+                      className="input-dark"
+                      style={{ flex: 1, minWidth: '180px' }}
+                      placeholder="https://..."
+                      value={editingMix.artwork_url || ''}
+                      onChange={e => setEditingMix({ ...editingMix, artwork_url: e.target.value })}
+                    />
+                    <label
+                      style={{
+                        background: 'rgba(34,211,238,0.14)',
+                        border: '1px solid rgba(34,211,238,0.4)',
+                        color: '#22d3ee',
+                        padding: '7px 12px',
+                        borderRadius: '4px',
+                        fontSize: '11.5px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      Upload Image
+                      <input
+                        type="file"
+                        accept="image/*,.jpg,.jpeg,.png,.webp"
+                        style={{ display: 'none' }}
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            const up = await storageApi.uploadFile(file, 'artwork');
+                            const url = up?.url || up?.file_url;
+                            if (url) {
+                              setEditingMix(prev => prev ? { ...prev, artwork_url: url } : prev);
+                            }
+                          } catch (err) {
+                            showNotification(err?.message || 'Artwork upload failed', 'error');
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
                 </div>
                 <div className="form-group">
                   <label>Description</label>

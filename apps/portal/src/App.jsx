@@ -213,6 +213,7 @@ import CatalogueWizard from './components/CatalogueWizard.jsx'
 import ExplicitBadge, { isExplicit, isReleaseExplicit } from './components/common/ExplicitBadge.jsx'
 import ArtistRosterSelector from './components/ArtistRosterSelector.jsx'
 import GenreManagerModal from './components/GenreManagerModal.jsx'
+import MultiGenreSelector from './components/common/MultiGenreSelector.jsx'
 import { loadAuthoritativeGenres, DEFAULT_CANONICAL_GENRES } from './lib/genres.js'
 import AppHelpAiControls, { GetHelpAskAiButtons } from './components/common/AppHelpAiControls.jsx'
 import { getRelevantDocLink } from './services/userLifecycleMemory.js'
@@ -7367,7 +7368,8 @@ function CataloguePanel({
       if (Array.isArray(g) && g.length > 0) setGenres(g);
     });
     const handleGenreUpdate = (e) => {
-      if (e.detail?.genres) setGenres(e.detail.genres);
+      const next = Array.isArray(e.detail) ? e.detail : e.detail?.genres;
+      if (Array.isArray(next) && next.length > 0) setGenres(next);
     };
     window.addEventListener('tunemavens-genres-updated', handleGenreUpdate);
     return () => window.removeEventListener('tunemavens-genres-updated', handleGenreUpdate);
@@ -7381,6 +7383,70 @@ function CataloguePanel({
   const [releasesPageSize, setReleasesPageSize] = useState(6);
   const [selectedTrackIsrcs, setSelectedTrackIsrcs] = useState([]);
   const [bulkDeletingTracks, setBulkDeletingTracks] = useState(false);
+  const [selectedReleaseTitles, setSelectedReleaseTitles] = useState([]);
+  const [bulkDeletingReleases, setBulkDeletingReleases] = useState(false);
+
+  const toggleReleaseSelection = (title) => {
+    setSelectedReleaseTitles(prev =>
+      prev.includes(title) ? prev.filter(t => t !== title) : [...prev, title]
+    );
+  };
+
+  const deleteReleasesByTitles = async (titlesToDelete) => {
+    if (!titlesToDelete || titlesToDelete.length === 0) return;
+    const titleSet = new Set(titlesToDelete.map(t => t.toLowerCase()));
+    const targetIsrcs = tracks
+      .filter(t => titleSet.has(((t.release && t.release.trim()) ? t.release.trim() : 'Standalone Singles').toLowerCase()))
+      .map(t => t.isrc || t.id)
+      .filter(Boolean);
+
+    const sub = activeArtist?.subdomain || sessionUser?.username || 'ndufo';
+    const tok = tokenStore?.get?.();
+    if (targetIsrcs.length > 0) {
+      const res = await fetch(`${BASE}/api/catalog/tracks/bulk-delete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(tok ? { Authorization: `Bearer ${tok}` } : {})
+        },
+        body: JSON.stringify({ subdomain: sub, isrcs: targetIsrcs })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Failed to delete release (${res.status})`);
+      }
+      const data = await res.json();
+      const remaining = Array.isArray(data.tracks)
+        ? data.tracks
+        : tracks.filter(t => !targetIsrcs.includes(t.isrc || t.id));
+      setTracks(remaining);
+      try { localStorage.setItem('catalog_tracks', JSON.stringify(remaining)); } catch (_) {}
+    }
+    setSelectedReleaseTitles(prev => prev.filter(t => !titleSet.has(t.toLowerCase())));
+    setSelectedTrackIsrcs(prev => prev.filter(id => !targetIsrcs.includes(id)));
+  };
+
+  const handleBulkDeleteReleases = async () => {
+    if (selectedReleaseTitles.length === 0) return;
+    if (!window.confirm(`Permanently delete ${selectedReleaseTitles.length} selected release(s) and all their tracks?`)) return;
+    setBulkDeletingReleases(true);
+    try {
+      await deleteReleasesByTitles(selectedReleaseTitles);
+    } catch (err) {
+      alert(err.message || 'Failed to delete selected releases.');
+    } finally {
+      setBulkDeletingReleases(false);
+    }
+  };
+
+  const handleDeleteSingleRelease = async (rel) => {
+    if (!window.confirm(`Permanently delete release "${rel.title}" and all ${rel.tracks.length} track(s)?`)) return;
+    try {
+      await deleteReleasesByTitles([rel.title]);
+    } catch (err) {
+      alert(err.message || 'Failed to delete release.');
+    }
+  };
 
   const toggleTrackSelection = (isrc) => {
     setSelectedTrackIsrcs(prev =>
@@ -8039,13 +8105,21 @@ function CataloguePanel({
       localStorage.setItem('catalog_tracks', JSON.stringify(updatedList));
     } catch (_) {}
 
-    const sub = sessionUser?.username || 'ndufo';
+    const sub = activeArtist?.subdomain || sessionUser?.username || 'ndufo';
+    const tok = tokenStore?.get?.();
     try {
-      await fetch(`${BASE}/api/catalog/tracks/${encodeURIComponent(editingTrack.isrc)}?subdomain=${encodeURIComponent(sub)}`, {
+      const res = await fetch(`${BASE}/api/catalog/tracks/${encodeURIComponent(editingTrack.isrc)}?subdomain=${encodeURIComponent(sub)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(tok ? { Authorization: `Bearer ${tok}` } : {})
+        },
         body: JSON.stringify(updatedTrack)
       });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        console.warn('Backend track update error:', err.detail || res.status);
+      }
     } catch (e) {
       console.warn('Backend track update warning:', e);
     }
@@ -8058,19 +8132,27 @@ function CataloguePanel({
     setIsDeleting(true);
     const targetIsrc = deletingTrack.isrc;
 
-    const updatedList = tracks.filter(t => t.isrc !== targetIsrc);
-    setTracks(updatedList);
+    const sub = activeArtist?.subdomain || sessionUser?.username || 'ndufo';
+    const tok = tokenStore?.get?.();
     try {
-      localStorage.setItem('catalog_tracks', JSON.stringify(updatedList));
-    } catch (_) {}
-
-    const sub = sessionUser?.username || 'ndufo';
-    try {
-      await fetch(`${BASE}/api/catalog/tracks/${encodeURIComponent(targetIsrc)}?subdomain=${encodeURIComponent(sub)}`, {
-        method: 'DELETE'
+      const res = await fetch(`${BASE}/api/catalog/tracks/${encodeURIComponent(targetIsrc)}?subdomain=${encodeURIComponent(sub)}`, {
+        method: 'DELETE',
+        headers: tok ? { Authorization: `Bearer ${tok}` } : {}
       });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        alert(err.detail || `Failed to delete track (${res.status})`);
+        return;
+      }
+      const updatedList = tracks.filter(t => t.isrc !== targetIsrc);
+      setTracks(updatedList);
+      setSelectedTrackIsrcs(prev => prev.filter(id => id !== targetIsrc));
+      try {
+        localStorage.setItem('catalog_tracks', JSON.stringify(updatedList));
+      } catch (_) {}
     } catch (e) {
       console.warn('Backend track delete warning:', e);
+      alert(e.message || 'Failed to delete track.');
     } finally {
       setIsDeleting(false);
       setDeletingTrack(null);
@@ -9290,9 +9372,78 @@ function CataloguePanel({
                 </div>
               ) : (
                 <>
+                {/* Bulk Selection & Actions Bar for Releases */}
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  marginBottom: '14px',
+                  padding: '10px 14px',
+                  background: 'rgba(15, 23, 42, 0.65)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '6px'
+                }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '12px', fontWeight: 700, color: '#cbd5e1' }}>
+                    <input
+                      type="checkbox"
+                      checked={paginatedReleases.length > 0 && paginatedReleases.every(r => selectedReleaseTitles.includes(r.title))}
+                      onChange={() => {
+                        const allSelected = paginatedReleases.length > 0 && paginatedReleases.every(r => selectedReleaseTitles.includes(r.title));
+                        const pageTitles = paginatedReleases.map(r => r.title);
+                        if (allSelected) {
+                          setSelectedReleaseTitles(prev => prev.filter(t => !pageTitles.includes(t)));
+                        } else {
+                          setSelectedReleaseTitles(prev => Array.from(new Set([...prev, ...pageTitles])));
+                        }
+                      }}
+                      style={{ accentColor: '#00f0ff', width: '15px', height: '15px', cursor: 'pointer' }}
+                    />
+                    <span>Select All Releases on Page ({paginatedReleases.length})</span>
+                  </label>
+
+                  {selectedReleaseTitles.length > 0 && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '11.5px', color: '#00f0ff', fontWeight: 800 }}>
+                        {selectedReleaseTitles.length} selected
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedReleaseTitles([])}
+                        style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.15)', color: '#94a3b8', padding: '4px 8px', borderRadius: '3px', fontSize: '11px', cursor: 'pointer' }}
+                      >
+                        Clear
+                      </button>
+                      <button
+                        type="button"
+                        disabled={bulkDeletingReleases}
+                        onClick={handleBulkDeleteReleases}
+                        style={{
+                          background: 'rgba(239,68,68,0.16)',
+                          border: '1px solid rgba(239,68,68,0.45)',
+                          color: '#fca5a5',
+                          padding: '4px 10px',
+                          borderRadius: '3px',
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}
+                      >
+                        <RiDeleteBin6Line size={12} />
+                        <span>{bulkDeletingReleases ? 'Deleting...' : `Bulk Delete (${selectedReleaseTitles.length})`}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <div className="catalogue-collections-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '20px' }}>
                   {paginatedReleases.map((rel) => {
                     const isExpanded = expandedReleaseTitle === rel.title;
+                    const isRelSelected = selectedReleaseTitles.includes(rel.title);
                     const typeColor = rel.releaseType === 'Album' ? '#00f0ff' : rel.releaseType === 'EP' ? '#a855f7' : '#f59e0b';
 
                     return (
@@ -9302,11 +9453,11 @@ function CataloguePanel({
                         style={{
                           borderRadius: '8px',
                           overflow: 'hidden',
-                          border: '1px solid rgba(255,255,255,0.08)',
+                          border: isRelSelected ? '1px solid #00f0ff' : '1px solid rgba(255,255,255,0.08)',
                           background: 'rgba(15, 23, 42, 0.5)',
                           display: 'flex',
                           flexDirection: 'column',
-                          boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
+                          boxShadow: isRelSelected ? '0 0 0 1px rgba(0,240,255,0.45), 0 8px 24px rgba(0,0,0,0.3)' : '0 8px 24px rgba(0,0,0,0.3)',
                           transition: 'transform 0.2s ease, box-shadow 0.2s ease'
                         }}
                       >
@@ -9326,6 +9477,23 @@ function CataloguePanel({
                           }}
                           title={`Click artwork to edit "${rel.title}" tracks & cover artwork`}
                         >
+                          <input
+                            type="checkbox"
+                            checked={isRelSelected}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={() => toggleReleaseSelection(rel.title)}
+                            aria-label={`Select ${rel.title}`}
+                            style={{
+                              position: 'absolute',
+                              top: '10px',
+                              left: '10px',
+                              zIndex: 6,
+                              width: '17px',
+                              height: '17px',
+                              accentColor: '#00f0ff',
+                              cursor: 'pointer'
+                            }}
+                          />
                           {rel.coverArt ? (
                             <img
                               src={rel.coverArt}
@@ -9348,7 +9516,7 @@ function CataloguePanel({
                           {/* Release Type & Explicit Badges (Industry Standard Cover Layout) */}
                           <div style={{
                             position: 'absolute',
-                            top: '10px',
+                            top: '34px',
                             left: '10px',
                             display: 'flex',
                             flexDirection: 'column',
@@ -9454,7 +9622,7 @@ function CataloguePanel({
 
                           {/* Action Buttons */}
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '12px' }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '6px' }}>
                               {/* Edit Album & Tracks Button */}
                               <button
                                 type="button"
@@ -9504,6 +9672,28 @@ function CataloguePanel({
                               >
                                 <RiPlayFill size={13} color="var(--cyan)" />
                                 <span>Stream Album</span>
+                              </button>
+
+                              {/* Delete Release Button */}
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSingleRelease(rel)}
+                                style={{
+                                  background: 'rgba(239, 68, 68, 0.12)',
+                                  border: '1px solid rgba(239, 68, 68, 0.35)',
+                                  color: '#fca5a5',
+                                  padding: '7px 10px',
+                                  borderRadius: '3px',
+                                  fontWeight: 700,
+                                  fontSize: '11px',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center'
+                                }}
+                                title={`Delete release "${rel.title}"`}
+                              >
+                                <RiDeleteBin6Line size={13} />
                               </button>
                             </div>
 
@@ -9773,11 +9963,13 @@ function CataloguePanel({
                           <input type="text" placeholder="Art Gradient CSS" value={newCoverBg} onChange={(e) => setNewCoverBg(e.target.value)} className="form-control" style={{ fontSize: '11px', padding: '5px', borderRadius: '3px' }} />
                         </div>
 
-                        <select value={newGenre} onChange={(e) => setNewGenre(e.target.value)} className="form-control" style={{ fontSize: '12px', padding: '6px', borderRadius: '3px' }}>
-                          {genres.map(g => (
-                            <option key={g} value={g}>{g}</option>
-                          ))}
-                        </select>
+                        <MultiGenreSelector
+                          value={newGenre}
+                          onChange={(val) => setNewGenre(val)}
+                          label="Genres"
+                          compact
+                          maxHeight="88px"
+                        />
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                           <select
@@ -10509,7 +10701,7 @@ function CataloguePanel({
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px' }}>
                 <div>
                   <label style={{ fontSize: '11px', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>Release / Album</label>
                   <input
@@ -10521,17 +10713,13 @@ function CataloguePanel({
                   />
                 </div>
                 <div>
-                  <label style={{ fontSize: '11px', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>Genre</label>
-                  <select
+                  <MultiGenreSelector
                     value={editGenre || 'Afro-fusion'}
-                    onChange={e => setEditGenre(e.target.value)}
-                    className="form-control"
-                    style={{ width: '100%', background: '#0a0f1d', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', padding: '8px', fontSize: '12px', borderRadius: '3px' }}
-                  >
-                    {genres.map(g => (
-                      <option key={g} value={g}>{g}</option>
-                    ))}
-                  </select>
+                    onChange={(val) => setEditGenre(val)}
+                    label="Genres (Select one or more)"
+                    compact
+                    maxHeight="96px"
+                  />
                 </div>
               </div>
 

@@ -1386,6 +1386,9 @@
 .modal-card {
   width: 100%;
   max-width: 620px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-sizing: border-box;
   padding: 28px;
   display: flex;
   flex-direction: column;
@@ -1575,14 +1578,19 @@
 /* ------------------------------------------------------------------------- */
 .dj-dropzone-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 16px;
   margin-bottom: 20px;
 }
 
+.dj-dropzone-grid > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 768px) {
   .dj-dropzone-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1590,7 +1598,7 @@
   border: 2px dashed rgba(34, 211, 238, 0.3);
   border-radius: 8px;
   background: rgba(15, 23, 42, 0.6);
-  padding: 24px 18px;
+  padding: 20px 16px;
   text-align: center;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1600,7 +1608,11 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 180px;
+  min-height: 160px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .dj-dropzone:hover,
@@ -1654,8 +1666,12 @@
 .dj-file-preview-card {
   display: flex;
   align-items: center;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 12px;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 12px;
   background: rgba(15, 23, 42, 0.85);
   border: 1px solid rgba(34, 211, 238, 0.4);
@@ -1665,6 +1681,7 @@
 .dj-art-thumbnail {
   width: 54px;
   height: 54px;
+  flex-shrink: 0;
   border-radius: 4px;
   object-fit: cover;
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -1702,6 +1719,8 @@
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
   transition: all 0.15s ease;
 }
 
