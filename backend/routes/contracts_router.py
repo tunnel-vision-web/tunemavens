@@ -239,6 +239,11 @@ def resolve_proposal(contract_id: str, payload: ResolveProposalRequest, current_
 @router.post("/{contract_id}/sign", response_model=dict)
 def sign_contract(contract_id: str, current_user: dict = Depends(get_current_user)):
     contract = _load_readable(current_user, contract_id)
+    if contract.status == "draft" or not contract.invitees:
+        raise HTTPException(
+            status_code=400,
+            detail="IP owners and counterparties must be emailed the contract invitation before signing."
+        )
     now = datetime.now(timezone.utc)
     is_owner = str(contract.owner_id) == str(current_user["_id"])
     if is_owner:
@@ -267,6 +272,8 @@ def sign_contract(contract_id: str, current_user: dict = Depends(get_current_use
                 )
         except Exception:
             pass
+    elif contract.owner_signed_at or any(i.signed_at for i in contract.invitees):
+        contract.status = "partially_signed"
     contract.updated_at = now
     db.contracts.update_one({"_id": ObjectId(contract_id)}, {"$set": _to_update(contract)})
     return _serialise(contract)
@@ -423,21 +430,41 @@ def sign_shared_contract(share_token: str, payload: SharedSignRequest):
 
     now = datetime.now(timezone.utc)
     invitees = list(doc.get("invitees") or [])
+    if doc.get("status") == "draft" or not invitees:
+        raise HTTPException(
+            status_code=400,
+            detail="IP owners must be emailed the contract invitation before signing."
+        )
+
     signer_email = (payload.signer_email or "").strip().lower()
+    if len(invitees) > 1 and not signer_email:
+        raise HTTPException(
+            status_code=400,
+            detail="Signer email is required so each IP owner can sign individually."
+        )
+
     matched = False
     for inv in invitees:
-        if not signer_email or (inv.get("email") or "").lower() == signer_email:
+        if (not signer_email and len(invitees) == 1) or (inv.get("email") or "").strip().lower() == signer_email:
             inv["signed_at"] = now
             inv["signature_name"] = payload.signer_name or payload.signature_text or inv.get("name") or inv.get("email")
             matched = True
             if signer_email:
                 break
-    if not matched and invitees:
-        invitees[0]["signed_at"] = now
-        invitees[0]["signature_name"] = payload.signer_name or payload.signature_text or invitees[0].get("email")
+    if not matched:
+        raise HTTPException(
+            status_code=403,
+            detail="Signer email is not listed among the emailed IP owners for this contract."
+        )
 
     all_invitees_signed = all(i.get("signed_at") for i in invitees)
-    new_status = "signed" if (doc.get("owner_signed_at") and all_invitees_signed) else doc.get("status", "negotiating")
+    has_owner_signed = bool(doc.get("owner_signed_at"))
+    if all_invitees_signed and (has_owner_signed or not doc.get("owner_id")):
+        new_status = "signed"
+    elif any(i.get("signed_at") for i in invitees) or has_owner_signed:
+        new_status = "partially_signed"
+    else:
+        new_status = doc.get("status", "negotiating")
 
     db.contracts.update_one(
         {"_id": doc["_id"]},

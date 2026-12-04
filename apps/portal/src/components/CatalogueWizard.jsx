@@ -1976,28 +1976,6 @@ export default function CatalogueWizard({
                         High-resolution .PNG, .JPG, or .WEBP (Recommended: 3000 x 3000px square)
                       </div>
                     </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '11px', color: '#64748b' }}>Or direct image URL:</span>
-                      <input
-                        type="url"
-                        placeholder="https://.../cover.jpg"
-                        value={coverArtUrl}
-                        onChange={e => {
-                          setCoverArtUrl(e.target.value);
-                          if (e.target.value) setArtworkMode('upload');
-                        }}
-                        style={{
-                          flex: 1,
-                          background: '#0d1326',
-                          border: '1px solid rgba(255,255,255,0.12)',
-                          color: '#fff',
-                          fontSize: '11px',
-                          padding: '6px 10px',
-                          borderRadius: '4px'
-                        }}
-                      />
-                    </div>
                   </div>
                 )}
 

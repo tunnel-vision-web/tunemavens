@@ -10457,20 +10457,6 @@ function CataloguePanel({
                         High-res PNG, JPG, or WEBP (Saved to Asset Vault)
                       </span>
                     </div>
-
-                    <div>
-                      <label style={{ fontSize: '11px', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>
-                        Or Paste Image URL directly:
-                      </label>
-                      <input
-                        type="url"
-                        placeholder="https://images.example.com/artwork.jpg"
-                        value={previewArtworkUrl}
-                        onChange={(e) => setPreviewArtworkUrl(e.target.value)}
-                        className="form-control"
-                        style={{ width: '100%', background: '#0a0f1d', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', padding: '8px', fontSize: '12px', borderRadius: '3px' }}
-                      />
-                    </div>
                   </div>
                 )}
 

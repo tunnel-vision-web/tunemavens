@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { RiAddLine, RiDeleteBin6Line, RiArrowUpSLine, RiArrowDownSLine, RiRefreshLine } from 'react-icons/ri'
+import ImageUploadControl from './common/ImageUploadControl.jsx'
 import {
   CANONICAL_DJ_RATE_CARD,
   CANONICAL_PODCAST_AD_RATES,
@@ -44,7 +45,7 @@ const SCHEMAS = {
       { key: 'duration', label: 'Duration' },
       { key: 'commercial_price', label: 'Price (USD base)', type: 'number' },
       { key: 'price_credits', label: 'Price (Credits)', type: 'number' },
-      { key: 'artwork_url', label: 'Artwork URL', wide: true },
+      { key: 'artwork_url', label: 'Cover Artwork', type: 'image', wide: true },
       { key: 'audio_url', label: 'Audio URL', wide: true },
       { key: 'description', label: 'Description', type: 'textarea', wide: true },
       { key: 'is_original_ip_only', label: '100% original IP (90% DJ payout)', type: 'checkbox' }
@@ -136,7 +137,7 @@ const SCHEMAS = {
       { key: 'persona', label: 'Persona', type: 'select', options: ['artist', 'dj', 'producer', 'podcaster'] },
       { key: 'genre', label: 'Genre / Role' },
       { key: 'listeners', label: 'Listeners' },
-      { key: 'avatar', label: 'Photo URL', wide: true }
+      { key: 'avatar', label: 'Photo', type: 'image', wide: true }
     ]
   }
 }
@@ -232,6 +233,14 @@ function RowListEditor({ schemaKey, value, onChange, accent }) {
                           <textarea rows={3} value={row[f.key] || ''} onChange={e => updateRow(idx, f.key, e.target.value)} style={{ ...inputStyle, resize: 'vertical' }} />
                         ) : f.type === 'chapters' ? (
                           <textarea rows={3} value={chaptersToText(row[f.key])} onChange={e => updateRow(idx, f.key, textToChapters(e.target.value))} style={{ ...inputStyle, resize: 'vertical', fontFamily: 'monospace' }} />
+                        ) : f.type === 'image' ? (
+                          <ImageUploadControl
+                            value={row[f.key] || ''}
+                            onChange={(url) => updateRow(idx, f.key, url)}
+                            label=""
+                            folder="artwork"
+                            compact
+                          />
                         ) : f.type === 'select' ? (
                           <select value={row[f.key] || f.options[0]} onChange={e => updateRow(idx, f.key, e.target.value)} style={inputStyle}>
                             {f.options.map(o => <option key={o} value={o}>{o}</option>)}

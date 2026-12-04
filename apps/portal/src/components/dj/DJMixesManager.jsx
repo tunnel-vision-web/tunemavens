@@ -45,6 +45,7 @@ import {
 import { djMixesApi, storageApi, resolveAudioStreamUrl, getApiBase, tokenStore } from '../../lib/api';
 import { fetchGenres, getCachedGenres } from '../../lib/genres.js';
 import MultiGenreSelector from '../common/MultiGenreSelector.jsx';
+import ImageUploadControl from '../common/ImageUploadControl.jsx';
 import { useRegion, CURRENCIES_MAP, EXCHANGE_RATES } from '../../RegionContext.jsx';
 import './DJMixesManager.css';
 
@@ -1174,24 +1175,8 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                     <div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
                         <label style={{ margin: 0, fontWeight: 700 }}>Cover Artwork Poster</label>
-                        <button
-                          type="button"
-                          onClick={() => setManualArtUrl(!manualArtUrl)}
-                          style={{ background: 'none', border: 'none', color: '#22d3ee', fontSize: '11px', cursor: 'pointer', textDecoration: 'underline' }}
-                        >
-                          {manualArtUrl ? 'Use Drag & Drop' : 'Or paste URL'}
-                        </button>
                       </div>
-                      {manualArtUrl ? (
-                        <input
-                          type="url"
-                          className="input-dark"
-                          placeholder="https://..."
-                          value={newMix.artwork_url}
-                          onChange={e => setNewMix({ ...newMix, artwork_url: e.target.value })}
-                        />
-                      ) : (
-                        <div
+                      <div
                           className={`dj-dropzone ${artworkDragActive ? 'active' : ''}`}
                           onDragOver={(e) => { e.preventDefault(); setArtworkDragActive(true); }}
                           onDragLeave={() => setArtworkDragActive(false)}
@@ -1281,7 +1266,6 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                             </>
                           )}
                         </div>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -3683,57 +3667,13 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                   </div>
                 </div>
                 <div className="form-group">
-                  <label>Cover Artwork (URL or Upload Replacement)</label>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                    {editingMix.artwork_url && (
-                      <img
-                        src={editingMix.artwork_url}
-                        alt="Mix cover"
-                        style={{ width: '48px', height: '48px', borderRadius: '4px', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.15)', flexShrink: 0 }}
-                      />
-                    )}
-                    <input
-                      type="url"
-                      className="input-dark"
-                      style={{ flex: 1, minWidth: '180px' }}
-                      placeholder="https://..."
-                      value={editingMix.artwork_url || ''}
-                      onChange={e => setEditingMix({ ...editingMix, artwork_url: e.target.value })}
-                    />
-                    <label
-                      style={{
-                        background: 'rgba(34,211,238,0.14)',
-                        border: '1px solid rgba(34,211,238,0.4)',
-                        color: '#22d3ee',
-                        padding: '7px 12px',
-                        borderRadius: '4px',
-                        fontSize: '11.5px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap'
-                      }}
-                    >
-                      Upload Image
-                      <input
-                        type="file"
-                        accept="image/*,.jpg,.jpeg,.png,.webp"
-                        style={{ display: 'none' }}
-                        onChange={async (e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          try {
-                            const up = await storageApi.uploadFile(file, 'artwork');
-                            const url = up?.url || up?.file_url;
-                            if (url) {
-                              setEditingMix(prev => prev ? { ...prev, artwork_url: url } : prev);
-                            }
-                          } catch (err) {
-                            showNotification(err?.message || 'Artwork upload failed', 'error');
-                          }
-                        }}
-                      />
-                    </label>
-                  </div>
+                  <ImageUploadControl
+                    value={editingMix.artwork_url || ''}
+                    onChange={(url) => setEditingMix(prev => prev ? { ...prev, artwork_url: url } : prev)}
+                    label="Cover Artwork"
+                    folder="artwork"
+                    compact
+                  />
                 </div>
                 <div className="form-group">
                   <label>Description</label>

@@ -23,6 +23,7 @@ import {
   SiDeezer,
 } from 'react-icons/si';
 import { FaAmazon } from 'react-icons/fa';
+import ImageUploadControl from '../common/ImageUploadControl.jsx';
 import ExplicitBadge from '../common/ExplicitBadge.jsx';
 import tunestreamLogo from '../../assets/logos/tunestream-logo.png';
 import { distroApi } from '../../lib/api.js';
@@ -551,36 +552,13 @@ export default function DistributeReleaseModal({
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '12px', color: '#cbd5e1', marginBottom: '6px', fontWeight: 600 }}>
-                    Cover Artwork URL (3000x3000px recommended)
-                  </label>
-                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                    {artworkUrl && (
-                      <img
-                        src={artworkUrl}
-                        alt="Cover"
-                        style={{ width: '40px', height: '40px', borderRadius: '3px', objectFit: 'cover' }}
-                        onError={(e) => {
-                          e.target.src = '/headers/discography_retina_header.jpg';
-                        }}
-                      />
-                    )}
-                    <input
-                      type="text"
-                      value={artworkUrl}
-                      onChange={(e) => setArtworkUrl(e.target.value)}
-                      placeholder="/heroes/ndufo_hero_slide1_retina.jpg"
-                      style={{
-                        flex: 1,
-                        padding: '10px 14px',
-                        background: 'rgba(255,255,255,0.04)',
-                        border: '1px solid rgba(255,255,255,0.12)',
-                        borderRadius: '3px',
-                        color: '#fff',
-                        fontSize: '13px',
-                      }}
-                    />
-                  </div>
+                  <ImageUploadControl
+                    value={artworkUrl}
+                    onChange={(url) => setArtworkUrl(url)}
+                    label="Cover Artwork (3000x3000px recommended)"
+                    folder="artwork"
+                    compact
+                  />
                 </div>
               </div>
             </div>

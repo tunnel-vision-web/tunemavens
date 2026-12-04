@@ -1761,6 +1761,22 @@ def sign_track_clearance(
         raise HTTPException(status_code=404, detail="Track not found in mix tracklist")
 
     target_track = tracklist[target_idx]
+    has_emailed_owner = bool(
+        target_track.get("clearance_email_sent")
+        or target_track.get("emailed_at")
+        or target_track.get("invited_at")
+        or target_track.get("clearance_status") in ("requested", "email_sent", "emailed", "invited", "negotiating", "signed")
+    )
+    if not has_emailed_owner and target_track.get("contract_id") and ObjectId.is_valid(str(target_track.get("contract_id"))):
+        c_doc = db.contracts.find_one({"_id": ObjectId(str(target_track.get("contract_id")))})
+        if c_doc and (c_doc.get("emailed_at") or c_doc.get("status") in ("sent", "negotiating", "partially_signed", "signed")):
+            has_emailed_owner = True
+    if not has_emailed_owner:
+        raise HTTPException(
+            status_code=400,
+            detail="IP owner must be emailed the clearance contract before signing."
+        )
+
     sig_hash = _generate_signature_hash(
         payload.signer_name,
         target_track.get("contract_id", mix_id),
