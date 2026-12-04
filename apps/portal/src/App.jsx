@@ -7827,7 +7827,8 @@ function CataloguePanel({
     if (!editingAlbum) return;
     setSavingArtwork(true);
     try {
-      const sub = sessionUser?.username || 'ndufo';
+      const sub = activeArtist?.subdomain || sessionUser?.username || 'ndufo';
+      const tok = tokenStore?.get?.();
       const effectiveArt = previewArtworkUrl || editingAlbum.coverArt || '';
       
       // 1. Update album artwork in backend
@@ -7844,7 +7845,10 @@ function CataloguePanel({
       try {
         await fetch(`${BASE}/api/catalog/albums/artwork`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(tok ? { Authorization: `Bearer ${tok}` } : {})
+          },
           body: JSON.stringify(payload)
         });
       } catch (err) {
@@ -7912,7 +7916,10 @@ function CataloguePanel({
         try {
           await fetch(`${BASE}/api/catalog/tracks/${encodeURIComponent(t.isrc)}?subdomain=${encodeURIComponent(sub)}`, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              ...(tok ? { Authorization: `Bearer ${tok}` } : {})
+            },
             body: JSON.stringify({
               ...t,
               release: editingAlbum.title,
@@ -10659,6 +10666,8 @@ function CataloguePanel({
             padding: '24px',
             width: '100%',
             maxWidth: '540px',
+            maxHeight: '90vh',
+            overflowY: 'auto',
             boxShadow: '0 10px 40px rgba(0,0,0,0.8)'
           }}>
             {/* Top Breadcrumb Navigation */}

@@ -1687,6 +1687,84 @@ export default function NativeAppLandingView({
         isExplicit: checkReleaseExplicit(a)
       }));
 
+      const fallbackListenDjMixes = [
+        {
+          id: 'djmix_kilifi_sunrise',
+          title: 'Kilifi New Year Sunrise Ritual (Afro-Tech Set)',
+          artist: 'DJ K-Souldier',
+          genre: 'Afro-Tech',
+          bpm: 122,
+          duration: '45:00',
+          streams: '1.5K plays',
+          cover: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80',
+          audioUrl: '/api/stream/track/KE-TM1-DJ-001',
+          sale_locked: false,
+          commercial_price: 4.99
+        },
+        {
+          id: 'djmix_jozi_lagos',
+          title: 'Jozi to Lagos Private School Amapiano Vol. 4',
+          artist: 'DJ Zinhle Vibes',
+          genre: 'Amapiano',
+          bpm: 113,
+          duration: '40:00',
+          streams: '2.1K plays',
+          cover: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&auto=format&fit=crop&q=80',
+          audioUrl: '/api/stream/track/KE-TM1-DJ-002',
+          sale_locked: true,
+          commercial_price: 4.99
+        },
+        {
+          id: 'djmix_maphoria_techno',
+          title: 'All-Original High-Voltage Techno Experience',
+          artist: 'DJ Maphoria',
+          genre: 'Electronic',
+          bpm: 130,
+          duration: '30:00',
+          streams: '890 plays',
+          cover: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=800&auto=format&fit=crop&q=80',
+          audioUrl: '/api/stream/track/KE-TM1-DJ-003',
+          sale_locked: false,
+          commercial_price: 4.99
+        },
+        {
+          id: 'djmix_accra_highlife',
+          title: 'Accra Highlife & Afrobeats Golden Hour Mix',
+          artist: 'Selector Kofi',
+          genre: 'Afrobeats',
+          bpm: 106,
+          duration: '35:00',
+          streams: '1.2K plays',
+          cover: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80',
+          audioUrl: '/api/stream/track/KE-TM1-DJ-004',
+          sale_locked: true,
+          commercial_price: 4.99
+        }
+      ];
+
+      const liveListenDjMixes = (djMixes || []).map((m, idx) => ({
+        id: m.id || m._id || `mix_${idx}`,
+        title: m.title,
+        artist: m.dj_name || 'Verified DJ',
+        genre: m.genre || 'Afro-House',
+        bpm: m.bpm_avg || 122,
+        duration: m.duration || `${Math.round((m.duration_seconds || 2400) / 60)}:00`,
+        streams: `${(m.plays_count || 0).toLocaleString()} plays`,
+        cover: normalizeMediaUrl(m.artwork_url) || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&auto=format&fit=crop&q=80',
+        audioUrl: resolveAudioStreamUrl(m.audio_url || m.id || m.title),
+        is_dj_mix: true,
+        sale_locked: m.sale_locked,
+        commercial_price: m.commercial_price,
+        price_credits: m.price_credits
+      }));
+
+      const homepageDjMixes = [
+        ...liveListenDjMixes,
+        ...fallbackListenDjMixes.filter(
+          (dm) => !liveListenDjMixes.some((dyn) => dyn.title?.toLowerCase() === dm.title?.toLowerCase() || dyn.id === dm.id)
+        )
+      ];
+
       return (
         <>
           <div style={{ background: 'rgba(34, 211, 238, 0.08)', borderBottom: '1px solid rgba(34, 211, 238, 0.15)', padding: '12px 24px', borderRadius: '3px', textAlign: 'center', fontSize: '13px', color: '#cbd5e1', marginBottom: '40px' }}>
@@ -1746,7 +1824,7 @@ export default function NativeAppLandingView({
             <section>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Artists</h2>
-                <Link to="?view=explore" style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all artists &rarr;</Link>
+                <Link to="?view=explore&filter=creators" onClick={() => setExploreFilter('creators')} style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all artists &rarr;</Link>
               </div>
               <HorizontalSlider 
                 items={popularCreators}
@@ -1803,7 +1881,7 @@ export default function NativeAppLandingView({
             <section>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Authoritative Singles</h2>
-                <Link to="?view=explore" style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all singles &rarr;</Link>
+                <Link to="?view=explore&filter=singles" onClick={() => setExploreFilter('singles')} style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all singles &rarr;</Link>
               </div>
               <HorizontalSlider 
                 items={popularSingles}
@@ -1896,7 +1974,7 @@ export default function NativeAppLandingView({
             <section>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Authoritative Albums &amp; EPs</h2>
-                <Link to="?view=explore" style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all albums &rarr;</Link>
+                <Link to="?view=explore&filter=albums" onClick={() => setExploreFilter('albums')} style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all albums &rarr;</Link>
               </div>
               <HorizontalSlider 
                 items={popularAlbums}
@@ -1978,6 +2056,80 @@ export default function NativeAppLandingView({
                         >
                           {sessionUser ? 'Unlock' : 'Sign Up'}
                         </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              />
+            </section>
+
+            {/* DJ Mixes & Sets Carousel */}
+            <section data-testid="homepage-dj-mixes-carousel">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>🎧 DJ Mixes &amp; Sets</h2>
+                <Link to="?view=explore&filter=dj-mixes" onClick={() => setExploreFilter('dj-mixes')} style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all DJ mixes &rarr;</Link>
+              </div>
+              <HorizontalSlider
+                items={homepageDjMixes}
+                renderItem={(mix) => (
+                  <div
+                    className="landing-feature-card"
+                    style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(34,211,238,0.16)', padding: '16px', borderRadius: '3px', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box' }}
+                    onClick={() => handlePlaySong(mix)}
+                  >
+                    <div style={{ width: '100%', paddingBottom: '100%', borderRadius: '3px', position: 'relative', marginBottom: '12px', overflow: 'hidden', background: '#0e1424' }}>
+                      <img
+                        src={mix.cover}
+                        alt={mix.title}
+                        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: '3px' }}
+                        onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80'; }}
+                      />
+                      <div style={{
+                        position: 'absolute',
+                        bottom: '6px',
+                        right: '6px',
+                        display: 'inline-flex',
+                        flexDirection: 'column',
+                        alignItems: 'flex-end',
+                        gap: '4px',
+                        zIndex: 2
+                      }}>
+                        <div style={{ background: 'rgba(0,0,0,0.78)', borderRadius: '3px', padding: '2px 6px', fontSize: '9px', color: '#22d3ee', fontWeight: 800 }}>
+                          {mix.bpm} BPM · {mix.duration}
+                        </div>
+                        <div style={{ background: mix.sale_locked ? 'rgba(34,211,238,0.9)' : 'rgba(16,185,129,0.9)', borderRadius: '3px', padding: '2px 6px', fontSize: '9px', color: '#050914', fontWeight: 900 }}>
+                          {mix.sale_locked ? 'Free Stream' : 'Cleared Mix'}
+                        </div>
+                      </div>
+                    </div>
+                    <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.title}</h3>
+                    <p data-no-i18n="true" style={{ fontSize: '12px', color: 'var(--mu)', margin: '0 0 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.artist} · {mix.genre}</p>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginTop: '6px' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--cyan)', fontWeight: 700 }}>{mix.streams}</span>
+                      <div className="ts-card-cta-row" style={{ display: 'flex', gap: '5px' }}>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); handlePlaySong(mix); }}
+                          style={{ background: '#00f2fe', color: '#050914', border: 'none', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}
+                        >
+                          ▶ Play
+                        </button>
+                        {!mix.sale_locked && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (!sessionUser) {
+                                navigate('/register');
+                              } else {
+                                window.dispatchEvent(new CustomEvent('tunestreamQuickDownload', { detail: { track: mix } }));
+                              }
+                            }}
+                            style={{ background: 'rgba(255,255,255,0.08)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                          >
+                            {sessionUser ? 'Buy' : 'Sign Up'}
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -4307,37 +4459,27 @@ export function LandingNavbar({ view, setView, sessionUser, onLogout }) {
             <ul className={`dropdown-menu ${openMenu === 'discover' ? 'open' : ''}`} style={{ minWidth: '240px' }}>
               <li>
                 <Link to="?view=listen" className="dropdown-link" onClick={() => { setView('listen'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiHeadphoneFill size={16} /> Listen Home &amp; Featured
+                  <RiHeadphoneFill size={16} /> Listen Home
                 </Link>
               </li>
               <li>
-                <Link to="?view=explore&filter=all" className="dropdown-link" onClick={() => { setView('explore'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiDiscFill size={16} /> Explore Full Catalog
+                <Link to="?view=explore&filter=all" className="dropdown-link" onClick={() => { setView('explore'); setExploreFilter('all'); setOpenMenu(null); setMobileOpen(false); }}>
+                  <RiDiscFill size={16} /> Explore Music &amp; Creators
                 </Link>
               </li>
               <li>
-                <Link to="?view=explore&filter=dj-mixes" className="dropdown-link" onClick={() => { setView('explore'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiEqualizerFill size={16} /> Cleared DJ Mixes &amp; DJ EPKs
-                </Link>
-              </li>
-              <li>
-                <Link to="?view=explore&filter=creators" className="dropdown-link" onClick={() => { setView('explore'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiRadioFill size={16} /> Signed Creators &amp; EPKs
-                </Link>
-              </li>
-              <li>
-                <Link to="?view=explore&filter=singles" className="dropdown-link" onClick={() => { setView('explore'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiMusicFill size={16} /> Singles, Albums &amp; EPs
+                <Link to="?view=explore&filter=dj-mixes" className="dropdown-link" onClick={() => { setView('explore'); setExploreFilter('dj-mixes'); setOpenMenu(null); setMobileOpen(false); }}>
+                  <RiEqualizerFill size={16} /> DJ Mixes &amp; Sets
                 </Link>
               </li>
               <li>
                 <Link to="?view=browse-podcasts" className="dropdown-link" onClick={() => { setView('browse-podcasts'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiMicFill size={16} /> Podcasts &amp; Host EPKs
+                  <RiMicFill size={16} /> Podcasts &amp; Shows
                 </Link>
               </li>
               <li>
                 <Link to="/stream" className="dropdown-link" onClick={() => { setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiPlayFill size={16} /> Full Hi-Fi Web Player
+                  <RiPlayFill size={16} /> Hi-Fi Web Player
                 </Link>
               </li>
             </ul>

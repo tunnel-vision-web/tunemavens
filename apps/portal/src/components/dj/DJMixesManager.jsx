@@ -3629,11 +3629,14 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
 
       {/* EDIT DJ MIX MODAL */}
       {editingMix && (
-        <div className="modal-overlay" onClick={() => setEditingMix(null)}>
+        <div className="modal-backdrop" onClick={() => setEditingMix(null)}>
           <div className="modal-card card-glass" style={{ maxWidth: '520px', width: '92%' }} onClick={e => e.stopPropagation()}>
             <div className="modal-header">
-              <h3><RiEditLine /> Edit DJ Mix</h3>
-              <button type="button" className="icon-btn" onClick={() => setEditingMix(null)}>
+              <div className="modal-title-wrap">
+                <RiEditLine className="modal-icon" />
+                <h3>Edit DJ Mix</h3>
+              </div>
+              <button type="button" className="btn-icon" onClick={() => setEditingMix(null)}>
                 <RiCloseFill />
               </button>
             </div>
