@@ -5,6 +5,7 @@ and live streaming of catalog tracks and uploaded creator media.
 """
 import logging
 import os
+import re
 import io
 import math
 import struct

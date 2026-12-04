@@ -533,8 +533,31 @@ export default function HiFiAudioPlayer({
             return;
           }
           console.warn('Audio master file unavailable:', currentTrack?.title, mediaErr ? `(Code ${mediaErr.code})` : '');
-          setAudioMissingError(`Audio master file for "${currentTrack?.title || 'this track'}" was not found on storage. Please re-upload or configure S3/R2.`);
-          if (onTogglePlay) onTogglePlay(false);
+          // Diagnose the REAL cause instead of always blaming storage (404/409 = missing master; 401 = login; 403 = rights; 5xx = server)
+          const failedSrc = audio?.currentSrc || audio?.src || '';
+          const title = currentTrack?.title || 'this track';
+          const showErr = (msg) => {
+            setAudioMissingError(msg);
+            if (onTogglePlay) onTogglePlay(false);
+          };
+          (async () => {
+            try {
+              const probe = await fetch(failedSrc, { method: 'HEAD' });
+              if (probe.status === 404 || probe.status === 409) {
+                showErr(`Audio master file for "${title}" was not found on storage. Please re-upload or configure S3/R2.`);
+              } else if (probe.status === 401) {
+                showErr(`Sign in to play "${title}".`);
+              } else if (probe.status === 403 || probe.status === 451) {
+                showErr(`"${title}" is not available for streaming right now (rights or territory restriction).`);
+              } else if (probe.status >= 500) {
+                showErr(`The streaming server hit a temporary error for "${title}". Please try again in a moment.`);
+              } else {
+                showErr(`Your browser could not play "${title}" (media error ${mediaErr ? mediaErr.code : 'unknown'}). Please retry or try another browser.`);
+              }
+            } catch (_) {
+              showErr(`Could not reach the streaming server for "${title}". Check your connection and retry.`);
+            }
+          })();
         }}
         style={{ display: 'none' }}
       />

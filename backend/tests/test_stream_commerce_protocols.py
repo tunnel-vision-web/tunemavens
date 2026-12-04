@@ -313,9 +313,33 @@ def test_dj_epk_mix_play_counts_from_verified_stream_events():
     assert "18.4K" not in str(d1["albums"])
 
 
+def test_stream_fallback_resolution_and_clean_404_never_500():
+    """Regression: the filename-fallback resolver used `re` without importing it, so any track whose primary
+    audio URL did not resolve crashed with HTTP 500 (shown to listeners as 'Master Audio Unavailable')."""
+    audio_dir = os.path.join(_TMP_UPLOADS, "audio")
+    with open(os.path.join(audio_dir, "Chamber 254 Vol 2 (1).mp3"), "wb") as fh:
+        fh.write(os.urandom(2_000_000))
+    # Track whose stored URL is stale, but a matching file exists on disk (spaces / "(1)" suffix / case)
+    db.tracks.insert_one({
+        "_id": "trk_fallback", "isrc": "KE-FB-26-00001", "title": "Chamber 254 Vol 2", "artist": "DJ FB",
+        "audioUrl": "/uploads/audio/stale_name_that_no_longer_exists.mp3", "priceCredits": 50,
+    })
+    ok = client.get("/api/stream/track/trk_fallback", headers=_hdr(_mk_user("fb_listener@example.com", "consumer", 10)))
+    assert ok.status_code == 200 and len(ok.content) == 2_000_000
+    guest = client.get("/api/stream/track/trk_fallback")
+    assert guest.status_code == 200 and len(guest.content) == _guest_preview_byte_limit(".mp3")
+
+    # Unknown identifiers must be a clean 404 (with AUDIO_FILE_MISSING), never a 500
+    for ident in ("MIX-DJ-d0d547", "totally-unknown-id", "KE-NOPE-00-00000"):
+        r = client.get(f"/api/stream/track/{ident}")
+        assert r.status_code == 404, (ident, r.status_code)
+        assert r.json()["detail"]["error"] == "AUDIO_FILE_MISSING"
+
+
 if __name__ == "__main__":
     test_full_stream_download_rent_protocols()
     test_login_and_upload_to_stream_chain_for_every_persona()
     test_demo_login_and_ghost_token_blocked_in_production()
     test_dj_epk_mix_play_counts_from_verified_stream_events()
+    test_stream_fallback_resolution_and_clean_404_never_500()
     print("ALL_STREAM_COMMERCE_PROTOCOL_ASSERTIONS_PASSED")
