@@ -11,6 +11,7 @@ import {
 } from 'react-icons/ri'
 import { tokenStore } from '../lib/api.js'
 import ImageUploadControl from './common/ImageUploadControl.jsx'
+import PersonaEpkEditor from './PersonaEpkEditor.jsx'
 import { CANONICAL_DJ_RATE_CARD } from '../views/creator/PersonaEpkSections.jsx'
 
 // Curated Google Fonts Library
@@ -2289,6 +2290,18 @@ function Step7Content({ data, onChange, tracks, sessionUser }) {
           ))}
         </div>
       </div>
+
+      {/* Full Persona-Specific & Universal EPK Section Editor (DJ Mixes, Tech Rider, Rate Card, Beats, Episodes, Roster) */}
+      <div style={{ marginTop: 18, paddingTop: 18, borderTop: `1px solid ${C.border}` }}>
+        <PersonaEpkEditor
+          formData={{
+            ...data,
+            creator_type: data.creator_type || (sessionUser?.role === 'dj' ? 'dj' : (sessionUser?.role === 'producer' ? 'producer' : (sessionUser?.role === 'podcaster' ? 'podcaster' : 'artist')))
+          }}
+          updateField={update}
+          accent={C.cyan}
+        />
+      </div>
     </div>
   )
 }
@@ -2492,7 +2505,13 @@ function EpkWizardInner({ tracks = [], epk, setEpk, sessionUser, activeArtist })
               spotify: live.spotify || prev.spotify || '',
               soundcloud: live.soundcloud || prev.soundcloud || '',
               instagram: live.instagram || prev.instagram || '',
-              bookingEmail: live.bookingEmail || prev.bookingEmail || ''
+              bookingEmail: live.bookingEmail || prev.bookingEmail || '',
+              creator_type: live.creator_type || prev.creator_type || (sessionUser?.role === 'dj' ? 'dj' : 'artist'),
+              dj_mixes: Array.isArray(live.dj_mixes) ? live.dj_mixes : (prev.dj_mixes || []),
+              rate_card: Array.isArray(live.rate_card) ? live.rate_card : (prev.rate_card || []),
+              tech_rider: live.tech_rider || prev.tech_rider || {},
+              videos: Array.isArray(live.videos) ? live.videos : (prev.videos || []),
+              albums: Array.isArray(live.albums) ? live.albums : (prev.albums || [])
             };
           });
           if (typeof setEpk === 'function') {

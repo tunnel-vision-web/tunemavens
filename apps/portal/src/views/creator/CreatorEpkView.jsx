@@ -802,23 +802,29 @@ export function CreatorEpkView(props = {}) {
     { id: 9, title: 'Serengeti Sunrise (Ambient Mix)', isrc: 'KE-TM1-26-00050', audioUrl: '/uploads/audio/running.wav', streams: '650K', duration: '5:10', release: 'VIP 2026', priceCredits: 45, coverArt: 'https://picsum.photos/seed/serengetisunrise/600/600' }
   ]
   const isNdufo = (effectiveArtistName || '').toLowerCase().includes('ndufo') || (artistSlug || '').toLowerCase().includes('ndufo');
-  const rawTracks = (epkData?.tracks && Array.isArray(epkData.tracks) && epkData.tracks.length > 0)
-    ? epkData.tracks
-    : (creatorType === 'dj' && Array.isArray(epkData?.dj_mixes) && epkData.dj_mixes.length > 0
-        ? epkData.dj_mixes
+  const rawTracks = (creatorType === 'dj' && Array.isArray(epkData?.dj_mixes) && epkData.dj_mixes.length > 0)
+    ? epkData.dj_mixes
+    : ((epkData?.tracks && Array.isArray(epkData.tracks) && epkData.tracks.length > 0)
+        ? epkData.tracks
         : (isNdufo ? defaultTracks : []));
-  const tracks = rawTracks.map((t, idx) => ({
-    ...t,
-    id: t.id || t._id || idx + 1,
-    title: t.title || `Track #${idx + 1}`,
-    artist: t.artist || t.dj_name || effectiveArtistName,
-    dj_name: t.dj_name || t.artist || effectiveArtistName,
-    audioUrl: resolveAudioStreamUrl(t.audioUrl || t.audio_url || t.fileUrl || t.id || t.title),
-    coverArt: t.coverArt || t.artwork_url || t.cover || `https://picsum.photos/seed/${encodeURIComponent(t.title || 'single')}/600/600`,
-    priceCredits: t.priceCredits || t.price_credits || 500,
-    isrc: t.isrc || `KE-TM1-26-000${idx + 1}`,
-    is_dj_mix: Boolean(t.is_dj_mix || creatorType === 'dj')
-  }))
+  const tracks = rawTracks.map((t, idx) => {
+    const rawCover = t.coverArt || t.artwork_url || t.cover || '';
+    const resolvedCover = (!rawCover || rawCover.includes('default_dj_mix.jpg'))
+      ? (creatorType === 'dj' ? 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800' : `https://picsum.photos/seed/${encodeURIComponent(t.title || 'single')}/600/600`)
+      : normalizeMediaUrl(rawCover);
+    return {
+      ...t,
+      id: t.id || t._id || idx + 1,
+      title: t.title || `Track #${idx + 1}`,
+      artist: t.artist || t.dj_name || effectiveArtistName,
+      dj_name: t.dj_name || t.artist || effectiveArtistName,
+      audioUrl: resolveAudioStreamUrl(t.audioUrl || t.audio_url || t.fileUrl || t.id || t.title),
+      coverArt: resolvedCover,
+      priceCredits: t.priceCredits || t.price_credits || 500,
+      isrc: t.isrc || `KE-TM1-26-000${idx + 1}`,
+      is_dj_mix: Boolean(t.is_dj_mix || creatorType === 'dj')
+    };
+  })
 
   // Fan Playlists & Library State
   const [fanPlaylists, setFanPlaylists] = useState(() => {
@@ -4465,9 +4471,20 @@ Direct Management Contact: mgmt@intermaven.io`
                       </div>
                     </div>
 
-                    <button onClick={() => { setActiveTab(creatorType === 'dj' ? 'dj-sets' : 'discography'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={{ background: 'transparent', border: `1px solid ${effectiveAccent}`, color: effectiveAccent, padding: '8px 18px', borderRadius: '3px', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <RiDiscFill /> {creatorType === 'dj' ? 'View All Mixes' : 'View All Albums'} <RiArrowRightLine />
-                    </button>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      {creatorType === 'dj' && (
+                        <button
+                          type="button"
+                          onClick={() => navigate('/dashboard?tab=epk-builder')}
+                          style={{ background: 'rgba(255,255,255,0.08)', border: `1px solid ${effectiveAccent}66`, color: '#fff', padding: '8px 14px', borderRadius: '3px', fontWeight: 800, fontSize: '0.82rem', cursor: 'pointer' }}
+                        >
+                          ✏️ Edit DJ EPK
+                        </button>
+                      )}
+                      <button onClick={() => { setActiveTab(creatorType === 'dj' ? 'dj-sets' : 'discography'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} style={{ background: 'transparent', border: `1px solid ${effectiveAccent}`, color: effectiveAccent, padding: '8px 18px', borderRadius: '3px', fontWeight: 800, fontSize: '0.9rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <RiDiscFill /> {creatorType === 'dj' ? 'View All Mixes' : 'View All Albums'} <RiArrowRightLine />
+                      </button>
+                    </div>
                   </div>
 
                   {creditPurchaseSuccess && (
@@ -4484,7 +4501,16 @@ Direct Management Contact: mgmt@intermaven.io`
                           <div>
                             {/* 1:1 Aspect Ratio Streaming Cover Artwork */}
                             <div style={{ position: 'relative', width: '100%', aspectRatio: '1/1', borderRadius: '3px', overflow: 'hidden', marginBottom: '12px', background: '#0a0f1d' }}>
-                              <img src={t.coverArt} alt={t.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                              <img
+                                src={normalizeMediaUrl(t.coverArt) || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800'}
+                                alt={t.title}
+                                onError={(e) => {
+                                  if (e.currentTarget.dataset.fallback) return;
+                                  e.currentTarget.dataset.fallback = 'true';
+                                  e.currentTarget.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800';
+                                }}
+                                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                              />
                               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.65) 0%, transparent 60%)', display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', padding: '10px' }}>
                                 <button
                                   type="button"
@@ -4645,7 +4671,16 @@ Direct Management Contact: mgmt@intermaven.io`
                         <div>
                           {/* 1:1 Aspect Ratio Streaming Cover Artwork */}
                           <div style={{ position: 'relative', width: '100%', aspectRatio: '1/1', borderRadius: '3px', overflow: 'hidden', marginBottom: '12px', background: '#0a0f1d' }}>
-                            <img src={t.coverArt} alt={t.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                            <img
+                              src={normalizeMediaUrl(t.coverArt) || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800'}
+                              alt={t.title}
+                              onError={(e) => {
+                                if (e.currentTarget.dataset.fallback) return;
+                                e.currentTarget.dataset.fallback = 'true';
+                                e.currentTarget.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800';
+                              }}
+                              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                            />
                             <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.65) 0%, transparent 60%)', display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', padding: '12px' }}>
                               <button
                                 type="button"

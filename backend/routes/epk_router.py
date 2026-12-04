@@ -633,8 +633,8 @@ def get_public_epk(subdomain: str, response: Response):
             })
         merged["tracks"] = beat_tracks
 
-    # If this creator is a DJ and has no single catalog tracks, serialize their mixes as tracks
-    if (not merged.get("tracks") or not len(merged["tracks"])) and serialized_mixes:
+    # Reconcile DJ mixes from db.dj_mixes into DJ EPK tracks so Featured DJ Mixes & Sets always pulls live DJ Mixes & artwork
+    if (merged.get("creator_type") == "dj" or not merged.get("tracks") or not len(merged["tracks"])) and serialized_mixes:
         mix_tracks = []
         for sm in serialized_mixes:
             mix_tracks.append({
@@ -650,6 +650,7 @@ def get_public_epk(subdomain: str, response: Response):
                 "priceCredits": sm["price_credits"],
                 "price_credits": sm["price_credits"],
                 "coverArt": sm["artwork_url"],
+                "artwork_url": sm["artwork_url"],
                 "audioUrl": sm["audio_url"],
                 "is_dj_mix": True,
                 "category": sm["genre"]
