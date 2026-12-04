@@ -1213,13 +1213,17 @@ export function CreatorEpkView(props = {}) {
         const titleKey = (alb.title || '').toLowerCase().trim();
         if (titleKey && !seenTitles.has(titleKey)) {
           seenTitles.add(titleKey);
+          const rawAlbCover = alb.cover || alb.coverArt || '';
+          const resolvedAlbCover = (!rawAlbCover || rawAlbCover.includes('default_dj_mix.jpg'))
+            ? (creatorType === 'dj' ? 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800' : `https://picsum.photos/seed/${encodeURIComponent(alb.title)}/400`)
+            : normalizeMediaUrl(rawAlbCover);
           list.push({
             id: alb.id || `alb-${list.length + 1}`,
             title: alb.title,
             year: String(alb.year || '2026'),
             type: alb.type || 'Album',
             tracksCount: alb.tracksCount || (alb.isrcs ? alb.isrcs.length : 1),
-            cover: alb.cover || alb.coverArt || `https://picsum.photos/seed/${encodeURIComponent(alb.title)}/400`,
+            cover: resolvedAlbCover,
             streams: alb.streams || 'Master Audio',
             isrc: alb.isrc || 'KE-TM1-26-00042',
             isrcs: alb.isrcs || [],
@@ -6560,8 +6564,13 @@ Direct Management Contact: mgmt@intermaven.io`
                   <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 280px) 1fr', gap: '32px', alignItems: 'center' }}>
                     <div style={{ position: 'relative', width: '100%', height: '280px', borderRadius: '4px', overflow: 'hidden', border: `1px solid ${effectiveAccent}44`, boxShadow: `0 12px 40px ${effectiveAccent}33` }}>
                       <img
-                        src={alb.cover || 'https://picsum.photos/seed/album1_epk/600/600'}
+                        src={normalizeMediaUrl(alb.cover) || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800'}
                         alt={alb.title}
+                        onError={(e) => {
+                          if (e.currentTarget.dataset.fallback) return;
+                          e.currentTarget.dataset.fallback = 'true';
+                          e.currentTarget.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800';
+                        }}
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
                       <div style={{ position: 'absolute', bottom: '10px', left: '10px', background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(4px)', color: effectiveAccent, border: `1px solid ${effectiveAccent}44`, fontSize: '0.68rem', padding: '3px 8px', borderRadius: '3px', fontWeight: 900 }}>

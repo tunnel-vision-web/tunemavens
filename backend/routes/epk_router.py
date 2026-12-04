@@ -556,9 +556,17 @@ def get_public_epk(subdomain: str, response: Response):
             return f"/api{s}"
         return s
 
+    DEFAULT_DJ_ART = "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80"
+
+    def _safe_dj_art(raw: Optional[str]) -> str:
+        val = (raw or "").strip()
+        if not val or "default_dj_mix.jpg" in val or val.startswith(("blob:", "data:")):
+            return DEFAULT_DJ_ART
+        return _norm_epk_media(val)
+
     serialized_mixes = []
     for m in creator_mixes:
-        art = _norm_epk_media(m.get("artwork_url") or m.get("cover_image_url") or "/uploads/artwork/default_dj_mix.jpg")
+        art = _safe_dj_art(m.get("artwork_url") or m.get("cover_image_url"))
         aud = _norm_epk_media(m.get("audio_url") or "")
         serialized_mixes.append({
             "id": str(m.get("_id")),
@@ -659,7 +667,7 @@ def get_public_epk(subdomain: str, response: Response):
         if t_key in mix_by_title and mix_by_title[t_key].get("artwork_url"):
             a_copy["cover"] = mix_by_title[t_key]["artwork_url"]
         elif a_copy.get("cover") or a_copy.get("coverArt"):
-            a_copy["cover"] = _norm_epk_media(a_copy.get("cover") or a_copy.get("coverArt"))
+            a_copy["cover"] = _safe_dj_art(a_copy.get("cover") or a_copy.get("coverArt"))
         if t_key:
             seen_album_titles.add(t_key)
         reconciled_albums.append(a_copy)
