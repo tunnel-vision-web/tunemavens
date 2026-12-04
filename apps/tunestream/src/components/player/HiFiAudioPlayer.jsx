@@ -9,7 +9,7 @@ import {
   RiArrowUpSLine, RiArrowDownSLine, RiHeadphoneFill, RiCoinsFill,
   RiDownload2Line, RiTimeLine, RiUserAddLine
 } from 'react-icons/ri';
-import { normalizeMediaUrl, resolveAudioStreamUrl, getApiBase } from '../../lib/api.js';
+import { normalizeMediaUrl, resolveAudioStreamUrl, getApiBase, tokenStore, ensureMediaToken } from '../../lib/api.js';
 
 export default function HiFiAudioPlayer({
   track,
@@ -88,7 +88,14 @@ export default function HiFiAudioPlayer({
   const rawUserCredits = effectiveUser?.credits ?? savedCredits ?? 150;
   const userCredits = simulateZeroCredits ? 0 : rawUserCredits;
   const hasCredits = userCredits > 0;
-  const isRegistered = Boolean(effectiveUser && (effectiveUser.id || effectiveUser._id || effectiveUser.email));
+  const isRegistered = Boolean((effectiveUser && (effectiveUser.id || effectiveUser._id || effectiveUser.email)) || (typeof window !== 'undefined' && tokenStore.get()));
+  // Authenticated listeners get a scoped stream token so their <audio> element receives the full master (guests: server-capped 30s)
+  const [mediaTokenVersion, setMediaTokenVersion] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    ensureMediaToken().then((t) => { if (t && !cancelled) setMediaTokenVersion((v) => v + 1); });
+    return () => { cancelled = true; };
+  }, [isRegistered]);
   // Unregistered guests are strictly capped at a 30-second preview; registered users get full track streaming
   const PREVIEW_LIMIT = isRegistered ? 999999 : 30;
 
@@ -317,7 +324,7 @@ export default function HiFiAudioPlayer({
     } else {
       audio.pause();
     }
-  }, [currentTrack, isPlaying, hasCredits, isRegistered]);
+  }, [currentTrack, isPlaying, hasCredits, isRegistered, mediaTokenVersion]);
 
   // Sync volume & mute
   useEffect(() => {

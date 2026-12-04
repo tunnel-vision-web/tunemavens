@@ -43,6 +43,19 @@ router = APIRouter(prefix="/api/stream", tags=["stream"])
 # Approx bytes for 45s of 256kbps audio (45 * 256 * 1024 / 8 = 1.44 MB)
 PREVIEW_BYTE_LIMIT = 1_500_000
 
+# STRICT PLAYER PROTOCOL: unauthenticated guests are hard-capped to a 30s preview at the server level.
+GUEST_PREVIEW_SECONDS = 30
+
+
+def _guest_preview_byte_limit(ext: str) -> int:
+    """Bytes covering >= 30s of audio for the given container (PCM containers need far more bytes than lossy)."""
+    ext = (ext or "").lower()
+    if ext in (".wav", ".aiff", ".aif"):
+        return 8_700_000   # 30s of 24-bit / 48 kHz stereo PCM
+    if ext == ".flac":
+        return 5_500_000
+    return 1_300_000       # 30s of 320 kbps MP3/AAC/OGG
+
 
 _PREVIEW_CACHE: Dict[int, bytes] = {}
 
@@ -149,7 +162,57 @@ def stream_catalog_track(
             media_type = "audio/ogg"
         elif ext == ".m4a":
             media_type = "audio/mp4"
+        if not current_user:
+            # STRICT PROTOCOL: unauthenticated guests only receive a ~30s preview, enforced server-side.
+            limit = _guest_preview_byte_limit(ext)
+            size = os.path.getsize(local_path)
+            def _local_preview():
+                sent = 0
+                with open(local_path, "rb") as fh:
+                    while sent < limit:
+                        chunk = fh.read(min(65536, limit - sent))
+                        if not chunk:
+                            break
+                        sent += len(chunk)
+                        yield chunk
+            return StreamingResponse(
+                _local_preview(),
+                media_type=media_type,
+                headers={
+                    "Content-Length": str(min(size, limit)),
+                    "X-Preview-Limit-Seconds": str(GUEST_PREVIEW_SECONDS),
+                    "Accept-Ranges": "none",
+                    "Cache-Control": "no-store",
+                },
+            )
         return FileResponse(local_path, media_type=media_type)
+
+    def _redirect_or_guest_preview(remote_url: str):
+        """Authenticated users are redirected to the master; guests get a server-side 30s byte-capped proxy."""
+        if current_user:
+            return RedirectResponse(url=remote_url)
+        ext = Path(remote_url.split("?")[0]).suffix.lower()
+        limit = _guest_preview_byte_limit(ext)
+        media_type = {".wav": "audio/wav", ".flac": "audio/flac", ".ogg": "audio/ogg", ".m4a": "audio/mp4"}.get(ext, "audio/mpeg")
+        def _remote_preview():
+            try:
+                req = Request(remote_url)
+                req.add_header("Range", f"bytes=0-{limit - 1}")
+                with urlopen(req, timeout=15) as resp:
+                    sent = 0
+                    while sent < limit:
+                        chunk = resp.read(min(65536, limit - sent))
+                        if not chunk:
+                            break
+                        sent += len(chunk)
+                        yield chunk
+            except Exception as exc:
+                logger.error("Guest preview proxy failed for %s: %s", remote_url, exc)
+        return StreamingResponse(
+            _remote_preview(),
+            media_type=media_type,
+            headers={"X-Preview-Limit-Seconds": str(GUEST_PREVIEW_SECONDS), "Accept-Ranges": "none", "Cache-Control": "no-store"},
+        )
 
     audio_url = (
         target_track.get("audioUrl")
@@ -185,12 +248,12 @@ def stream_catalog_track(
                 from services.s3_storage import storage as _s3_storage
                 s3_stream_url = _s3_storage.get_stream_url(rel_path)
                 if s3_stream_url:
-                    return RedirectResponse(url=s3_stream_url)
+                    return _redirect_or_guest_preview(s3_stream_url)
             except Exception as _s3_err:
                 logger.warning("S3/R2 stream lookup failed for %s: %s", rel_path, _s3_err)
         elif audio_url.startswith("http://") or audio_url.startswith("https://"):
             if "soundhelix.com" not in audio_url and "localhost" not in audio_url and "127.0.0.1" not in audio_url:
-                return RedirectResponse(url=audio_url)
+                return _redirect_or_guest_preview(audio_url)
 
     # Fallback: match clean_id or target_track title against files in uploads/audio (handles "(1)" suffixes, spaces, etc.)
     candidate_keys = [_norm_key(clean_id)]
@@ -222,7 +285,7 @@ def stream_catalog_track(
                 candidate_key = f"audio/{clean_id}{ext}"
                 s3_stream_url = _s3_storage.get_stream_url(candidate_key)
                 if s3_stream_url:
-                    return RedirectResponse(url=s3_stream_url)
+                    return _redirect_or_guest_preview(s3_stream_url)
     except Exception:
         pass
 
@@ -1091,6 +1154,19 @@ def get_tips_history(
     return {"ok": True, "tips": tips, "count": len(tips)}
 
 
+@router.post("/media-token")
+def issue_media_token(current_user: dict = Depends(get_current_user)):
+    """Issues a short-lived, stream-route-scoped token so authenticated listeners' <audio> elements
+    get full-length playback (guests are server-side capped to a 30s preview)."""
+    from auth import create_media_token
+    hours = 12
+    return {
+        "media_token": create_media_token(str(current_user["_id"]), hours=hours),
+        "expires_in": hours * 3600,
+        "scope": "stream_playback",
+    }
+
+
 @router.get("/rentals")
 def list_my_active_rentals(current_user: Optional[dict] = Depends(get_optional_user)):
     """Return active, non-expired track/release rentals for the authenticated user."""
@@ -1694,6 +1770,15 @@ def rent_track_or_release(
             detail="This release has pending IP clearances: it streams free with attribution, and commercial rentals unlock once all attributed owners sign.",
         )
 
+    if not _is_track_audio_available(target, clean_id):
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "error": "AUDIO_FILE_MISSING",
+                "message": f"Audio master file for '{target.get('title', clean_id)}' is missing. Creator must re-upload before it can be rented.",
+            },
+        )
+
     unit = ((payload.duration_unit if payload else None) or "daily").lower().strip()
     if unit not in ("hourly", "daily", "weekly"):
         raise HTTPException(status_code=400, detail="duration_unit must be 'hourly', 'daily', or 'weekly'.")
@@ -1729,6 +1814,29 @@ def rent_track_or_release(
     expires_at = now + delta
     rental_id = f"RNT-{secrets.token_hex(4).upper()}"
 
+    # Split Cascade: 85% of rental revenue is paid to the IP owner via TuneLedger, 15% platform fee.
+    split_cascade = {}
+    if credits_charged > 0:
+        creator_credits = round(credits_charged * 0.85)
+        split_cascade = {
+            "creator_payout_credits": creator_credits,
+            "platform_fee_credits": max(0, credits_charged - creator_credits),
+        }
+        owner_uid = target.get("user_id")
+        if owner_uid and creator_credits > 0:
+            try:
+                from services import ledger_service as _ledger
+                _ledger.record_transaction(
+                    user_id=owner_uid,
+                    amount=creator_credits,
+                    entry_type="ROYALTY_TRACK_RENTAL_PAYOUT",
+                    provider="tunestream_rental",
+                    provider_ref=f"{rental_id}-CREATOR",
+                    description=f"Rental Royalty (85%): {target.get('title', clean_id)}",
+                )
+            except Exception as _e:
+                logger.warning("Creator rental payout skipped: %s", _e)
+
     rental_doc = {
         "rental_id": rental_id,
         "renter_id": uid,
@@ -1739,6 +1847,7 @@ def rent_track_or_release(
         "duration_unit": unit,
         "quantity": qty,
         "credits_charged": credits_charged,
+        "split_cascade": split_cascade,
         "created_at": now,
         "expires_at": expires_at,
     }
@@ -1753,6 +1862,7 @@ def rent_track_or_release(
         "quantity": qty,
         "credits_charged": credits_charged,
         "remaining_credits": remaining_credits,
+        "split_cascade": split_cascade,
         "expires_at": expires_at.isoformat(),
         "message": f"Rented '{rental_doc['title']}' ({qty} {unit}) until {expires_at.strftime('%Y-%m-%d %H:%M UTC')}.",
     }

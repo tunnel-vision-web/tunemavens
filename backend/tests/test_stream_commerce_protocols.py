@@ -1,0 +1,287 @@
+"""End-to-end protocol tests: guest 30s server-side stream cap, login/payment enforcement for
+purchase / download / rent, creator payouts, and route-scoped media tokens.
+
+Runs fully against an in-memory mongomock DB (no network)."""
+import os
+import sys
+import tempfile
+from datetime import datetime, timezone
+
+import mongomock
+from bson import ObjectId
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+_TMP_UPLOADS = tempfile.mkdtemp(prefix="tm_uploads_")
+os.environ["LOCAL_UPLOADS_DIR"] = _TMP_UPLOADS
+os.makedirs(os.path.join(_TMP_UPLOADS, "audio"), exist_ok=True)
+with open(os.path.join(_TMP_UPLOADS, "audio", "e2e_master.mp3"), "wb") as fh:
+    fh.write(os.urandom(4_000_000))  # 4 MB master
+
+import config  # noqa: E402
+
+config.db = mongomock.MongoClient()["tm_e2e_protocols"]
+db = config.db
+
+from fastapi import FastAPI  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from auth import create_access_token, create_media_token  # noqa: E402
+from routes.stream_router import router as stream_router, GUEST_PREVIEW_SECONDS, _guest_preview_byte_limit  # noqa: E402
+from routes.storage_router import router as storage_router  # noqa: E402
+from routes.auth_router import router as auth_router  # noqa: E402
+import routes.stream_router as sr  # noqa: E402
+from services.s3_storage import storage as _storage  # noqa: E402
+
+# SAFETY: tests must NEVER write to real S3/R2 cloud storage, regardless of the developer's .env credentials.
+_storage.use_s3 = False
+sr_storage_guard = _storage.get_status()
+assert sr_storage_guard["mode"] == "local_disk", "tests must run against local-disk storage only"
+
+app = FastAPI()
+app.include_router(stream_router)
+app.include_router(storage_router)
+app.include_router(auth_router)
+client = TestClient(app)
+
+
+def _reg(**kw):
+    r = client.post("/api/auth/register", **kw)
+    client.cookies.clear()  # keep guest calls truly unauthenticated (TestClient persists Set-Cookie)
+    return r
+
+
+def _login(**kw):
+    r = client.post("/api/auth/login", **kw)
+    client.cookies.clear()
+    return r
+
+
+def _mk_user(email, role="consumer", credits=0):
+    uid = ObjectId()
+    db.users.insert_one({"_id": uid, "email": email, "name": email.split("@")[0], "role": role, "credits": credits})
+    return uid
+
+
+def _hdr(uid):
+    return {"Authorization": f"Bearer {create_access_token(str(uid))}"}
+
+
+def test_full_stream_download_rent_protocols():
+    owner = _mk_user("owner_e2e@example.com", "creator", 0)
+    rich = _mk_user("rich_e2e@example.com", "consumer", 100000)
+    poor = _mk_user("poor_e2e@example.com", "consumer", 3)
+    admin = _mk_user("admin_e2e@example.com", "admin", 0)
+
+    db.tracks.insert_one({
+        "_id": "trk_e2e_1", "isrc": "KE-E2E-26-00001", "title": "E2E Master", "artist": "E2E Artist",
+        "audioUrl": "/uploads/audio/e2e_master.mp3", "priceCredits": 50, "user_id": str(owner),
+        "rentalHourlyCredits": 10, "rentalDailyCredits": 30, "rentalWeeklyCredits": 90,
+    })
+    db.tracks.insert_one({
+        "_id": "trk_e2e_locked", "isrc": "KE-E2E-26-00002", "title": "Locked Remix", "artist": "E2E Artist",
+        "audioUrl": "/uploads/audio/e2e_master.mp3", "priceCredits": 50, "user_id": str(owner), "sale_locked": True,
+    })
+    db.tracks.insert_one({
+        "_id": "trk_e2e_nofile", "isrc": "KE-E2E-26-00003", "title": "Ghost Track", "artist": "E2E Artist",
+        "audioUrl": "/uploads/audio/does_not_exist.mp3", "priceCredits": 50, "user_id": str(owner),
+    })
+
+    # ---- STREAM: guests hard-capped to ~30s server-side; authenticated listeners get the full master ----
+    guest = client.get("/api/stream/track/trk_e2e_1")
+    assert guest.status_code == 200
+    assert guest.headers.get("x-preview-limit-seconds") == str(GUEST_PREVIEW_SECONDS)
+    assert len(guest.content) == _guest_preview_byte_limit(".mp3") < 4_000_000
+
+    authed_full = client.get("/api/stream/track/trk_e2e_1", headers=_hdr(rich))
+    assert authed_full.status_code == 200 and len(authed_full.content) == 4_000_000
+
+    # Scoped media token (for <audio src>) unlocks full stream on stream routes only
+    mt = create_media_token(str(rich))
+    via_mt = client.get(f"/api/stream/track/trk_e2e_1?mt={mt}")
+    assert via_mt.status_code == 200 and len(via_mt.content) == 4_000_000
+    # ... and is useless on non-stream routes
+    assert client.get(f"/api/stream/rentals?mt={mt}").json() == {"rentals": []}
+    assert client.post(f"/api/stream/purchase/trk_e2e_1?mt={mt}", json={"payment_method": "wallet"}).status_code == 401
+
+    # media-token issuance requires login
+    assert client.post("/api/stream/media-token").status_code == 401
+    issued = client.post("/api/stream/media-token", headers=_hdr(rich))
+    assert issued.status_code == 200 and issued.json()["media_token"]
+
+    # ---- LOGIN ENFORCEMENT: guests cannot purchase / download / rent ----
+    assert client.post("/api/stream/purchase/trk_e2e_1", json={"payment_method": "wallet"}).status_code == 401
+    assert client.get("/api/stream/download/trk_e2e_1").status_code == 401
+    assert client.post("/api/stream/rent/trk_e2e_1", json={"duration_unit": "daily", "quantity": 1}).status_code == 401
+
+    # ---- PAYMENT ENFORCEMENT ----
+    # Download before purchase -> 402
+    assert client.get("/api/stream/download/trk_e2e_1", headers=_hdr(rich)).status_code == 402
+    # Non-wallet payment -> 402 (must top up credits first)
+    assert client.post("/api/stream/purchase/trk_e2e_1", json={"payment_method": "card"}, headers=_hdr(rich)).status_code == 402
+    # Insufficient credits -> 402 (purchase and rent)
+    assert client.post("/api/stream/purchase/trk_e2e_1", json={"payment_method": "wallet"}, headers=_hdr(poor)).status_code == 402
+    assert client.post("/api/stream/rent/trk_e2e_1", json={"duration_unit": "daily", "quantity": 1}, headers=_hdr(poor)).status_code == 402
+    # Clearance-locked track: purchase and rent forbidden for regular buyers
+    assert client.post("/api/stream/purchase/trk_e2e_locked", json={"payment_method": "wallet"}, headers=_hdr(rich)).status_code == 403
+    assert client.post("/api/stream/rent/trk_e2e_locked", json={"duration_unit": "daily"}, headers=_hdr(rich)).status_code == 403
+    assert client.get("/api/stream/download/trk_e2e_locked", headers=_hdr(rich)).status_code == 403
+    # Missing master -> 409 for purchase and rent
+    assert client.post("/api/stream/purchase/trk_e2e_nofile", json={"payment_method": "wallet"}, headers=_hdr(rich)).status_code == 409
+    assert client.post("/api/stream/rent/trk_e2e_nofile", json={"duration_unit": "daily"}, headers=_hdr(rich)).status_code == 409
+
+    # ---- PURCHASE (200) -> credits debited, creator paid 85%, idempotent re-purchase, download unlocked ----
+    buy = client.post("/api/stream/purchase/trk_e2e_1", json={"payment_method": "wallet"}, headers=_hdr(rich))
+    assert buy.status_code == 200, buy.text
+    assert buy.json()["credits_charged"] == 50 and buy.json()["already_owned"] is False
+    assert db.users.find_one({"_id": rich})["credits"] == 100000 - 50
+    assert db.users.find_one({"_id": owner})["credits"] == round(50 * 0.85)
+    again = client.post("/api/stream/purchase/trk_e2e_1", json={"payment_method": "wallet"}, headers=_hdr(rich))
+    assert again.json()["already_owned"] is True and again.json()["credits_charged"] == 0
+    dl = client.get("/api/stream/download/trk_e2e_1", headers=_hdr(rich))
+    assert dl.status_code == 200 and "attachment" in dl.headers.get("content-disposition", "")
+    assert len(dl.content) == 4_000_000
+    # a different buyer still cannot download without purchasing
+    assert client.get("/api/stream/download/trk_e2e_1", headers=_hdr(poor)).status_code == 402
+
+    # ---- RENT (200): hourly / daily / weekly pricing, expiry, 85% creator payout, listed as active ----
+    owner_before = db.users.find_one({"_id": owner})["credits"]
+    for unit, qty, expected_cost in (("hourly", 2, 20), ("daily", 1, 30), ("weekly", 1, 90)):
+        before = db.users.find_one({"_id": rich})["credits"]
+        r = client.post("/api/stream/rent/trk_e2e_1", json={"duration_unit": unit, "quantity": qty}, headers=_hdr(rich))
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["credits_charged"] == expected_cost and body["duration_unit"] == unit
+        assert db.users.find_one({"_id": rich})["credits"] == before - expected_cost
+        assert body["split_cascade"]["creator_payout_credits"] == round(expected_cost * 0.85)
+    assert db.users.find_one({"_id": owner})["credits"] == owner_before + round(20 * 0.85) + round(30 * 0.85) + round(90 * 0.85)
+    assert client.post("/api/stream/rent/trk_e2e_1", json={"duration_unit": "yearly"}, headers=_hdr(rich)).status_code == 400
+    active = client.get("/api/stream/rentals", headers=_hdr(rich)).json()["rentals"]
+    assert len(active) == 3
+    assert client.get("/api/stream/rentals").json() == {"rentals": []}  # guests see nothing
+
+    # ---- Owner / admin are credit-exempt and never charged ----
+    adm_buy = client.post("/api/stream/purchase/trk_e2e_1", json={"payment_method": "wallet"}, headers=_hdr(admin))
+    assert adm_buy.status_code == 200 and adm_buy.json()["credits_charged"] == 0
+    own_rent = client.post("/api/stream/rent/trk_e2e_1", json={"duration_unit": "daily"}, headers=_hdr(owner))
+    assert own_rent.status_code == 200 and own_rent.json()["credits_charged"] == 0
+
+
+def test_login_and_upload_to_stream_chain_for_every_persona():
+    """register -> login -> /me -> upload (login enforced) -> publish -> guest preview / authed full -> buy -> download,
+    exercised for every persona that can upload (creator, producer, dj, label, podcaster)."""
+    import io
+
+    # Credential-less login must be impossible: bad password and unknown user are rejected
+    _reg(json={"email": "e2e_login@example.com", "password": "StrongPass#123", "role": "creator", "sandbox": True})
+    assert _login(json={"email": "e2e_login@example.com", "password": "wrong-password"}).status_code == 401
+    assert _login(json={"email": "nobody@example.com", "password": "StrongPass#123"}).status_code == 401
+    assert _reg(json={"email": "e2e_login@example.com", "password": "StrongPass#123", "sandbox": True}).status_code == 409
+    assert _reg(json={"email": "short@example.com", "password": "short", "sandbox": True}).status_code == 422
+    assert client.get("/api/auth/me").status_code == 401
+    assert client.get("/api/auth/me", headers={"Authorization": "Bearer not-a-real-token"}).status_code == 401
+    # Public registration can never mint an admin
+    adm = _reg(json={"email": "wannabe_admin@example.com", "password": "StrongPass#123", "role": "admin", "sandbox": True})
+    assert adm.status_code == 200 and adm.json()["user"]["role"] != "admin" and adm.json()["user"]["is_admin"] is False
+
+    # Guests cannot upload; ownership is enforced on update/delete
+    mp3 = ("master.mp3", io.BytesIO(os.urandom(3_000_000)), "audio/mpeg")
+    assert client.post("/api/storage/upload", files={"file": mp3}, data={"folder": "audio", "subdomain": "victim"}).status_code == 401
+    assert client.put("/api/storage/assets/anything", json={"title": "x"}).status_code == 401
+    assert client.delete("/api/storage/assets/anything").status_code == 401
+    assert client.post("/api/storage/assets/bulk-delete", json={"asset_ids": ["a"]}).status_code == 401
+
+    buyer_id = _mk_user("buyer_chain@example.com", "consumer", 5000)
+    attacker_id = _mk_user("attacker_chain@example.com", "consumer", 0)
+
+    for persona in ("creator", "producer", "dj", "label", "podcaster"):
+        reg = _reg(json={
+            "email": f"{persona}_chain@example.com", "password": "StrongPass#123", "role": persona, "name": persona.title(), "sandbox": True,
+        })
+        assert reg.status_code == 200, (persona, reg.text)
+        token = reg.json()["access_token"]
+        auth = {"Authorization": f"Bearer {token}"}
+        me = client.get("/api/auth/me", headers=auth)
+        assert me.status_code == 200 and me.json()["email"] == f"{persona}_chain@example.com"
+        login = _login(json={"email": f"{persona}_chain@example.com", "password": "StrongPass#123"})
+        assert login.status_code == 200 and login.json()["access_token"]
+
+        # Upload (login enforced) -> asset owned by the caller
+        up = client.post(
+            "/api/storage/upload",
+            files={"file": (f"{persona}_master.mp3", io.BytesIO(os.urandom(3_000_000)), "audio/mpeg")},
+            data={"folder": "audio", "subdomain": f"{persona}-chain"},
+            headers=auth,
+        )
+        assert up.status_code == 200, (persona, up.text)
+        asset = up.json()["asset"]
+        assert asset["user_id"] == me.json()["id"]
+        # Another account cannot edit/delete it; the owner can
+        att = {"Authorization": f"Bearer {create_access_token(str(attacker_id))}"}
+        assert client.put(f"/api/storage/assets/{asset['id']}", json={"title": "hijack"}, headers=att).status_code == 403
+        assert client.delete(f"/api/storage/assets/{asset['id']}", headers=att).status_code == 403
+        assert client.post("/api/storage/assets/bulk-delete", json={"asset_ids": [asset["id"]]}, headers=att).json()["deleted_count"] == 0
+        assert client.put(f"/api/storage/assets/{asset['id']}", json={"title": "My Master"}, headers=auth).status_code == 200
+
+        # Publish a priced track backed by the uploaded master
+        track_key = f"trk_chain_{persona}"
+        db.tracks.insert_one({
+            "_id": track_key, "isrc": f"KE-CHAIN-{persona.upper()}", "title": f"{persona} master", "artist": persona.title(),
+            "audioUrl": up.json()["url"], "priceCredits": 100, "user_id": me.json()["id"],
+        })
+
+        # Guest preview (server-capped) vs authenticated full stream
+        g = client.get(f"/api/stream/track/{track_key}")
+        assert g.status_code == 200 and len(g.content) == _guest_preview_byte_limit(".mp3") < 3_000_000, persona
+        buyer_h = {"Authorization": f"Bearer {create_access_token(str(buyer_id))}"}
+        f = client.get(f"/api/stream/track/{track_key}", headers=buyer_h)
+        assert f.status_code == 200 and len(f.content) == 3_000_000, persona
+
+        # Buy (wallet) -> 100 credits, creator earns 85, download unlocked; a stranger still cannot download
+        bal_before = db.users.find_one({"_id": buyer_id})["credits"]
+        assert client.get(f"/api/stream/download/{track_key}", headers=buyer_h).status_code == 402
+        bought = client.post(f"/api/stream/purchase/{track_key}", json={"payment_method": "wallet"}, headers=buyer_h)
+        assert bought.status_code == 200 and bought.json()["credits_charged"] == 100, (persona, bought.text)
+        assert db.users.find_one({"_id": buyer_id})["credits"] == bal_before - 100
+        assert db.users.find_one({"_id": ObjectId(me.json()["id"])})["credits"] >= 85
+        dl = client.get(f"/api/stream/download/{track_key}", headers=buyer_h)
+        assert dl.status_code == 200 and len(dl.content) == 3_000_000
+        assert client.get(f"/api/stream/download/{track_key}", headers=att).status_code == 402
+
+        # Rent from the same persona's catalogue
+        rent = client.post(f"/api/stream/rent/{track_key}", json={"duration_unit": "hourly", "quantity": 1}, headers=buyer_h)
+        assert rent.status_code == 200 and rent.json()["credits_charged"] == 15, (persona, rent.text)
+        # Owner deletes their asset
+        assert client.delete(f"/api/storage/assets/{asset['id']}", headers=auth).status_code == 200
+
+    # Logout revokes the session globally
+    reg2 = _reg(json={"email": "logout_chain@example.com", "password": "StrongPass#123", "sandbox": True})
+    h2 = {"Authorization": f"Bearer {reg2.json()['access_token']}"}
+    assert client.get("/api/auth/me", headers=h2).status_code == 200
+    assert client.post("/api/auth/logout", headers=h2).status_code == 200
+    assert client.get("/api/auth/me", headers=h2).status_code == 401
+
+
+def test_demo_login_and_ghost_token_blocked_in_production():
+    import auth as auth_mod
+    import config as cfg
+    from jose import jwt as jose_jwt
+
+    prev_env = cfg.ENV
+    try:
+        cfg.ENV = "production"
+        # Credential-less admin demo login must be impossible in production
+        assert client.post("/api/auth/demo?role=admin").status_code == 403
+        assert client.post("/api/auth/demo?role=creator").status_code == 403
+        # A validly-signed token for a non-existent user must NOT fall back to a demo account in production
+        ghost = jose_jwt.encode({"sub": str(ObjectId()), "iat": int(datetime.now(timezone.utc).timestamp()), "exp": datetime.now(timezone.utc).timestamp() + 3600},
+                                cfg.JWT_SECRET, algorithm=cfg.JWT_ALGORITHM)
+        assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {ghost}"}).status_code == 401
+    finally:
+        cfg.ENV = prev_env
+
+
+if __name__ == "__main__":
+    test_full_stream_download_rent_protocols()
+    test_login_and_upload_to_stream_chain_for_every_persona()
+    test_demo_login_and_ghost_token_blocked_in_production()
+    print("ALL_STREAM_COMMERCE_PROTOCOL_ASSERTIONS_PASSED")

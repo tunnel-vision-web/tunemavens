@@ -277,3 +277,12 @@ npm test
   - Enforces sign-on (`401`), onboarding/email verification (`403`), Unified TM Credits wallet settlement (`1 USD = 100 Credits`, `402` prompting M-Pesa/Card top-up), `SIG-SHA256` `beat_license` contract generation (`backend/services/contract_templates.py`), `90% Producer / 10% Platform` Split Cascade distribution, idempotent re-purchase, and `exclusive_sold` buyout locking (`403`).
 - **Producer EPK Reconciliation (`epk_router.py`, `PersonaEpkSections.jsx`):** `GET /api/epk/{subdomain}` queries `db.producer_beats` live and reconciles beats/tracks onto Producer EPKs; `ProducerBeatStoreSection` executes real `beatsApi.purchaseBeat` transactions with contract hashes and stem download links.
 - **Help, Guides & Ask AI:** Updated `helpArticles.js`, `howToGuides.js`, `userLifecycleMemory.js`, and `backend/routes/support_router.py` for Beat Marketplace, stem licensing, separated artwork, and upload tracker workflows.
+
+## Strict Stream, Rent, Purchase, Download & Login Protocols
+
+- **Server-side 30s guest preview:** `GET /api/stream/track/{id}` returns only a byte-capped preview (`X-Preview-Limit-Seconds: 30`) to unauthenticated callers; signed-in listeners get the full master. Authenticated `<audio>` elements use a route-scoped media token (`POST /api/stream/media-token`, sent as `?mt=`), valid only on `/api/stream/track|listen/*`.
+- **Rent:** `POST /api/stream/rent/{id}` (hourly / daily / weekly, TM Credits wallet) requires login (401), sufficient credits (402), a cleared track (403) and an existing master (409); 85% of rental revenue is paid to the IP owner. The EPK player and `HiFiAudioPlayer` expose a Rent modal; `GET /api/stream/rentals` lists active rentals.
+- **Buy / Download:** real `POST /api/stream/purchase/{id}` then `GET /api/stream/download/{id}` (login 401, wallet 402, clearance lock 403, idempotent ownership, 85/15 creator split). The EPK no longer uses a client-only fake purchase.
+- **Upload & assets:** `/api/storage/upload`, `/upload-base64`, asset update, delete and bulk-delete now require login; assets are owned by the caller and only owners or admins can modify them (700 MB cap).
+- **Login hardening:** `/api/auth/demo` is disabled in production (admin demo never available), and validly-signed tokens for unknown users no longer fall back to a demo account in production.
+- **Tests:** `backend/tests/test_stream_commerce_protocols.py` (mongomock + local storage only) covers every persona (creator, producer, DJ, label, podcaster).

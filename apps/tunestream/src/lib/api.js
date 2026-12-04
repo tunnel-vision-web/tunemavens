@@ -78,8 +78,10 @@ export const tokenStore = {
     if (!t) return;
     sessionStorage.setItem(TOKEN_KEY, t);
     localStorage.setItem(TOKEN_KEY, t);
+    setTimeout(() => { try { ensureMediaToken(); } catch (_) {} }, 0);
   },
   clear: () => {
+    try { localStorage.removeItem('tm_media_token'); } catch (_) {}
     sessionStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(TOKEN_KEY);
     sessionStorage.removeItem('token');
@@ -445,7 +447,7 @@ export function normalizeMediaUrl(url) {
  * on live domains (e.g. tunestream.co -> https://tunemavens-backend.onrender.com).
  * Also maps missing /uploads/ audio files to the authoritative audio stream engine endpoint.
  */
-export function resolveAudioStreamUrl(trackOrUrl) {
+function _resolveAudioStreamUrlBase(trackOrUrl) {
   const backendBase = getApiBase();
 
   if (!trackOrUrl) {
@@ -575,3 +577,66 @@ export const beatsApi = {
   downloadBeat: (id) => request(`/api/beats/${id}/download`),
   listMyPurchases: () => request('/api/beats/my/purchases'),
 };
+
+
+// ---------------------------------------------------------------------------
+// Scoped media token: <audio src> cannot send Authorization headers, so authenticated listeners append a
+// short-lived stream-only token (?mt=) that the backend accepts ONLY on /api/stream/track|listen routes.
+// Guests (no token) are hard-capped to a 30s preview server-side.
+// ---------------------------------------------------------------------------
+const MEDIA_TOKEN_KEY = 'tm_media_token';
+
+export function getMediaToken() {
+  try {
+    const raw = localStorage.getItem(MEDIA_TOKEN_KEY);
+    if (!raw) return '';
+    const { t, exp, a } = JSON.parse(raw);
+    const auth = tokenStore.get();
+    if (!t || !auth || a !== auth.slice(-16) || exp <= Date.now()) return '';
+    return t;
+  } catch (_) {
+    return '';
+  }
+}
+
+export async function ensureMediaToken() {
+  const auth = tokenStore.get();
+  if (!auth) {
+    try { localStorage.removeItem(MEDIA_TOKEN_KEY); } catch (_) {}
+    return '';
+  }
+  const cached = getMediaToken();
+  if (cached) return cached;
+  try {
+    const res = await fetch(`${getApiBase()}/api/stream/media-token`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${auth}` },
+      credentials: 'include',
+    });
+    if (res.ok) {
+      const d = await res.json();
+      if (d?.media_token) {
+        localStorage.setItem(MEDIA_TOKEN_KEY, JSON.stringify({
+          t: d.media_token,
+          a: auth.slice(-16),
+          exp: Date.now() + ((d.expires_in || 43200) * 1000) - 600000,
+        }));
+        return d.media_token;
+      }
+    }
+  } catch (_) {}
+  return '';
+}
+
+export function resolveAudioStreamUrl(trackOrUrl) {
+  const url = _resolveAudioStreamUrlBase(trackOrUrl);
+  if (typeof url === 'string' && (url.includes('/api/stream/track/') || url.includes('/api/stream/listen/')) && !url.includes('mt=')) {
+    const mt = getMediaToken();
+    if (mt) return `${url}${url.includes('?') ? '&' : '?'}mt=${encodeURIComponent(mt)}`;
+  }
+  return url;
+}
+
+if (typeof window !== 'undefined') {
+  setTimeout(() => { ensureMediaToken(); }, 0);
+}

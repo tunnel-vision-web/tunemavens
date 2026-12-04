@@ -93,21 +93,57 @@ def detect_media_type(filename: str, content_type: Optional[str] = None) -> str:
         return "image"
 
 
+MAX_UPLOAD_BYTES = 700 * 1024 * 1024  # 700 MB hard cap per file (lossless masters / stems)
+
+
+def _is_platform_admin(user: Optional[dict]) -> bool:
+    if not user:
+        return False
+    return bool(
+        user.get("is_admin")
+        or str(user.get("role") or "").lower() in ("admin", "super_admin")
+        or str(user.get("admin_role") or "").lower() in ("admin", "super_admin")
+    )
+
+
+def _find_asset(asset_id: str) -> Optional[dict]:
+    try:
+        doc = db.assets.find_one({"_id": ObjectId(asset_id)})
+        if doc:
+            return doc
+    except Exception:
+        pass
+    return db.assets.find_one({"id": asset_id})
+
+
+def _assert_asset_owner(asset: Optional[dict], user: dict) -> None:
+    if not asset:
+        raise HTTPException(status_code=404, detail="Asset not found")
+    if _is_platform_admin(user):
+        return
+    if str(asset.get("user_id") or "") != str(user["_id"]):
+        raise HTTPException(status_code=403, detail="You can only modify assets you uploaded.")
+
+
 @router.post("/upload")
 async def upload_media_file(
     file: UploadFile = File(...),
     folder: str = Form("audio"),
     subdomain: str = Form("ndufo"),
     title: Optional[str] = Form(None),
-    current_user: Optional[dict] = Depends(get_optional_user),
+    current_user: dict = Depends(get_current_user),
 ):
-    """Uploads an audio, image, or video file into creator storage and indexes it in the Asset Manager."""
+    """Uploads an audio, image, or video file into creator storage and indexes it in the Asset Manager.
+
+    LOGIN ENFORCED: only authenticated accounts may upload; the asset is always owned by the caller."""
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file filename provided")
 
     file_bytes = await file.read()
     if not file_bytes:
         raise HTTPException(status_code=400, detail="Empty file uploaded")
+    if len(file_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="File exceeds the 700 MB upload limit.")
 
     content_type = file.content_type or "application/octet-stream"
     media_type = detect_media_type(file.filename, content_type)
@@ -123,8 +159,7 @@ async def upload_media_file(
     )
 
     clean_title = title or Path(file.filename).stem.replace("_", " ").replace("-", " ").title()
-    user_id = str(current_user["_id"]) if current_user and "_id" in current_user else subdomain.lower()
-
+    user_id = str(current_user["_id"])
     asset_doc = {
         "user_id": user_id,
         "subdomain": subdomain.lower(),
@@ -154,7 +189,7 @@ async def upload_media_file(
 @router.post("/upload-base64")
 def upload_base64_media(
     payload: Base64UploadRequest,
-    current_user: Optional[dict] = Depends(get_optional_user),
+    current_user: dict = Depends(get_current_user),
 ):
     """Accepts base64 encoded media (e.g. edited artwork, audio export) and stores it."""
     raw_data = payload.data_base64
@@ -178,7 +213,7 @@ def upload_base64_media(
     )
 
     clean_title = payload.title or Path(payload.filename).stem.replace("_", " ").replace("-", " ").title()
-    user_id = str(current_user["_id"]) if current_user and "_id" in current_user else payload.subdomain.lower()
+    user_id = str(current_user["_id"])
 
     asset_doc = {
         "user_id": user_id,
@@ -328,9 +363,10 @@ class AssetUpdatePayload(BaseModel):
 def update_storage_asset(
     asset_id: str,
     payload: AssetUpdatePayload,
-    current_user: Optional[dict] = Depends(get_optional_user),
+    current_user: dict = Depends(get_current_user),
 ):
-    """Updates an asset's title or replaces its media URL."""
+    """Updates an asset's title or replaces its media URL (owner or admin only)."""
+    _assert_asset_owner(_find_asset(asset_id), current_user)
     update_data = {}
     if payload.title:
         update_data["title"] = payload.title
@@ -354,9 +390,10 @@ def update_storage_asset(
 @router.delete("/assets/{asset_id}")
 def delete_storage_asset(
     asset_id: str,
-    current_user: Optional[dict] = Depends(get_optional_user),
+    current_user: dict = Depends(get_current_user),
 ):
-    """Deletes an asset from the asset manager."""
+    """Deletes an asset from the asset manager (owner or admin only)."""
+    _assert_asset_owner(_find_asset(asset_id), current_user)
     try:
         oid = ObjectId(asset_id)
         db.assets.delete_one({"_id": oid})
@@ -372,9 +409,9 @@ class BulkStorageDeleteRequest(BaseModel):
 @router.post("/assets/bulk-delete")
 def bulk_delete_storage_assets(
     payload: BulkStorageDeleteRequest,
-    current_user: Optional[dict] = Depends(get_optional_user),
+    current_user: dict = Depends(get_current_user),
 ):
-    """Bulk deletes multiple assets from the storage asset manager."""
+    """Bulk deletes multiple assets (only assets owned by the caller; admins may delete any)."""
     oids = []
     str_ids = []
     for raw_id in payload.asset_ids or []:
@@ -389,6 +426,8 @@ def bulk_delete_storage_assets(
     if not str_ids:
         return {"status": "success", "deleted_count": 0}
     query = {"$or": [{"_id": {"$in": oids}}, {"id": {"$in": str_ids}}]} if oids else {"id": {"$in": str_ids}}
+    if not _is_platform_admin(current_user):
+        query = {"$and": [query, {"user_id": str(current_user["_id"])}]}
     res = db.assets.delete_many(query)
     return {"status": "success", "deleted_count": res.deleted_count}
 

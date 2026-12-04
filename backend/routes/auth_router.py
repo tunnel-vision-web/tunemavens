@@ -355,10 +355,19 @@ def demo_login(
     role: Optional[str] = Query(None),
     preferred_email: Optional[str] = Query(None),
 ):
-    """Sandbox/demo login helper that preserves customized user profile details across sessions."""
+    """Sandbox/demo login helper that preserves customized user profile details across sessions.
+
+    STRICT LOGIN PROTOCOL: never available in production unless ENABLE_SANDBOX_BYPASS=true, and the
+    admin demo persona is NEVER available in production (it would be a credential-less super-admin login)."""
     import re as _re
+    from config import ENV as _ENV, ENABLE_SANDBOX_BYPASS as _SANDBOX
 
     norm_role = normalize_role(role) if role else "creator"
+    if _ENV == "production":
+        if not _SANDBOX:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Demo login is disabled in production. Please sign in with your account.")
+        if norm_role in ("admin", "super_admin"):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin demo login is not available in production.")
     profile = ROLE_DEMO_PROFILES.get(norm_role, ROLE_DEMO_PROFILES["creator"])
     target_email = profile["email"]
     target_apps = DEFAULT_APPS_BY_ROLE.get(norm_role, DEFAULT_APPS_BY_ROLE["creator"])

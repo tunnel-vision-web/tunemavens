@@ -50,6 +50,23 @@ def create_access_token(sub: str, expires_delta: Optional[timedelta] = None) -> 
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
+def create_media_token(sub: str, hours: int = 12) -> str:
+    """Short-lived, route-scoped token for <audio src> playback (media elements cannot send Authorization headers).
+
+    Only honoured on /api/stream/track/* and /api/stream/listen/* (see get_current_user)."""
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": sub,
+        "typ": "media",
+        "iat": int(now.timestamp()),
+        "exp": now + timedelta(hours=hours),
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+_MEDIA_TOKEN_PATH_PREFIXES = ("/api/stream/track/", "/api/stream/listen/")
+
+
 def _extract_token(request: Request) -> Optional[str]:
     # 1) HttpOnly cookie (preferred — matches intermaven.io's cross-subdomain cookie strategy)
     token = request.cookies.get("access_token")
@@ -59,6 +76,10 @@ def _extract_token(request: Request) -> Optional[str]:
     header = request.headers.get("Authorization")
     if header and header.startswith("Bearer "):
         return header.split(" ", 1)[1]
+    # 3) Scoped media token (query param) - stream playback routes only
+    mt = request.query_params.get("mt")
+    if mt and request.url.path.startswith(_MEDIA_TOKEN_PATH_PREFIXES):
+        return mt
     return None
 
 
@@ -77,6 +98,10 @@ def get_current_user(request: Request) -> dict:
         except JWTError:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
+    # Media tokens are scoped to stream playback routes and are never valid anywhere else.
+    if payload.get("typ") == "media" and not request.url.path.startswith(_MEDIA_TOKEN_PATH_PREFIXES):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Media token not valid for this route")
+
     sub = payload.get("sub")
     if not sub:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
@@ -91,10 +116,12 @@ def get_current_user(request: Request) -> dict:
         user = db.users.find_one({"$or": [{"_id": sub}, {"email": sub}, {"username": sub}]})
 
     if not user:
-        # Graceful fallback to demo user in dev/sandbox environments
-        demo_user = db.users.find_one({"email": "creator_member@tunemavens.com"}) or db.users.find_one({"role": "creator"})
-        if demo_user:
-            return demo_user
+        # Graceful fallback to a demo user ONLY in non-production environments (never grant a session in production)
+        from config import ENV as _ENV
+        if _ENV != "production":
+            demo_user = db.users.find_one({"email": "creator_member@tunemavens.com"}) or db.users.find_one({"role": "creator"})
+            if demo_user:
+                return demo_user
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
     # Global session revocation check (Spec §4 SSO logout propagation)

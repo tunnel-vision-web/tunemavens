@@ -45,7 +45,7 @@ import heroSlide1 from '../../assets/creator_hero_banner.jpg'
 import heroSlide2 from '../../assets/creator_hero_slide2.jpg'
 import heroSlide3 from '../../assets/creator_hero_slide3.jpg'
 import { persistAppActivation } from '../../lib/activatedApps.js'
-import { resolveAudioStreamUrl, normalizeMediaUrl } from '../../lib/api.js'
+import { resolveAudioStreamUrl, normalizeMediaUrl, getApiBase, tokenStore } from '../../lib/api.js'
 import RegionSwitcher from '../../RegionSwitcher.jsx'
 
 // 20 Pre-populated Theme Templates Specification
@@ -2469,16 +2469,135 @@ Direct Management Contact: mgmt@intermaven.io`
     setMerchCheckoutOpen(true)
   }
 
-  // Credit Purchase Handler
-  const handlePurchaseTrackWithCredits = (track) => {
-    if (userCredits >= track.priceCredits) {
-      setUserCredits(prev => prev - track.priceCredits)
-      setCreditPurchaseSuccess({
-        track,
-        remainingCredits: userCredits - track.priceCredits
+  // ===== Real TuneStream commerce: purchase / download / rent (login + wallet strictly enforced by backend) =====
+  const epkAuthToken = () => {
+    try { return tokenStore.get() || sessionStorage.getItem('tunemavens_token') || localStorage.getItem('tunemavens_token') || '' } catch { return '' }
+  }
+  const epkTrackKey = (track) => (track?.is_dj_mix ? (track.id || track.isrc) : (track?.isrc || track?.id || track?.title))
+  const epkErrMsg = (data, status) => (typeof data?.detail === 'string' ? data.detail : (data?.detail?.message || data?.detail?.error)) || `Request failed (HTTP ${status})`
+  const requireLoginFor = (action) => {
+    showToast(`Sign in or register free to ${action}.`, 'info')
+    navigate('/register')
+  }
+
+  const [rentalModalTrack, setRentalModalTrack] = useState(null)
+  const [rentalUnit, setRentalUnit] = useState('daily')
+  const [rentalQty, setRentalQty] = useState(1)
+  const [rentalBusy, setRentalBusy] = useState(false)
+  const [activeRentals, setActiveRentals] = useState([])
+
+  const refreshActiveRentals = async () => {
+    const token = epkAuthToken()
+    if (!token) { setActiveRentals([]); return }
+    try {
+      const r = await fetch(`${getApiBase()}/api/stream/rentals`, { headers: { Authorization: `Bearer ${token}` }, credentials: 'include' })
+      if (r.ok) {
+        const d = await r.json()
+        if (Array.isArray(d?.rentals)) setActiveRentals(d.rentals)
+      }
+    } catch (_) {}
+  }
+  useEffect(() => { refreshActiveRentals() }, [])
+
+  const downloadPurchasedTrack = async (track, token) => {
+    const key = epkTrackKey(track)
+    const dlRes = await fetch(`${getApiBase()}/api/stream/download/${encodeURIComponent(key)}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'include'
+    })
+    if (!dlRes.ok) {
+      const dlErr = await dlRes.json().catch(() => ({}))
+      showToast(epkErrMsg(dlErr, dlRes.status), 'error')
+      return false
+    }
+    const blob = await dlRes.blob()
+    const url = URL.createObjectURL(blob)
+    const ext = (dlRes.headers.get('content-type') || '').includes('mpeg') ? 'mp3' : 'wav'
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${track.artist || track.dj_name || 'TuneStream'} - ${track.title || 'Track'}.${ext}`
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    setTimeout(() => URL.revokeObjectURL(url), 5000)
+    return true
+  }
+
+  // Credit Purchase + Lossless Download Handler (real backend: 401 login, 402 wallet top-up, 403 clearance lock)
+  const handlePurchaseTrackWithCredits = async (track) => {
+    if (!track) return
+    const token = epkAuthToken()
+    if (!token) { requireLoginFor('buy and download tracks'); return }
+    try {
+      const res = await fetch(`${getApiBase()}/api/stream/purchase/${encodeURIComponent(epkTrackKey(track))}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        body: JSON.stringify({ payment_method: 'wallet' })
       })
-    } else {
-      showToast('⚠️ Insufficient Intermaven Credits! Please top up your balance.')
+      const data = await res.json().catch(() => ({}))
+      if (res.status === 401) { requireLoginFor('buy and download tracks'); return }
+      if (res.status === 402) { showToast(epkErrMsg(data, res.status), 'error'); setQuickTopUpModalOpen(true); return }
+      if (!res.ok) { showToast(epkErrMsg(data, res.status), 'error'); return }
+      if (typeof data.remaining_credits === 'number') setUserCredits(data.remaining_credits)
+      setCreditPurchaseSuccess({ track, remainingCredits: typeof data.remaining_credits === 'number' ? data.remaining_credits : userCredits })
+      showToast(data.message || `Purchased ${track.title}`, 'success')
+      await downloadPurchasedTrack(track, token)
+    } catch (err) {
+      showToast(err?.message || 'Purchase failed. Please try again.', 'error')
+    }
+  }
+
+  // Download of an already-owned track (backend verifies ownership; guests are routed to register)
+  const handleDownloadOwnedTrack = async (track) => {
+    const token = epkAuthToken()
+    if (!token) { requireLoginFor('download lossless masters'); return }
+    try {
+      const ok = await downloadPurchasedTrack(track, token)
+      if (!ok) return
+    } catch (err) {
+      showToast(err?.message || 'Download failed.', 'error')
+    }
+  }
+
+  const handleOpenRent = (track) => {
+    if (!track) return
+    if (!epkAuthToken()) { requireLoginFor('rent tracks'); return }
+    setRentalUnit('daily')
+    setRentalQty(1)
+    setRentalModalTrack(track)
+  }
+
+  const rentalRate = (track, unit) => {
+    if (unit === 'hourly') return Number(track?.rentalHourlyCredits || 15)
+    if (unit === 'weekly') return Number(track?.rentalWeeklyCredits || 100)
+    return Number(track?.rentalDailyCredits || 40)
+  }
+
+  const handleConfirmRental = async () => {
+    if (!rentalModalTrack) return
+    const token = epkAuthToken()
+    if (!token) { setRentalModalTrack(null); requireLoginFor('rent tracks'); return }
+    setRentalBusy(true)
+    try {
+      const res = await fetch(`${getApiBase()}/api/stream/rent/${encodeURIComponent(epkTrackKey(rentalModalTrack))}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        body: JSON.stringify({ duration_unit: rentalUnit, quantity: Math.max(1, Number(rentalQty) || 1) })
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.status === 401) { setRentalModalTrack(null); requireLoginFor('rent tracks'); return }
+      if (res.status === 402) { showToast(epkErrMsg(data, res.status), 'error'); setRentalModalTrack(null); setQuickTopUpModalOpen(true); return }
+      if (!res.ok) { showToast(epkErrMsg(data, res.status), 'error'); return }
+      if (typeof data.remaining_credits === 'number') setUserCredits(data.remaining_credits)
+      showToast(data.message || `Rented ${rentalModalTrack.title}`, 'success')
+      setRentalModalTrack(null)
+      refreshActiveRentals()
+    } catch (err) {
+      showToast(err?.message || 'Rental failed. Please try again.', 'error')
+    } finally {
+      setRentalBusy(false)
     }
   }
 
@@ -10050,6 +10169,48 @@ Direct Management Contact: mgmt@intermaven.io`
         </button>
       )}
 
+      {/* TuneStream Rental Modal (Hourly / Daily / Weekly) - settled via TM Credits wallet */}
+      {rentalModalTrack && (
+        <div data-testid="epk-rental-modal" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.78)', zIndex: 9500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+          <div style={{ background: '#0a0f1f', border: `1px solid ${effectiveAccent}66`, borderRadius: '6px', maxWidth: '420px', width: '100%', padding: '22px', color: '#fff' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 900 }}>Rent: {rentalModalTrack.title}</h3>
+              <button type="button" onClick={() => setRentalModalTrack(null)} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '1.2rem' }}>×</button>
+            </div>
+            <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: '#94a3b8' }}>
+              Time-bound lossless streaming access. 85% of every rental goes directly to the creator via Split Cascade.
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '12px' }}>
+              {['hourly', 'daily', 'weekly'].map(u => (
+                <button
+                  key={u}
+                  type="button"
+                  onClick={() => setRentalUnit(u)}
+                  style={{ padding: '10px 6px', borderRadius: '3px', cursor: 'pointer', fontWeight: 800, fontSize: '0.78rem', border: rentalUnit === u ? `1px solid ${effectiveAccent}` : '1px solid rgba(255,255,255,0.15)', background: rentalUnit === u ? `${effectiveAccent}22` : 'rgba(255,255,255,0.04)', color: rentalUnit === u ? effectiveAccent : '#e2e8f0' }}
+                >
+                  {u.charAt(0).toUpperCase() + u.slice(1)}<br />
+                  <span style={{ fontWeight: 600, fontSize: '0.7rem' }}>{rentalRate(rentalModalTrack, u)} Cr</span>
+                </button>
+              ))}
+            </div>
+            <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, marginBottom: '4px', color: '#cbd5e1' }}>
+              Quantity ({rentalUnit === 'hourly' ? 'hours' : rentalUnit === 'weekly' ? 'weeks' : 'days'})
+            </label>
+            <input type="number" min="1" max="30" value={rentalQty} onChange={(e) => setRentalQty(e.target.value)} style={{ width: '100%', background: '#0d1326', border: '1px solid rgba(255,255,255,0.16)', color: '#fff', padding: '8px 10px', borderRadius: '3px', marginBottom: '12px' }} />
+            <div style={{ fontSize: '0.85rem', marginBottom: '14px' }}>
+              Total: <strong style={{ color: effectiveAccent }}>{rentalRate(rentalModalTrack, rentalUnit) * Math.max(1, Number(rentalQty) || 1)} TM Credits</strong>
+              {' '}• Wallet: <strong>{userCredits} Cr</strong>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+              <button type="button" onClick={() => setRentalModalTrack(null)} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#cbd5e1', padding: '8px 14px', borderRadius: '3px', cursor: 'pointer', fontWeight: 700 }}>Cancel</button>
+              <button type="button" data-testid="epk-rental-confirm" disabled={rentalBusy} onClick={handleConfirmRental} style={{ background: effectiveAccent, color: '#050914', border: 'none', padding: '8px 16px', borderRadius: '3px', cursor: 'pointer', fontWeight: 900 }}>
+                {rentalBusy ? 'Processing...' : 'Confirm Rental'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Authoritative TuneStream HiFiAudioPlayer: strict protocols (30s guest preview, Buy / Download / Register CTAs, cross-tab sync, ads) */}
       {isPlayerVisible && currentTrack && (
         <HiFiAudioPlayer
@@ -10063,14 +10224,11 @@ Direct Management Contact: mgmt@intermaven.io`
           sessionUser={props?.sessionUser || null}
           onSignUp={() => navigate('/register')}
           onBuyDownloadTrack={(t) => {
-            if (!isRegistered) { navigate('/register'); return }
+            if (!isRegistered) { requireLoginFor('buy and download tracks'); return }
             if (creatorType === 'producer') { setActiveTab('beat-store'); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
             handlePurchaseTrackWithCredits(t)
           }}
-          onRentTrack={(t) => {
-            if (!isRegistered) { navigate('/register'); return }
-            handlePurchaseTrackWithCredits(t)
-          }}
+          onRentTrack={(t) => handleOpenRent(t)}
           onTipArtist={() => {
             if (!isRegistered) { navigate('/register'); return }
             setActiveTab('contact')
