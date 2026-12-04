@@ -132,6 +132,25 @@ def stream_catalog_track(
             raise HTTPException(status_code=status_code, detail={"error": err_code, "message": f"Playback prohibited: {err_code}"})
 
     # If track has an audio URL, attempt to stream it (ignore self-referential /api/stream/track/ URLs)
+    def _norm_key(val: str) -> str:
+        s = str(val or "").lower().strip()
+        s = re.sub(r"\.[a-z0-9]{2,5}$", "", s)
+        s = re.sub(r"\s*[\(\[]\d+[\)\]]", "", s)
+        return re.sub(r"[^a-z0-9]", "", s)
+
+    def _serve_local_audio(local_path: str):
+        ext = Path(local_path).suffix.lower()
+        media_type = "audio/mpeg"
+        if ext == ".wav":
+            media_type = "audio/wav"
+        elif ext == ".flac":
+            media_type = "audio/flac"
+        elif ext == ".ogg":
+            media_type = "audio/ogg"
+        elif ext == ".m4a":
+            media_type = "audio/mp4"
+        return FileResponse(local_path, media_type=media_type)
+
     audio_url = (
         target_track.get("audioUrl")
         or target_track.get("fileUrl")
@@ -141,7 +160,6 @@ def stream_catalog_track(
     if audio_url and "/api/stream/track/" in str(audio_url):
         audio_url = None
 
-    # If no audio_url, try to find matching audio file on disk in uploads/audio
     search_dirs = [
         os.path.join(os.environ.get("LOCAL_UPLOADS_DIR", "uploads"), "audio"),
         os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads", "audio"),
@@ -149,33 +167,6 @@ def stream_catalog_track(
         "backend/uploads/audio"
     ]
 
-    # 1. Direct filename or identifier match on disk (e.g. pray_tell, enenda, haiya)
-    if not audio_url:
-        clean_name = clean_id.lower().replace("_", "").replace("-", "").replace(" ", "").split(".")[0]
-        for s_dir in search_dirs:
-            if os.path.exists(s_dir):
-                for fname in os.listdir(s_dir):
-                    fname_clean = fname.lower().replace("_", "").replace("-", "").replace(" ", "").split(".")[0]
-                    if clean_name and clean_name == fname_clean:
-                        audio_url = f"/uploads/audio/{fname}"
-                        break
-            if audio_url:
-                break
-
-    # 2. Fuzzy title match against catalog tracks
-    if not audio_url and target_track:
-        clean_title = target_track.get("title", "").lower().strip()
-        for s_dir in search_dirs:
-            if os.path.exists(s_dir):
-                for fname in os.listdir(s_dir):
-                    f_clean = fname.lower().replace("_", " ").replace("-", " ")
-                    # If title matches or words overlap significantly
-                    if clean_title and (clean_title in f_clean or f_clean.replace(".wav", "").replace(".mp3", "") in clean_title):
-                        audio_url = f"/uploads/audio/{fname}"
-                        break
-            if audio_url:
-                break
-    
     if audio_url:
         # Local upload file check
         if "/uploads/" in audio_url:
@@ -188,15 +179,7 @@ def stream_catalog_track(
             ]
             for local_path in possible_paths:
                 if os.path.exists(local_path) and os.path.isfile(local_path):
-                    ext = Path(local_path).suffix.lower()
-                    media_type = "audio/mpeg"
-                    if ext == ".wav":
-                        media_type = "audio/wav"
-                    elif ext == ".flac":
-                        media_type = "audio/flac"
-                    elif ext == ".ogg":
-                        media_type = "audio/ogg"
-                    return FileResponse(local_path, media_type=media_type)
+                    return _serve_local_audio(local_path)
             # Check S3/R2 cloud storage if configured
             try:
                 from services.s3_storage import storage as _s3_storage
@@ -208,6 +191,28 @@ def stream_catalog_track(
         elif audio_url.startswith("http://") or audio_url.startswith("https://"):
             if "soundhelix.com" not in audio_url and "localhost" not in audio_url and "127.0.0.1" not in audio_url:
                 return RedirectResponse(url=audio_url)
+
+    # Fallback: match clean_id or target_track title against files in uploads/audio (handles "(1)" suffixes, spaces, etc.)
+    candidate_keys = [_norm_key(clean_id)]
+    if target_track and target_track.get("title"):
+        t_key = _norm_key(target_track.get("title"))
+        if t_key and t_key not in candidate_keys:
+            candidate_keys.append(t_key)
+
+    for s_dir in search_dirs:
+        if not os.path.exists(s_dir):
+            continue
+        files_in_dir = [f for f in os.listdir(s_dir) if os.path.isfile(os.path.join(s_dir, f)) and Path(f).suffix.lower() in {".wav", ".mp3", ".flac", ".m4a", ".aac", ".ogg"}]
+        # Exact normalized match first
+        for fname in files_in_dir:
+            fname_key = _norm_key(fname)
+            if fname_key and fname_key in candidate_keys:
+                return _serve_local_audio(os.path.join(s_dir, fname))
+        # Partial normalized match fallback
+        for fname in files_in_dir:
+            fname_key = _norm_key(fname)
+            if len(fname_key) >= 4 and any(fname_key in ck or ck in fname_key for ck in candidate_keys if len(ck) >= 4):
+                return _serve_local_audio(os.path.join(s_dir, fname))
 
     # Also check S3/R2 directly for common audio extensions by clean_id
     try:

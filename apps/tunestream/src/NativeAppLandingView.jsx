@@ -585,7 +585,7 @@ export default function NativeAppLandingView({
       })
       .catch(() => {});
 
-    fetch(`${apiBase}/api/catalog/artists`)
+    fetch(`${apiBase}/api/catalog/artists?all=true`)
       .then(res => res.json())
       .then(data => {
         if (data && data.artists && Array.isArray(data.artists) && data.artists.length > 0) {
@@ -1637,7 +1637,7 @@ export default function NativeAppLandingView({
 
     const renderListen = () => {
       const singlesList = tracks.filter(t => t.releaseType === 'Single' || (t.release && t.release.toLowerCase().includes('single')));
-      const trendingSongs = tracks.slice(0, 10).map((t, idx) => ({
+      const trendingSongs = tracks.map((t, idx) => ({
         id: t.id || t.isrc || `t_${idx}`,
         title: t.title,
         artist: t.artist || 'Ndufo',
@@ -1775,7 +1775,7 @@ export default function NativeAppLandingView({
             {/* Trending Songs Section */}
             <section>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Trending Releases</h2>
+                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Trending Releases ({trendingSongs.length})</h2>
                 <Link to="?view=explore" style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all releases &rarr;</Link>
               </div>
               <HorizontalSlider 
@@ -1823,7 +1823,7 @@ export default function NativeAppLandingView({
             {/* Popular Creators Section */}
             <section>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Artists</h2>
+                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Artists ({popularCreators.length})</h2>
                 <Link to="?view=explore&filter=creators" onClick={() => setExploreFilter('creators')} style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all artists &rarr;</Link>
               </div>
               <HorizontalSlider 
@@ -1880,7 +1880,7 @@ export default function NativeAppLandingView({
             {/* Popular Singles Section */}
             <section>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Authoritative Singles</h2>
+                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Authoritative Singles ({popularSingles.length})</h2>
                 <Link to="?view=explore&filter=singles" onClick={() => setExploreFilter('singles')} style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all singles &rarr;</Link>
               </div>
               <HorizontalSlider 
@@ -1973,7 +1973,7 @@ export default function NativeAppLandingView({
             {/* Popular Albums Section */}
             <section>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Authoritative Albums &amp; EPs</h2>
+                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Authoritative Albums &amp; EPs ({popularAlbums.length})</h2>
                 <Link to="?view=explore&filter=albums" onClick={() => setExploreFilter('albums')} style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all albums &rarr;</Link>
               </div>
               <HorizontalSlider 
@@ -2066,7 +2066,7 @@ export default function NativeAppLandingView({
             {/* DJ Mixes & Sets Carousel */}
             <section data-testid="homepage-dj-mixes-carousel">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>🎧 DJ Mixes &amp; Sets</h2>
+                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>🎧 DJ Mixes &amp; Sets ({homepageDjMixes.length})</h2>
                 <Link to="?view=explore&filter=dj-mixes" onClick={() => setExploreFilter('dj-mixes')} style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all DJ mixes &rarr;</Link>
               </div>
               <HorizontalSlider
