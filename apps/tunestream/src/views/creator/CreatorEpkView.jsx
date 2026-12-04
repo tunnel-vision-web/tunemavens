@@ -19,6 +19,7 @@ import {
 } from './PersonaEpkSections.jsx';
 import React, { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
+import { initPlaybackSync, broadcastPlaybackStart, broadcastPlaybackStop } from '../../lib/playbackSync.js'
 import JSZip from 'jszip'
 import {
   RiHomeFill, RiUserFill, RiCalendarEventFill, RiVideoFill,
@@ -1041,6 +1042,7 @@ export function CreatorEpkView(props = {}) {
       }
 
       audio.dataset.retryStage = '';
+      audio.crossOrigin = 'anonymous';
       const rawSrc = resolveAudioStreamUrl(normalizedTrack);
       if (audio.src !== rawSrc) {
         audio.src = rawSrc;
@@ -1048,16 +1050,44 @@ export function CreatorEpkView(props = {}) {
       }
       audio.currentTime = 0;
       setPlaybackProgress(0);
+      if (!isRegistered && audio.currentTime >= PREVIEW_LIMIT) {
+        audio.pause();
+        setIsPlaying(false);
+        setPreviewEnded(true);
+        return;
+      }
+      audio.muted = isPlayerMuted;
       audio.volume = isPlayerMuted ? 0 : playerVolume;
       const playPromise = audio.play();
       if (playPromise !== undefined) {
         playPromise
-          .then(() => setIsPlaying(true))
+          .then(() => {
+            setIsPlaying(true);
+            broadcastPlaybackStart('frontend', normalizedTrack);
+          })
           .catch((err) => {
+            if (err && (err.name === 'NotAllowedError' || String(err.message || '').includes('interact'))) {
+              audio.muted = true;
+              audio.play().then(() => setIsPlaying(true)).catch(() => {});
+              const unmuteOnGesture = () => {
+                if (epkAudioRef.current) {
+                  epkAudioRef.current.muted = isPlayerMuted;
+                  epkAudioRef.current.volume = isPlayerMuted ? 0 : playerVolume;
+                }
+                window.removeEventListener('pointerdown', unmuteOnGesture, true);
+                window.removeEventListener('click', unmuteOnGesture, true);
+              };
+              window.addEventListener('pointerdown', unmuteOnGesture, true);
+              window.addEventListener('click', unmuteOnGesture, true);
+              return;
+            }
             console.warn('Playback error on rawSrc, falling back to stream preview:', err);
             audio.src = resolveAudioStreamUrl(normalizedTrack?.id || normalizedTrack?.title || 'preview');
             audio.load();
-            audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+            audio.play().then(() => {
+              setIsPlaying(true);
+              broadcastPlaybackStart('frontend', normalizedTrack);
+            }).catch(() => setIsPlaying(false));
           });
       }
     } else {
@@ -3024,6 +3054,18 @@ Direct Management Contact: mgmt@intermaven.io`
     return sum + (rawPrice * item.qty)
   }, 0)
 
+  useEffect(() => {
+    return initPlaybackSync({
+      isBackend: false,
+      onStopRemotePlayback: () => {
+        if (epkAudioRef.current && !epkAudioRef.current.paused) {
+          epkAudioRef.current.pause();
+        }
+        setIsPlaying(false);
+      }
+    });
+  }, []);
+
   return (
     <div className="creator-epk-container" style={{
       background: effectiveBg,
@@ -3061,8 +3103,12 @@ Direct Management Contact: mgmt@intermaven.io`
           setAudioMissingError('')
           setPreviewEnded(false)
           setIsPlaying(true)
+          broadcastPlaybackStart('frontend', currentTrack)
         }}
-        onPause={() => setIsPlaying(false)}
+        onPause={() => {
+          setIsPlaying(false)
+          broadcastPlaybackStop()
+        }}
         onEnded={handleTrackAdvance}
         onError={() => {
           const audio = epkAudioRef.current
@@ -4469,7 +4515,7 @@ Direct Management Contact: mgmt@intermaven.io`
                               <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.65) 0%, transparent 60%)', display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', padding: '10px' }}>
                                 <button
                                   type="button"
-                                  onClick={() => { setActiveTrack(t); setIsPlaying(isCurrent ? !isPlaying : true); }}
+                                  onClick={() => handleSelectAndPlayTrack(t)}
                                   title={isCurrent && isPlaying ? "Pause" : "Play"}
                                   style={{ width: '40px', height: '40px', borderRadius: '3px', background: effectiveAccent, border: 'none', color: '#000', fontSize: '1.3rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 12px rgba(0,0,0,0.6)' }}
                                 >
@@ -4490,7 +4536,7 @@ Direct Management Contact: mgmt@intermaven.io`
                             </div>
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '12px' }}>
-                            <button onClick={() => { setActiveTrack(t); setIsPlaying(isCurrent ? !isPlaying : true); }} style={{ background: isCurrent && isPlaying ? effectiveAccent : (isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.08)'), color: isCurrent && isPlaying ? '#000' : (isLight ? '#0f172a' : '#fff'), border: `1px solid ${effectiveAccent}44`, padding: '8px', borderRadius: '3px', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '0.82rem' }}>
+                            <button onClick={() => handleSelectAndPlayTrack(t)} style={{ background: isCurrent && isPlaying ? effectiveAccent : (isLight ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.08)'), color: isCurrent && isPlaying ? '#000' : (isLight ? '#0f172a' : '#fff'), border: `1px solid ${effectiveAccent}44`, padding: '8px', borderRadius: '3px', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', fontSize: '0.82rem' }}>
                               {isCurrent && isPlaying ? <><RiPauseFill /> Playing Master</> : <><RiPlayFill /> Stream on TuneStream</>}
                             </button>
                             <button onClick={() => handlePurchaseTrackWithCredits(t)} style={{ background: effectiveAccent, color: '#000', border: 'none', padding: '8px', borderRadius: '3px', fontWeight: 800, cursor: 'pointer', fontSize: '0.82rem' }}>

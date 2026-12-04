@@ -19,6 +19,7 @@ import {
 } from './PersonaEpkSections.jsx';
 import React, { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
+import { initPlaybackSync, broadcastPlaybackStart, broadcastPlaybackStop } from '../../lib/playbackSync.js'
 import { getSubdomain, RESERVED_SUBDOMAINS } from '../../lib/subdomainRouter.js'
 // JSZip dynamically loaded on download
 import {
@@ -1071,6 +1072,7 @@ export function CreatorEpkView(props = {}) {
       }
 
       audio.dataset.retryStage = '';
+      audio.crossOrigin = 'anonymous';
       const rawSrc = resolveAudioStreamUrl(normalizedTrack);
       if (audio.src !== rawSrc) {
         audio.src = rawSrc;
@@ -1078,16 +1080,44 @@ export function CreatorEpkView(props = {}) {
       }
       audio.currentTime = 0;
       setPlaybackProgress(0);
+      if (!isRegistered && audio.currentTime >= PREVIEW_LIMIT) {
+        audio.pause();
+        setIsPlaying(false);
+        setPreviewEnded(true);
+        return;
+      }
+      audio.muted = isPlayerMuted;
       audio.volume = isPlayerMuted ? 0 : playerVolume;
       const playPromise = audio.play();
       if (playPromise !== undefined) {
         playPromise
-          .then(() => setIsPlaying(true))
+          .then(() => {
+            setIsPlaying(true);
+            broadcastPlaybackStart('frontend', normalizedTrack);
+          })
           .catch((err) => {
+            if (err && (err.name === 'NotAllowedError' || String(err.message || '').includes('interact'))) {
+              audio.muted = true;
+              audio.play().then(() => setIsPlaying(true)).catch(() => {});
+              const unmuteOnGesture = () => {
+                if (epkAudioRef.current) {
+                  epkAudioRef.current.muted = isPlayerMuted;
+                  epkAudioRef.current.volume = isPlayerMuted ? 0 : playerVolume;
+                }
+                window.removeEventListener('pointerdown', unmuteOnGesture, true);
+                window.removeEventListener('click', unmuteOnGesture, true);
+              };
+              window.addEventListener('pointerdown', unmuteOnGesture, true);
+              window.addEventListener('click', unmuteOnGesture, true);
+              return;
+            }
             console.warn('TuneStream track select play error, falling back to stream preview:', err);
             audio.src = resolveAudioStreamUrl(normalizedTrack?.id || normalizedTrack?.title || 'preview');
             audio.load();
-            audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+            audio.play().then(() => {
+              setIsPlaying(true);
+              broadcastPlaybackStart('frontend', normalizedTrack);
+            }).catch(() => setIsPlaying(false));
           });
       }
     } else {
@@ -3055,6 +3085,18 @@ Direct Management Contact: mgmt@intermaven.io`
     return sum + (rawPrice * item.qty)
   }, 0)
 
+  useEffect(() => {
+    return initPlaybackSync({
+      isBackend: false,
+      onStopRemotePlayback: () => {
+        if (epkAudioRef.current && !epkAudioRef.current.paused) {
+          epkAudioRef.current.pause();
+        }
+        setIsPlaying(false);
+      }
+    });
+  }, []);
+
   return (
     <div className="creator-epk-container" style={{
       background: effectiveBg,
@@ -3093,8 +3135,12 @@ Direct Management Contact: mgmt@intermaven.io`
           setAudioMissingError('')
           setPreviewEnded(false)
           setIsPlaying(true)
+          broadcastPlaybackStart('frontend', currentTrack)
         }}
-        onPause={() => setIsPlaying(false)}
+        onPause={() => {
+          setIsPlaying(false)
+          broadcastPlaybackStop()
+        }}
         onEnded={handleTrackAdvance}
         onError={() => {
           const audio = epkAudioRef.current

@@ -6,6 +6,7 @@ import {
   RiSparklingFill, RiExternalLinkLine, RiFileTextFill, RiDiscFill
 } from 'react-icons/ri';
 import { beatsApi, getApiBase, normalizeMediaUrl, tokenStore } from '../../lib/api';
+import { initPlaybackSync, broadcastPlaybackStart, broadcastPlaybackStop } from '../../lib/playbackSync.js';
 import { useRegion } from '../../RegionContext';
 
 const GENRES = ['All', 'Afro-Tech', 'Amapiano', 'Afrobeats', 'Afro-Soul', 'Hip-Hop / Drill', 'Trap', 'R&B', 'Electronic'];
@@ -103,7 +104,17 @@ export default function BeatMarketplace({
   }, [viewMode, sessionUser]);
 
   useEffect(() => {
+    const cleanupSync = initPlaybackSync({
+      isBackend: true,
+      onStopRemotePlayback: () => {
+        if (audioRef.current && !audioRef.current.paused) {
+          audioRef.current.pause();
+          setPlayingId(null);
+        }
+      },
+    });
     return () => {
+      cleanupSync();
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
@@ -131,13 +142,29 @@ export default function BeatMarketplace({
 
     if (playingId === beat.id && audioRef.current) {
       audioRef.current.pause();
+      broadcastPlaybackStop();
       setPlayingId(null);
       return;
     }
     if (audioRef.current) audioRef.current.pause();
     const audio = new Audio(src);
-    audio.onended = () => setPlayingId(null);
-    audio.play().catch(() => {});
+    audio.crossOrigin = 'anonymous';
+    const isRegistered = Boolean(sessionUser && (sessionUser.id || sessionUser._id || sessionUser.email));
+    const previewLimit = isRegistered ? 999999 : 30;
+    audio.ontimeupdate = () => {
+      if (!isRegistered && audio.currentTime >= previewLimit) {
+        audio.pause();
+        audio.currentTime = previewLimit;
+        setPlayingId(null);
+        broadcastPlaybackStop();
+        setNotice({ type: 'error', text: '30s guest preview ended. Sign in for full lossless beat streaming.' });
+      }
+    };
+    audio.onended = () => {
+      setPlayingId(null);
+      broadcastPlaybackStop();
+    };
+    audio.play().then(() => broadcastPlaybackStart('backend', beat)).catch(() => {});
     audioRef.current = audio;
     setPlayingId(beat.id);
   };
