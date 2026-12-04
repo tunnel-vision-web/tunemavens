@@ -40,7 +40,8 @@ export default function AppHelpAiControls({
   activeTab,
   sessionUser,
   onNavigateTab,
-  floating = false
+  floating = false,
+  hideButtons = false
 }) {
   const currentContext = activeTab || activeContext || 'home';
 
@@ -339,7 +340,8 @@ export default function AppHelpAiControls({
 
   return (
     <>
-            {/* Action Button Container */}
+      {/* Action Button Container */}
+      {!hideButtons && (
       <div className={`app-help-ai-controls ${floating ? 'floating' : ''}`} data-testid="app-help-ai-controls">
         <button
           type="button"
@@ -378,6 +380,7 @@ export default function AppHelpAiControls({
           <span>Report a Bug</span>
         </button>
       </div>
+      )}
 
       <ReportBugModal
         isOpen={bugModalOpen}

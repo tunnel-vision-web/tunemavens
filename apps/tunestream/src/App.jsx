@@ -6196,6 +6196,7 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
       <AppHelpAiControls
         activeTab={activeTab}
         sessionUser={activeUser}
+        hideButtons={true}
       />
       {renderHoverTooltip()}
     </div>

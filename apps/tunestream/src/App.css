@@ -6201,7 +6201,13 @@
 }
 
 /* Responsive Topbar 3-Row Layout: Row 1 (Admin Console & Account Type) -> Row 2 (Menu items/icons) -> Row 3 (Admin Dropdown) */
-@media (max-width: 900px) {
+@media (max-width: 1280px) {
+  .topbar-dac-pill span:last-child {
+    display: none;
+  }
+}
+
+@media (max-width: 1120px) {
   .dashboard-topbar {
     display: flex !important;
     flex-direction: column !important;
@@ -6341,6 +6347,11 @@
     min-width: 0 !important;
     max-width: 100% !important;
     overflow-x: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  .dashboard-main-scroll {
+    padding: 14px !important;
   }
 
   /* Row 3: Admin dropdown */

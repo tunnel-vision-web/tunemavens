@@ -62,6 +62,17 @@ export default function AppDownloadModal({
 
   if (!isOpen) return null;
 
+  if (defaultPlatform && defaultPlatform !== 'simulator') {
+    return (
+      <AppComingSoonModal
+        isOpen={true}
+        onClose={onClose}
+        appName={appName}
+        initialPlatform={defaultPlatform === 'ios' || defaultPlatform === 'android' ? defaultPlatform : 'both'}
+      />
+    );
+  }
+
   const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
   const standaloneUrl = isLocal ? 'http://localhost:3001/#/native' : 'https://tunestream.co/#/native';
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(standaloneUrl)}&color=10-185-129&bgcolor=6-8-19`;
