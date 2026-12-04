@@ -5084,7 +5084,7 @@ function ConsumerExploreStreamPanel({ tracks = [], onPlayTrack }) {
               >
                 <div>
                   <div style={{ position: 'relative', marginBottom: '12px' }}>
-                    <img src={show.coverArt} alt={show.title} style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '3px' }} />
+                    <img src={normalizeMediaUrl(show.coverArt) || show.coverArt} alt={show.title} style={{ width: '100%', height: '150px', objectFit: 'cover', borderRadius: '3px' }} />
                     <span style={{ position: 'absolute', top: '8px', left: '8px', background: 'rgba(236,72,153,0.9)', color: '#fff', padding: '3px 7px', borderRadius: '3px', fontSize: '9px', fontWeight: 800 }}>
                       PODCASTER EPK
                     </span>
@@ -9503,7 +9503,7 @@ function CataloguePanel({
                           />
                           {rel.coverArt ? (
                             <img
-                              src={rel.coverArt}
+                              src={normalizeMediaUrl(rel.coverArt) || rel.coverArt}
                               alt={rel.title}
                               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                             />
@@ -10128,7 +10128,7 @@ function CataloguePanel({
                                     width: '36px',
                                     height: '36px',
                                     borderRadius: '3px',
-                                    background: (tr.coverArt || tr.album_art_url) ? `url(${tr.coverArt || tr.album_art_url}) center/cover no-repeat` : (tr.coverBg || 'linear-gradient(135deg, #a855f7 0%, #06b6d4 100%)'),
+                                    background: (tr.coverArt || tr.album_art_url) ? `url(${normalizeMediaUrl(tr.coverArt || tr.album_art_url)}) center/cover no-repeat` : (tr.coverBg || 'linear-gradient(135deg, #a855f7 0%, #06b6d4 100%)'),
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
@@ -11348,7 +11348,7 @@ function GlobalAudioPlayer({
           boxShadow: '0 8px 20px rgba(0,0,0,0.5)'
         }}>
           {(globalTrack.coverArt || globalTrack.album_art_url) ? (
-            <img src={globalTrack.coverArt || globalTrack.album_art_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            <img src={normalizeMediaUrl(globalTrack.coverArt || globalTrack.album_art_url)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           ) : (
             <span style={{ fontSize: '12px', fontWeight: 'bold' }}>{globalTrack.coverText || 'Art'}</span>
           )}
@@ -11552,7 +11552,7 @@ function GlobalAudioPlayer({
                   flexShrink: 0
                 }}>
                   {(trk.coverArt || trk.album_art_url) && (
-                    <img src={trk.coverArt || trk.album_art_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                    <img src={normalizeMediaUrl(trk.coverArt || trk.album_art_url)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   )}
                 </div>
                 <div style={{ minWidth: 0, textAlign: 'left' }}>
@@ -11995,7 +11995,7 @@ function GlobalAudioPlayer({
           flexShrink: 0
         }}>
           {(globalTrack.coverArt || globalTrack.album_art_url) ? (
-            <img src={globalTrack.coverArt || globalTrack.album_art_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            <img src={normalizeMediaUrl(globalTrack.coverArt || globalTrack.album_art_url)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           ) : (
             <span style={{ fontSize: '9px', fontWeight: 'bold', color: '#fff', textAlign: 'center', padding: '2px' }}>
               {globalTrack.coverText || 'Art'}

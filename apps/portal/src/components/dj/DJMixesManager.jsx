@@ -42,7 +42,7 @@ import {
   RiGlobalLine,
   RiArrowRightLine
 } from 'react-icons/ri';
-import { djMixesApi, storageApi, resolveAudioStreamUrl, getApiBase, tokenStore } from '../../lib/api';
+import { djMixesApi, storageApi, resolveAudioStreamUrl, normalizeMediaUrl, getApiBase, tokenStore } from '../../lib/api';
 import { fetchGenres, getCachedGenres } from '../../lib/genres.js';
 import MultiGenreSelector from '../common/MultiGenreSelector.jsx';
 import ImageUploadControl from '../common/ImageUploadControl.jsx';
@@ -357,11 +357,14 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
         const finalUrl = uploadRes?.url || uploadRes?.public_url || uploadRes?.asset?.media_url;
         if (finalUrl) {
           setNewMix(prev => ({ ...prev, artwork_url: finalUrl }));
+          showNotification(`Artwork uploaded: ${file.name}`);
+        } else {
+          showNotification('Artwork upload returned no URL. Please retry.', 'error');
         }
       } catch (err) {
         console.warn('Backend artwork upload note:', err);
+        showNotification(`Artwork upload failed (${err.message || 'network error'}). Please retry.`, 'error');
       }
-      showNotification(`Artwork image loaded: ${file.name}`);
     } catch (err) {
       showNotification('Failed to read artwork file: ' + err.message, 'error');
     } finally {
@@ -1203,7 +1206,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                           {artworkFileInfo || newMix.artwork_url ? (
                             <div className="dj-file-preview-card" onClick={e => e.stopPropagation()}>
                               <img
-                                src={artworkFileInfo?.previewUrl || newMix.artwork_url}
+                                src={artworkFileInfo?.previewUrl || normalizeMediaUrl(newMix.artwork_url) || newMix.artwork_url}
                                 alt="Cover Preview"
                                 className="dj-art-thumbnail"
                                 style={{ cursor: 'pointer' }}
@@ -2255,7 +2258,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                         }}
                       />
                       <img
-                        src={mix.artwork_url || DEFAULT_MIX_ARTWORK}
+                        src={normalizeMediaUrl(mix.artwork_url) || DEFAULT_MIX_ARTWORK}
                         alt={mix.title}
                         className="mix-card-art"
                         onError={(e) => {
@@ -2564,7 +2567,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
           {/* Hero Mix Player Panel */}
           <div className="detail-hero-player">
             <img
-              src={selectedMix.artwork_url || DEFAULT_MIX_ARTWORK}
+              src={normalizeMediaUrl(selectedMix.artwork_url) || DEFAULT_MIX_ARTWORK}
               alt={selectedMix.title}
               className="detail-hero-art"
             />
@@ -3320,7 +3323,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
               {/* Mix Product Summary Card */}
               <div className="checkout-product-card">
                 <img
-                  src={checkoutModal.artwork_url || DEFAULT_MIX_ARTWORK}
+                  src={normalizeMediaUrl(checkoutModal.artwork_url) || DEFAULT_MIX_ARTWORK}
                   alt={checkoutModal.title}
                   className="checkout-thumb"
                 />

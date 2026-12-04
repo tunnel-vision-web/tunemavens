@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { RiImageAddFill, RiUploadCloud2Line, RiDeleteBin6Line } from 'react-icons/ri';
-import { storageApi } from '../../lib/api';
+import { storageApi, normalizeMediaUrl } from '../../lib/api';
 
 /**
  * Standardized image upload & replace control (file upload only, no URL prompt).
@@ -74,7 +74,7 @@ export default function ImageUploadControl({
         />
         {value ? (
           <img
-            src={value}
+            src={normalizeMediaUrl(value) || value}
             alt={label || 'Uploaded preview'}
             onClick={triggerPicker}
             title="Click to replace image"
