@@ -619,7 +619,12 @@ export function CreatorEpkView(props = {}) {
 
   // Hero & Floating Music Player State
   const [playlistIndex, setPlaylistIndex] = useState(0)
-  const [playbackProgress, setPlaybackProgress] = useState(45) // seconds
+  const [playbackProgress, setPlaybackProgress] = useState(0) // seconds
+  const [trackDuration, setTrackDuration] = useState(210)
+  const [previewEnded, setPreviewEnded] = useState(false)
+  const [audioMissingError, setAudioMissingError] = useState('')
+  const isRegistered = Boolean(sessionUser && (sessionUser.email || sessionUser.id || sessionUser._id))
+  const PREVIEW_LIMIT = isRegistered ? 999999 : 30
   const [selectedTrackModal, setSelectedTrackModal] = useState(null)
 
   // Persistent Floating Hi-Fi Audio Player Overlay State
@@ -1034,6 +1039,8 @@ export function CreatorEpkView(props = {}) {
     setActiveTrack(normalizedTrack);
     setIsPlayerVisible(true);
     setIsPlayerMinimized(false);
+    setPreviewEnded(false);
+    setAudioMissingError('');
 
     const idx = currentPlaylistTracks.findIndex(pt => String(pt.id) === String(normalizedTrack.id));
     if (idx !== -1) {
@@ -1048,6 +1055,7 @@ export function CreatorEpkView(props = {}) {
         return;
       }
 
+      audio.dataset.retryStage = '';
       const rawSrc = resolveAudioStreamUrl(normalizedTrack);
       if (audio.src !== rawSrc) {
         audio.src = rawSrc;
@@ -1073,10 +1081,16 @@ export function CreatorEpkView(props = {}) {
   };
 
   const handleSeek = (newTimeSec) => {
-    setPlaybackProgress(newTimeSec);
+    const clamped = !isRegistered ? Math.min(newTimeSec, PREVIEW_LIMIT) : newTimeSec;
+    setPlaybackProgress(clamped);
     const audio = epkAudioRef.current;
     if (audio) {
-      audio.currentTime = newTimeSec;
+      audio.currentTime = clamped;
+      if (!isRegistered && clamped >= PREVIEW_LIMIT) {
+        audio.pause();
+        setIsPlaying(false);
+        setPreviewEnded(true);
+      }
     }
   };
 
@@ -1129,22 +1143,7 @@ export function CreatorEpkView(props = {}) {
     }
   };
 
-  // Playback timer & playlist auto-cycle with loop & shuffle modes
-  useEffect(() => {
-    let interval = null
-    if (isPlaying) {
-      interval = setInterval(() => {
-        setPlaybackProgress(prev => {
-          if (prev >= 225) {
-            handleTrackAdvance()
-            return 0
-          }
-          return prev + 1
-        })
-      }, 1000)
-    }
-    return () => clearInterval(interval)
-  }, [isPlaying, playlistIndex, repeatMode, shuffleMode, currentPlaylistTracks.length])
+  // Real <audio> element drives playbackProgress via onTimeUpdate & onLoadedMetadata (no synthetic interval)
 
   // Floating Player Dragging Handlers
   const handleMouseDownDrag = (e) => {
@@ -3053,22 +3052,50 @@ Direct Management Contact: mgmt@intermaven.io`
       <audio
         ref={epkAudioRef}
         id="epk-live-audio"
-        preload="auto"
-        onTimeUpdate={() => {
-          if (epkAudioRef.current) {
-            setPlaybackProgress(Math.floor(epkAudioRef.current.currentTime))
+        preload="metadata"
+        onLoadedMetadata={() => {
+          if (epkAudioRef.current && epkAudioRef.current.duration && !isNaN(epkAudioRef.current.duration)) {
+            setTrackDuration(Math.floor(epkAudioRef.current.duration))
           }
         }}
-        onPlay={() => setIsPlaying(true)}
+        onTimeUpdate={() => {
+          const audio = epkAudioRef.current
+          if (!audio) return
+          const cur = audio.currentTime || 0
+          setPlaybackProgress(Math.floor(cur))
+          if (!isRegistered && cur >= PREVIEW_LIMIT) {
+            audio.pause()
+            audio.currentTime = PREVIEW_LIMIT
+            setIsPlaying(false)
+            setPreviewEnded(true)
+          }
+        }}
+        onPlay={() => {
+          setAudioMissingError('')
+          setPreviewEnded(false)
+          setIsPlaying(true)
+        }}
         onPause={() => setIsPlaying(false)}
         onEnded={handleTrackAdvance}
-        onError={(e) => {
-          const mediaErr = epkAudioRef.current?.error
+        onError={() => {
+          const audio = epkAudioRef.current
+          const mediaErr = audio?.error
           if (mediaErr && mediaErr.code === 1) return
+          if (audio && audio.dataset.retryStage !== '1') {
+            audio.dataset.retryStage = '1'
+            audio.src = resolveAudioStreamUrl(currentTrack?.id || currentTrack?.title || 'preview')
+            audio.load()
+            if (isPlaying) {
+              audio.play().catch(() => {})
+            }
+            return
+          }
           console.warn('Audio master file unavailable:', currentTrack?.title, mediaErr)
           setIsPlaying(false)
+          const msg = `Audio master file for "${currentTrack?.title || 'this track'}" was not found on storage. Please re-upload or configure S3/R2.`
+          setAudioMissingError(msg)
           if (typeof showToast === 'function' && currentTrack?.title) {
-            showToast(`Audio master file for "${currentTrack.title}" is not yet uploaded to storage. Please re-upload or configure S3/R2.`, 'warning')
+            showToast(msg, 'warning')
           }
         }}
         style={{ display: 'none' }}
@@ -10265,13 +10292,13 @@ Direct Management Contact: mgmt@intermaven.io`
                   <input
                     type="range"
                     min="0"
-                    max="225"
+                    max={!isRegistered ? PREVIEW_LIMIT : (trackDuration || 210)}
                     value={playbackProgress}
                     onChange={(e) => handleSeek(Number(e.target.value))}
                     style={{ flex: 1, accentColor: effectiveAccent, cursor: 'pointer', height: '4px' }}
                   />
                   <span style={{ fontSize: '0.72rem', color: isLight ? '#64748b' : '#94a3b8', fontFamily: 'monospace', minWidth: '32px', textAlign: 'right' }}>
-                    {currentTrack?.duration || '3:45'}
+                    {!isRegistered ? '0:30' : `${Math.floor((trackDuration || 210) / 60)}:${('0' + ((trackDuration || 210) % 60)).slice(-2)}`}
                   </span>
                 </div>
               </div>
@@ -10431,8 +10458,30 @@ Direct Management Contact: mgmt@intermaven.io`
                 </button>
               </div>
 
+              {/* TuneStream Protocol Banners (30s Guest Preview / Master Audio Unavailable / Clearance) */}
+              {previewEnded && !isRegistered && (
+                <div style={{ background: 'rgba(245, 158, 11, 0.14)', border: '1px solid rgba(245, 158, 11, 0.45)', borderRadius: '3px', padding: '8px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                  <span style={{ fontSize: '0.72rem', color: '#fcd34d', fontWeight: 700 }}>
+                    30s Guest Preview Ended — Sign up free for full 24-bit playback
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/register')}
+                    style={{ background: '#f59e0b', color: '#050914', border: 'none', borderRadius: '3px', padding: '4px 8px', fontSize: '0.7rem', fontWeight: 900, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                  >
+                    Sign Up Free &rarr;
+                  </button>
+                </div>
+              )}
+
+              {audioMissingError && (
+                <div style={{ background: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.4)', borderRadius: '3px', padding: '7px 10px', fontSize: '0.7rem', color: '#fcd34d' }}>
+                  <strong>Master Audio Unavailable:</strong> {audioMissingError}
+                </div>
+              )}
+
               {/* Volume & TuneStream Engine Status */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '4px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', paddingTop: '4px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                 {/* Volume / Mute Controls */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <button
