@@ -1,7 +1,7 @@
 """Default CMS keys for the TuneMavens Mother-CMS.
 
 Idempotent startup seeder & non-destructive portal default backfiller:
-- Inserts any missing keys into db.cms_keys.
+- Inserts any missing keys into db.tunemavens_cms_keys.
 - If a key already exists, NEVER overwrites `default` or any existing `portals[p]`,
   but non-destructively backfills any missing `portals[p]` dictionary (`artists`,
   `djs`, `labels`, `producers`) so every TuneMavens portal tab immediately resolves
@@ -979,7 +979,7 @@ def seed_default_cms_keys() -> int:
     try:
         now = datetime.now(timezone.utc)
         for k in DEFAULT_CMS_KEYS:
-            existing = db.cms_keys.find_one({"_id": k["_id"]})
+            existing = db.tunemavens_cms_keys.find_one({"_id": k["_id"]})
             if not existing:
                 doc = {
                     **k,
@@ -988,7 +988,7 @@ def seed_default_cms_keys() -> int:
                     "updated_by": "system-seed",
                     "history": [],
                 }
-                db.cms_keys.insert_one(doc)
+                db.tunemavens_cms_keys.insert_one(doc)
                 touched += 1
             else:
                 seed_portals = k.get("portals") or {}
@@ -1000,7 +1000,7 @@ def seed_default_cms_keys() -> int:
                         merged_portals[p_name] = p_vals
                         changed = True
                 if changed:
-                    db.cms_keys.update_one(
+                    db.tunemavens_cms_keys.update_one(
                         {"_id": k["_id"]},
                         {"$set": {"portals": merged_portals}},
                     )

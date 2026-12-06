@@ -7,12 +7,12 @@ export default function CmsAdminView() {
 
   const [layoutId, setLayoutId] = useState('home_hero');
   const [layoutData, setLayoutData] = useState({
-    hero_title: 'Intermaven Network',
-    hero_subtitle: 'The Premier Music Business Ecosystem',
-    primary_accent: '#863bff',
+    hero_title: 'TuneMavens',
+    hero_subtitle: 'Music Operations & AI Suite',
+    primary_accent: '#22d3ee',
     localized_keys: {
-      us: { hero_title: 'Intermaven Network US' },
-      uk: { hero_title: 'Intermaven Network UK' }
+      us: { hero_title: 'TuneMavens US' },
+      uk: { hero_title: 'TuneMavens UK' }
     }
   });
   const [currentVersion, setCurrentVersion] = useState(1);

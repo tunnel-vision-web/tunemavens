@@ -130,7 +130,7 @@ async def cms_bulk(
     key_list = [k.strip() for k in keys.split(",") if k.strip()]
     if not key_list:
         return {"values": {}, "resolved_for": {"region": (region or "").upper(), "portal": portal}}
-    docs = {d["_id"]: d for d in db.cms_keys.find({"_id": {"$in": key_list}})}
+    docs = {d["_id"]: d for d in db.tunemavens_cms_keys.find({"_id": {"$in": key_list}})}
     out = {k: _resolve(docs.get(k), region, portal) for k in key_list}
     return {"values": out, "resolved_for": {"region": (region or "").upper(), "portal": portal}}
 
@@ -141,7 +141,7 @@ async def cms_get(
     region: Optional[str] = Query(None),
     portal: Optional[str] = Query(None),
 ):
-    doc = db.cms_keys.find_one({"_id": key})
+    doc = db.tunemavens_cms_keys.find_one({"_id": key})
     if not doc:
         return {"key": key, "value": None, "found": False}
     value = _resolve(doc, region, portal)
@@ -160,7 +160,7 @@ async def cms_media_list(current_user: dict = Depends(get_admin_user)):
     uploaded = []
     replaced_builtins: Dict[str, dict] = {}
     if db is not None:
-        for d in db.site_media.find({}).sort("created_at", -1):
+        for d in db.tunemavens_site_media.find({}).sort("created_at", -1):
             doc_out = dict(d)
             doc_out["id"] = str(doc_out.pop("_id"))
             if isinstance(doc_out.get("created_at"), datetime):
@@ -195,7 +195,7 @@ async def cms_media_upload(body: SiteMediaUpload, current_user: dict = Depends(g
         "created_at": now,
         "created_by": str(current_user["_id"]),
     }
-    res = db.site_media.insert_one(doc)
+    res = db.tunemavens_site_media.insert_one(doc)
     doc["id"] = str(res.inserted_id)
     doc.pop("_id", None)
     doc["created_at"] = now.isoformat()
@@ -209,7 +209,7 @@ async def cms_media_replace(asset_id: str, body: SiteMediaReplace, current_user:
 
     now = datetime.now(timezone.utc)
     if asset_id.startswith("builtin-"):
-        db.site_media.update_one(
+        db.tunemavens_site_media.update_one(
             {"replaces_builtin_id": asset_id},
             {
                 "$set": {
@@ -229,9 +229,9 @@ async def cms_media_replace(asset_id: str, body: SiteMediaReplace, current_user:
     if body.name:
         upd["name"] = body.name
     try:
-        db.site_media.update_one({"_id": ObjectId(asset_id)}, {"$set": upd})
+        db.tunemavens_site_media.update_one({"_id": ObjectId(asset_id)}, {"$set": upd})
     except Exception:
-        db.site_media.update_one({"_id": asset_id}, {"$set": upd})
+        db.tunemavens_site_media.update_one({"_id": asset_id}, {"$set": upd})
     return {"id": asset_id, "url": body.data_url, "replaced": True}
 
 
@@ -241,13 +241,13 @@ async def cms_media_delete(asset_id: str, current_user: dict = Depends(get_admin
         raise HTTPException(status_code=503, detail="Database unavailable")
 
     if asset_id.startswith("builtin-"):
-        res = db.site_media.delete_one({"replaces_builtin_id": asset_id})
+        res = db.tunemavens_site_media.delete_one({"replaces_builtin_id": asset_id})
         return {"deleted": res.deleted_count > 0, "id": asset_id}
 
     try:
-        res = db.site_media.delete_one({"_id": ObjectId(asset_id)})
+        res = db.tunemavens_site_media.delete_one({"_id": ObjectId(asset_id)})
     except Exception:
-        res = db.site_media.delete_one({"_id": asset_id})
+        res = db.tunemavens_site_media.delete_one({"_id": asset_id})
 
     return {"deleted": res.deleted_count > 0, "id": asset_id}
 
@@ -256,13 +256,13 @@ async def cms_media_delete(asset_id: str, current_user: dict = Depends(get_admin
 
 @router.get("/api/admin/cms")
 async def cms_list(current_user: dict = Depends(get_admin_user)):
-    items = [_strip(d) for d in db.cms_keys.find({}).sort("_id", 1)]
+    items = [_strip(d) for d in db.tunemavens_cms_keys.find({}).sort("_id", 1)]
     return {"keys": items, "total": len(items)}
 
 
 @router.get("/api/admin/cms/{key}")
 async def cms_get_admin(key: str, current_user: dict = Depends(get_admin_user)):
-    doc = db.cms_keys.find_one({"_id": key})
+    doc = db.tunemavens_cms_keys.find_one({"_id": key})
     if not doc:
         raise HTTPException(status_code=404, detail="Key not found")
     return _strip(doc)
@@ -271,7 +271,7 @@ async def cms_get_admin(key: str, current_user: dict = Depends(get_admin_user)):
 @router.put("/api/admin/cms/{key}")
 async def cms_upsert(key: str, body: CmsKeyUpsert, current_user: dict = Depends(get_admin_user)):
     now = datetime.now(timezone.utc)
-    existing = db.cms_keys.find_one({"_id": key})
+    existing = db.tunemavens_cms_keys.find_one({"_id": key})
     history_entry = {
         "revision_id": str(uuid.uuid4()),
         "at": now,
@@ -300,7 +300,7 @@ async def cms_upsert(key: str, body: CmsKeyUpsert, current_user: dict = Depends(
     if not existing:
         set_on_insert["history"] = []
 
-    db.cms_keys.update_one(
+    db.tunemavens_cms_keys.update_one(
         {"_id": key},
         {
             "$set": update,
@@ -309,13 +309,13 @@ async def cms_upsert(key: str, body: CmsKeyUpsert, current_user: dict = Depends(
         },
         upsert=True,
     )
-    saved = db.cms_keys.find_one({"_id": key})
+    saved = db.tunemavens_cms_keys.find_one({"_id": key})
     return _strip(saved)
 
 
 @router.get("/api/admin/cms/{key}/history")
 async def cms_history(key: str, current_user: dict = Depends(get_admin_user)):
-    doc = db.cms_keys.find_one({"_id": key})
+    doc = db.tunemavens_cms_keys.find_one({"_id": key})
     if not doc:
         raise HTTPException(status_code=404, detail="Key not found")
     hist = []
@@ -329,7 +329,7 @@ async def cms_history(key: str, current_user: dict = Depends(get_admin_user)):
 
 @router.post("/api/admin/cms/{key}/rollback/{revision_id}")
 async def cms_rollback(key: str, revision_id: str, current_user: dict = Depends(get_admin_user)):
-    doc = db.cms_keys.find_one({"_id": key})
+    doc = db.tunemavens_cms_keys.find_one({"_id": key})
     if not doc:
         raise HTTPException(status_code=404, detail="Key not found")
     rev = next((h for h in (doc.get("history") or []) if h.get("revision_id") == revision_id), None)
@@ -350,7 +350,7 @@ async def cms_rollback(key: str, revision_id: str, current_user: dict = Depends(
         "rollback_to": revision_id,
     }
     snap = rev["snapshot"]
-    db.cms_keys.update_one(
+    db.tunemavens_cms_keys.update_one(
         {"_id": key},
         {
             "$set": {
@@ -363,11 +363,11 @@ async def cms_rollback(key: str, revision_id: str, current_user: dict = Depends(
             "$push": {"history": pre_rollback_entry},
         },
     )
-    saved = db.cms_keys.find_one({"_id": key})
+    saved = db.tunemavens_cms_keys.find_one({"_id": key})
     return _strip(saved)
 
 
 @router.delete("/api/admin/cms/{key}")
 async def cms_delete(key: str, current_user: dict = Depends(get_admin_user)):
-    res = db.cms_keys.delete_one({"_id": key})
+    res = db.tunemavens_cms_keys.delete_one({"_id": key})
     return {"deleted": res.deleted_count > 0, "key": key}

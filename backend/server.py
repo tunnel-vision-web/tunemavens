@@ -289,8 +289,13 @@ async def validation_exception_handler(request, exc):
     )
 
 
-# Seed default domain mappings on boot
+# Seed default domain mappings and TuneMavens Mother-CMS keys on boot
 seed_domain_mappings_if_empty()
+try:
+    from seed_cms_keys import seed_default_cms_keys
+    seed_default_cms_keys()
+except Exception as _cms_seed_err:
+    logger.warning(f"Failed to seed TuneMavens CMS keys: {_cms_seed_err}")
 
 
 @app.get("/api/health")

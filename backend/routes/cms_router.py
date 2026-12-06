@@ -506,23 +506,12 @@ def cms_bulk_lookup(
     portal: Optional[str] = Query(None),
 ):
     """Resolve multiple Mother-CMS keys in a single request for portal hydration."""
+    from routes.cms import _resolve
     key_list = [k.strip() for k in keys.split(",") if k.strip()]
     if not key_list:
         return {"values": {}, "resolved_for": {"region": (region or "").upper(), "portal": portal}}
-    docs = {d["_id"]: d for d in db.cms_keys.find({"_id": {"$in": key_list}})}
+    docs = {d["_id"]: d for d in db.tunemavens_cms_keys.find({"_id": {"$in": key_list}})}
     reg_key = (region or "").strip().upper()
-    out = {}
-    for k in key_list:
-        doc = docs.get(k)
-        if not doc:
-            out[k] = None
-            continue
-        overrides = doc.get("overrides") or {}
-        if portal and isinstance(overrides.get(portal), dict) and reg_key and reg_key in overrides[portal]:
-            out[k] = overrides[portal][reg_key]
-        elif reg_key and reg_key in overrides:
-            out[k] = overrides[reg_key]
-        else:
-            out[k] = doc.get("value")
+    out = {k: _resolve(docs.get(k), region, portal) for k in key_list}
     return {"values": out, "resolved_for": {"region": reg_key, "portal": portal}}
 
