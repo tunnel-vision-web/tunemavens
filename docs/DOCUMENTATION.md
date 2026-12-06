@@ -3969,3 +3969,13 @@ esend_response metadata fields, enabling real-time inspection of delivery attemp
   - Added `GET /api/personas` (`backend/routes/personas.py`) defaulting to `side="creative"` (with `include_business=true` / `side="business"` overrides).
   - Updated `User`, `UserPublic`, `UserResponse`, `RegisterRequest`, and `POST /api/auth/register` to default `portal="music"` and `persona="creator"` / `role="creator"`, stripping `"guide_me"` and `"admin"`.
   - Scoped `POST /api/ai/detect-personas` (`scope: str = "tunemavens"`) to `TUNEMAVENS_CREATIVE_ROLES` when `scope != "all"`, excluding Intermaven-only business roles and `"admin"`.
+
+
+### 9.44.58 Phase 18: TuneMavens Mother-CMS Collection Isolation & Bulk Lookup Fix
+
+- **Isolated Mother-CMS Collections (`backend/routes/cms.py`, `backend/routes/cms_router.py`, `backend/seed_cms_keys.py`, `backend/server.py`)**:
+  - Separated TuneMavens Mother-CMS storage from Intermaven's shared `db.cms_keys` and `db.site_media` collections by migrating TuneMavens reads, writes, history/rollbacks, and startup seeding to `db.tunemavens_cms_keys` and `db.tunemavens_site_media`.
+  - Registered `seed_default_cms_keys()` on server boot in `backend/server.py` so all 69 TuneMavens CMS keys are idempotently populated without touching Intermaven's `db.cms_keys`.
+  - Fixed `cms_bulk_lookup` in `backend/routes/cms_router.py` (which shadowed `cms.py`'s `/api/cms/bulk/lookup` and read `overrides`/`value` instead of `portals`/`regions`/`default`) to delegate resolution to `_resolve()` from `backend/routes/cms.py`.
+- **Admin Layout Defaults (`apps/portal/src/views/admin/CmsAdminView.jsx`)**:
+  - Updated fallback `layoutData` defaults from `'Intermaven Network'` to `'TuneMavens'`.
