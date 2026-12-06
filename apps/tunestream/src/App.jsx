@@ -4332,8 +4332,12 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
     return out;
   }, [sessionUser?.roles, sessionUser?.role, userRole]);
 
+  const TUNEMAVENS_ADMIN_SWITCH_KEYS = new Set([
+    'admin', 'creator', 'podcaster', 'label', 'dj', 'supervisor', 'media_house', 'consumer',
+  ]);
+
   const visibleSwitchRoles = useMemo(() => {
-    if (isAdminUser) return PERSONA_ROLES;
+    if (isAdminUser) return PERSONA_ROLES.filter((r) => TUNEMAVENS_ADMIN_SWITCH_KEYS.has(r.id));
     return PERSONA_ROLES.filter((r) => r.id !== 'admin' && onboardedRoles.includes(r.id));
   }, [isAdminUser, onboardedRoles]);
 

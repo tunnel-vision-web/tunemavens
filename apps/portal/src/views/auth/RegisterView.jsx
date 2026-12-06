@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { RiRefreshFill } from 'react-icons/ri'
+import { Sparkles } from 'lucide-react'
 import { authApi, tokenStore } from '../../lib/api.js'
 import { ROLE_LOGOS } from '../../components/PerfectForSidebar.jsx'
 import { reconcileUserApps, persistAppActivation } from '../../lib/activatedApps.js'
 import { getToolById } from '../../data/toolsCatalog.js'
+import { TUNEMAVENS_PERSONAS, getPersonaMeta, normalizeClientRole } from '../../data/personasCatalog.js'
+import MavenPersonaSelector, { resolvePendingPersona, sanitizeRolesForSubmit } from '../../../../../shared/components/auth/MavenPersonaSelector.jsx'
 
 export const PERSONA_DASHBOARDS = {
   consumer: 'home',
@@ -16,6 +19,7 @@ export const PERSONA_DASHBOARDS = {
   corporate: 'corporate-ads',
   media: 'stream-controls',
   media_house: 'stream-controls',
+  'media-house': 'stream-controls',
   podcaster: 'podcaster-studio',
   vc: 'vc-portfolio',
   investor: 'vc-portfolio',
@@ -53,23 +57,32 @@ export default function RegisterView({ onLogin }) {
   const toolParam = searchParams.get('tool') || sessionStorage.getItem('signup_interest_tool');
   const activeTool = getToolById(toolParam);
 
+  const initialPendingPersona = resolvePendingPersona(location.search, 'creator');
+  const [persona, setPersona] = useState(initialPendingPersona);
+  const [portal, setPortal] = useState(getPersonaMeta(initialPendingPersona).portal || 'music');
+
   const [roles, setRoles] = useState(() => {
     const sp = new URLSearchParams(location.search);
-    let paramRole = sp.get('role');
-    if (paramRole === 'media_house' || paramRole === 'media-house') paramRole = 'media';
-    if (paramRole === 'supervisor') paramRole = 'studio';
+    const paramRole = sp.get('persona') || sp.get('role');
     const tp = sp.get('tool') || sessionStorage.getItem('signup_interest_tool');
     const toolMeta = getToolById(tp);
-    const resolvedRole = paramRole || toolMeta?.role;
-    if (resolvedRole) return [resolvedRole];
+    const rawResolved = paramRole || toolMeta?.role;
+    if (rawResolved) {
+      const norm = normalizeClientRole(rawResolved);
+      if (TUNEMAVENS_PERSONAS.some((p) => p.key === norm)) return [norm];
+    }
 
     const saved = sessionStorage.getItem('signup_roles');
     if (saved) {
       const parsed = safeParseArray(saved, null);
-      if (parsed && parsed.length > 0) return parsed;
+      if (parsed && parsed.length > 0) {
+        const valid = parsed
+          .map((r) => normalizeClientRole(r))
+          .filter((r) => r && r !== 'guide_me' && TUNEMAVENS_PERSONAS.some((p) => p.key === r));
+        if (valid.length > 0) return valid;
+      }
     }
-    const legacy = sessionStorage.getItem('signup_role');
-    return legacy ? [legacy] : [];
+    return [initialPendingPersona];
   });
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [name, setName] = useState(() => sessionStorage.getItem('signup_name') || '');
@@ -156,19 +169,18 @@ export default function RegisterView({ onLogin }) {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const roleParam = params.get('role');
+    const roleParam = params.get('persona') || params.get('role');
     
     const getPreselectedRolesForPath = (path) => {
       if (!path) return [];
       if (path.includes('/for/creator')) return ['creator'];
       if (path.includes('/for/exec')) return ['label'];
-      if (path.includes('/for/supervisor')) return ['studio'];
+      if (path.includes('/for/supervisor')) return ['supervisor'];
       if (path.includes('/for/booking-agent')) return ['label'];
       if (path.includes('/for/manager')) return ['creator', 'label'];
       if (path.includes('/native-apps/tunestream') || path.includes('/native-apps/tunemavens')) return ['consumer'];
       if (path.includes('/native-apps/creator-companion')) return ['creator'];
       if (path.includes('/native-apps/tunepay')) return ['label'];
-      if (path.includes('/affiliates') || path.includes('/for/affiliate')) return ['affiliate'];
       return [];
     };
 
@@ -177,15 +189,11 @@ export default function RegisterView({ onLogin }) {
 
     let preselected = [];
     if (toolMeta && toolMeta.role) {
-      preselected = [toolMeta.role];
-    } else if (roleParam && ['consumer', 'creator', 'label', 'dj', 'studio', 'corporate', 'media', 'podcaster', 'vc', 'affiliate'].includes(roleParam)) {
-      preselected = [roleParam];
-    } else if (roleParam === 'media_house' || roleParam === 'media-house') {
-      preselected = ['media'];
-    } else if (roleParam === 'supervisor') {
-      preselected = ['studio'];
-    } else if (roleParam === 'affiliate' || roleParam === 'affiliates') {
-      preselected = ['affiliate'];
+      const norm = normalizeClientRole(toolMeta.role);
+      if (TUNEMAVENS_PERSONAS.some((p) => p.key === norm)) preselected = [norm];
+    } else if (roleParam) {
+      const norm = normalizeClientRole(roleParam);
+      if (TUNEMAVENS_PERSONAS.some((p) => p.key === norm)) preselected = [norm];
     } else {
       const fromPath = location.state?.from || '';
       preselected = getPreselectedRolesForPath(fromPath);
@@ -199,8 +207,10 @@ export default function RegisterView({ onLogin }) {
     }
 
     if (preselected.length > 0) {
+      setPersona(preselected[0]);
+      setPortal(getPersonaMeta(preselected[0]).portal || 'music');
       setRoles(prev => {
-        const merged = [...prev];
+        const merged = [...prev.filter((r) => r !== 'guide_me')];
         preselected.forEach(r => {
           if (!merged.includes(r)) merged.push(r);
         });
@@ -260,8 +270,11 @@ export default function RegisterView({ onLogin }) {
     label: ['Company Info', 'Roster Ingest', 'Default Splits'],
     dj: ['DJ Profile', 'HQ Music Pool', 'IP Clearance Engine'],
     studio: ['Supervisor Details', 'Sync Brief AI Search'],
+    supervisor: ['Supervisor Details', 'Sync Brief AI Search'],
     corporate: ['Brand Campaign', 'Budget Options'],
     media: ['Broadcaster Info', 'Playlist Compliance'],
+    'media-house': ['Broadcaster Info', 'Playlist Compliance'],
+    media_house: ['Broadcaster Info', 'Playlist Compliance'],
     podcaster: [],
     vc: [],
   };
@@ -296,8 +309,13 @@ export default function RegisterView({ onLogin }) {
 
   const handleNextStep = (e) => {
     if (e) e.preventDefault();
-    if (step === 0 && roles.length === 0) {
-      alert('Please select at least one primary role.');
+    const validRolesNow = roles.filter((r) => r && r !== 'guide_me');
+    if (step === 0 && validRolesNow.length === 0) {
+      alert(
+        persona === 'guide_me'
+          ? 'Please click "Ask Maven" so Maven AI can recommend your persona, or choose one from the dropdown.'
+          : 'Please select at least one primary persona.'
+      );
       return;
     }
 
@@ -421,11 +439,14 @@ export default function RegisterView({ onLogin }) {
           try {
             const res = await authApi.detectPersonas({
               text: userText,
-              current_roles: roles,
+              current_roles: roles.filter((r) => r !== 'guide_me'),
               context: 'onboarding',
+              scope: 'tunemavens',
             });
             if (Array.isArray(res?.detected_roles) && res.detected_roles.length > 0) {
-              selected = res.detected_roles.map((r) => (r === 'supervisor' ? 'studio' : r === 'media_house' ? 'media' : r));
+              selected = res.detected_roles
+                .map((r) => normalizeClientRole(r))
+                .filter((r) => TUNEMAVENS_PERSONAS.some((p) => p.key === r));
               aiReasons = (res.suggestions || []).map((s) => `${s.label}: ${s.reason}`);
             }
           } catch (_) {
@@ -553,7 +574,12 @@ export default function RegisterView({ onLogin }) {
       alert('You must read and agree to both the Terms of Service and Privacy Policy to complete registration.');
       return;
     }
-    const userRole = roles[0] || 'creator';
+    const { persona: resolvedPrimaryPersona, roles: resolvedRoles } = sanitizeRolesForSubmit(
+      roles,
+      persona,
+      'creator'
+    );
+    const userRole = resolvedPrimaryPersona;
     try {
       const searchParams = new URLSearchParams(location.search);
       const signup_page = searchParams.get('signup_page') || sessionStorage.getItem('signup_page') || undefined;
@@ -572,8 +598,10 @@ export default function RegisterView({ onLogin }) {
         email,
         password,
         name,
+        persona: resolvedPrimaryPersona,
         role: userRole,
-        roles: roles.length ? roles : [userRole],
+        roles: resolvedRoles,
+        portal: portal || 'music',
         brand_name: name + ' Productions',
         country: 'KE',
         signup_page,
@@ -653,9 +681,9 @@ export default function RegisterView({ onLogin }) {
       <button 
         onClick={toggleAiMode}
         className={`ai-toggle-btn ${isAiMode ? 'active' : ''}`}
-        style={{ border: '1px solid rgba(139, 92, 246, 0.4)' }}
+        style={{ border: '1px solid rgba(139, 92, 246, 0.4)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
       >
-        ✨ {isAiMode ? 'Standard Mode' : 'AI Onboarding'}
+        <Sparkles size={12} /> {isAiMode ? 'Standard Mode' : 'AI Onboarding'}
       </button>
       
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
@@ -804,79 +832,35 @@ export default function RegisterView({ onLogin }) {
           
           {currentStepName === 'Role' && (
             <div style={{ animation: 'fadeIn 0.3s ease', textAlign: 'left' }}>
-              <p style={{ fontSize: '12px', color: 'var(--mu)', marginBottom: '14px' }}>Select your primary account objectives (choose one or more):</p>
-              
-              <div className="multiselect-container" style={{ marginBottom: '16px' }}>
-                <div 
-                  className="multiselect-trigger" 
-                  onClick={() => setDropdownOpen(!dropdownOpen)}
-                >
-                  <span>
-                    {roles.length === 0 
-                      ? 'Select account objectives...' 
-                      : roles.map(r => roleLabels[r] || r).join(', ')}
-                  </span>
-                  <span>{dropdownOpen ? '▲' : '▼'}</span>
-                </div>
+              <MavenPersonaSelector
+                persona={persona}
+                selectedRoles={roles}
+                onSelectChange={(nextPersona, nextPortal) => {
+                  setPersona(nextPersona);
+                  setPortal(nextPortal || 'music');
+                }}
+                onRolesChange={setRoles}
+                detectPersonasFn={(payload) => authApi.detectPersonas(payload)}
+              />
 
-                {dropdownOpen && (
-                  <div className="multiselect-dropdown">
-                    {[
-                      { id: 'consumer', emoji: '🎧', title: 'Consumer', desc: 'Stream ad-free, downloads & merch' },
-                      { id: 'creator', emoji: '🎸', title: 'Creator', desc: 'Artist, songwriting, sync & splits' },
-                      { id: 'producer', emoji: '🎹', title: 'Producer / Beatmaker', desc: 'Beat Marketplace, 24-bit stems & Producer EPK' },
-                      { id: 'label', emoji: '🏢', title: 'Record Label', desc: 'Roster & bulk catalogue splits' },
-                      { id: 'dj', emoji: '🎚️', title: 'DJ', desc: 'HQ lossless pools & stem clearances' },
-                      { id: 'studio', emoji: '🎬', title: 'Music Supervisor', desc: 'Browse syncs & AI music briefs' },
-                      { id: 'corporate', emoji: '📈', title: 'Corporate', desc: 'Audio ads, sponsorships & partnerships' },
-                      { id: 'media', emoji: '📺', title: 'Media House', desc: 'Broadcast licensing & compliance' },
-                      { id: 'podcaster', emoji: '🎙️', title: 'Podcaster', desc: 'Publish shows, find sponsors & grow listeners' },
-                      { id: 'vc', emoji: '💼', title: 'Venture Capital & Tour Financier', desc: 'Back artists, tours & catalogues' },
-                      { id: 'affiliate', emoji: '🤝', title: 'Affiliate Partner', desc: 'Referral tracking, matrix commissions & payouts' }
-                    ].map(opt => {
-                      const isChecked = roles.includes(opt.id);
-                      return (
-                        <div 
-                          key={opt.id} 
-                          className="multiselect-option"
-                          onClick={() => {
-                            setRoles(prev => prev.includes(opt.id) ? prev.filter(x => x !== opt.id) : [...prev, opt.id]);
-                          }}
-                        >
-                          <input 
-                            type="checkbox" 
-                            checked={isChecked}
-                            onChange={() => {}}
-                            className="multiselect-checkbox"
-                          />
-                          <div style={{ fontSize: '20px' }}>{opt.emoji}</div>
-                          <div style={{ textAlign: 'left' }}>
-                            <div className="multiselect-option-label">{opt.title}</div>
-                            <div className="multiselect-option-desc">{opt.desc}</div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '16px' }}>
-                {roles.map(r => (
-                  <span key={r} className="role-badge">
-                    {roleLabels[r] || r}
-                    <span 
-                      className="role-badge-remove"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setRoles(prev => prev.filter(x => x !== r));
-                      }}
-                    >
-                      ×
+              {roles.filter((r) => r !== 'guide_me').length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+                  {roles.filter((r) => r !== 'guide_me').map(r => (
+                    <span key={r} className="role-badge">
+                      {getPersonaMeta(r).shortLabel || roleLabels[r] || r}
+                      <span 
+                        className="role-badge-remove"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setRoles(prev => prev.filter(x => x !== r));
+                        }}
+                      >
+                        ×
+                      </span>
                     </span>
-                  </span>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
 
               {activeTool && (
                 <div style={{

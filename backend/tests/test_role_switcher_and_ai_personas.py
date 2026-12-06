@@ -107,6 +107,7 @@ class TestRoleSwitcherAndAiPersonas(unittest.TestCase):
                 "text": "I am a club DJ who also runs a record label roster and refers creators as an affiliate partner.",
                 "current_roles": ["dj"],
                 "context": "post_onboarding",
+                "scope": "all",
             },
             headers=headers,
         )
@@ -134,6 +135,76 @@ class TestRoleSwitcherAndAiPersonas(unittest.TestCase):
         self.assertIn("dj", user["roles"])
         self.assertIn("label", user["roles"])
         self.assertEqual(user["role"], "label")
+
+    def test_06_ai_detect_personas_default_tunemavens_scope(self):
+        res = self.client.post(
+            "/api/ai/detect-personas",
+            json={
+                "text": "I run a startup and DJ club nights",
+                "current_roles": [],
+                "context": "guided_onboarding",
+            },
+        )
+        self.assertEqual(res.status_code, 200, res.text)
+        data = res.json()
+        self.assertIn("dj", data["detected_roles"])
+        for forbidden in ("founder", "merchant", "agency", "corporate", "vc", "affiliate", "admin"):
+            self.assertNotIn(forbidden, data["detected_roles"])
+
+    def test_07_get_personas_endpoint_defaults_to_creative(self):
+        res = self.client.get("/api/personas")
+        self.assertEqual(res.status_code, 200, res.text)
+        keys = {p["key"] for p in res.json()["personas"]}
+        self.assertEqual(
+            keys,
+            {"creator", "podcaster", "label", "dj", "supervisor", "media-house", "consumer"},
+        )
+
+        res_all = self.client.get("/api/personas?include_business=true")
+        self.assertEqual(res_all.status_code, 200, res_all.text)
+        all_keys = {p["key"] for p in res_all.json()["personas"]}
+        self.assertIn("founder", all_keys)
+        self.assertIn("creator", all_keys)
+
+    def test_08_register_defaults_to_music_creator_and_ignores_guide_me(self):
+        import uuid
+        email1 = f"test_tm_def_{uuid.uuid4().hex[:8]}@tunemavens.com"
+        email2 = f"test_tm_gm_{uuid.uuid4().hex[:8]}@tunemavens.com"
+        try:
+            res1 = self.client.post(
+                "/api/auth/register",
+                json={
+                    "email": email1,
+                    "password": "Password123!",
+                    "name": "Default Creator",
+                    "sandbox": True,
+                },
+            )
+            self.assertEqual(res1.status_code, 200, res1.text)
+            u1 = res1.json()["user"]
+            self.assertEqual(u1["portal"], "music")
+            self.assertEqual(u1["role"], "creator")
+            self.assertEqual(u1["persona"], "creator")
+
+            res2 = self.client.post(
+                "/api/auth/register",
+                json={
+                    "email": email2,
+                    "password": "Password123!",
+                    "name": "Guide Me Guard",
+                    "persona": "guide_me",
+                    "role": "guide_me",
+                    "roles": ["guide_me"],
+                    "sandbox": True,
+                },
+            )
+            self.assertEqual(res2.status_code, 200, res2.text)
+            u2 = res2.json()["user"]
+            self.assertEqual(u2["portal"], "music")
+            self.assertEqual(u2["role"], "creator")
+            self.assertNotIn("guide_me", u2["roles"])
+        finally:
+            db.users.delete_many({"email": {"$in": [email1, email2]}})
 
 
 if __name__ == "__main__":

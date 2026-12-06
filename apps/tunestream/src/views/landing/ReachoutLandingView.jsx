@@ -13,6 +13,8 @@ import {
   RiCheckLine,
 } from 'react-icons/ri';
 import { API_BASE, tokenStore } from '../../lib/api.js';
+import { TUNEMAVENS_PERSONAS } from '../../data/personasCatalog.js';
+import MavenPersonaSelector, { sanitizeRolesForSubmit } from '../../../../../shared/components/auth/MavenPersonaSelector.jsx';
 
 const GENRE_OPTIONS = [
   'Afrobeats',
@@ -25,18 +27,7 @@ const GENRE_OPTIONS = [
   'Electronic',
 ];
 
-const ROLE_OPTIONS = [
-  { key: 'consumer', label: 'Listener & Event Fan' },
-  { key: 'creator', label: 'Recording Artist / Producer' },
-  { key: 'dj', label: 'DJ & Mix Curator' },
-  { key: 'label', label: 'Record Label / Distributor' },
-  { key: 'podcaster', label: 'Podcaster & Show Host' },
-  { key: 'supervisor', label: 'Music Supervisor & Sync Buyer' },
-  { key: 'corporate', label: 'Corporate Brand / Agency' },
-  { key: 'media_house', label: 'Broadcast Media House' },
-  { key: 'vc', label: 'Tour VC & Catalogue Investor' },
-  { key: 'affiliate', label: 'Affiliate Partner & Influencer' },
-];
+const ROLE_OPTIONS = TUNEMAVENS_PERSONAS.map((p) => ({ key: p.key, label: `${p.label} — ${p.subtitle}` }));
 
 const INPUT_STYLE = {
   width: '100%',
@@ -82,7 +73,8 @@ export default function ReachoutLandingView({ sessionUser, onLogin }) {
   const [onbName, setOnbName] = useState('');
   const [onbEmail, setOnbEmail] = useState('');
   const [onbPassword, setOnbPassword] = useState('');
-  const [onbRole, setOnbRole] = useState('consumer');
+  const [onbRole, setOnbRole] = useState('creator');
+  const [onbRoles, setOnbRoles] = useState(['creator']);
   const [onbGenres, setOnbGenres] = useState(['Afrobeats', 'Amapiano']);
   const [onbCity, setOnbCity] = useState('Nairobi');
   const [onbSubmitting, setOnbSubmitting] = useState(false);
@@ -218,6 +210,11 @@ export default function ReachoutLandingView({ sessionUser, onLogin }) {
     }
     setOnbSubmitting(true);
     try {
+      const { persona: resolvedPrimaryPersona, roles: resolvedRoles } = sanitizeRolesForSubmit(
+        onbRoles,
+        onbRole,
+        'creator'
+      );
       const res = await fetch(`${API_BASE}/api/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -226,7 +223,10 @@ export default function ReachoutLandingView({ sessionUser, onLogin }) {
           name: onbName.trim(),
           email: onbEmail.trim(),
           password: onbPassword,
-          role: onbRole,
+          persona: resolvedPrimaryPersona,
+          role: resolvedPrimaryPersona,
+          roles: resolvedRoles,
+          portal: 'music',
           country: onbCity,
           signup_page: `/reachout/${token}`,
           signup_source: 'smart_crm_reachout',
@@ -585,15 +585,15 @@ export default function ReachoutLandingView({ sessionUser, onLogin }) {
                     <input type="email" value={onbEmail} onChange={(e) => setOnbEmail(e.target.value)} required style={INPUT_STYLE} />
                   </div>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>I am joining as</label>
-                    <select value={onbRole} onChange={(e) => setOnbRole(e.target.value)} style={INPUT_STYLE}>
-                      {ROLE_OPTIONS.map((r) => (
-                        <option key={r.key} value={r.key}>{r.label}</option>
-                      ))}
-                    </select>
-                  </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '10px' }}>
+                  <MavenPersonaSelector
+                    label="I am joining as"
+                    persona={onbRole}
+                    selectedRoles={onbRoles}
+                    onSelectChange={(nextPersona) => setOnbRole(nextPersona)}
+                    onRolesChange={setOnbRoles}
+                    compact
+                  />
                   <div>
                     <label style={{ display: 'block', fontSize: '11px', color: '#94a3b8', marginBottom: '4px' }}>City / Region</label>
                     <input value={onbCity} onChange={(e) => setOnbCity(e.target.value)} style={INPUT_STYLE} />

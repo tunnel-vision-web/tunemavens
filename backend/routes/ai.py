@@ -692,6 +692,32 @@ PERSONA_CATALOG = {
         "keywords": ["listener", "fan", "stream", "playlist", "discover music"],
         "reason": "Streams music, builds playlists, and supports favorite artists.",
     },
+    "founder": {
+        "label": "Founders & SMEs",
+        "keywords": ["founder", "startup", "sme", "entrepreneur", "business owner"],
+        "reason": "Launches and scales startups, SMEs, and brand operations.",
+    },
+    "merchant": {
+        "label": "Retailers & Merchants",
+        "keywords": ["merchant", "retail", "shop", "storefront", "pos terminal", "inventory"],
+        "reason": "Operates retail storefronts, POS terminals, and merchant inventory.",
+    },
+    "agency": {
+        "label": "Agencies & Managers",
+        "keywords": ["talent agency", "management agency", "client roster", "creative agency"],
+        "reason": "Manages multi-client brand, social, and talent operations.",
+    },
+}
+
+TUNEMAVENS_CREATIVE_ROLES = {
+    "creator",
+    "podcaster",
+    "label",
+    "dj",
+    "supervisor",
+    "media-house",
+    "media_house",
+    "consumer",
 }
 
 
@@ -701,12 +727,20 @@ class DetectPersonasRequest(BaseModel):
     biography: str = ""
     current_roles: List[str] = []
     context: str = "onboarding"
+    scope: str = "tunemavens"
 
 
-def _heuristic_detect_personas(combined_text: str) -> List[Dict[str, Any]]:
+def _heuristic_detect_personas(
+    combined_text: str,
+    allowed_roles: Optional[set] = None,
+) -> List[Dict[str, Any]]:
     lowered = combined_text.lower()
     matches: List[Dict[str, Any]] = []
     for role_id, meta in PERSONA_CATALOG.items():
+        if allowed_roles is not None and role_id not in allowed_roles:
+            continue
+        if role_id in ("admin", "super_admin"):
+            continue
         hit_count = sum(1 for kw in meta["keywords"] if kw in lowered)
         if hit_count > 0:
             matches.append({
@@ -741,12 +775,19 @@ async def detect_personas(
     if not combined:
         return {"ok": True, "detected_roles": [], "suggestions": [], "new_suggestions": []}
 
+    allowed_roles = None if payload.scope == "all" else TUNEMAVENS_CREATIVE_ROLES
+    allowed_role_list_str = (
+        "creator, dj, label, podcaster, supervisor, media_house, consumer, founder, merchant, agency, corporate, vc, affiliate"
+        if payload.scope == "all"
+        else "creator, podcaster, label, dj, supervisor, media_house, consumer"
+    )
+
     suggestions: List[Dict[str, Any]] = []
     system_msg = (
         "You are TuneMavens' AI Persona Classifier. Given a user's description, brand name, or bio, "
-        "identify ALL matching music-ecosystem roles from this exact list: "
-        "creator, dj, label, affiliate, podcaster, supervisor, media_house, corporate, vc, consumer. "
-        "Never return 'admin'. Respond ONLY with a JSON array of objects: "
+        "identify ALL matching roles from this exact list: "
+        f"{allowed_role_list_str}. "
+        "Never return 'admin' or 'super_admin'. Respond ONLY with a JSON array of objects: "
         "[{\"role\": \"<id>\", \"reason\": \"<short 1-sentence reason>\", \"confidence\": 0.85}]."
     )
     user_msg = f"Context: {payload.context}\nCurrent roles: {sorted(existing)}\nProfile text: {combined}"
@@ -760,7 +801,11 @@ async def detect_personas(
             if isinstance(parsed, list):
                 for item in parsed:
                     rid = normalize_role(str(item.get("role", "")))
-                    if rid in PERSONA_CATALOG and rid != "admin":
+                    if (
+                        rid in PERSONA_CATALOG
+                        and rid not in ("admin", "super_admin")
+                        and (allowed_roles is None or rid in allowed_roles)
+                    ):
                         suggestions.append({
                             "role": rid,
                             "label": PERSONA_CATALOG[rid]["label"],
@@ -771,7 +816,7 @@ async def detect_personas(
             suggestions = []
 
     if not suggestions:
-        suggestions = _heuristic_detect_personas(combined)
+        suggestions = _heuristic_detect_personas(combined, allowed_roles=allowed_roles)
 
     # Deduplicate while preserving order
     seen = set()

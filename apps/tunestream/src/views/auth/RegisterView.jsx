@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { RiRefreshFill, RiCloseLine } from 'react-icons/ri'
+import { Sparkles } from 'lucide-react'
 import { authApi, tokenStore } from '../../lib/api.js'
 import { ROLE_LOGOS } from '../../components/PerfectForSidebar.jsx'
+import { TUNEMAVENS_PERSONAS, getPersonaMeta, normalizeClientRole } from '../../data/personasCatalog.js'
+import MavenPersonaSelector, { resolvePendingPersona, sanitizeRolesForSubmit } from '../../../../../shared/components/auth/MavenPersonaSelector.jsx'
 
 export default function RegisterView({ onLogin, onClose }) {
   const navigate = useNavigate();
@@ -28,18 +31,29 @@ export default function RegisterView({ onLogin, onClose }) {
     }
   };
   
+  const initialPendingPersona = resolvePendingPersona(location.search, 'creator');
+  const [persona, setPersona] = useState(initialPendingPersona);
+  const [portal, setPortal] = useState(getPersonaMeta(initialPendingPersona).portal || 'music');
+
   const [roles, setRoles] = useState(() => {
     const searchParams = new URLSearchParams(location.search);
-    const paramRole = searchParams.get('role');
-    if (paramRole) return [paramRole];
+    const paramRole = searchParams.get('persona') || searchParams.get('role');
+    if (paramRole) {
+      const norm = normalizeClientRole(paramRole);
+      if (TUNEMAVENS_PERSONAS.some((p) => p.key === norm)) return [norm];
+    }
 
     const saved = sessionStorage.getItem('signup_roles');
     if (saved) {
       const parsed = safeParseArray(saved, null);
-      if (parsed) return parsed;
+      if (parsed) {
+        const valid = parsed
+          .map((r) => normalizeClientRole(r))
+          .filter((r) => r && r !== 'guide_me' && TUNEMAVENS_PERSONAS.some((p) => p.key === r));
+        if (valid.length > 0) return valid;
+      }
     }
-    const legacy = sessionStorage.getItem('signup_role');
-    return legacy ? [legacy] : [];
+    return [initialPendingPersona];
   });
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [name, setName] = useState(() => sessionStorage.getItem('signup_name') || '');
@@ -196,8 +210,12 @@ export default function RegisterView({ onLogin, onClose }) {
     label: ['Company Info', 'Roster Ingest', 'Default Splits'],
     dj: ['DJ Profile', 'HQ Music Pool', 'IP Clearance Engine'],
     studio: ['Supervisor Details', 'Sync Brief AI Search'],
+    supervisor: ['Supervisor Details', 'Sync Brief AI Search'],
     corporate: ['Brand Campaign', 'Budget Options'],
     media: ['Broadcaster Info', 'Playlist Compliance'],
+    'media-house': ['Broadcaster Info', 'Playlist Compliance'],
+    media_house: ['Broadcaster Info', 'Playlist Compliance'],
+    podcaster: [],
   };
 
   const getStepsForRoles = (selectedRoles) => {
@@ -222,8 +240,13 @@ export default function RegisterView({ onLogin, onClose }) {
 
   const handleNextStep = (e) => {
     if (e) e.preventDefault();
-    if (step === 0 && roles.length === 0) {
-      alert('Please select at least one primary role.');
+    const validRolesNow = roles.filter((r) => r && r !== 'guide_me');
+    if (step === 0 && validRolesNow.length === 0) {
+      alert(
+        persona === 'guide_me'
+          ? 'Please click "Ask Maven" so Maven AI can recommend your persona, or choose one from the dropdown.'
+          : 'Please select at least one primary persona.'
+      );
       return;
     }
 
@@ -442,7 +465,12 @@ export default function RegisterView({ onLogin, onClose }) {
       alert('You must read and agree to both the Terms of Service and Privacy Policy to complete registration.');
       return;
     }
-    const userRole = roles[0] || 'consumer';
+    const { persona: resolvedPrimaryPersona, roles: resolvedRoles } = sanitizeRolesForSubmit(
+      roles,
+      persona,
+      'creator'
+    );
+    const userRole = resolvedPrimaryPersona;
     const qsParams = new URLSearchParams(location.search);
     const storedRefCode = qsParams.get('ref') || localStorage.getItem('tm_aff_ref') || undefined;
     const storedReachoutToken = qsParams.get('reachout') || localStorage.getItem('tm_reachout_token') || undefined;
@@ -451,7 +479,10 @@ export default function RegisterView({ onLogin, onClose }) {
         email,
         password,
         name,
+        persona: resolvedPrimaryPersona,
         role: userRole,
+        roles: resolvedRoles,
+        portal: portal || 'music',
         brand_name: name + ' Productions',
         country: 'KE',
         ref_code: storedRefCode,
@@ -565,9 +596,9 @@ export default function RegisterView({ onLogin, onClose }) {
       <button 
         onClick={toggleAiMode}
         className={`ai-toggle-btn ${isAiMode ? 'active' : ''}`}
-        style={{ border: '1px solid rgba(139, 92, 246, 0.4)' }}
+        style={{ border: '1px solid rgba(139, 92, 246, 0.4)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
       >
-        ✨ {isAiMode ? 'Standard Mode' : 'AI Onboarding'}
+        <Sparkles size={12} /> {isAiMode ? 'Standard Mode' : 'AI Onboarding'}
       </button>
       
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
@@ -672,76 +703,34 @@ export default function RegisterView({ onLogin, onClose }) {
           
           {currentStepName === 'Role' && (
             <div style={{ animation: 'fadeIn 0.3s ease', textAlign: 'left' }}>
-              <p style={{ fontSize: '12px', color: 'var(--mu)', marginBottom: '14px' }}>Select your primary account objectives (choose one or more):</p>
-              
-              <div className="multiselect-container" style={{ marginBottom: '16px' }}>
-                <div 
-                  className="multiselect-trigger" 
-                  onClick={() => setDropdownOpen(!dropdownOpen)}
-                >
-                  <span>
-                    {roles.length === 0 
-                      ? 'Select account objectives...' 
-                      : roles.map(r => roleLabels[r] || r).join(', ')}
-                  </span>
-                  <span>{dropdownOpen ? '▲' : '▼'}</span>
-                </div>
+              <MavenPersonaSelector
+                persona={persona}
+                selectedRoles={roles}
+                onSelectChange={(nextPersona, nextPortal) => {
+                  setPersona(nextPersona);
+                  setPortal(nextPortal || 'music');
+                }}
+                onRolesChange={setRoles}
+              />
 
-                {dropdownOpen && (
-                  <div className="multiselect-dropdown">
-                    {[
-                      { id: 'consumer', emoji: '🎧', title: 'Consumer', desc: 'Stream ad-free, downloads & merch' },
-                      { id: 'creator', emoji: '🎸', title: 'Creator', desc: 'Artist, songwriting, sync & splits' },
-                      { id: 'producer', emoji: '🎹', title: 'Producer / Beatmaker', desc: 'Beat Marketplace, 24-bit stems & Producer EPK' },
-                      { id: 'label', emoji: '🏢', title: 'Record Label', desc: 'Roster & bulk catalogue splits' },
-                      { id: 'dj', emoji: '🎚️', title: 'DJ', desc: 'HQ lossless pools & stem clearances' },
-                      { id: 'studio', emoji: '🎬', title: 'Music Supervisor', desc: 'Browse syncs & AI music briefs' },
-                      { id: 'corporate', emoji: '📈', title: 'Corporate', desc: 'Audio ads, sponsorships & partnerships' },
-                      { id: 'media', emoji: '📺', title: 'Media House', desc: 'Broadcast licensing & compliance' }
-                    ].map(opt => {
-                      const isChecked = roles.includes(opt.id);
-                      return (
-                        <div 
-                          key={opt.id} 
-                          className="multiselect-option"
-                          onClick={() => {
-                            setRoles(prev => prev.includes(opt.id) ? prev.filter(x => x !== opt.id) : [...prev, opt.id]);
-                          }}
-                        >
-                          <input 
-                            type="checkbox" 
-                            checked={isChecked}
-                            onChange={() => {}}
-                            className="multiselect-checkbox"
-                          />
-                          <div style={{ fontSize: '20px' }}>{opt.emoji}</div>
-                          <div style={{ textAlign: 'left' }}>
-                            <div className="multiselect-option-label">{opt.title}</div>
-                            <div className="multiselect-option-desc">{opt.desc}</div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '16px' }}>
-                {roles.map(r => (
-                  <span key={r} className="role-badge">
-                    {roleLabels[r] || r}
-                    <span 
-                      className="role-badge-remove"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setRoles(prev => prev.filter(x => x !== r));
-                      }}
-                    >
-                      ×
+              {roles.filter((r) => r !== 'guide_me').length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '16px' }}>
+                  {roles.filter((r) => r !== 'guide_me').map(r => (
+                    <span key={r} className="role-badge">
+                      {getPersonaMeta(r).shortLabel || roleLabels[r] || r}
+                      <span 
+                        className="role-badge-remove"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setRoles(prev => prev.filter(x => x !== r));
+                        }}
+                      >
+                        ×
+                      </span>
                     </span>
-                  </span>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

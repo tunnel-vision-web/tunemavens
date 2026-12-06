@@ -3952,3 +3952,20 @@ esend_response metadata fields, enabling real-time inspection of delivery attemp
   - Removed `ROLE_DEMO_PROFILES`, `POST /api/auth/demo`, `backend/auth.py` demo user fallback, `dj_mixes_router.py` unauthenticated fallback, and all frontend `authApi.demo`, `handleDemoSignIn`, `handleBypassOnboarding`, `SandboxPass123!`, and stub-session fallbacks across `portal`, `tunestream`, and `syncmavens`.
   - Disabled demo-record auto-seeding across backend routers and removed Rick Astley (`dQw4w9WgXcQ`) placeholder videos and `picsum.photos` gallery stubs from `epk_router.py`, `CreatorEpkView.jsx`, `DashboardCmsStudio.jsx`, and `CommunityView.jsx` while preserving Ndufo and `DEFAULT_ARTISTS` flagship roster + structural config.
   - Added `backend/scripts/cleanup_demo_data.py` (`--dry-run` default, `--execute` to delete demo users, seeded beats/mixes/pool tracks/releases/tickets/campaigns/affiliates, and strip placeholder EPK videos).
+
+
+### 9.44.57 Phase 17: TuneMavens Persona-Scoping & Maven AI "Guide me" Onboarding
+
+- **Shared Persona Catalog (`shared/data/personasCatalog.js`, `apps/*/src/data/personasCatalog.js`)**:
+  - Preserved the full `PERSONAS` array (`side: 'creative'` / `portal: 'music'` and `side: 'business'` / `portal: 'business'`) and `PERSONAS_BY_KEY` / `getPersonaMeta(key)` (falling back to `PERSONAS_BY_KEY.creator`) for Intermaven SSO compatibility.
+  - Exported `TUNEMAVENS_PERSONAS = PERSONAS.filter((p) => p.portal === 'music')` containing the 7 TuneMavens creative personas (`creator`, `podcaster`, `label`, `dj`, `supervisor`, `media-house`, `consumer`).
+- **Sign-Up Flows & Maven AI "Guide me" (`shared/components/auth/MavenPersonaSelector.jsx`, `RegisterView.jsx` across `portal`, `tunestream`, `syncmavens`, `ReachoutLandingView.jsx` across `portal`, `tunestream`)**:
+  - Validated pending persona from `?persona=`, `?role=`, or `localStorage.getItem('tunemavens_pending_persona')` against `TUNEMAVENS_PERSONAS` (falling back to `'creator'`) and initialized `portal` to `'music'`.
+  - Rendered `<optgroup label="Creative & Media (TuneMavens)">` with `TUNEMAVENS_PERSONAS` and `<option value="guide_me">✦ Guide me — Let Maven AI recommend my persona</option>` (flat monochrome glyph) plus the Maven AI Guide panel (`<Sparkles size={13} />`, `guided_onboarding` context, `Ask Maven` / `Detect` button calling `POST /api/ai/detect-personas`).
+  - Added `sanitizeRolesForSubmit` guard so `'guide_me'` is never stored or submitted to `/api/auth/register`.
+- **Dashboard Switchers & Post-Onboarding AI (`apps/*/src/App.jsx`)**:
+  - Scoped admin switcher options to TuneMavens creative personas (plus `admin`), preserved `onboardedRoles` for non-admin SSO users, and updated post-onboarding AI detection hints and `scope: 'tunemavens'` calls.
+- **Backend Scoping & Defaults (`backend/routes/personas.py`, `backend/routes/ai.py`, `backend/routes/auth_router.py`, `backend/models.py`, `backend/schemas.py`, `backend/server.py`)**:
+  - Added `GET /api/personas` (`backend/routes/personas.py`) defaulting to `side="creative"` (with `include_business=true` / `side="business"` overrides).
+  - Updated `User`, `UserPublic`, `UserResponse`, `RegisterRequest`, and `POST /api/auth/register` to default `portal="music"` and `persona="creator"` / `role="creator"`, stripping `"guide_me"` and `"admin"`.
+  - Scoped `POST /api/ai/detect-personas` (`scope: str = "tunemavens"`) to `TUNEMAVENS_CREATIVE_ROLES` when `scope != "all"`, excluding Intermaven-only business roles and `"admin"`.

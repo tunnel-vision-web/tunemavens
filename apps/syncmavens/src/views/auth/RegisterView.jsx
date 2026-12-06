@@ -1,27 +1,37 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { RiRefreshFill, RiCloseLine, RiCompass3Line, RiMusicFill } from 'react-icons/ri'
+import { RiCloseLine } from 'react-icons/ri'
 import { authApi, tokenStore } from '../../lib/api.js'
 import { reconcileUserApps } from '../../lib/activatedApps.js'
 import smLogo from '../../assets/syncmavens-logo.png'
+import { TUNEMAVENS_PERSONAS, getPersonaMeta, normalizeClientRole } from '../../data/personasCatalog.js'
+import MavenPersonaSelector, { resolvePendingPersona, sanitizeRolesForSubmit } from '../../../../../shared/components/auth/MavenPersonaSelector.jsx'
 
 export default function RegisterView({ onLogin, onClose }) {
   const navigate = useNavigate();
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
-  const paramRole = searchParams.get('role');
+  const paramRole = searchParams.get('persona') || searchParams.get('role');
   
+  const initialPendingPersona = resolvePendingPersona(location.search, 'creator');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState(paramRole === 'supervisor' ? 'supervisor' : 'creator');
+  const [role, setRole] = useState(initialPendingPersona);
+  const [portal, setPortal] = useState(getPersonaMeta(initialPendingPersona).portal || 'music');
+  const [selectedRoles, setSelectedRoles] = useState([initialPendingPersona]);
   const [agreedLegal, setAgreedLegal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    if (paramRole === 'supervisor' || paramRole === 'creator') {
-      setRole(paramRole);
+    if (paramRole) {
+      const norm = normalizeClientRole(paramRole);
+      if (TUNEMAVENS_PERSONAS.some((p) => p.key === norm)) {
+        setRole(norm);
+        setPortal(getPersonaMeta(norm).portal || 'music');
+        setSelectedRoles([norm]);
+      }
     }
   }, [paramRole]);
 
@@ -48,14 +58,22 @@ export default function RegisterView({ onLogin, onClose }) {
     }
     setSubmitting(true);
     try {
+      const { persona: resolvedPrimaryPersona, roles: resolvedRoles } = sanitizeRolesForSubmit(
+        selectedRoles,
+        role,
+        'creator'
+      );
       const { user, access_token } = await authApi.register({
         email,
         password,
         name: name || (email.split('@')[0] || 'Sync User').replace(/^\w/, c => c.toUpperCase()),
-        role,
+        persona: resolvedPrimaryPersona,
+        role: resolvedPrimaryPersona,
+        roles: resolvedRoles,
+        portal: portal || 'music',
       });
       if (access_token) tokenStore.set(access_token);
-      user.role = role;
+      user.role = resolvedPrimaryPersona;
       onLogin(reconcileUserApps(user));
       navigate('/dashboard');
     } catch (err) {
@@ -104,23 +122,17 @@ export default function RegisterView({ onLogin, onClose }) {
         <p style={{ fontSize: '12px', color: 'var(--mu, #94a3b8)', textAlign: 'center', margin: 0 }}>Register and match your audio with dynamic briefs</p>
       </div>
 
-      {/* Role Selector */}
-      <div className="role-scenario-toggle" title="Select your account role in SyncMavens">
-        <button
-          type="button"
-          className={`role-scenario-btn ${role === 'supervisor' ? 'active' : ''}`}
-          onClick={() => setRole('supervisor')}
-        >
-          <RiCompass3Line size={13} /> Music Supervisor
-        </button>
-        <button
-          type="button"
-          className={`role-scenario-btn ${role === 'creator' ? 'active' : ''}`}
-          onClick={() => setRole('creator')}
-        >
-          <RiMusicFill size={13} /> Creator / Artist
-        </button>
-      </div>
+      {/* Persona Selector & Maven AI Guide */}
+      <MavenPersonaSelector
+        persona={role}
+        selectedRoles={selectedRoles}
+        onSelectChange={(nextPersona, nextPortal) => {
+          setRole(nextPersona);
+          setPortal(nextPortal || 'music');
+        }}
+        onRolesChange={setSelectedRoles}
+        compact
+      />
 
       <form onSubmit={handleSubmit}>
         <div className="form-group" style={{ marginBottom: '12px', textAlign: 'left' }}>

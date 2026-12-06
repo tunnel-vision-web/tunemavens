@@ -346,11 +346,15 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
     return out;
   }, [sessionUser?.roles, sessionUser?.role]);
 
-  // Rule 1: Admin can switch between any role.
-  // Rule 2: Multi-role non-admin users can ONLY switch between roles they have onboarded for.
+  const TUNEMAVENS_ADMIN_SWITCH_KEYS = new Set([
+    'admin', 'creator', 'podcaster', 'label', 'dj', 'supervisor', 'media_house', 'consumer',
+  ]);
+
+  // Rule 1: Admin can switch between TuneMavens creative personas (plus admin).
+  // Rule 2: Multi-role non-admin users can ONLY switch between roles they have onboarded for (preserves Intermaven SSO roles).
   // Single-role non-admin users do not see the role switcher at all.
   const visibleSwitchRoles = useMemo(() => {
-    if (isAdminUser) return PERSONA_ROLES;
+    if (isAdminUser) return PERSONA_ROLES.filter((r) => TUNEMAVENS_ADMIN_SWITCH_KEYS.has(r.id));
     return PERSONA_ROLES.filter((r) => r.id !== 'admin' && onboardedRoles.includes(r.id));
   }, [isAdminUser, onboardedRoles]);
 
@@ -1302,14 +1306,14 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
                     {aiPersonaOpen && (
                       <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                         <div style={{ fontSize: '11px', color: '#94a3b8' }}>
-                          Tell Maven AI what else you do (e.g. "I also run a record label and refer creators"):
+                          Tell Maven AI what else you do (e.g. "I DJ club nights, run a record label, and host a podcast"):
                         </div>
                         <div style={{ display: 'flex', gap: '6px' }}>
                           <input
                             type="text"
                             value={aiPersonaPrompt}
                             onChange={(e) => setAiPersonaPrompt(e.target.value)}
-                            placeholder="Describe your other role..."
+                            placeholder="e.g. creator, dj, label, podcaster, supervisor..."
                             style={{
                               flex: 1,
                               background: '#0f172a',
@@ -1334,6 +1338,7 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
                                   biography: sessionUser?.bio || '',
                                   current_roles: onboardedRoles,
                                   context: 'post_onboarding',
+                                  scope: 'tunemavens',
                                 });
                                 const next = Array.isArray(res?.new_suggestions) ? res.new_suggestions : [];
                                 setAiPersonaSuggestions(next);

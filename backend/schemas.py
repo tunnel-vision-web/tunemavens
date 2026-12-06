@@ -15,7 +15,7 @@ class UserResponse(BaseModel):
     plan: Optional[str] = "starter"
     credits: int = 0
     apps: List[str] = Field(default_factory=list)
-    portal: Optional[str] = "artists"
+    portal: Optional[str] = "music"
     brand_name: Optional[str] = ""
     artist_name: Optional[str] = ""
     stage_name: Optional[str] = ""

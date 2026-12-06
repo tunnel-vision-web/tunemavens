@@ -201,7 +201,7 @@
               window.location.replace('/#/dashboard?role=corporate' + (s ? '&' + s.replace(/^\?/, '') : ''));
             } else if (p.startsWith('/for/vc') || p.startsWith('/for-vc') || p.startsWith('/for-investors')) {
               window.location.replace('/#/dashboard?role=vc' + (s ? '&' + s.replace(/^\?/, '') : ''));
-            } else if (p.startsWith('/epk') || p.startsWith('/stream') || p.startsWith('/tools') || p.startsWith('/apps') || p.startsWith('/native-apps') || p.startsWith('/pricing') || p.startsWith('/affiliates') || p.startsWith('/about') || p.startsWith('/support') || p.startsWith('/help') || p.startsWith('/login') || p.startsWith('/register')) {
+            } else if (p.startsWith('/epk') || p.startsWith('/stream') || p.startsWith('/tools') || p.startsWith('/apps') || p.startsWith('/native-apps') || p.startsWith('/pricing') || p.startsWith('/affiliates') || p.startsWith('/about') || p.startsWith('/careers') || p.startsWith('/auth') || p.startsWith('/support') || p.startsWith('/help') || p.startsWith('/login') || p.startsWith('/register')) {
               window.location.replace('/#' + p + s);
             }
           }
@@ -311,6 +311,24 @@
       </div>
     </div>
     <script src="/js/localization.js?v=50"></script>
+    <script>
+      // Auto-recover once if a stale cached index.html references an old hashed module bundle
+      window.addEventListener('error', function (e) {
+        var target = e && e.target;
+        if (target && target.tagName === 'SCRIPT' && target.type === 'module') {
+          if (!sessionStorage.getItem('tm_chunk_reload')) {
+            sessionStorage.setItem('tm_chunk_reload', '1');
+            if ('caches' in window) {
+              caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+              }).finally(function () { window.location.reload(); });
+            } else {
+              window.location.reload();
+            }
+          }
+        }
+      }, true);
+    </script>
     <script type="module" src="/src/main.jsx"></script>
     <script>
       if ('serviceWorker' in navigator && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {

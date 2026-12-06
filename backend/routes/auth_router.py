@@ -111,16 +111,11 @@ def _to_public(user: dict) -> UserPublic:
         or str(admin_role).lower() in admin_roles_set
         or any(str(r).lower() in admin_roles_set or str(r).lower() == "admin" for r in roles_arr)
     )
-    role_to_portal = {
-        "creator": "artists",
-        "producer": "producers",
-        "dj": "djs",
-        "label": "labels",
-        "supervisor": "producers",
-        "studio": "producers",
-        "admin": "global",
-    }
-    resolved_portal = user.get("portal") or role_to_portal.get(str(role).lower(), "artists")
+    resolved_portal = user.get("portal") or (
+        "business"
+        if str(role).lower() in {"founder", "merchant", "agency", "corporate", "investor", "affiliate"}
+        else "music"
+    )
 
     return UserPublic(
         id=str(user["_id"]),
@@ -129,6 +124,7 @@ def _to_public(user: dict) -> UserPublic:
         first_name=fn,
         last_name=ln,
         phone=user.get("phone") or "",
+        persona=user.get("persona") or role,
         role=role,
         roles=roles_arr,
         admin_role=admin_role,
@@ -173,19 +169,24 @@ def register(
     if db.users.find_one({"email": payload.email}):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
 
+    resolved_portal = (getattr(payload, "portal", None) or "music").strip().lower() or "music"
+    default_persona = "founder" if resolved_portal == "business" else "creator"
+
     roles_list = []
     if payload.roles:
-        roles_list = [normalize_role(r) for r in payload.roles]
-    elif payload.role:
+        roles_list = [normalize_role(r) for r in payload.roles if str(r).strip().lower() != "guide_me"]
+    elif getattr(payload, "persona", None) and str(payload.persona).strip().lower() != "guide_me":
+        roles_list = [normalize_role(payload.persona)]
+    elif payload.role and str(payload.role).strip().lower() != "guide_me":
         roles_list = [normalize_role(payload.role)]
     
     # Block public registration from granting admin role
-    roles_list = [r for r in roles_list if r != "admin"]
+    roles_list = [r for r in roles_list if r not in ("admin", "super_admin", "guide_me")]
     if not roles_list:
-        roles_list = ["creator"]
+        roles_list = [default_persona]
 
     primary_role = roles_list[0]
-    default_apps = DEFAULT_APPS_BY_ROLE.get(primary_role, DEFAULT_APPS_BY_ROLE["creator"])
+    default_apps = DEFAULT_APPS_BY_ROLE.get(primary_role, DEFAULT_APPS_BY_ROLE.get(default_persona, DEFAULT_APPS_BY_ROLE["creator"]))
 
     # Resolve affiliate / Smart CRM reachout attribution from payload or 90-day tracking cookies
     resolved_ref = (payload.ref_code or request.cookies.get("tm_aff_ref") or "").strip().upper() or None
@@ -195,8 +196,10 @@ def register(
         email=payload.email,
         password_hash=hash_password(payload.password),
         name=payload.name,
+        persona=primary_role,
         role=primary_role,
         roles=roles_list,
+        portal=resolved_portal,
         pro_verified=False,
         plan="starter",
         brand_name=payload.brand_name,

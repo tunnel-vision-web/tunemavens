@@ -34,6 +34,7 @@ from routes.communications_router import router as communications_router
 from routes.bugs_router import router as bugs_router
 from routes.marketplace import router as marketplace_router
 from routes.ai import router as ai_router
+from routes.personas import router as personas_router
 from routes.careers import router as careers_router
 from routes.admin_router import seed_domain_mappings_if_empty
 
@@ -235,6 +236,7 @@ app.include_router(playlists_router)
 app.include_router(bugs_router)
 app.include_router(marketplace_router)
 app.include_router(ai_router)
+app.include_router(personas_router)
 app.include_router(careers_router)
 app.include_router(admin_console_router)
 app.include_router(mother_cms_router)

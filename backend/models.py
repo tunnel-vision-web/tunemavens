@@ -63,10 +63,11 @@ class User(BaseDocument):
     phone: Optional[str] = ""
     role: str = "creator"  # creator | consumer | label | dj | studio | corporate | media_house | admin
     roles: List[str] = Field(default_factory=lambda: ["creator"])
+    persona: Optional[str] = "creator"
     admin_role: Optional[str] = ""
     is_admin: bool = False
     suspended: bool = False
-    portal: Optional[str] = "artists"
+    portal: Optional[str] = "music"
     pro_verified: bool = False
     plan: str = "starter"  # starter | professional | business | enterprise | free | creator | pro
     credits: int = 0
@@ -98,10 +99,11 @@ class UserPublic(BaseModel):
     phone: Optional[str] = ""
     role: str = "creator"
     roles: List[str] = Field(default_factory=lambda: ["creator"])
+    persona: Optional[str] = "creator"
     admin_role: Optional[str] = ""
     is_admin: Optional[bool] = False
     suspended: Optional[bool] = False
-    portal: Optional[str] = "artists"
+    portal: Optional[str] = "music"
     pro_verified: bool = False
     plan: str = "starter"
     credits: int = 0
@@ -125,8 +127,10 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
     name: Optional[str] = None
+    persona: Optional[str] = "creator"
     role: Optional[str] = "creator"
     roles: Optional[List[str]] = None
+    portal: Optional[str] = "music"
     brand_name: Optional[str] = None
     country: Optional[str] = None
     signup_page: Optional[str] = None
