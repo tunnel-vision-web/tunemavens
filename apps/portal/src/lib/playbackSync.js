@@ -44,11 +44,35 @@ export function initPlaybackSync({ isBackend = false, onStopRemotePlayback = nul
   };
   window.addEventListener('storage', handleStorage);
 
-  // Cross-origin heartbeat / active session sync
-  const pollTimer = setInterval(() => {
+  // Cross-origin heartbeat / active session sync with visibility gating & failure backoff
+  let pollTimer = null;
+  let consecutiveFailures = 0;
+  let isDisposed = false;
+
+  const scheduleNextPoll = () => {
+    if (isDisposed) return;
+    if (pollTimer) clearTimeout(pollTimer);
+    if (consecutiveFailures >= 3) {
+      // Pause remote polling after repeated failures; resumes on tab focus/visibility
+      return;
+    }
+    const delay = consecutiveFailures === 0 ? 5000 : Math.min(60000, 15000 * Math.pow(2, consecutiveFailures - 1));
+    pollTimer = setTimeout(runPoll, delay);
+  };
+
+  const runPoll = () => {
+    if (isDisposed) return;
+    if (document.visibilityState !== 'visible' || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      scheduleNextPoll();
+      return;
+    }
     fetch(`${apiBase}/api/stream/active-playback`)
-      .then(r => r.ok ? r.json() : null)
-      .then(session => {
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      })
+      .then((session) => {
+        consecutiveFailures = 0;
         if (session && session.status === 'playing' && session.instance_id && session.instance_id !== instanceId) {
           const sessionTs = (session.timestamp || 0) * 1000;
           if (sessionTs > lastKnownRemoteTimestamp) {
@@ -59,12 +83,31 @@ export function initPlaybackSync({ isBackend = false, onStopRemotePlayback = nul
           }
         }
       })
-      .catch(() => {});
-  }, 2000);
+      .catch(() => {
+        consecutiveFailures += 1;
+      })
+      .finally(() => {
+        scheduleNextPoll();
+      });
+  };
+
+  const handleVisibilityOrFocus = () => {
+    if (!isDisposed && document.visibilityState === 'visible' && consecutiveFailures >= 3) {
+      consecutiveFailures = 0;
+      scheduleNextPoll();
+    }
+  };
+  document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+  window.addEventListener('focus', handleVisibilityOrFocus);
+
+  scheduleNextPoll();
 
   return () => {
+    isDisposed = true;
     window.removeEventListener('storage', handleStorage);
-    clearInterval(pollTimer);
+    document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.removeEventListener('focus', handleVisibilityOrFocus);
+    if (pollTimer) clearTimeout(pollTimer);
   };
 }
 
