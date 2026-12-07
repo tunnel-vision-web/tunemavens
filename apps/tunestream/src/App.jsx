@@ -61,6 +61,7 @@ import TuneLedgerSplitCascadePanel from './components/splits/TuneLedgerSplitCasc
 import SupportTicketsPanel from './components/community/SupportTicketsPanel.jsx';
 import LegalPoliciesView from './views/landing/LegalPoliciesView.jsx';
 import ReachoutLandingView from './views/landing/ReachoutLandingView.jsx';
+import DiscographyView from './views/catalog/DiscographyView.jsx';
 import { authApi, tokenStore, getIntermavenApiBase } from './lib/api.js';
 import TuneCompanionApp from './components/companion/TuneCompanionApp.jsx';
 import MyContractsPanel from './components/contracts/MyContractsPanel.jsx';
@@ -521,6 +522,65 @@ function AppContent() {
   const isAuthModalActive = location.pathname === '/login' || location.pathname === '/register';
   const backgroundLocation = isAuthModalActive ? { pathname: lastNonAuthPath } : location;
 
+  // Global Guest & Fan Direct Tipping Modal (works without signing up)
+  const [guestTipTrack, setGuestTipTrack] = useState(null);
+  const [guestTipAmount, setGuestTipAmount] = useState(50);
+  const [guestTipMethod, setGuestTipMethod] = useState('mpesa');
+  const [guestTipPhone, setGuestTipPhone] = useState('');
+  const [guestTipName, setGuestTipName] = useState('');
+  const [guestTipSubmitting, setGuestTipSubmitting] = useState(false);
+  const [guestTipSuccess, setGuestTipSuccess] = useState(null);
+  const [guestTipError, setGuestTipError] = useState('');
+
+  useEffect(() => {
+    const onQuickTip = (ev) => {
+      const tr = ev?.detail?.track || globalTrack;
+      if (!tr) return;
+      setGuestTipTrack(tr);
+      setGuestTipSuccess(null);
+      setGuestTipError('');
+    };
+    window.addEventListener('tunestreamQuickTip', onQuickTip);
+    return () => window.removeEventListener('tunestreamQuickTip', onQuickTip);
+  }, [globalTrack]);
+
+  const handleGuestTipSubmit = async (e) => {
+    e.preventDefault();
+    if (!guestTipTrack) return;
+    setGuestTipSubmitting(true);
+    setGuestTipError('');
+    try {
+      const apiBase = getApiBase();
+      const tok = tokenStore?.get?.();
+      const res = await fetch(`${apiBase}/api/stream/tip`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(tok ? { Authorization: `Bearer ${tok}` } : {}),
+        },
+        body: JSON.stringify({
+          creator_id: guestTipTrack.artist || 'Ndufo',
+          amount_credits: Math.max(50, Number(guestTipAmount) || 50),
+          currency: 'KES',
+          payment_method: sessionUser && guestTipMethod === 'credits' ? 'credits' : guestTipMethod,
+          track_id: String(guestTipTrack.isrc || guestTipTrack.id || 'track'),
+          fan_name: guestTipName || sessionUser?.name || 'TuneStream Listener',
+          phone_number: guestTipPhone || undefined,
+          message: 'Direct listener tip (no sign-up required)',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || 'Tip could not be processed.');
+      }
+      setGuestTipSuccess(data.message || `Sent ${guestTipAmount} KSh/Credits tip to ${guestTipTrack.artist}!`);
+    } catch (err) {
+      setGuestTipError(err.message || 'Unable to send tip.');
+    } finally {
+      setGuestTipSubmitting(false);
+    }
+  };
+
   const handleBackdropClose = (e) => {
     if (e.target.className && e.target.className.includes('auth-modal-overlay-wrapper')) {
       if (window.history.state && window.history.state.idx > 0) {
@@ -582,6 +642,28 @@ function AppContent() {
           <Route path="/dashboard" element={<PlayerDashboard sessionUser={sessionUser} onPlayGlobalTrack={handlePlayGlobalTrack} initialTab="home" onLogout={handleLogout} />} />
           <Route path="/epk/:username" element={<CreatorEpkView sessionUser={sessionUser} />} />
           <Route path="/epk" element={<CreatorEpkView sessionUser={sessionUser} />} />
+          <Route
+            path="/discography/:albumId"
+            element={
+              <DiscographyView
+                sessionUser={sessionUser}
+                onPlayTrack={handlePlayGlobalTrack}
+                currentTrack={currentTrack}
+                isPlaying={isPlaying}
+              />
+            }
+          />
+          <Route
+            path="/album/:albumId"
+            element={
+              <DiscographyView
+                sessionUser={sessionUser}
+                onPlayTrack={handlePlayGlobalTrack}
+                currentTrack={currentTrack}
+                isPlaying={isPlaying}
+              />
+            }
+          />
           <Route path="/privacy" element={<LegalPoliciesWrapper defaultPolicy="privacy" sessionUser={sessionUser} onLogout={handleLogout} />} />
           <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
           <Route path="/terms" element={<LegalPoliciesWrapper defaultPolicy="terms" sessionUser={sessionUser} onLogout={handleLogout} />} />
@@ -703,6 +785,128 @@ function AppContent() {
             setShowIntroPill(false);
           }}
         />
+      )}
+
+      {/* Global Direct Tipping Modal (No Sign-Up Required) */}
+      {guestTipTrack && (
+        <div
+          data-testid="guest-tip-modal"
+          onClick={() => setGuestTipTrack(null)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(6, 8, 19, 0.84)',
+            backdropFilter: 'blur(8px)',
+            zIndex: 12000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: '#0c0f20',
+              border: '1px solid rgba(16, 185, 129, 0.4)',
+              borderRadius: '4px',
+              padding: '24px',
+              maxWidth: '420px',
+              width: '100%',
+              color: '#f8fafc',
+              boxShadow: '0 24px 48px rgba(0,0,0,0.65)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: '#10b981' }}>
+                Direct Creator Tip (No Sign-Up Needed)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setGuestTipTrack(null)}
+                style={{ background: 'transparent', border: 'none', color: '#94a3b8', fontSize: '18px', cursor: 'pointer' }}
+              >
+                ✕
+              </button>
+            </div>
+            <p style={{ fontSize: '13px', color: '#94a3b8', margin: '0 0 14px', lineHeight: 1.5 }}>
+              Tipping <strong style={{ color: '#f8fafc' }}>{guestTipTrack.artist}</strong> for{' '}
+              <strong style={{ color: '#22d3ee' }}>{guestTipTrack.title}</strong>. 95% routes directly to the creator&apos;s split ledger.
+            </p>
+            {guestTipSuccess ? (
+              <div data-testid="guest-tip-success" style={{ padding: '14px', borderRadius: '4px', background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.35)', color: '#10b981', fontSize: '13px', fontWeight: 700, marginBottom: '12px' }}>
+                {guestTipSuccess}
+              </div>
+            ) : (
+              <form onSubmit={handleGuestTipSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
+                  {[50, 100, 250, 500].map((amt) => (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() => setGuestTipAmount(amt)}
+                      style={{
+                        padding: '8px 4px',
+                        borderRadius: '3px',
+                        border: guestTipAmount === amt ? '1px solid #10b981' : '1px solid rgba(255,255,255,0.12)',
+                        background: guestTipAmount === amt ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.04)',
+                        color: '#f8fafc',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      KSh {amt}
+                    </button>
+                  ))}
+                </div>
+                <select
+                  value={guestTipMethod}
+                  onChange={(e) => setGuestTipMethod(e.target.value)}
+                  style={{ background: '#060813', border: '1px solid rgba(255,255,255,0.12)', color: '#f8fafc', padding: '9px 12px', borderRadius: '4px', fontSize: '13px' }}
+                >
+                  <option value="mpesa">M-Pesa STK Push (Guest / Instant)</option>
+                  <option value="card">Card / Apple Pay (Guest)</option>
+                  {sessionUser && <option value="credits">TM Credits Balance</option>}
+                </select>
+                {guestTipMethod === 'mpesa' && (
+                  <input
+                    type="tel"
+                    placeholder="M-Pesa Phone (e.g. 2547XXXXXXXX)"
+                    value={guestTipPhone}
+                    onChange={(e) => setGuestTipPhone(e.target.value)}
+                    style={{ background: '#060813', border: '1px solid rgba(255,255,255,0.12)', color: '#f8fafc', padding: '9px 12px', borderRadius: '4px', fontSize: '13px' }}
+                  />
+                )}
+                <input
+                  type="text"
+                  placeholder="Your Name (Optional)"
+                  value={guestTipName}
+                  onChange={(e) => setGuestTipName(e.target.value)}
+                  style={{ background: '#060813', border: '1px solid rgba(255,255,255,0.12)', color: '#f8fafc', padding: '9px 12px', borderRadius: '4px', fontSize: '13px' }}
+                />
+                {guestTipError && <div style={{ color: '#f87171', fontSize: '12px' }}>{guestTipError}</div>}
+                <button
+                  type="submit"
+                  disabled={guestTipSubmitting}
+                  data-testid="guest-tip-submit-btn"
+                  style={{
+                    background: '#10b981',
+                    color: '#060813',
+                    border: 'none',
+                    borderRadius: '4px',
+                    padding: '10px',
+                    fontSize: '13.5px',
+                    fontWeight: 800,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {guestTipSubmitting ? 'Processing Tip...' : `Send KSh ${guestTipAmount} Tip Now`}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Zero Subscription Credit Reload Modal */}
@@ -3202,7 +3406,21 @@ function TuneStreamExplorePanel({
                     </span>
                     <span className="track-artist">{track.artist}</span>
                   </div>
-                  <div data-no-i18n="true" className="track-album" style={{ color: '#64748b' }}>{track.album || track.release}</div>
+                  <div
+                    data-no-i18n="true"
+                    className="track-album"
+                    onClick={(e) => {
+                      const colName = track.album || track.release;
+                      if (colName) {
+                        e.stopPropagation();
+                        navigate(`/discography/${encodeURIComponent(colName)}`);
+                      }
+                    }}
+                    title="Open Official Discography Page"
+                    style={{ color: '#22d3ee', cursor: 'pointer', textDecoration: 'underline', textDecorationColor: 'rgba(34,211,238,0.35)' }}
+                  >
+                    {track.album || track.release}
+                  </div>
                   <div style={{ width: '90px', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3px' }}>
                     {isExplicit(track) && (
                       <span style={{
@@ -4685,12 +4903,13 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
     }
   }, [volume]);
 
-  const handleTipArtist = async () => {
-    if (!currentTrack) return;
+  const handleTipArtist = async (trackOverride) => {
+    const target = trackOverride || currentTrack;
+    if (!target) return;
     const tipAmount = 10; // 10 credits = KSh 50+ / USD $1+ (platform minimum starting tip)
     const isCreditExempt = userRole === 'vc' || userRole === 'investor' || userRole === 'admin' || userRole === 'supervisor';
-    if (!isCreditExempt && userCredits < tipAmount) {
-      setIsCreditReloadOpen(true);
+    if (!sessionUser || (!isCreditExempt && userCredits < tipAmount)) {
+      window.dispatchEvent(new CustomEvent('tunestreamQuickTip', { detail: { track: target } }));
       return;
     }
 

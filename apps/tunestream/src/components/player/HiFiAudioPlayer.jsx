@@ -1079,17 +1079,13 @@ export default function HiFiAudioPlayer({
                       type="button"
                       data-testid="player-tip-btn"
                       onClick={() => {
-                        if (!isRegistered) {
-                          triggerSignUpFlow();
-                          return;
-                        }
                         if (typeof onTipArtist === 'function') {
                           onTipArtist(currentTrack);
                         } else {
                           window.dispatchEvent(new CustomEvent('tunestreamQuickTip', { detail: { track: currentTrack } }));
                         }
                       }}
-                      title="Tip this artist directly (Starts at KSh 50+ / USD $1+)"
+                      title="Tip this artist directly (No sign-up required · Starts at KSh 50+ / USD $1+)"
                       style={{
                         background: 'rgba(236, 72, 153, 0.15)',
                         border: '1px solid rgba(236, 72, 153, 0.45)',

@@ -522,6 +522,39 @@ export default function NativeAppLandingView({
   const [djMixes, setDjMixes] = useState([]);
   const [activePodcasterEpkShow, setActivePodcasterEpkShow] = useState(null);
   const [exploreSearch, setExploreSearch] = useState('');
+  const [heroSearchQuery, setHeroSearchQuery] = useState('');
+  const [heroSearchFocused, setHeroSearchFocused] = useState(false);
+
+  const heroSearchResults = React.useMemo(() => {
+    const q = heroSearchQuery.trim().toLowerCase();
+    if (!q) return { albums: [], tracks: [], artists: [] };
+    const matchedAlbums = (albums || []).filter((a) =>
+      String(a.title || '').toLowerCase().includes(q) ||
+      String(a.artist || '').toLowerCase().includes(q) ||
+      String(a.genre || '').toLowerCase().includes(q) ||
+      String(a.type || '').toLowerCase().includes(q)
+    ).slice(0, 4);
+    const matchedTracks = (tracks || []).filter((t) =>
+      String(t.title || '').toLowerCase().includes(q) ||
+      String(t.artist || '').toLowerCase().includes(q) ||
+      String(t.genre || '').toLowerCase().includes(q) ||
+      String(t.album || t.release || '').toLowerCase().includes(q)
+    ).slice(0, 5);
+    const matchedArtists = (artists || []).filter((art) =>
+      String(art.name || '').toLowerCase().includes(q) ||
+      String(art.genre || '').toLowerCase().includes(q) ||
+      String(art.location || '').toLowerCase().includes(q)
+    ).slice(0, 4);
+    return { albums: matchedAlbums, tracks: matchedTracks, artists: matchedArtists };
+  }, [heroSearchQuery, albums, tracks, artists]);
+
+  const handleHeroSearchSubmit = (e) => {
+    e.preventDefault();
+    const q = heroSearchQuery.trim();
+    if (!q) return;
+    setExploreSearch(q);
+    navigate(`/?view=explore&q=${encodeURIComponent(q)}`);
+  };
   const [exploreFilter, setExploreFilter] = useState(() => {
     const f = searchParams.get('filter');
     return (f && ['all', 'creators', 'singles', 'albums', 'dj-mixes', 'playlists'].includes(f)) ? f : 'all';
@@ -900,7 +933,7 @@ export default function NativeAppLandingView({
                     {slide.sub}
                   </p>
 
-                  <div className={`hb hbtns ${slideState}`}>
+                  <div className={`hb hbtns ${slideState}`} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
                     <button
                       type="button"
                       onClick={() => setIsNativeAppOpen(true)}
@@ -916,6 +949,162 @@ export default function NativeAppLandingView({
                     >
                       View Plans
                     </a>
+                    {currentSlide === 0 && (
+                      <div
+                        style={{ position: 'relative', flex: '1 1 280px', maxWidth: '400px' }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <form
+                          onSubmit={handleHeroSearchSubmit}
+                          data-testid="hero-catalogue-search-form"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            background: 'rgba(6, 8, 19, 0.88)',
+                            border: '1px solid rgba(34, 211, 238, 0.45)',
+                            borderRadius: '4px',
+                            padding: '4px 6px 4px 12px',
+                            gap: '8px',
+                            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.45)',
+                          }}
+                        >
+                          <input
+                            type="search"
+                            value={heroSearchQuery}
+                            onFocus={() => setHeroSearchFocused(true)}
+                            onBlur={() => setTimeout(() => setHeroSearchFocused(false), 180)}
+                            onChange={(e) => setHeroSearchQuery(e.target.value)}
+                            placeholder="I am looking for..."
+                            aria-label="I am looking for"
+                            data-testid="hero-catalogue-search-input"
+                            style={{
+                              flex: 1,
+                              minWidth: 0,
+                              background: 'transparent',
+                              border: 'none',
+                              outline: 'none',
+                              color: '#f8fafc',
+                              fontSize: '13.5px',
+                              fontFamily: 'inherit',
+                            }}
+                          />
+                          <button
+                            type="submit"
+                            data-testid="hero-catalogue-search-btn"
+                            style={{
+                              background: '#22d3ee',
+                              color: '#060813',
+                              border: 'none',
+                              borderRadius: '3px',
+                              padding: '7px 14px',
+                              fontSize: '12.5px',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            Search Catalogue
+                          </button>
+                        </form>
+                        {heroSearchFocused && heroSearchQuery.trim() && (
+                          <div
+                            data-testid="hero-catalogue-search-results"
+                            style={{
+                              position: 'absolute',
+                              top: 'calc(100% + 6px)',
+                              left: 0,
+                              right: 0,
+                              background: '#0c0f20',
+                              border: '1px solid rgba(34, 211, 238, 0.35)',
+                              borderRadius: '4px',
+                              padding: '10px',
+                              zIndex: 50,
+                              maxHeight: '320px',
+                              overflowY: 'auto',
+                              boxShadow: '0 18px 40px rgba(0,0,0,0.75)',
+                              textAlign: 'left',
+                            }}
+                          >
+                            {heroSearchResults.albums.length === 0 &&
+                            heroSearchResults.tracks.length === 0 &&
+                            heroSearchResults.artists.length === 0 ? (
+                              <div style={{ fontSize: '12.5px', color: '#94a3b8', padding: '6px' }}>
+                                No matches in catalogue for &ldquo;{heroSearchQuery}&rdquo;.
+                              </div>
+                            ) : (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                {heroSearchResults.albums.map((alb) => (
+                                  <button
+                                    key={`alb-${alb.id}`}
+                                    type="button"
+                                    onMouseDown={() => navigate(`/discography/${encodeURIComponent(alb.id || alb.title)}`)}
+                                    style={{
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      background: 'rgba(255,255,255,0.04)',
+                                      border: '1px solid rgba(255,255,255,0.08)',
+                                      borderRadius: '3px',
+                                      padding: '7px 10px',
+                                      color: '#f8fafc',
+                                      cursor: 'pointer',
+                                      fontSize: '12.5px',
+                                    }}
+                                  >
+                                    <span><strong>{alb.title}</strong> · {alb.artist || 'Album'}</span>
+                                    <span style={{ color: '#22d3ee', fontSize: '11px', fontWeight: 700 }}>Discography →</span>
+                                  </button>
+                                ))}
+                                {heroSearchResults.tracks.map((tr) => (
+                                  <button
+                                    key={`trk-${tr.id}`}
+                                    type="button"
+                                    onMouseDown={() => handlePlayTrackDirect(tr)}
+                                    style={{
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      background: 'rgba(255,255,255,0.03)',
+                                      border: '1px solid rgba(255,255,255,0.06)',
+                                      borderRadius: '3px',
+                                      padding: '7px 10px',
+                                      color: '#cbd5e1',
+                                      cursor: 'pointer',
+                                      fontSize: '12.5px',
+                                    }}
+                                  >
+                                    <span>▶ {tr.title} · {tr.artist}</span>
+                                    <span style={{ color: '#10b981', fontSize: '11px', fontWeight: 700 }}>Play</span>
+                                  </button>
+                                ))}
+                                {heroSearchResults.artists.map((art) => (
+                                  <button
+                                    key={`art-${art.id}`}
+                                    type="button"
+                                    onMouseDown={() => navigate(`/epk/${encodeURIComponent(art.subdomain || art.id)}`)}
+                                    style={{
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      background: 'rgba(255,255,255,0.03)',
+                                      border: '1px solid rgba(255,255,255,0.06)',
+                                      borderRadius: '3px',
+                                      padding: '7px 10px',
+                                      color: '#cbd5e1',
+                                      cursor: 'pointer',
+                                      fontSize: '12.5px',
+                                    }}
+                                  >
+                                    <span>{art.name} · {art.genre}</span>
+                                    <span style={{ color: '#a855f7', fontSize: '11px', fontWeight: 700 }}>EPK →</span>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -2041,6 +2230,17 @@ export default function NativeAppLandingView({
                           style={{ background: '#00f2fe', color: '#050914', border: 'none', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}
                         >
                           ▶ Listen
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/discography/${encodeURIComponent(album.id || album.title)}`);
+                          }}
+                          data-testid={`album-discography-btn-${album.id}`}
+                          style={{ background: 'rgba(34, 211, 238, 0.14)', color: '#22d3ee', border: '1px solid rgba(34, 211, 238, 0.4)', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                        >
+                          Discography
                         </button>
                         <button
                           type="button"

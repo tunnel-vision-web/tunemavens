@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import logging
 import re
 import secrets
+import uuid
 from fastapi import APIRouter, HTTPException, Query, status, Depends
 from pydantic import BaseModel, Field
 
@@ -2024,5 +2025,260 @@ def bulk_ingest_catalog(
         "total_tracks": len(existing_tracks),
         "tracks": existing_tracks,
         "message": f"Successfully bulk-ingested {len(ingested)} tracks."
+    }
+
+
+# ---------------------------------------------------------------------------
+# Discography Collection Pages, Registered-User Comments & Creator Contact
+# ---------------------------------------------------------------------------
+
+def _slugify(text: str) -> str:
+    import re
+    return re.sub(r"[^a-z0-9]+", "-", str(text or "").lower()).strip("-")
+
+
+def _resolve_discography_collection(album_id: str, subdomain: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Find an album/collection by id, slug, or title across creator albums."""
+    target = (album_id or "").strip().lower()
+    if not target:
+        return None
+
+    candidate_subdomains = []
+    if subdomain:
+        candidate_subdomains.append(subdomain.lower().strip())
+    candidate_subdomains.extend(["ndufo", "khalid", "aisha", "brian-omondi"])
+    if db is not None:
+        try:
+            for epk in db.epks.find({}, {"subdomain": 1}).limit(50):
+                sd = (epk.get("subdomain") or "").strip().lower()
+                if sd and sd not in candidate_subdomains:
+                    candidate_subdomains.append(sd)
+        except Exception:
+            pass
+
+    seen = set()
+    for sd in candidate_subdomains:
+        if sd in seen:
+            continue
+        seen.add(sd)
+        try:
+            res = get_catalog_albums(subdomain=sd)
+            for alb in res.get("albums", []):
+                aid = str(alb.get("id") or "").lower()
+                aslug = _slugify(alb.get("title") or "")
+                if target in (aid, aslug) or target == str(alb.get("title") or "").strip().lower():
+                    alb_copy = dict(alb)
+                    alb_copy["subdomain"] = sd
+                    return alb_copy
+        except Exception:
+            continue
+    return None
+
+
+class DiscographyCommentCreate(BaseModel):
+    text: str = Field(..., min_length=1, max_length=1000)
+
+
+class DiscographyContactRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    email: str = Field(..., min_length=3, max_length=200)
+    inquiry_type: Optional[str] = "General"
+    subject: Optional[str] = ""
+    message: str = Field(..., min_length=2, max_length=3000)
+
+
+@router.get("/discography/{album_id}", response_model=Dict[str, Any])
+def get_discography_detail(album_id: str, subdomain: Optional[str] = Query(None)):
+    """Retrieve complete Discography page payload: artwork, liner notes, tracklist, credits, label, publishing, and comment count."""
+    alb = _resolve_discography_collection(album_id, subdomain=subdomain)
+    if not alb:
+        raise HTTPException(status_code=404, detail=f"Discography collection '{album_id}' not found.")
+
+    tracks = alb.get("tracks") or []
+    writers_map: Dict[str, Dict[str, Any]] = {}
+    producers_map: Dict[str, Dict[str, Any]] = {}
+    featured_artists: List[str] = []
+    pros = set()
+    pub_split = None
+    dist_split = None
+    sync_cleared = True
+
+    for t in tracks:
+        for w in (t.get("writers") or []):
+            wname = (w.get("name") or "").strip()
+            if wname:
+                if w.get("pro"):
+                    pros.add(w["pro"])
+                writers_map[wname.lower()] = {
+                    "name": wname,
+                    "pro": w.get("pro") or "MCSK",
+                    "share": w.get("share") or "50",
+                    "role": "Songwriter / Composer",
+                }
+        for p in (t.get("producers") or []):
+            pname = (p.get("name") or "").strip()
+            if pname:
+                producers_map[pname.lower()] = {
+                    "name": pname,
+                    "role": p.get("role") or "Producer",
+                }
+        if t.get("featuredArtist"):
+            for fa in str(t["featuredArtist"]).split(","):
+                c = fa.strip()
+                if c and c not in featured_artists:
+                    featured_artists.append(c)
+        pub_split = pub_split or t.get("publishingSplit")
+        dist_split = dist_split or t.get("distributionSplit") or t.get("split")
+        if t.get("syncCleared") is False:
+            sync_cleared = False
+
+    main_artist_name = (tracks[0].get("artist") if tracks else None) or alb.get("artist") or alb.get("subdomain", "Ndufo").capitalize()
+    epk_doc = db.epks.find_one({"subdomain": alb.get("subdomain")}, {"_id": 0}) if db is not None else None
+    record_label = (
+        alb.get("recordLabel")
+        or (tracks[0].get("recordLabel") if tracks else None)
+        or (epk_doc.get("record_label") if epk_doc else None)
+        or "TuneMavens Sovereign Records"
+    )
+
+    comments_count = 0
+    if db is not None:
+        try:
+            comments_count = db.discography_comments.count_documents({"album_id": str(alb.get("id"))})
+        except Exception:
+            pass
+
+    return {
+        "status": "success",
+        "collection": {
+            **alb,
+            "slug": _slugify(alb.get("title") or alb.get("id")),
+            "description": alb.get("description") or (
+                f"{alb.get('title')} is a {alb.get('year', '2026')} {alb.get('type', 'Album')} by {main_artist_name}, "
+                f"featuring {len(tracks)} mastered tracks in {alb.get('genre', 'Afrobeats')}. "
+                f"Released via {record_label} with transparent split accounting and TuneStream lossless streaming."
+            ),
+            "main_artist": {
+                "name": main_artist_name,
+                "subdomain": alb.get("subdomain") or _slugify(main_artist_name),
+                "bio": (epk_doc.get("bio") if epk_doc else None) or f"{main_artist_name} is a verified TuneMavens creator releasing lossless masters and interactive live sessions.",
+                "location": (epk_doc.get("location") if epk_doc else None) or "Nairobi, Kenya",
+                "epk_url": f"/epk/{alb.get('subdomain') or _slugify(main_artist_name)}",
+            },
+            "collaborators": {
+                "writers": list(writers_map.values()),
+                "producers": list(producers_map.values()),
+                "featured_artists": featured_artists,
+            },
+            "record_label": record_label,
+            "publishing": {
+                "publishing_split": pub_split or "Writer (50%) / Publisher (50%)",
+                "distribution_split": dist_split or "Artist (60%) / Producer (25%) / Label (15%)",
+                "pros": sorted(list(pros)) or ["MCSK", "ASCAP"],
+                "sync_cleared": sync_cleared,
+            },
+            "comments_count": comments_count,
+        },
+    }
+
+
+@router.get("/discography/{album_id}/comments", response_model=Dict[str, Any])
+def list_discography_comments(album_id: str):
+    """List registered-user comments for a discography collection."""
+    if db is None:
+        return {"ok": True, "comments": [], "count": 0}
+    docs = list(
+        db.discography_comments.find({"album_id": str(album_id)}, {"_id": 0})
+        .sort("created_at", -1)
+        .limit(100)
+    )
+    return {"ok": True, "comments": docs, "count": len(docs)}
+
+
+@router.post("/discography/{album_id}/comments", status_code=status.HTTP_201_CREATED, response_model=Dict[str, Any])
+def post_discography_comment(
+    album_id: str,
+    payload: DiscographyCommentCreate,
+    current_user: Optional[dict] = Depends(get_optional_user),
+):
+    """Post a comment on a discography collection. Requires a registered user."""
+    if not current_user:
+        raise HTTPException(status_code=401, detail="Please sign in or register to comment on this release.")
+
+    clean_text = (payload.text or "").strip()
+    if not clean_text:
+        raise HTTPException(status_code=400, detail="Comment text cannot be empty.")
+
+    comment_doc = {
+        "id": f"cmt_{uuid.uuid4().hex[:10]}",
+        "album_id": str(album_id),
+        "user_id": str(current_user.get("_id") or current_user.get("email") or "user"),
+        "user_name": (current_user.get("name") or current_user.get("email", "Member").split("@")[0]).strip(),
+        "user_role": (current_user.get("role") or "listener").strip(),
+        "user_avatar": current_user.get("avatar_url") or None,
+        "text": clean_text,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    if db is not None:
+        db.discography_comments.insert_one(dict(comment_doc))
+    return {"ok": True, "comment": comment_doc}
+
+
+@router.post("/discography/{album_id}/contact", status_code=status.HTTP_201_CREATED, response_model=Dict[str, Any])
+def contact_discography_creator(album_id: str, payload: DiscographyContactRequest):
+    """Send a direct message to the collection's creator and sync the inquiry to Smart CRM."""
+    clean_email = (payload.email or "").strip().lower()
+    if not clean_email or "@" not in clean_email:
+        raise HTTPException(status_code=400, detail="A valid email address is required.")
+
+    clean_name = (payload.name or "").strip()
+    inquiry_type = (payload.inquiry_type or "General").strip()
+    subject = (payload.subject or "").strip() or f"[{inquiry_type}] Inquiry regarding release {album_id}"
+    message_text = (payload.message or "").strip()
+    now_dt = datetime.now(timezone.utc)
+
+    from services.crm_ingest import sync_lead_to_smart_crm
+    sync_lead_to_smart_crm(
+        email=clean_email,
+        name=clean_name,
+        source=f"Discography Contact Creator ({inquiry_type})",
+        system_key="discography_creator_inquiries",
+        group_name="Discography Creator Inquiries",
+        group_description="Fans, labels, and sync buyers contacting creators directly from TuneStream Discography pages.",
+        list_type="creator_inquiry",
+        notes=f"Release: {album_id} | Subject: {subject} | Message: {message_text[:200]}",
+    )
+
+    inquiry_id = f"INQ-{uuid.uuid4().hex[:8].upper()}"
+    if db is not None:
+        try:
+            db.discography_inquiries.insert_one({
+                "inquiry_id": inquiry_id,
+                "album_id": str(album_id),
+                "sender_name": clean_name,
+                "sender_email": clean_email,
+                "inquiry_type": inquiry_type,
+                "subject": subject,
+                "message": message_text,
+                "created_at": now_dt.isoformat(),
+            })
+            db.user_inbox.insert_one({
+                "user_id": str(album_id),
+                "recipient_email": clean_email,
+                "sender": f"{clean_name} ({inquiry_type})",
+                "subject": subject,
+                "body": message_text,
+                "category": "discography_inquiry",
+                "album_id": str(album_id),
+                "read": False,
+                "created_at": now_dt,
+            })
+        except Exception as exc:
+            logger.warning(f"Discography contact db warning: {exc}")
+
+    return {
+        "ok": True,
+        "inquiry_id": inquiry_id,
+        "message": "Your message has been sent directly to the creator and logged in Smart CRM.",
     }
 

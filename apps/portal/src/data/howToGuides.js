@@ -318,23 +318,23 @@ export const HOW_TO_GUIDES = {
 
   tunestream: {
     appKey: 'tunestream',
-    appTitle: 'TuneStream Hi-Res Player & Offline Crates',
+    appTitle: 'TuneStream Hi-Res Player, Discography & Guest Tipping',
     category: 'Streaming & Fans',
     accent: '#10b981',
-    intelligenceSummary: 'Delivers 24-bit/96kHz lossless playback, 8GB offline crate caching, and 0%-fee direct artist tips.',
+    intelligenceSummary: 'Delivers 24-bit/96kHz lossless playback, official Discography pages, no-sign-up guest tipping, and full-catalogue Hero search.',
     guides: [
       {
-        title: 'Stream Lossless Audio, Cache Crates & Tip Artists',
+        title: 'Stream Lossless Audio, Cache Crates & Tip Artists Without Sign-Up',
         badge: 'Listener Hub',
         steps: [
-          'Toggle Hi-Res 24-bit/96kHz mode in Stream Controls and customize your parametric EQ preset.',
-          'Pin playlists or DJ sets to Offline Crates (up to 8GB encrypted cache) for zero-data playback with DDEX play logging.',
-          'Send direct tips via M-Pesa STK or card—TuneStream routes 100% of fan tips to the creator.'
+          'Use the "I am looking for..." search bar on Hero Slide 1 to search all collections, tracks, and artists across the catalogue.',
+          'Open any collection\'s Discography Page (/discography/:albumId) to view artwork, tracklist, main artist, collaborators, record label, publishing splits, Contact Creator form, and registered-user comments.',
+          'Click Tip on the player or Discography page to send direct tips via M-Pesa STK or card—no sign-up required, with 95% routed to the creator.'
         ],
         prompts: [
-          'How does 24-bit 96kHz lossless playback work on TuneStream?',
-          'Does 8GB offline crate caching still log DDEX royalty telemetry?',
-          'How do I tip artists directly via M-Pesa?'
+          'How do Official Discography Pages work on TuneStream?',
+          'How do I tip artists without signing up?',
+          'How does the Hero Slide 1 catalogue search work?'
         ]
       }
     ]

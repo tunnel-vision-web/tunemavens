@@ -1507,11 +1507,19 @@ Every communication logged in your **Communications Vault** includes an embedded
 * **Cross-Tab Synchronization**: Intelligent media controller prevents conflicting audio streams across multiple open browser tabs.`
       },
       {
-        heading: '1-Tap Direct Creator Tipping Flow',
+        heading: '1-Tap Direct Creator Tipping Flow (No Sign-Up Required)',
         content: `Support your favorite musicians directly with zero middleman overhead:
+* **No Sign-Up Required**: Listeners can click **Tip** directly on the TuneStream player or any Discography page and tip via M-Pesa STK Push or Card without creating an account.
 * **Sovereign Split Cascade**: 95% to 100% of your tip flows straight to the recording artist and split collaborators via M-Pesa STK or Stripe.
 * **No Recurring Monthly Fees**: Tip when inspired without being locked into expensive monthly music subscriptions.
 * **Cryptographic Receipts**: Every tip generates a verifiable digital receipt (\`TM-TIP-2026-XXXX\`) logged to the public artist tipping ledger.`
+      },
+      {
+        heading: 'Official Discography Pages & Full-Catalogue Search',
+        content: `Every collection of music on TuneStream has a dedicated **Discography Page** (\`/discography/:albumId\`):
+* **Complete Release Credits**: Displays high-res album artwork, liner notes, interactive tracklist, industry-standard CTAs, main artist profile, songwriters, producers, record label, and publishing/distribution splits.
+* **Contact Creator & Registered Comments**: Includes a direct **Contact Creator** inquiry form synced to Smart CRM and a comments feed for registered members.
+* **Hero Catalogue Search**: Use the **"I am looking for..."** search bar on the first Hero slide to search all collections, tracks, and artists instantly.`
       },
       {
         heading: '8GB Smart Offline Crate Cache & Device Sync',

@@ -1163,6 +1163,26 @@ Use the top bar switcher anytime to preview mobile vs. desktop.`,
   }
 
   if (
+    q.includes('discog') ||
+    q.includes('album') ||
+    q.includes('collection') ||
+    q.includes('tip') ||
+    q.includes('looking for') ||
+    q.includes('tunestream')
+  ) {
+    return {
+      reply: `Here's how **TuneStream Discography Pages, Guest Tipping & Catalogue Search** work:
+* **Official Discography Pages (\`/discography/:albumId\`):** Every music collection has a dedicated page with high-res artwork, description, interactive tracklist, industry-standard CTAs (Play, Buy Lossless, License/Sync, Tip, Share, EPK, Contact), full credits (main artist, songwriters, producers, record label, publishing/distribution splits), a direct **Contact Creator** form, and **registered-user comments**.
+* **Tip Without Signing Up:** Click **Tip** on the player or any discography page to tip creators directly via M-Pesa STK Push or Card—no account or sign-up required.
+* **Hero Catalogue Search:** The first hero slide on TuneStream features an **"I am looking for..."** search bar that searches all albums, tracks, and artists instantly.`,
+      suggestedActions: [
+        { label: 'Explore TuneStream', link: '/#/stream' },
+        { label: 'TuneStream Listener Guide', link: '/#/help?article=tunestream-offline-crates-and-tipping' }
+      ]
+    };
+  }
+
+  if (
     q.includes('event') ||
     q.includes('waitlist') ||
     q.includes('featured') ||

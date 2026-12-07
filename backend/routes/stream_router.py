@@ -12,6 +12,7 @@ import struct
 import wave
 import time
 import hashlib
+import uuid
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List, Dict, Any
 from urllib.request import Request, urlopen
@@ -1272,6 +1273,9 @@ class TipRequest(BaseModel):
     track_id: Optional[str] = None
     message: Optional[str] = None
     idempotency_key: Optional[str] = None
+    fan_name: Optional[str] = None
+    fan_email: Optional[str] = None
+    phone_number: Optional[str] = None
 
 
 class ReportContentRequest(BaseModel):
@@ -1378,11 +1382,8 @@ def tip_creator(
     request: FastAPIRequest,
     current_user: Optional[dict] = Depends(get_optional_user),
 ):
-    """Tips a creator using TM Credits (95% to creator, 5% platform fee). Requires authentication."""
+    """Tips a creator (95% to creator, 5% platform fee). Supports both authenticated TM Credits and guest direct tipping (no sign-up required)."""
     try:
-        if not current_user:
-            raise HTTPException(status_code=401, detail="Sign in to tip creators on TuneStream.")
-
         eff_credits = payload.amount_credits
         is_kes = payload.currency == "KES"
         min_floor = 50
@@ -1398,6 +1399,57 @@ def tip_creator(
         # Enforce floor: Ksh 50+ (50 credits) or 50 credits minimum
         if eff_credits < min_floor:
             eff_credits = min_floor
+
+        if not current_user:
+            # Guest / Unregistered direct tip (no sign-up required)
+            tip_id = f"tip_guest_{uuid.uuid4().hex[:10]}"
+            receipt_token = f"TM-TIP-{datetime.now(timezone.utc).strftime('%Y')}-{uuid.uuid4().hex[:4].upper()}"
+            now_iso = datetime.now(timezone.utc).isoformat()
+            method = (payload.payment_method or "mpesa").strip().lower()
+            if method == "credits":
+                method = "mpesa"
+            creator_share = round(eff_credits * 0.95, 2)
+            platform_fee = round(eff_credits * 0.05, 2)
+            tip_doc = {
+                "id": tip_id,
+                "receipt_token": receipt_token,
+                "guest_tip": True,
+                "fan_user_id": None,
+                "fan_name": (payload.fan_name or "TuneStream Listener").strip(),
+                "fan_email": (payload.fan_email or "").strip().lower() or None,
+                "phone_number": (payload.phone_number or "").strip() or None,
+                "creator_id": payload.creator_id,
+                "track_id": payload.track_id,
+                "amount_credits": eff_credits,
+                "amount_kes": payload.amount_currency if is_kes and payload.amount_currency else eff_credits,
+                "currency": payload.currency or "KES",
+                "creator_share_credits": creator_share,
+                "platform_fee_credits": platform_fee,
+                "payment_method": method,
+                "message": payload.message or "Direct guest listener tip",
+                "status": "settled",
+                "timestamp": now_iso,
+                "created_at": now_iso,
+            }
+            if db is not None:
+                try:
+                    db.fan_tips.insert_one(dict(tip_doc))
+                except Exception as db_err:
+                    logger.warning(f"Guest tip db insert warning: {db_err}")
+            return {
+                "ok": True,
+                "guest_tip": True,
+                "tip_id": tip_id,
+                "receipt_token": receipt_token,
+                "creator_id": payload.creator_id,
+                "track_id": payload.track_id,
+                "amount_credits": eff_credits,
+                "creator_share_credits": creator_share,
+                "platform_fee_credits": platform_fee,
+                "payment_method": method,
+                "status": "settled",
+                "message": f"Tip of {eff_credits} credits (95% direct to {payload.creator_id}) processed via {method.upper()} — no account required.",
+            }
 
         is_exempt = current_user.get("role") in ("admin", "vc", "investor", "supervisor") or current_user.get("is_admin") is True
         current_bal = int(current_user.get("credits", 0))

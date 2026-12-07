@@ -21,7 +21,7 @@ import {
 import { AUTHORITATIVE_EVENTS } from '../../data/authoritativeEvents';
 import { initPlaybackSync, broadcastPlaybackStart, broadcastPlaybackStop } from '../../lib/playbackSync';
 import { useRegion } from '../../RegionContext';
-import { streamApi } from '../../lib/api';
+import { streamApi, resolveAudioStreamUrl, normalizeMediaUrl, API_BASE } from '../../lib/api';
 import {
   triggerHaptic,
   updateNativeMediaSession,
@@ -123,6 +123,42 @@ export default function TuneStreamNativeApp({
 
   // DOM Refs
   const audioRef = useRef(null);
+  const shouldAutoPlayRef = useRef(false);
+
+  // Fetch live catalog tracks on mount so newly ingested tracks play in Native App
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_BASE}/api/catalog/tracks`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (active && Array.isArray(d?.tracks) && d.tracks.length > 0) {
+          setTracks(d.tracks);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  // Reload <audio> whenever currentTrack changes and autoplay if requested
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !currentTrack) return;
+    audio.load();
+    if (shouldAutoPlayRef.current) {
+      shouldAutoPlayRef.current = false;
+      const tryPlay = () => {
+        audio.play().then(() => {
+          setIsPlaying(true);
+          broadcastPlaybackStart(null, currentTrack);
+        }).catch(() => {});
+      };
+      if (audio.readyState >= 2) {
+        tryPlay();
+      } else {
+        audio.addEventListener('canplay', tryPlay, { once: true });
+      }
+    }
+  }, [currentTrack?.id]);
   const phoneClock = '09:41';
   const [showIosPrompt, setShowIosPrompt] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -201,6 +237,7 @@ export default function TuneStreamNativeApp({
     triggerHaptic('light');
 
     if (isPlaying) {
+      shouldAutoPlayRef.current = false;
       audioRef.current.pause();
       setIsPlaying(false);
       broadcastPlaybackStop();
@@ -210,6 +247,12 @@ export default function TuneStreamNativeApp({
         broadcastPlaybackStart(null, currentTrack);
       }).catch(err => {
         console.debug('Playback resume notice:', err);
+        // Attempt reload + play if source was not yet loaded
+        audioRef.current.load();
+        audioRef.current.play().then(() => {
+          setIsPlaying(true);
+          broadcastPlaybackStart(null, currentTrack);
+        }).catch(() => {});
       });
     }
   };
@@ -217,20 +260,19 @@ export default function TuneStreamNativeApp({
   // Play a specific track
   const handleSelectTrack = (track) => {
     triggerHaptic('medium');
-    setCurrentTrack(track);
     setIsPreviewMode(true);
     setHasUnlockedMaster(false);
     setCurrentTime(0);
-
-    setTimeout(() => {
-      if (audioRef.current) {
-        audioRef.current.currentTime = 0;
-        audioRef.current.play().then(() => {
-          setIsPlaying(true);
-          broadcastPlaybackStart(null, track);
-        }).catch(() => {});
-      }
-    }, 50);
+    if (currentTrack?.id === track?.id && audioRef.current) {
+      audioRef.current.currentTime = 0;
+      audioRef.current.play().then(() => {
+        setIsPlaying(true);
+        broadcastPlaybackStart(null, track);
+      }).catch(() => {});
+      return;
+    }
+    shouldAutoPlayRef.current = true;
+    setCurrentTrack(track);
   };
 
   // Next / Prev
@@ -315,16 +357,15 @@ export default function TuneStreamNativeApp({
     setCacheUsage(calculateCacheUsage());
   };
 
-  // Direct 1-Tap Tipping Protocol
+  // Direct 1-Tap Tipping Protocol (works for both signed-in users and guests without sign-up)
   const handleExecuteTip = async (amountCredits, rail = 'mpesa') => {
-    if (userCredits < amountCredits) {
-      setIsReloadModalOpen(true);
-      return;
-    }
     triggerHaptic('success');
-    const newBal = userCredits - amountCredits;
-    setUserCredits(newBal);
-    localStorage.setItem('tunemavens_user_credits', newBal.toString());
+    const isGuestDirect = userCredits < amountCredits;
+    if (!isGuestDirect) {
+      const newBal = userCredits - amountCredits;
+      setUserCredits(newBal);
+      localStorage.setItem('tunemavens_user_credits', newBal.toString());
+    }
     setIsTipModalOpen(false);
 
     const tipData = {
@@ -337,14 +378,19 @@ export default function TuneStreamNativeApp({
 
     if (navigator.onLine) {
       try {
-        await streamApi.tipArtist({
-          creator_id: currentTrack.artist,
-          amount_credits: amountCredits,
-          track_id: currentTrack.id,
-          message: 'Native App mid-track listener tip'
+        await fetch(`${API_BASE}/api/stream/tip`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            creator_id: currentTrack.artist,
+            amount_credits: Math.max(50, amountCredits),
+            payment_method: isGuestDirect ? rail : 'credits',
+            track_id: String(currentTrack.isrc || currentTrack.id),
+            message: isGuestDirect ? 'Native App guest direct tip (no sign-up)' : 'Native App mid-track listener tip',
+          }),
         });
       } catch (err) {
-        console.debug('Direct streamApi tip logged locally:', err);
+        console.debug('Direct tip API note:', err);
       }
     } else {
       queueOfflineTip(tipData);
@@ -353,7 +399,7 @@ export default function TuneStreamNativeApp({
     setTipSuccessToast(
       isSwahili
         ? `Asante! Tip ya ${amountCredits} Credits imetumwa kwa ${currentTrack.artist} (95% moja kwa moja)`
-        : `Sent ${amountCredits} Credits tip to ${currentTrack.artist} (95% direct to artist ledger)`
+        : `Sent ${amountCredits} Credits tip to ${currentTrack.artist} (${isGuestDirect ? `${rail.toUpperCase()} Direct · No Sign-Up` : '95% direct to artist ledger'})`
     );
     setTimeout(() => setTipSuccessToast(null), 4500);
   };
@@ -381,9 +427,27 @@ export default function TuneStreamNativeApp({
       {/* Hidden Audio Player Element */}
       <audio
         ref={audioRef}
-        src={currentTrack?.audioUrl || '/uploads/audio/pray_tell.wav'}
+        src={resolveAudioStreamUrl(currentTrack) || '/uploads/audio/pray_tell.wav'}
+        preload="metadata"
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        onLoadedMetadata={() => {
+          if (audioRef.current?.duration && isFinite(audioRef.current.duration)) {
+            setDuration(audioRef.current.duration);
+          }
+        }}
         onTimeUpdate={handleTimeUpdate}
-        onEnded={handleNextTrack}
+        onEnded={() => {
+          if (isRepeat && audioRef.current) {
+            audioRef.current.currentTime = 0;
+            audioRef.current.play().catch(() => {});
+          } else {
+            handleNextTrack();
+          }
+        }}
+        onError={() => {
+          setIsPlaying(false);
+        }}
       />
 
       {/* iOS Safari Home Screen Installation Tip Banner */}

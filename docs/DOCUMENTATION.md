@@ -850,7 +850,16 @@ All Creator Web World CMS operations reside in the FastAPI backend:
 - **Featured Event Auto-Hide Across All Home Pages:** `GET /api/events/featured` and `GET /api/events` select `featured_event` exclusively from active (non-past) events and return `null` when none exist. Portal Home (`HomeView.jsx`), Launch Intro (`LaunchIntroView.jsx`), TuneStream (`FeaturedEventRow.jsx`), SyncMavens (`FeaturedEventRow.jsx`), and `LiveEventsSection.jsx` hide the featured section completely when no active featured event exists.
 - **Empty-State Future Events Waitlist (Smart CRM):** When no active events are listed, `LiveEventsSection.jsx` displays a friendly empty-state card with a **Future Events Waitlist** form wired to `POST /api/events/future-waitlist`, which syncs leads into Smart CRM (`system_key="future_events_waitlist"`, `list_type="events_waitlist"`) and `db.future_events_waitlist`.
 
-### 9.21.2 Dedicated Full Album Page & TuneStream 30s Free Preview Protocol
+### 9.21.2 Dedicated Full Album / Discography Page, Guest Tipping & Catalogue Search Protocol
+- **Route / State:** `/discography/:albumId` and `/album/:albumId` (`DiscographyView.jsx` in TuneStream) as well as `activeTab === 'album-detail'` in `CreatorEpkView.jsx`.
+- **Discography Page Features:** Displays high-resolution album artwork, release type/year/genre/explicit/sync badges, editorial description, interactive tracklist with per-track play & tip controls, all industry-standard CTAs (Play Collection, Buy Lossless, License/Sync, Tip Creator, Share, View EPK, Contact Creator), full writeup on Main Artist, Collaborators (Songwriters with PRO & share %, Producers, Featured Artists), Record Label, and Publishing/Distribution Splits.
+- **Backend Discography Endpoints (`catalog_router.py`):**
+  - `GET /api/catalog/discography/{album_id}` — resolves collection metadata, credits, label, publishing, and comment count.
+  - `GET /api/catalog/discography/{album_id}/comments` & `POST /api/catalog/discography/{album_id}/comments` (requires authenticated/registered user).
+  - `POST /api/catalog/discography/{album_id}/contact` — routes creator inquiries to `db.user_inbox`, `db.discography_inquiries`, and Smart CRM (`discography_creator_inquiries`).
+- **No-Sign-Up Guest Tipping:** `HiFiAudioPlayer.jsx`, `TuneStreamNativeApp.jsx`, `DiscographyView.jsx`, and `POST /api/stream/tip` allow unregistered listeners to tip creators directly via M-Pesa STK Push or Card without creating an account.
+- **Native App Player (`TuneStreamNativeApp.jsx`):** Uses `resolveAudioStreamUrl` with live `/api/catalog/tracks` sync, `load()` + `canplay` playback lifecycle, `onLoadedMetadata`, `onError`, and `isRepeat` handling.
+- **Hero Slide 1 Catalogue Search (`NativeAppLandingView.jsx`):** Includes an `"I am looking for..."` search form in the first hero slide's final CTA that searches across all collections/discographies, tracks, and artists.
 - **Route / State:** `activeTab === 'album-detail'`.
 - **Liner Notes & Sonic Credentials:** Showcases 280x280 vinyl cover art, master metadata, 24-Bit / 96kHz FLAC badge, studio synthesizer specifications (Moog One, Prophet-6, Eurorack Modular), Executive Producers, and Publisher (e.g. *Intermaven Songs / ASCAP*).
 - **TuneStream Audio Player Integration:** Dedicated player positioned directly beneath primary action buttons. Plays the first 30 seconds for free with countdown timer; continuing playback consumes 1 TM Credit matching the canonical TuneStream streaming protocol.

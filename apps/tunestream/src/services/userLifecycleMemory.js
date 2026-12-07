@@ -1086,6 +1086,27 @@ Here is what TuneCompanion coordinates for your catalog:
   }
 
   if (
+    q.includes('discog') ||
+    q.includes('album') ||
+    q.includes('collection') ||
+    q.includes('tip') ||
+    q.includes('looking for') ||
+    q.includes('native')
+  ) {
+    return {
+      reply: `Here's how **TuneStream Discography Pages, Guest Tipping & Catalogue Search** work:
+* **Official Discography Pages (\`/discography/:albumId\`):** Every music collection has a dedicated page featuring album artwork, liner notes, interactive tracklist, industry-standard CTAs, main artist bio, collaborators (writers/producers), record label & publishing splits, a direct **Contact Creator** form, and **registered-user comments**.
+* **Tip Without Signing Up:** Clicking **Tip** on the player or Discography page opens direct M-Pesa STK Push / Card tipping with zero sign-up required (95% routes to the creator).
+* **Hero Catalogue Search:** The first hero slide includes an **"I am looking for..."** search form that searches the entire catalogue of collections, tracks, and artists.
+* **Native App Player:** Streams live catalog tracks via \`resolveAudioStreamUrl\` with repeat/shuffle, offline cache, and guest tipping.`,
+      suggestedActions: [
+        { label: 'Browse Catalogue', link: '/#/stream' },
+        { label: 'Listener & Tipping Guide', link: '/#/help?article=tunestream-offline-crates-and-tipping' }
+      ]
+    };
+  }
+
+  if (
     q.includes('event') ||
     q.includes('waitlist') ||
     q.includes('featured') ||

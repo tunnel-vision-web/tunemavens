@@ -122,8 +122,8 @@ Lossless streaming preserves true **Dynamic Range**. In acoustic ballads like Ai
 Even worse, the average payout per stream across major platforms lingers between \$0.003 and \$0.005. An independent creator needs roughly 1,000 streams just to afford a cup of coffee.`
       },
       {
-        heading: 'The TuneStream Direct Tipping Engine',
-        content: `TuneStream fundamentally rewires this equation. While enjoying any song or visiting a creator's profile, you can tap the **Tip Artist** button to send 10, 25, 50, or 100 Intermaven credits.
+        heading: 'The TuneStream Direct Tipping Engine (No Sign-Up Required)',
+        content: `TuneStream fundamentally rewires this equation. While enjoying any song or visiting a collection's **Discography Page**, you can tap the **Tip** button to send a direct tip via M-Pesa STK Push, Card, or Intermaven credits—**without having to sign up or create an account**.
 
 Here is what happens in the milliseconds after you tap:
 - The tip enters the track's verified **TuneLedger Split Cascade**.
