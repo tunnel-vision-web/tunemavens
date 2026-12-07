@@ -3145,7 +3145,7 @@ export default function NativeAppLandingView({
           </div>
 
           {/* Filter Pills */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', marginBottom: '16px', flexWrap: 'wrap' }}>
+          <div className="ts-explore-filter-pills">
             <button
               type="button"
               onClick={() => { setExploreFilter('all'); setExplorePage(1); }}
@@ -3279,7 +3279,7 @@ export default function NativeAppLandingView({
           </div>
 
           {/* Filtering & Sorting Controls (Genre & Date/Title/Popularity) */}
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '20px', marginBottom: '28px', flexWrap: 'wrap' }}>
+          <div className="ts-explore-controls-row">
             <ExploreCustomDropdown
               label="Genre / Category:"
               value={exploreGenre}
@@ -3342,7 +3342,7 @@ export default function NativeAppLandingView({
               </button>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '20px', marginBottom: '32px' }}>
+            <div className="ts-explore-grid">
               {pageItems.map((item, idx) => (
                 <div 
                   key={`${item.kind}_${item.id}_${idx}`} 
