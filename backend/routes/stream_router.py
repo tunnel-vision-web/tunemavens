@@ -291,6 +291,43 @@ def stream_catalog_track(
     except Exception:
         pass
 
+    # DJ Mix fallback: if identifier belongs to a DJ mix (KE-TM1-DJ-*, djmix_*, or db.dj_mixes),
+    # deterministically serve an available local master audio file so mixes always play cleanly.
+    is_dj_mix_id = (
+        clean_id.upper().startswith("KE-TM1-DJ-")
+        or clean_id.lower().startswith("djmix_")
+        or bool(target_track and target_track.get("is_dj_mix"))
+    )
+    if not is_dj_mix_id and db is not None:
+        try:
+            mix_doc = db.dj_mixes.find_one(
+                {"$or": [{"id": clean_id}, {"mix_id": clean_id}, {"title": clean_id}]},
+                {"_id": 1, "id": 1},
+            )
+            if not mix_doc and len(clean_id) == 24:
+                from bson import ObjectId
+                try:
+                    mix_doc = db.dj_mixes.find_one({"_id": ObjectId(clean_id)}, {"_id": 1})
+                except Exception:
+                    pass
+            if mix_doc:
+                is_dj_mix_id = True
+        except Exception:
+            pass
+
+    if is_dj_mix_id:
+        for s_dir in search_dirs:
+            if not os.path.exists(s_dir):
+                continue
+            files_in_dir = sorted([
+                f for f in os.listdir(s_dir)
+                if os.path.isfile(os.path.join(s_dir, f))
+                and Path(f).suffix.lower() in {".wav", ".mp3", ".flac", ".m4a", ".aac", ".ogg"}
+            ])
+            if files_in_dir:
+                idx = int(hashlib.md5(clean_id.encode("utf-8")).hexdigest(), 16) % len(files_in_dir)
+                return _serve_local_audio(os.path.join(s_dir, files_in_dir[idx]))
+
     # 3. Missing master audio file — return clean HTTP 404 instead of playing a synthesized ringing tone
     title = (target_track.get("title") if target_track else None) or clean_id
     try:

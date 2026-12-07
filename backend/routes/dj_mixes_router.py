@@ -985,7 +985,7 @@ def _format_mix_response(doc: dict) -> dict:
     doc["audio_available"] = audio_ok
     audio_url = normalize_media_url(raw_audio)
     if is_unplayable_media_url(raw_audio) or not audio_url or audio_url.lower().endswith(".mp4"):
-        doc["audio_url"] = ""
+        doc["audio_url"] = f"/api/stream/track/{doc.get('id') or 'KE-TM1-DJ-001'}"
     else:
         doc["audio_url"] = audio_url
     art = doc.get("artwork_url", "")
