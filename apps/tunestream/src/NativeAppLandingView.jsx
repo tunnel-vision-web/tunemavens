@@ -688,15 +688,6 @@ export default function NativeAppLandingView({
 
   const TUNESTREAM_HERO_SLIDES = [
     {
-      img: tunestreamHeaderImg,
-      dot: '#10b981',
-      badge: 'Free Download · No Credit Card',
-      headline1: 'Carry the catalogue.',
-      headline2: 'Even off-grid.',
-      headline2Color: '#10b981',
-      sub: 'High-fidelity FLAC audio with cellular-aware streaming. Tip creators mid-track, share your credit vault across every device.',
-    },
-    {
       img: tunestreamHeader2Img,
       dot: '#22d3ee',
       badge: 'FLAC · Lossless · Zero Ads',
@@ -704,6 +695,15 @@ export default function NativeAppLandingView({
       headline2: 'Nothing compressed.',
       headline2Color: '#22d3ee',
       sub: 'Studio-grade audio quality for listeners who refuse to settle. TuneStream delivers lossless audio straight from the source — free, forever.',
+    },
+    {
+      img: tunestreamHeaderImg,
+      dot: '#10b981',
+      badge: 'Free Download · No Credit Card',
+      headline1: 'Carry the catalogue.',
+      headline2: 'Even off-grid.',
+      headline2Color: '#10b981',
+      sub: 'High-fidelity FLAC audio with cellular-aware streaming. Tip creators mid-track, share your credit vault across every device.',
     },
     {
       img: tunestreamHeader3Img,
