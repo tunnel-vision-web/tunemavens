@@ -1166,17 +1166,21 @@ Use the top bar switcher anytime to preview mobile vs. desktop.`,
     q.includes('event') ||
     q.includes('waitlist') ||
     q.includes('featured') ||
+    q.includes('past') ||
     q.includes('tour') ||
-    activeTab === 'tours'
+    activeTab === 'tours' ||
+    activeTab === 'events'
   ) {
     return {
       reply: `Here's how **Events & Tours** work here:
-* **Featured Event:** Pin one show to appear at the top of TuneMavens, TuneStream, and SyncMavens.
-* **Free RSVP vs. Paid:** Free-with-RSVP shows hide ticket checkout and send guests straight to spot reservation.
-* **Waitlist:** Full events automatically unlock a waitlist and email the next person if a spot opens.`,
+* **Automatic Past-Event Relegation & Archive:** Once an event's date passes, it automatically moves to the **Past Events** page (\`/events/past\` or the Past Events tab) with a paginated grid. Opening a past event shows its full event page with **RSVP** and **Buy Tickets** buttons disabled.
+* **Featured Event Auto-Hide:** Pin one active show to appear at the top of TuneMavens, TuneStream, and SyncMavens. If a featured event becomes past (or no active events exist), it is automatically removed and the featured section hides across all home pages.
+* **Empty-State Smart CRM Waitlist:** When no active events are listed, a friendly empty state appears with a **Future Events Waitlist** form linked directly to **Smart CRM** (\`future_events_waitlist\`) to notify fans as soon as new events launch.
+* **Capacity Waitlist & Free RSVP:** Full active events unlock a FIFO waitlist, and Free-with-RSVP shows route straight to spot reservation.`,
       suggestedActions: [
         { label: 'Browse Live Events', link: '/#/events' },
-        { label: 'Tours Guide', link: '/#/help?article=global-tours-live-concerts-ticketing' }
+        { label: 'View Past Events', link: '/#/events/past' },
+        { label: 'Tours & Events Guide', link: '/#/help?article=global-tours-live-concerts-ticketing' }
       ]
     };
   }

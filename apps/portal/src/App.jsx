@@ -12321,6 +12321,8 @@ function AppContent({
           <Route path="/distribution" element={<DistributionView sessionUser={sessionUser} />} />
           <Route path="/tours" element={<ToursView sessionUser={sessionUser} />} />
           <Route path="/events" element={<ToursView sessionUser={sessionUser} initialTab="concerts" />} />
+          <Route path="/events/past" element={<ToursView sessionUser={sessionUser} initialTab="past-events" initialStatusFilter="past" />} />
+          <Route path="/past-events" element={<ToursView sessionUser={sessionUser} initialTab="past-events" initialStatusFilter="past" />} />
           <Route path="/concerts" element={<ToursView sessionUser={sessionUser} initialTab="concerts" />} />
           <Route path="/tour-capital" element={<TourCapitalView sessionUser={sessionUser} />} />
           <Route path="/tours/capital" element={<Navigate to="/tour-capital" replace />} />

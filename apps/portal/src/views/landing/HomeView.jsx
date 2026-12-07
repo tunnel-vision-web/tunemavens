@@ -52,7 +52,19 @@ export default function HomeView({ sessionUser }) {
   const [progress, setProgress] = useState(0);
   const [titleHovered, setTitleHovered] = useState(false);
   const { country, currencyInfo } = useRegion();
-  const [featuredEvent, setFeaturedEvent] = useState(() => AUTHORITATIVE_EVENTS?.[0] || null);
+  const isEventPast = (ev) => {
+    if (!ev) return true;
+    if (ev.is_past || ev.status === 'past') return true;
+    const d = String(ev.date_iso || '').trim().slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+      return d < new Date().toISOString().slice(0, 10);
+    }
+    return false;
+  };
+  const [featuredEvent, setFeaturedEvent] = useState(() => {
+    const first = AUTHORITATIVE_EVENTS?.find((e) => !isEventPast(e));
+    return first || null;
+  });
 
   useEffect(() => {
     let active = true;
@@ -60,16 +72,16 @@ export default function HomeView({ sessionUser }) {
       fetch(`${BASE}/api/events/featured`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          if (active && d?.featured_event) {
-            setFeaturedEvent(d.featured_event);
-          }
+          if (!active) return;
+          const ev = d?.featured_event;
+          setFeaturedEvent(ev && !isEventPast(ev) ? ev : null);
         })
         .catch(() => {});
     };
     loadFeatured();
     const onUpdated = (ev) => {
       const updated = ev?.detail;
-      if (updated?.is_featured) {
+      if (updated?.is_featured && !isEventPast(updated)) {
         setFeaturedEvent(updated);
       } else {
         loadFeatured();

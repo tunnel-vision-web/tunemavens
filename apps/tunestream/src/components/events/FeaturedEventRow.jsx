@@ -18,12 +18,13 @@ export default function FeaturedEventRow({ onSelectEvent }) {
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/api/events/featured`)
+    fetch(`${API_BASE}/api/events/featured`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (active && d?.featured_event) {
-          setFeaturedEvent(d.featured_event);
-        }
+        if (!active) return;
+        const ev = d?.featured_event;
+        const isPast = ev && (ev.is_past || ev.status === 'past' || (/^\d{4}-\d{2}-\d{2}$/.test(String(ev.date_iso || '').trim().slice(0, 10)) && String(ev.date_iso || '').trim().slice(0, 10) < new Date().toISOString().slice(0, 10)));
+        setFeaturedEvent(ev && !isPast ? ev : null);
       })
       .catch(() => {});
     const renderTalentLinks = (rawNames, fallbackRole, color) => {

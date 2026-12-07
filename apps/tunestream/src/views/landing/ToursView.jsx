@@ -48,7 +48,7 @@ import tourDashboardActualSw from '../../assets/images/tour_dashboard_actual_sw.
 import './ToursView.css'
 import './AppsView.css'
 
-export default function ToursView({ sessionUser, initialTab }) {
+export default function ToursView({ sessionUser, initialTab, initialStatusFilter }) {
   const { country, currencyInfo, language } = useRegion();
   const isSw = language === 'sw' || language === 'ki';
   const tourDashboardActual = isSw ? tourDashboardActualSw : tourDashboardActualEn;
@@ -172,6 +172,13 @@ export default function ToursView({ sessionUser, initialTab }) {
             <RiLiveFill size={16} /> Live Concerts &amp; Shows
           </button>
           <button 
+            className={`tours-mode-tab-btn ${activeTab === 'past-events' ? 'active' : ''}`}
+            onClick={() => setActiveTab('past-events')}
+            data-testid="tours-tab-past-events"
+          >
+            <RiTimeLine size={16} /> Past Events
+          </button>
+          <button 
             className={`tours-mode-tab-btn ${activeTab === 'incubation' ? 'active' : ''}`}
             onClick={() => setActiveTab('incubation')}
           >
@@ -292,9 +299,12 @@ export default function ToursView({ sessionUser, initialTab }) {
         {/* -------------------------------------------------------------
             TAB 0: LIVE CONCERTS, TOURS & MASTERCLASSES SHOWCASE
             ------------------------------------------------------------- */}
-        {activeTab === 'concerts' && (
+        {(activeTab === 'concerts' || activeTab === 'past-events') && (
           <div style={{ marginTop: '20px' }}>
-            <LiveEventsSection sessionUser={sessionUser} />
+            <LiveEventsSection
+              sessionUser={sessionUser}
+              initialStatusFilter={activeTab === 'past-events' ? 'past' : (initialStatusFilter || 'all')}
+            />
           </div>
         )}
 

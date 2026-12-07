@@ -40,9 +40,19 @@ const EVENT_PROTOCOLS = [
     desc: 'Headliners, Hosts, MCs, and Entertainers each receive a dedicated clickable EPK link on the event card and detail view.',
   },
   {
-    title: 'Single Admin-Featured Event',
+    title: 'Single Admin-Featured Event (Auto-Hide)',
     badge: 'ADMIN ONLY',
-    desc: 'Only verified Administrators can pin an event as the single Featured Event across Home & Event pages via POST /api/events/{id}/feature.',
+    desc: 'Only verified Administrators can pin an active event as the single Featured Event across Home & Event pages via POST /api/events/{id}/feature. Past events are automatically excluded and the featured section disappears when no active events remain.',
+  },
+  {
+    title: 'Automatic Past-Event Relegation & Archive',
+    badge: 'PAST EVENTS',
+    desc: 'Events past their date_iso automatically move to the paginated Past Events grid (/events/past). Opening a past event displays its full event page with RSVP and Buy Tickets buttons disabled.',
+  },
+  {
+    title: 'Smart CRM Future Events Waitlist',
+    badge: 'EMPTY-STATE CRM',
+    desc: 'When no active events are listed, a friendly empty state invites fans to join the Future Events Waitlist (POST /api/events/future-waitlist), syncing directly into Smart CRM target group future_events_waitlist.',
   },
   {
     title: 'Smart CRM Guest Routing',

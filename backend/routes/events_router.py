@@ -1086,9 +1086,31 @@ def _is_event_at_capacity(enriched: Dict[str, Any]) -> bool:
     return (cap > 0 and sold >= cap) or tiers_exhausted
 
 
+def _is_event_past(event: Dict[str, Any]) -> bool:
+    """Return True if the event's status is 'past' or its date_iso is strictly before today (UTC)."""
+    if (event.get("status") or "").strip().lower() == "past":
+        return True
+    raw_date = str(event.get("date_iso") or "").strip()[:10]
+    if len(raw_date) == 10:
+        try:
+            ev_date = datetime.strptime(raw_date, "%Y-%m-%d").date()
+            return ev_date < datetime.now(timezone.utc).date()
+        except ValueError:
+            pass
+    return False
+
+
 def _enrich_event_with_rsvp(event: Dict[str, Any], include_lists: bool = False) -> Dict[str, Any]:
     """Attach live RSVP telemetry (and optionally full guest lists) to an event dict."""
     enriched = _normalize_event_fields(event)
+    is_past = _is_event_past(enriched)
+    enriched["is_past"] = is_past
+    if is_past:
+        enriched["status"] = "past"
+        enriched["status_label"] = "PAST EVENT"
+        enriched["badge_color"] = "#64748b"
+        enriched["is_live_stream_active"] = False
+        enriched["is_featured"] = False
     if enriched["payment_mode"] == "free_rsvp" or include_lists:
         bundle = build_event_guest_list_and_telemetry(enriched)
         summary = bundle["rsvp_summary"]
@@ -1338,19 +1360,25 @@ def _route_guest_through_smart_crm(
 # ---------------------------------------------------------
 @router.get("", summary="Get all concerts, live tours, masterclasses & Free RSVP events")
 def list_events(
-    status_filter: Optional[str] = Query(None, description="in-progress | upcoming | workshop | all"),
+    status_filter: Optional[str] = Query(None, description="in-progress | upcoming | workshop | past | all"),
     payment_mode: Optional[str] = Query(None, description="paid | free_rsvp | all"),
     city: Optional[str] = Query(None, description="Filter by city name"),
     country_code: Optional[str] = Query(None, description="Filter by country code (KE, RW, GB, DE, FR, JP)"),
     genre: Optional[str] = Query(None, description="Filter by musical genre"),
-    search: Optional[str] = Query(None, description="Search by artist, venue, or title")
+    search: Optional[str] = Query(None, description="Search by artist, venue, or title"),
+    exclude_past: bool = Query(False, description="When true, exclude past events from the returned list"),
 ):
     """List all events with dynamic filters and live RSVP/ticketing telemetry."""
     events = [_enrich_event_with_rsvp(e, include_lists=False) for e in get_or_seed_events()]
-    filtered = events
+    active_events = [e for e in events if not e.get("is_past")]
+    past_events = [e for e in events if e.get("is_past")]
+    filtered = active_events if exclude_past else events
 
     if status_filter and status_filter != "all":
-        filtered = [e for e in filtered if e.get("status") == status_filter]
+        if status_filter == "past":
+            filtered = sorted(past_events, key=lambda e: str(e.get("date_iso") or ""), reverse=True)
+        else:
+            filtered = [e for e in filtered if e.get("status") == status_filter]
 
     if payment_mode and payment_mode != "all":
         filtered = [e for e in filtered if e.get("payment_mode") == payment_mode]
@@ -1374,14 +1402,14 @@ def list_events(
             or s in e.get("city", "").lower()
         ]
 
-    in_progress_count = len([e for e in events if e.get("status") == "in-progress"])
-    upcoming_count = len([e for e in events if e.get("status") == "upcoming"])
-    workshops_count = len([e for e in events if e.get("status") == "workshop"])
+    in_progress_count = len([e for e in active_events if e.get("status") == "in-progress"])
+    upcoming_count = len([e for e in active_events if e.get("status") == "upcoming"])
+    workshops_count = len([e for e in active_events if e.get("status") == "workshop"])
     free_rsvp_count = len([e for e in events if e.get("payment_mode") == "free_rsvp"])
-    total_capacity = sum(e.get("capacity", 0) for e in events)
-    total_sold = sum(e.get("tickets_sold", 0) for e in events)
+    total_capacity = sum(e.get("capacity", 0) for e in active_events)
+    total_sold = sum(e.get("tickets_sold", 0) for e in active_events)
 
-    featured_ev = next((e for e in events if e.get("is_featured")), None) or (events[0] if events else None)
+    featured_ev = next((e for e in active_events if e.get("is_featured")), None) or (active_events[0] if active_events else None)
 
     return {
         "status": "success",
@@ -1391,6 +1419,8 @@ def list_events(
             "in_progress_count": in_progress_count,
             "upcoming_count": upcoming_count,
             "workshops_count": workshops_count,
+            "active_count": len(active_events),
+            "past_count": len(past_events),
             "free_rsvp_count": free_rsvp_count,
             "total_capacity": total_capacity,
             "total_tickets_sold": total_sold,
@@ -1433,12 +1463,117 @@ class BulkDeleteEventsRequest(BaseModel):
     event_ids: List[str] = Field(..., min_length=1)
 
 
+@router.get("/past", summary="Get paginated past events")
+def list_past_events(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(9, ge=1, le=50),
+    city: Optional[str] = Query(None, description="Filter by city name"),
+    search: Optional[str] = Query(None, description="Search by artist, venue, or title"),
+):
+    """Return past events (date_iso < today or status == 'past') with pagination."""
+    events = [_enrich_event_with_rsvp(e, include_lists=False) for e in get_or_seed_events()]
+    past = [e for e in events if e.get("is_past")]
+    if city and city.lower() != "all":
+        past = [e for e in past if e.get("city", "").lower() == city.lower()]
+    if search:
+        s = search.lower()
+        past = [
+            e for e in past
+            if s in e.get("title", "").lower()
+            or s in e.get("artist", "").lower()
+            or s in e.get("venue", "").lower()
+            or s in e.get("city", "").lower()
+        ]
+    past.sort(key=lambda e: str(e.get("date_iso") or ""), reverse=True)
+    total = len(past)
+    total_pages = max(1, (total + page_size - 1) // page_size)
+    safe_page = min(page, total_pages)
+    start = (safe_page - 1) * page_size
+    items = past[start : start + page_size]
+    return {
+        "status": "success",
+        "count": len(items),
+        "total": total,
+        "page": safe_page,
+        "page_size": page_size,
+        "total_pages": total_pages,
+        "events": items,
+    }
+
+
 @router.get("/featured", summary="Get the single Admin-featured event for Home & Event pages")
 def get_featured_event():
-    """Return the single event marked as featured (or the first active event)."""
+    """Return the single active (non-past) event marked as featured, or None if no active events exist."""
     events = [_enrich_event_with_rsvp(e, include_lists=False) for e in get_or_seed_events()]
-    featured_ev = next((e for e in events if e.get("is_featured")), None) or (events[0] if events else None)
+    active_events = [e for e in events if not e.get("is_past")]
+    featured_ev = next((e for e in active_events if e.get("is_featured")), None) or (active_events[0] if active_events else None)
     return {"status": "success", "featured_event": featured_ev}
+
+
+class FutureEventsWaitlistRequest(BaseModel):
+    name: Optional[str] = ""
+    email: str
+    phone: Optional[str] = ""
+    city: Optional[str] = ""
+    genre_interest: Optional[str] = ""
+    source: Optional[str] = "Events Directory Future Waitlist"
+
+
+@router.post("/future-waitlist", status_code=status.HTTP_201_CREATED, summary="Join Smart CRM waitlist for all future events")
+def join_future_events_waitlist(payload: FutureEventsWaitlistRequest):
+    """Register a fan/member in Smart CRM to be notified whenever new live events are announced."""
+    clean_email = (payload.email or "").strip().lower()
+    if not clean_email or "@" not in clean_email:
+        raise HTTPException(status_code=400, detail="A valid email address is required.")
+
+    clean_name = (payload.name or "").strip() or clean_email.split("@")[0]
+    clean_phone = (payload.phone or "").strip() or None
+    clean_city = (payload.city or "").strip() or None
+    clean_genre = (payload.genre_interest or "").strip() or None
+    source_label = (payload.source or "Events Directory Future Waitlist").strip()
+
+    from services.crm_ingest import sync_lead_to_smart_crm
+    notes_parts = ["Opted in for all future live events notifications"]
+    if clean_city:
+        notes_parts.append(f"City: {clean_city}")
+    if clean_genre:
+        notes_parts.append(f"Genre: {clean_genre}")
+
+    sync_lead_to_smart_crm(
+        email=clean_email,
+        name=clean_name,
+        phone=clean_phone,
+        source=source_label,
+        system_key="future_events_waitlist",
+        group_name="Future Events Waitlist",
+        group_description="Fans & members opted in to be notified via Smart CRM when new live events, tours, or Free-RSVP sessions are announced.",
+        list_type="events_waitlist",
+        notes=" · ".join(notes_parts),
+    )
+
+    if db is not None:
+        try:
+            if not db.future_events_waitlist.find_one({"email": clean_email}):
+                db.future_events_waitlist.insert_one({
+                    "waitlist_id": f"FWL-{uuid.uuid4().hex[:8].upper()}",
+                    "email": clean_email,
+                    "name": clean_name,
+                    "phone": clean_phone,
+                    "city": clean_city,
+                    "genre_interest": clean_genre,
+                    "source": source_label,
+                    "status": "waiting",
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                })
+        except Exception as exc:
+            logger.warning(f"future_events_waitlist insert warning: {exc}")
+
+    return {
+        "status": "success",
+        "email": clean_email,
+        "name": clean_name,
+        "message": "You're on the Smart CRM Future Events Waitlist! We'll notify you as soon as new events are announced.",
+    }
 
 
 @router.get("/talent-search", summary="Search registered TuneMavens users & EPKs for @mention tagging")
@@ -1938,6 +2073,12 @@ def book_event_tickets(booking: TicketBookingRequest, request: Request, user=Dep
     if not event:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.")
 
+    if _is_event_past(event):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This event has already passed. Ticket purchases are closed."
+        )
+
     if event.get("payment_mode") == "free_rsvp":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -2051,6 +2192,12 @@ def _process_rsvp(rsvp: EventRsvpRequest):
     event = next((e for e in events if e.get("id") == rsvp.event_id), None)
     if not event:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found.")
+
+    if _is_event_past(event):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This event has already passed. RSVPs are closed."
+        )
 
     policy = event.get("guest_limit_policy", "open")
     max_add = event.get("max_additional_guests")
@@ -2254,6 +2401,12 @@ def join_event_waitlist(event_id: str, payload: EventWaitlistRequest):
     if not raw_event:
         raise HTTPException(status_code=404, detail="Event not found.")
 
+    if _is_event_past(raw_event):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This event has already passed. Waitlist sign-ups for this event are closed."
+        )
+
     enriched = _enrich_event_with_rsvp(raw_event, include_lists=False)
     if not enriched.get("is_at_capacity"):
         raise HTTPException(
@@ -2318,6 +2471,12 @@ def cancel_event_rsvp(event_id: str, payload: EventCancelRequest):
     raw_event = next((e for e in events if e.get("id") == event_id), None)
     if not raw_event:
         raise HTTPException(status_code=404, detail="Event not found.")
+
+    if _is_event_past(raw_event):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This event has already passed. Waitlist sign-ups for this event are closed."
+        )
     if db is None:
         raise HTTPException(status_code=500, detail="Database unavailable.")
 
@@ -2357,6 +2516,12 @@ def cancel_event_ticket(event_id: str, payload: EventCancelRequest):
     raw_event = next((e for e in events if e.get("id") == event_id), None)
     if not raw_event:
         raise HTTPException(status_code=404, detail="Event not found.")
+
+    if _is_event_past(raw_event):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This event has already passed. Waitlist sign-ups for this event are closed."
+        )
     if db is None:
         raise HTTPException(status_code=500, detail="Database unavailable.")
 

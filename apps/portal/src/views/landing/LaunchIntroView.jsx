@@ -116,7 +116,8 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
       if (res.ok) {
         const data = await res.json();
         const ev = data?.featured_event;
-        if (ev) {
+        const isPast = ev && (ev.is_past || ev.status === 'past' || (/^\d{4}-\d{2}-\d{2}$/.test(String(ev.date_iso || '').trim().slice(0, 10)) && String(ev.date_iso || '').trim().slice(0, 10) < new Date().toISOString().slice(0, 10)));
+        if (ev && !isPast) {
           setEvent(ev);
           const firstTier = ev.tiers?.[0]?.tier_id || ev.ticket_tiers?.[0]?.id || 'ga';
           setSelectedTierId((prev) => prev || firstTier);
@@ -135,6 +136,8 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
           } catch {
             // ignore guest list fetch error
           }
+        } else {
+          setEvent(null);
         }
       }
     } catch {
@@ -350,13 +353,15 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
             <strong style={{ color: '#25d366' }}>Smart CRM + Maven AI</strong> into one seamless ecosystem for artists, DJs, labels, supervisors, and fans.
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
-            <button
-              type="button"
-              onClick={() => scrollToSection('launch-event-section')}
-              style={{ background: '#25d366', color: '#04141a', border: 'none', borderRadius: '3px', padding: '11px 18px', fontSize: '13.5px', fontWeight: '800', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
-            >
-              <RiCalendarEventFill size={16} /> RSVP to Launch Event
-            </button>
+            {event && (
+              <button
+                type="button"
+                onClick={() => scrollToSection('launch-event-section')}
+                style={{ background: '#25d366', color: '#04141a', border: 'none', borderRadius: '3px', padding: '11px 18px', fontSize: '13.5px', fontWeight: '800', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+              >
+                <RiCalendarEventFill size={16} /> RSVP to Launch Event
+              </button>
+            )}
             <button
               type="button"
               onClick={() => scrollToSection('onboarding-section')}
@@ -391,7 +396,8 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
           ))}
         </div>
 
-        {/* FEATURED LAUNCH EVENT WITH ALL FUNCTIONS + CAPACITY + INVITED GUESTS */}
+        {/* FEATURED LAUNCH EVENT WITH ALL FUNCTIONS + CAPACITY + INVITED GUESTS (Hidden when no active featured event) */}
+        {(eventLoading || event) && (
         <section id="launch-event-section" style={{ background: '#0c1220', border: '1px solid #1e293b', borderRadius: '6px', overflow: 'hidden' }}>
           <div style={{ padding: '18px 24px', borderBottom: '1px solid #1e293b', background: '#090d16', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -729,6 +735,7 @@ export default function LaunchIntroView({ sessionUser, onLogin }) {
             )}
           </div>
         </section>
+        )}
 
         {/* EASY ONBOARDING GUIDES & QUICK SIGNUP CTA */}
         <section id="onboarding-section" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '24px' }}>

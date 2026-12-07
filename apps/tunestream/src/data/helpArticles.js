@@ -1213,7 +1213,10 @@ Every tour mounted through TuneMavens connects directly to our verified global v
 * **M-Pesa STK Mobile Push**: Instant checkout across East Africa with automatic mobile confirmation and SMS pass dispatch.
 * **TunePay Card & Apple Pay**: Low-friction global checkout with zero hidden currency fees.
 * **Cryptographic QR Passes**: Every ticket contains a cryptographically signed QR code hash that prevents duplicate door admissions.
-* **Smart CRM Integration**: Purchasing a ticket or joining a tour waitlist automatically updates fan lifetime value and adds the superfan to the artist's priority communication segment.`
+* **Smart CRM Integration**: Purchasing a ticket or joining a tour waitlist automatically updates fan lifetime value and adds the superfan to the artist's priority communication segment.
+* **Automatic Past-Event Relegation & Paginated Archive**: Once an event's date passes, it automatically moves to the paginated **Past Events** tab (\`GET /api/events/past\`). Opening a past event displays its full event page with **RSVP** and **Buy Tickets** buttons disabled.
+* **Featured Section Auto-Hide**: When a featured event passes or no active events exist, it is excluded from \`GET /api/events/featured\` and the Featured Event section automatically disappears across TuneStream, SyncMavens, and TuneMavens home pages.
+* **Empty-State Future Events Waitlist (Smart CRM)**: When no active events are listed, fans see a friendly message with a **Future Events Waitlist** sign-up form (\`POST /api/events/future-waitlist\`) linked to Smart CRM to receive alerts for all future shows.`
       },
       {
         heading: 'Live Door Operations & Merch Box Office POS Terminals',

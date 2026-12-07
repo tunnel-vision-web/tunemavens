@@ -1085,6 +1085,28 @@ Here is what TuneCompanion coordinates for your catalog:
     };
   }
 
+  if (
+    q.includes('event') ||
+    q.includes('waitlist') ||
+    q.includes('featured') ||
+    q.includes('past') ||
+    q.includes('tour') ||
+    activeTab === 'tours' ||
+    activeTab === 'events'
+  ) {
+    return {
+      reply: `Here's how **Events & Tours** work across TuneStream & TuneMavens:
+* **Automatic Past-Event Relegation & Archive:** Once an event's date passes, it automatically moves to the **Past Events** tab with a paginated grid. Opening a past event shows its full event page with **RSVP** and **Buy Tickets** buttons disabled.
+* **Featured Event Auto-Hide:** Active featured events appear across TuneStream, SyncMavens, and TuneMavens home pages. When a featured event passes (or no active events exist), the featured section automatically disappears across all home pages.
+* **Empty-State Smart CRM Waitlist:** When no active events are listed, fans see a friendly message with a **Future Events Waitlist** form synced to **Smart CRM** to get notified when new shows are announced.
+* **Capacity Waitlist & Free RSVP:** Full active events unlock a FIFO waitlist, and Free-with-RSVP shows route straight to spot reservation.`,
+      suggestedActions: [
+        { label: 'Browse Live Events', link: '/#/events' },
+        { label: 'Tours & Events Guide', link: '/#/help?article=global-tours-live-concerts-ticketing' }
+      ]
+    };
+  }
+
   if (q.includes('split') || q.includes('ledger') || activeTab === 'splits') {
     return {
       reply: `I see from your lifecycle history that you recently configured a **50/50 songwriter & producer split** in TuneLedger for your upcoming single release.

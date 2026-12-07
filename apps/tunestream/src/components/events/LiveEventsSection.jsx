@@ -30,7 +30,18 @@ import InAppDocModal from '../common/InAppDocModal.jsx'
 import { AUTHORITATIVE_EVENTS, AUTHORITATIVE_MACRO_TELEMETRY } from '../../data/authoritativeEvents.js'
 import './LiveEventsSection.css'
 
-export default function LiveEventsSection({ sessionUser }) {
+function isEventPast(evt) {
+  if (!evt) return false;
+  if (evt.is_past || String(evt.status || '').toLowerCase() === 'past') return true;
+  const rawDate = String(evt.date_iso || '').trim().slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    return rawDate < todayIso;
+  }
+  return false;
+}
+
+export default function LiveEventsSection({ sessionUser, initialStatusFilter = 'all' }) {
   const { currencyInfo, formatPrice } = useRegion();
 
   // State
@@ -39,22 +50,53 @@ export default function LiveEventsSection({ sessionUser }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Filters
-  const [statusFilter, setStatusFilter] = useState('all'); // all | in-progress | upcoming | workshop
+  // Filters & Pagination
+  const [statusFilter, setStatusFilter] = useState(initialStatusFilter || 'all'); // all | in-progress | upcoming | workshop | free_rsvp | past
   const [selectedCity, setSelectedCity] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const PAST_PAGE_SIZE = 6;
+
+  // Smart CRM Future Events Waitlist State
+  const [futureWaitlist, setFutureWaitlist] = useState({
+    name: sessionUser?.name || '',
+    email: sessionUser?.email || '',
+    phone: '',
+    city: '',
+  });
+  const [futureWaitlistSubmitting, setFutureWaitlistSubmitting] = useState(false);
+  const [futureWaitlistSuccess, setFutureWaitlistSuccess] = useState(null);
+  const [futureWaitlistError, setFutureWaitlistError] = useState(null);
+
+  useEffect(() => {
+    if (initialStatusFilter) {
+      setStatusFilter(initialStatusFilter);
+    }
+  }, [initialStatusFilter]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, selectedCity, searchQuery]);
 
   // Dedicated Comprehensive Event Detail Page State
   const [selectedEventDetail, setSelectedEventDetail] = useState(null);
 
-  // Featured Events Carousel State (Admin-selected is_featured event always comes first)
+  // Featured Events Carousel State (Admin-selected is_featured event always comes first; past events excluded)
   const [featuredIndex, setFeaturedIndex] = useState(0);
-  const adminFeaturedEvent = useMemo(() => events.find(e => e.is_featured) || null, [events]);
+  const activeEvents = useMemo(() => events.filter(e => !isEventPast(e)), [events]);
+  const pastEvents = useMemo(() => {
+    return events
+      .filter(e => isEventPast(e))
+      .sort((a, b) => String(b.date_iso || '').localeCompare(String(a.date_iso || '')));
+  }, [events]);
+
+  const adminFeaturedEvent = useMemo(() => activeEvents.find(e => e.is_featured) || null, [activeEvents]);
   const featuredEvents = useMemo(() => {
-    const others = events.filter(e => !e.is_featured && (e.status === 'in-progress' || (e.sold_percentage && e.sold_percentage > 50) || e.status === 'upcoming'));
+    if (activeEvents.length === 0) return [];
+    const others = activeEvents.filter(e => !e.is_featured && (e.status === 'in-progress' || (e.sold_percentage && e.sold_percentage > 50) || e.status === 'upcoming'));
     const combined = adminFeaturedEvent ? [adminFeaturedEvent, ...others] : others;
-    return combined.length > 0 ? combined.slice(0, 5) : events.slice(0, 3);
-  }, [events, adminFeaturedEvent]);
+    return combined.length > 0 ? combined.slice(0, 5) : activeEvents.slice(0, 3);
+  }, [activeEvents, adminFeaturedEvent]);
 
   useEffect(() => {
     setFeaturedIndex(0);
@@ -68,7 +110,7 @@ export default function LiveEventsSection({ sessionUser }) {
     return () => clearInterval(interval);
   }, [featuredEvents.length]);
 
-  const activeFeatured = featuredEvents[featuredIndex] || events[0];
+  const activeFeatured = featuredEvents[featuredIndex] || null;
 
   const handleScrollToAllEvents = () => {
     setSelectedEventDetail(null);
@@ -167,12 +209,13 @@ export default function LiveEventsSection({ sessionUser }) {
     } catch (_) {}
   }, [events, location.search]);
 
-  // Filtered Events
+  // Filtered Events (past events are automatically relegated to 'past' view)
   const filteredEvents = useMemo(() => {
-    return events.filter(evt => {
+    const pool = statusFilter === 'past' ? pastEvents : activeEvents;
+    return pool.filter(evt => {
       if (statusFilter === 'free_rsvp') {
         if (evt.payment_mode !== 'free_rsvp') return false;
-      } else if (statusFilter !== 'all' && evt.status !== statusFilter) {
+      } else if (statusFilter !== 'all' && statusFilter !== 'past' && evt.status !== statusFilter) {
         return false;
       }
       if (selectedCity !== 'all' && evt.city.toLowerCase() !== selectedCity.toLowerCase()) return false;
@@ -186,7 +229,44 @@ export default function LiveEventsSection({ sessionUser }) {
       }
       return true;
     });
-  }, [events, statusFilter, selectedCity, searchQuery]);
+  }, [activeEvents, pastEvents, statusFilter, selectedCity, searchQuery]);
+
+  const totalPastPages = Math.max(1, Math.ceil(filteredEvents.length / PAST_PAGE_SIZE));
+  const safeCurrentPage = Math.min(currentPage, totalPastPages);
+  const displayedEvents = useMemo(() => {
+    if (statusFilter !== 'past') return filteredEvents;
+    const start = (safeCurrentPage - 1) * PAST_PAGE_SIZE;
+    return filteredEvents.slice(start, start + PAST_PAGE_SIZE);
+  }, [filteredEvents, statusFilter, safeCurrentPage]);
+
+  const handleFutureWaitlistSubmit = async (e) => {
+    e.preventDefault();
+    if (!futureWaitlist.email?.trim()) return;
+    setFutureWaitlistSubmitting(true);
+    setFutureWaitlistError(null);
+    try {
+      const res = await fetch(`${API_BASE}/api/events/future-waitlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: futureWaitlist.name,
+          email: futureWaitlist.email,
+          phone: futureWaitlist.phone,
+          city: futureWaitlist.city,
+          source: 'TuneStream Events Empty-State Future Waitlist',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || 'Could not join the waitlist. Please try again.');
+      }
+      setFutureWaitlistSuccess(data.message || "You're on the Smart CRM Future Events Waitlist!");
+    } catch (err) {
+      setFutureWaitlistError(err.message || 'Unable to submit waitlist request.');
+    } finally {
+      setFutureWaitlistSubmitting(false);
+    }
+  };
 
   // Unique Cities list
   const availableCities = useMemo(() => {
@@ -416,8 +496,9 @@ export default function LiveEventsSection({ sessionUser }) {
   // If an event card was clicked, render the Comprehensive Event Detail Page first
   if (selectedEventDetail) {
     const evt = selectedEventDetail;
+    const isPast = isEventPast(evt);
     const isFreeRsvp = evt.payment_mode === 'free_rsvp';
-    const isLive = evt.status === 'in-progress';
+    const isLive = !isPast && evt.status === 'in-progress';
     const rsvpSummary = eventGuestList?.rsvp_summary || evt.rsvp_summary || {
       seating_capacity: evt.seating_capacity ?? evt.capacity ?? 0,
       standing_capacity: evt.standing_capacity ?? 0,
@@ -513,7 +594,7 @@ export default function LiveEventsSection({ sessionUser }) {
                 <span>{epkItem.name} EPK</span>
               </Link>
             ))}
-            {(Boolean(evt.is_at_capacity) || (isFreeRsvp ? Number(rsvpSummary.total_remaining ?? 0) <= 0 : (Number(evt.capacity || 0) > 0 && Number(evt.tickets_sold || 0) >= Number(evt.capacity || 0)))) && (
+            {!isPast && (Boolean(evt.is_at_capacity) || (isFreeRsvp ? Number(rsvpSummary.total_remaining ?? 0) <= 0 : (Number(evt.capacity || 0) > 0 && Number(evt.tickets_sold || 0) >= Number(evt.capacity || 0)))) && (
               <button
                 type="button"
                 onClick={() => {
@@ -527,6 +608,51 @@ export default function LiveEventsSection({ sessionUser }) {
             )}
           </div>
         </div>
+
+        {isPast && (
+          <div
+            data-testid="past-event-detail-banner"
+            style={{
+              marginBottom: '18px',
+              padding: '14px 18px',
+              borderRadius: '3px',
+              background: 'rgba(100, 116, 139, 0.14)',
+              border: '1px solid rgba(148, 163, 184, 0.35)',
+              color: '#e2e8f0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <RiTimeLine size={18} color="#94a3b8" />
+              <span style={{ fontSize: '13.5px', fontWeight: 700 }}>
+                Past Event Archive — This event took place on {evt.date_display || evt.date_iso}. RSVPs and ticket purchases are disabled.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedEventDetail(null);
+                setStatusFilter('past');
+              }}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '3px',
+                border: '1px solid rgba(148,163,184,0.4)',
+                background: 'rgba(15,23,42,0.7)',
+                color: '#cbd5e1',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              Browse All Past Events
+            </button>
+          </div>
+        )}
 
         {/* Hero Banner Card */}
         <div style={{ background: '#090c16', border: '1px solid rgba(0,240,255,0.22)', borderRadius: '3px', overflow: 'hidden', marginBottom: '24px' }}>
@@ -1009,12 +1135,20 @@ export default function LiveEventsSection({ sessionUser }) {
 
                   <button
                     type="submit"
-                    disabled={submittingRsvp || rsvpSummary.total_remaining === 0}
+                    disabled={isPast || submittingRsvp || rsvpSummary.total_remaining === 0}
                     className="btn-book-ticket"
-                    style={{ width: '100%', padding: '13px', fontSize: '14px', fontWeight: 900 }}
+                    style={{
+                      width: '100%',
+                      padding: '13px',
+                      fontSize: '14px',
+                      fontWeight: 900,
+                      ...(isPast ? { opacity: 0.45, cursor: 'not-allowed', filter: 'grayscale(1)' } : {}),
+                    }}
                     data-testid="confirm-free-rsvp-btn"
                   >
-                    {submittingRsvp
+                    {isPast
+                      ? 'RSVP Closed (Event Passed)'
+                      : submittingRsvp
                       ? 'Confirming via Smart CRM...'
                       : rsvpSummary.total_remaining === 0
                       ? 'Event Capacity Reached'
@@ -1205,12 +1339,22 @@ export default function LiveEventsSection({ sessionUser }) {
 
                 <button 
                   type="submit" 
-                  disabled={submittingBooking}
+                  disabled={isPast || submittingBooking}
                   className="btn-book-ticket" 
-                  style={{ width: '100%', padding: '13px', fontSize: '14px', fontWeight: 900 }}
+                  style={{
+                    width: '100%',
+                    padding: '13px',
+                    fontSize: '14px',
+                    fontWeight: 900,
+                    ...(isPast ? { opacity: 0.45, cursor: 'not-allowed', filter: 'grayscale(1)' } : {}),
+                  }}
                   data-testid="confirm-event-purchase-btn"
                 >
-                  {submittingBooking ? 'Minting Cryptographic Pass...' : `Purchase ${ticketQuantity} Pass${ticketQuantity > 1 ? 'es' : ''} (${formatMoney((activeTier?.price_usd || 25) * ticketQuantity)})`}
+                  {isPast
+                    ? 'Buy Tickets Closed (Event Passed)'
+                    : submittingBooking
+                    ? 'Minting Cryptographic Pass...'
+                    : `Purchase ${ticketQuantity} Pass${ticketQuantity > 1 ? 'es' : ''} (${formatMoney((activeTier?.price_usd || 25) * ticketQuantity)})`}
                 </button>
               </form>
             ) : (
@@ -1521,33 +1665,40 @@ export default function LiveEventsSection({ sessionUser }) {
             className={`events-tab-btn ${statusFilter === 'all' ? 'active' : ''}`}
             onClick={() => setStatusFilter('all')}
           >
-            All Events ({events.length})
+            All Active ({activeEvents.length})
           </button>
           <button 
             className={`events-tab-btn ${statusFilter === 'in-progress' ? 'active' : ''}`}
             onClick={() => setStatusFilter('in-progress')}
           >
             <span className="events-pulse-dot" style={{ width: '6px', height: '6px' }}></span>
-            Live Tonight ({events.filter(e => e.status === 'in-progress').length})
+            Live Tonight ({activeEvents.filter(e => e.status === 'in-progress').length})
           </button>
           <button 
             className={`events-tab-btn ${statusFilter === 'upcoming' ? 'active' : ''}`}
             onClick={() => setStatusFilter('upcoming')}
           >
-            Upcoming Tours ({events.filter(e => e.status === 'upcoming').length})
+            Upcoming Tours ({activeEvents.filter(e => e.status === 'upcoming').length})
           </button>
           <button 
             className={`events-tab-btn ${statusFilter === 'free_rsvp' ? 'active' : ''}`}
             onClick={() => setStatusFilter('free_rsvp')}
             data-testid="filter-tab-free-rsvp"
           >
-            🎟️ Free RSVP ({events.filter(e => e.payment_mode === 'free_rsvp').length})
+            🎟️ Free RSVP ({activeEvents.filter(e => e.payment_mode === 'free_rsvp').length})
           </button>
           <button 
             className={`events-tab-btn ${statusFilter === 'workshop' ? 'active' : ''}`}
             onClick={() => setStatusFilter('workshop')}
           >
-            🎓 Masterclasses ({events.filter(e => e.status === 'workshop').length})
+            🎓 Masterclasses ({activeEvents.filter(e => e.status === 'workshop').length})
+          </button>
+          <button 
+            className={`events-tab-btn ${statusFilter === 'past' ? 'active' : ''}`}
+            onClick={() => setStatusFilter('past')}
+            data-testid="filter-tab-past"
+          >
+            <RiTimeLine size={14} /> Past Events ({pastEvents.length})
           </button>
         </div>
 
@@ -1582,19 +1733,158 @@ export default function LiveEventsSection({ sessionUser }) {
           Loading concerts and tour dates...
         </div>
       ) : filteredEvents.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '60px 0', background: '#0d1326', borderRadius: '3px', border: '1px solid rgba(255,255,255,0.08)' }}>
-          <p style={{ color: '#cbd5e1', fontSize: '15px', marginBottom: '8px' }}>No events match your selected filters.</p>
-          <button 
-            className="btn-rsvp-waitlist"
-            onClick={() => { setStatusFilter('all'); setSelectedCity('all'); setSearchQuery(''); }}
-            style={{ margin: '0 auto', fontSize: '12px' }}
+        statusFilter === 'past' ? (
+          <div style={{ textAlign: 'center', padding: '56px 24px', background: '#0d1326', borderRadius: '3px', border: '1px solid rgba(255,255,255,0.08)' }}>
+            <p style={{ color: '#cbd5e1', fontSize: '15px', marginBottom: '12px' }}>
+              {pastEvents.length === 0 ? 'No past events archived yet.' : 'No past events match your selected filters.'}
+            </p>
+            {pastEvents.length > 0 && (
+              <button
+                className="btn-rsvp-waitlist"
+                onClick={() => { setSelectedCity('all'); setSearchQuery(''); }}
+                style={{ margin: '0 auto', fontSize: '12px' }}
+              >
+                Reset Past Event Filters
+              </button>
+            )}
+          </div>
+        ) : (
+          <div
+            data-testid="no-events-waitlist-card"
+            style={{
+              textAlign: 'center',
+              padding: '44px 24px',
+              background: 'linear-gradient(135deg, rgba(13, 19, 38, 0.96) 0%, rgba(6, 10, 22, 0.98) 100%)',
+              borderRadius: '4px',
+              border: '1px solid rgba(34, 211, 238, 0.25)',
+              maxWidth: '680px',
+              margin: '0 auto',
+            }}
           >
-            Reset Filters
-          </button>
-        </div>
+            <div style={{ display: 'inline-flex', padding: '12px', borderRadius: '50%', background: 'rgba(34, 211, 238, 0.12)', color: '#22d3ee', marginBottom: '12px' }}>
+              <RiCalendarEventFill size={26} />
+            </div>
+            <h3 style={{ color: '#f8fafc', fontSize: '20px', fontWeight: 800, margin: '0 0 8px 0' }}>
+              {activeEvents.length === 0 ? 'No Upcoming Events Listed Right Now' : 'No Events Match Your Selected Filters'}
+            </h3>
+            <p style={{ color: '#94a3b8', fontSize: '13.5px', lineHeight: '1.6', maxWidth: '520px', margin: '0 auto 20px' }}>
+              {activeEvents.length === 0
+                ? 'All recent shows and sessions have concluded. Join our Smart CRM Future Events Waitlist to be notified the moment new concerts, tours, or Free-RSVP events are announced.'
+                : 'Try resetting your filters or join our Smart CRM Future Events Waitlist to get alerted whenever new events are scheduled.'}
+            </p>
+
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '22px' }}>
+              {activeEvents.length > 0 && (
+                <button
+                  type="button"
+                  className="btn-rsvp-waitlist"
+                  onClick={() => { setStatusFilter('all'); setSelectedCity('all'); setSearchQuery(''); }}
+                  style={{ fontSize: '12px' }}
+                >
+                  Reset Filters
+                </button>
+              )}
+              {pastEvents.length > 0 && (
+                <button
+                  type="button"
+                  className="btn-rsvp-waitlist"
+                  onClick={() => setStatusFilter('past')}
+                  data-testid="empty-view-past-events-btn"
+                  style={{ fontSize: '12px', borderColor: 'rgba(148,163,184,0.4)', color: '#cbd5e1' }}
+                >
+                  <RiTimeLine size={14} /> Browse Past Events ({pastEvents.length})
+                </button>
+              )}
+            </div>
+
+            {futureWaitlistSuccess ? (
+              <div
+                data-testid="future-waitlist-success"
+                style={{
+                  padding: '16px',
+                  borderRadius: '4px',
+                  background: 'rgba(16, 185, 129, 0.12)',
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  color: '#10b981',
+                  fontSize: '13.5px',
+                  fontWeight: 700,
+                }}
+              >
+                <RiCheckFill size={18} style={{ verticalAlign: 'middle', marginRight: '6px' }} />
+                {futureWaitlistSuccess}
+              </div>
+            ) : (
+              <form
+                onSubmit={handleFutureWaitlistSubmit}
+                data-testid="future-events-waitlist-form"
+                style={{
+                  textAlign: 'left',
+                  background: 'rgba(5, 8, 17, 0.7)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '4px',
+                  padding: '18px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ fontSize: '12px', fontWeight: 800, color: '#22d3ee', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Smart CRM Future Events Waitlist
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                  <input
+                    type="text"
+                    placeholder="Your Name"
+                    value={futureWaitlist.name}
+                    onChange={(e) => setFutureWaitlist(prev => ({ ...prev, name: e.target.value }))}
+                    style={{ width: '100%', background: '#0d1326', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '9px 12px', borderRadius: '3px', boxSizing: 'border-box', fontSize: '13px' }}
+                  />
+                  <input
+                    type="email"
+                    required
+                    placeholder="Email Address *"
+                    value={futureWaitlist.email}
+                    onChange={(e) => setFutureWaitlist(prev => ({ ...prev, email: e.target.value }))}
+                    data-testid="future-waitlist-email-input"
+                    style={{ width: '100%', background: '#0d1326', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '9px 12px', borderRadius: '3px', boxSizing: 'border-box', fontSize: '13px' }}
+                  />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+                  <input
+                    type="tel"
+                    placeholder="Phone / WhatsApp (Optional)"
+                    value={futureWaitlist.phone}
+                    onChange={(e) => setFutureWaitlist(prev => ({ ...prev, phone: e.target.value }))}
+                    style={{ width: '100%', background: '#0d1326', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '9px 12px', borderRadius: '3px', boxSizing: 'border-box', fontSize: '13px' }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Preferred City (Optional)"
+                    value={futureWaitlist.city}
+                    onChange={(e) => setFutureWaitlist(prev => ({ ...prev, city: e.target.value }))}
+                    style={{ width: '100%', background: '#0d1326', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '9px 12px', borderRadius: '3px', boxSizing: 'border-box', fontSize: '13px' }}
+                  />
+                </div>
+                {futureWaitlistError && (
+                  <div style={{ color: '#f87171', fontSize: '12px' }}>{futureWaitlistError}</div>
+                )}
+                <button
+                  type="submit"
+                  disabled={futureWaitlistSubmitting}
+                  className="btn-book-ticket"
+                  data-testid="future-waitlist-submit-btn"
+                  style={{ width: '100%', padding: '11px', fontSize: '13px', fontWeight: 800, marginTop: '4px' }}
+                >
+                  {futureWaitlistSubmitting ? 'Saving to Smart CRM...' : 'Notify Me of All Future Events (Smart CRM)'}
+                </button>
+              </form>
+            )}
+          </div>
+        )
       ) : (
-        <div className="events-cards-grid">
-          {filteredEvents.map(evt => {
+        <>
+          <div className="events-cards-grid">
+            {displayedEvents.map(evt => {
             const lowestTier = evt.tiers?.[0];
             const isFreeRsvp = evt.payment_mode === 'free_rsvp';
             const isLive = evt.status === 'in-progress';
@@ -1722,7 +2012,66 @@ export default function LiveEventsSection({ sessionUser }) {
               </div>
             );
           })}
-        </div>
+          </div>
+          {statusFilter === 'past' && (
+            <div
+              data-testid="past-events-pagination"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '12px',
+                marginTop: '22px',
+                padding: '12px 16px',
+                background: '#090c16',
+                border: '1px solid rgba(255,255,255,0.08)',
+                borderRadius: '3px',
+              }}
+            >
+              <span style={{ fontSize: '12.5px', color: '#94a3b8' }}>
+                Showing {(safeCurrentPage - 1) * PAST_PAGE_SIZE + 1}–{Math.min(safeCurrentPage * PAST_PAGE_SIZE, filteredEvents.length)} of {filteredEvents.length} past events
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <button
+                  type="button"
+                  disabled={safeCurrentPage <= 1}
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  style={{ padding: '6px 12px', borderRadius: '3px', border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(255,255,255,0.04)', color: safeCurrentPage <= 1 ? '#475569' : '#e2e8f0', cursor: safeCurrentPage <= 1 ? 'not-allowed' : 'pointer', fontSize: '12px', fontWeight: 700 }}
+                >
+                  Previous
+                </button>
+                {Array.from({ length: totalPastPages }, (_, i) => i + 1).map(pageNum => (
+                  <button
+                    key={pageNum}
+                    type="button"
+                    onClick={() => setCurrentPage(pageNum)}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: '3px',
+                      border: pageNum === safeCurrentPage ? '1px solid #22d3ee' : '1px solid rgba(255,255,255,0.14)',
+                      background: pageNum === safeCurrentPage ? 'rgba(34,211,238,0.16)' : 'rgba(255,255,255,0.04)',
+                      color: pageNum === safeCurrentPage ? '#22d3ee' : '#cbd5e1',
+                      cursor: 'pointer',
+                      fontSize: '12px',
+                      fontWeight: 800,
+                    }}
+                  >
+                    {pageNum}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  disabled={safeCurrentPage >= totalPastPages}
+                  onClick={() => setCurrentPage(p => Math.min(totalPastPages, p + 1))}
+                  style={{ padding: '6px 12px', borderRadius: '3px', border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(255,255,255,0.04)', color: safeCurrentPage >= totalPastPages ? '#475569' : '#e2e8f0', cursor: safeCurrentPage >= totalPastPages ? 'not-allowed' : 'pointer', fontSize: '12px', fontWeight: 700 }}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {/* -------------------------------------------------------------

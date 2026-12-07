@@ -844,6 +844,11 @@ All Creator Web World CMS operations reside in the FastAPI backend:
   - Direct TM Credit instant debit.
   - Instant M-Pesa STK Push / PesaPal mobile rails.
 - **QR Digital Ticket Pass:** Checkout generates a digital boarding pass with unique QR code, pass ID (`TM-TKT-...`), and wallet integration.
+- **Automatic Past-Event Relegation & Paginated Past Events Page:** Events whose `date_iso` is before today (UTC) or whose `status` is `"past"` are automatically flagged `is_past: true` and `status: "past"`.
+  - Backend provides `GET /api/events/past` (paginated, sorted newest-past-first) and `status_filter=past` / `exclude_past` on `GET /api/events`, and rejects new RSVPs, ticket bookings, and per-event waitlist joins with HTTP 400.
+  - Portal (`/events/past`, `/past-events`, and the **Past Events** tab in `LiveEventsSection.jsx`) and TuneStream render a paginated grid of past events (`PAST_PAGE_SIZE = 6`). Opening a past event renders its full Event Detail Page with a Past Event Archive banner and **disabled** RSVP and Buy Tickets buttons.
+- **Featured Event Auto-Hide Across All Home Pages:** `GET /api/events/featured` and `GET /api/events` select `featured_event` exclusively from active (non-past) events and return `null` when none exist. Portal Home (`HomeView.jsx`), Launch Intro (`LaunchIntroView.jsx`), TuneStream (`FeaturedEventRow.jsx`), SyncMavens (`FeaturedEventRow.jsx`), and `LiveEventsSection.jsx` hide the featured section completely when no active featured event exists.
+- **Empty-State Future Events Waitlist (Smart CRM):** When no active events are listed, `LiveEventsSection.jsx` displays a friendly empty-state card with a **Future Events Waitlist** form wired to `POST /api/events/future-waitlist`, which syncs leads into Smart CRM (`system_key="future_events_waitlist"`, `list_type="events_waitlist"`) and `db.future_events_waitlist`.
 
 ### 9.21.2 Dedicated Full Album Page & TuneStream 30s Free Preview Protocol
 - **Route / State:** `activeTab === 'album-detail'`.

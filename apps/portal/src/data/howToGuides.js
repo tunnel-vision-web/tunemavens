@@ -438,10 +438,10 @@ export const HOW_TO_GUIDES = {
 
   tours: {
     appKey: 'tours',
-    appTitle: 'Live Events, Tours & FIFO Waitlists',
+    appTitle: 'Live Events, Past Archive & Smart CRM Waitlists',
     category: 'Live & Commerce',
     accent: '#eab308',
-    intelligenceSummary: 'Powers Featured Events, multi-talent EPK lineups, Free-with-RSVP reservations, and capacity waitlists.',
+    intelligenceSummary: 'Powers Featured Events (auto-hidden when past), multi-talent EPK lineups, Free-with-RSVP reservations, paginated Past Events, and Smart CRM Future Event Waitlists.',
     guides: [
       {
         title: 'Launch a Tour Date with Multi-Talent EPKs & Waitlists',
@@ -455,6 +455,20 @@ export const HOW_TO_GUIDES = {
           'How does the capacity-gated FIFO waitlist work?',
           'How do Admin Featured Events and multi-talent EPKs work?',
           'How do Free-with-RSVP reservations and guest limits work?'
+        ]
+      },
+      {
+        title: 'Browse Past Events & Capture Future Event Waitlist Leads',
+        badge: 'Archive & CRM',
+        steps: [
+          'Once an event date passes, it is automatically relegated to the paginated Past Events page (/events/past or the Past Events tab), with RSVP and Buy Tickets buttons disabled on its event page.',
+          'If a featured event passes and no active events remain, the Featured Event section automatically disappears across all home pages.',
+          'When no active events are listed, fans can join the Future Events Waitlist directly from the empty state to sync into Smart CRM (future_events_waitlist).'
+        ],
+        prompts: [
+          'What happens when an event date passes?',
+          'Why did the Featured Event section disappear on home pages?',
+          'How does the Smart CRM Future Events Waitlist work?'
         ]
       }
     ]
