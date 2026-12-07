@@ -648,8 +648,8 @@ function AppContent() {
               <DiscographyView
                 sessionUser={sessionUser}
                 onPlayTrack={handlePlayGlobalTrack}
-                currentTrack={currentTrack}
-                isPlaying={isPlaying}
+                currentTrack={globalTrack}
+                isPlaying={globalPlaying}
               />
             }
           />
@@ -659,8 +659,8 @@ function AppContent() {
               <DiscographyView
                 sessionUser={sessionUser}
                 onPlayTrack={handlePlayGlobalTrack}
-                currentTrack={currentTrack}
-                isPlaying={isPlaying}
+                currentTrack={globalTrack}
+                isPlaying={globalPlaying}
               />
             }
           />

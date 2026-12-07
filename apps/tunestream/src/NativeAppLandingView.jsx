@@ -1059,7 +1059,7 @@ export default function NativeAppLandingView({
                                   <button
                                     key={`trk-${tr.id}`}
                                     type="button"
-                                    onMouseDown={() => handlePlayTrackDirect(tr)}
+                                    onMouseDown={() => handlePlaySong(tr)}
                                     style={{
                                       display: 'flex',
                                       justifyContent: 'space-between',
