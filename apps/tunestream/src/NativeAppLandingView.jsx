@@ -934,21 +934,25 @@ export default function NativeAppLandingView({
                   </p>
 
                   <div className={`hb hbtns ${slideState}`} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
-                    <button
-                      type="button"
-                      onClick={() => setIsNativeAppOpen(true)}
-                      className="hbp"
-                      style={{ border: 'none', fontFamily: 'inherit', gap: '8px' }}
-                    >
-                      <RiSmartphoneFill size={16} /> <span>Try Native App</span>
-                    </button>
-                    <a
-                      href="#plans-section"
-                      className="hbg"
-                      onClick={(e) => { e.preventDefault(); scrollToSection('plans-section'); }}
-                    >
-                      View Plans
-                    </a>
+                    {currentSlide !== 0 && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setIsNativeAppOpen(true)}
+                          className="hbp"
+                          style={{ border: 'none', fontFamily: 'inherit', gap: '8px' }}
+                        >
+                          <RiSmartphoneFill size={16} /> <span>Try Native App</span>
+                        </button>
+                        <a
+                          href="#plans-section"
+                          className="hbg"
+                          onClick={(e) => { e.preventDefault(); scrollToSection('plans-section'); }}
+                        >
+                          View Plans
+                        </a>
+                      </>
+                    )}
                     {currentSlide === 0 && (
                       <div
                         style={{ position: 'relative', flex: '1 1 280px', maxWidth: '400px' }}
