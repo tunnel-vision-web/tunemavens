@@ -954,7 +954,7 @@ export function loadUserLifecycleMemory(user) {
     },
     activeWorkflows: {
       currentDraft: 'Single Release Campaign 2026',
-      targetDSPs: ['Spotify', 'Apple Music', 'TuneStream Lossless', 'Tidal'],
+      targetDSPs: ['World Standards', 'Apple Music', 'TuneStream Lossless', 'Tidal'],
       syncReadiness: 'High (Instrumentals & Stems Exported)'
     }
   };
@@ -1246,7 +1246,7 @@ Want to check your ISRC/ISWC links next?`,
 
   if (q.includes('master') || q.includes('lufs') || activeTab === 'mastering') {
     return {
-      reply: `For **MasterLab**, aim for **-14 LUFS** with a **-1.0 dBFS** ceiling for Spotify/YouTube (or **-16 LUFS** for Apple Music). That keeps your track loud and punchy without streaming platforms turning it down.`,
+      reply: `For **MasterLab**, aim for **-14 LUFS** with a **-1.0 dBFS** ceiling for World Standards/YouTube (or **-16 LUFS** for Apple Music). That keeps your track loud and punchy without streaming platforms turning it down.`,
       suggestedActions: [
         { label: 'Open MasterLab Studio', tab: 'mastering' },
         { label: 'MasterLab Docs', link: '/#/help#masterlab-ai-mastering' }

@@ -34,7 +34,7 @@ If you have questions regarding this Privacy Policy or our data protection pract
 ### A. Information You Provide to Us
 - **Account Identification:** Full legal name, stage name/moniker, email address, phone number, password hash, country of residence, and primary creator persona (e.g. Artist, DJ, Record Label, Music Supervisor, Podcaster, Everyday Listener).
 - **Creator Catalog & Intellectual Property Assets:** Master audio recordings (WAV, FLAC, MP3), stems, cover artwork, album liner notes, ISRC (International Standard Recording Code), ISWC (International Standard Musical Work Code), DDEX metadata feeds, lyric transcriptions, and split sheets.
-- **Biographical & Web World Content:** Artist bios, press quotes, tech riders, tour dates, social media links (Spotify, Apple Music, YouTube, Instagram, TikTok), and custom subdomain preferences.
+- **Biographical & Web World Content:** Artist bios, press quotes, tech riders, tour dates, social media links (World Standards, Apple Music, YouTube, Instagram, TikTok), and custom subdomain preferences.
 - **Tax & Payout Information:** M-Pesa registered mobile phone numbers, bank transfer details (SWIFT/IBAN), Mobile Money IDs, and applicable tax identification for royalty disbursement.
 
 ### B. Information Automatically Collected
@@ -319,7 +319,7 @@ These help us monitor streaming health and ensure 60fps audio waveform scrubber 
         content: `When you interact with certain features on our platform, third-party services may set cookies:
 - **Stripe:** Used for fraud detection and tokenized credit card processing on checkout forms.
 - **Safaricom Daraja API:** Uses secure server-to-server endpoints and does not place tracking cookies on user devices.
-- **Embedded Media:** If a creator embeds a YouTube video or Spotify widget in their EPK bio, those services may deploy their own cookies subject to their respective privacy policies.`
+- **Embedded Media:** If a creator embeds a YouTube video or World Standards widget in their EPK bio, those services may deploy their own cookies subject to their respective privacy policies.`
       },
       {
         id: 'managing-cookies',

@@ -311,24 +311,24 @@ If you only submitted a stereo WAV master, the music supervisor cannot fix it on
       bio: "Dr. Thorne designed acoustic analysis filters for hardware synthesizers and oversees automated LUFS normalization pipelines at TuneMavens.",
       avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&q=80"
     },
-    excerpt: "Slamming your limiter until your mix registers -6 LUFS doesn't make your track sound bigger on Spotify or Apple Music—it triggers the Loudness Penalty and turns your punchy drums into flat mush. Here is the modern science of dynamic range.",
+    excerpt: "Slamming your limiter until your mix registers -6 LUFS doesn't make your track sound bigger on World Standards or Apple Music—it triggers the Loudness Penalty and turns your punchy drums into flat mush. Here is the modern science of dynamic range.",
     tags: ["Mastering", "LUFS", "DSP", "Dynamic Range", "Audio Engineering"],
     sections: [
       {
         heading: "The Ghost of 2005: Why Crushed Masters Are Obsolete",
         content: `In the CD era, louder was objectively louder. If your master came off the plant at -8 dB RMS while your rival's disc was -12 dB RMS, your track blasted from car stereos with jarring intensity.
 
-That world ended the moment **streaming normalization** was introduced across Spotify, Apple Music, YouTube Music, and TuneStream.
+That world ended the moment **streaming normalization** was introduced across World Standards, Apple Music, YouTube Music, and TuneStream.
 
 Today, every major streaming platform applies loudness normalization:
-- **Spotify**: Normalizes to **-14 LUFS** (Integrated) with a -1.0 dBTP ceiling.
+- **World Standards**: Normalizes to **-14 LUFS** (Integrated) with a -1.0 dBTP ceiling.
 - **Apple Music**: Normalizes via Sound Check to approx **-16 LUFS**.
 - **YouTube**: Normalizes to approx **-14 LUFS**.
 - **TuneStream Lossless**: Preserves original dynamics up to **-12 LUFS** with 24-bit resolution.`
       },
       {
         heading: "What Actually Happens to a -6 LUFS Master?",
-        content: `When you deliver a heavily limited, hyper-compressed mix sitting at -6 LUFS to Spotify, the normalization engine automatically turns your master down by **8 full decibels**.
+        content: `When you deliver a heavily limited, hyper-compressed mix sitting at -6 LUFS to World Standards, the normalization engine automatically turns your master down by **8 full decibels**.
 
 Meanwhile, a competing producer who mastered their song to a dynamic **-13 LUFS** with punchy transients is only turned down by 1 dB.
 
@@ -459,7 +459,7 @@ Unlike a sterile link list, an EPK Web World features:
     sections: [
       {
         heading: "The Great Misunderstanding of Music Publishing",
-        content: `Your PRO (ASCAP, BMI, PRS, MCSK, SAMRO) does **not** collect mechanical royalties. Interactive digital streams on Spotify and Apple Music generate both a Performance Royalty and a Digital Mechanical Royalty. If you are not registered with The MLC or an administration service like TuneMavens Publishing, your mechanical earnings accumulate in statutory black box reserves.`
+        content: `Your PRO (ASCAP, BMI, PRS, MCSK, SAMRO) does **not** collect mechanical royalties. Interactive digital streams on World Standards and Apple Music generate both a Performance Royalty and a Digital Mechanical Royalty. If you are not registered with The MLC or an administration service like TuneMavens Publishing, your mechanical earnings accumulate in statutory black box reserves.`
       },
       {
         heading: "The 4-Step Global Publishing Registration Checklist",
@@ -655,7 +655,7 @@ export const INITIAL_COMMENTS = [
     author_name: "StudioCraft254",
     author_role: "Mastering Engineer",
     author_avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80",
-    content: "People still don't understand that mastering to -6 LUFS gets penalized by -8 dB on Spotify! If you want your drums to punch, give them breathing room and let the DAC handle the headroom.",
+    content: "People still don't understand that mastering to -6 LUFS gets penalized by -8 dB on World Standards! If you want your drums to punch, give them breathing room and let the DAC handle the headroom.",
     created_at: "Oct 6, 2026",
     likes_count: 19,
     is_verified: true

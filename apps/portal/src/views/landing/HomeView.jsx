@@ -827,7 +827,7 @@ export default function HomeView({ sessionUser }) {
             <div className="pain-card glass-panel" style={{ borderRadius: '3px' }}>
               <div className="pain-icon" style={{ borderRadius: '3px' }}><RiCpuFill size={24} /></div>
               <h4>High Studio Costs</h4>
-              <p><strong>Ideal for indie creators.</strong> Test your loudness and audio balance instantly so your tracks sound great on Spotify and Apple Music without steep mastering fees.</p>
+              <p><strong>Ideal for indie creators.</strong> Test your loudness and audio balance instantly so your tracks sound great on World Standards and Apple Music without steep mastering fees.</p>
             </div>
             <div className="pain-card glass-panel" style={{ borderRadius: '3px' }}>
               <div className="pain-icon" style={{ borderRadius: '3px' }}><RiGlobalFill size={24} /></div>

@@ -80,9 +80,9 @@ export default function HomeFeatureCarousel({ sessionUser }) {
       badge: 'Sound Polish',
       title: 'Audio Mastering & Streaming Loudness Check',
       accent: '#10b981',
-      desc: 'Get your songs sounding full, clear, and radio-ready without expensive studio bills. Ensure your audio meets the target loudness requirements for Spotify and Apple Music in just a few clicks.',
+      desc: 'Get your songs sounding full, clear, and radio-ready without expensive studio bills. Ensure your audio meets the target loudness requirements for World Standards and Apple Music in just a few clicks.',
       highlights: [
-        'Automatic loudness calibration for Spotify and Apple Music',
+        'Automatic loudness calibration for World Standards and Apple Music',
         'Quick A/B comparisons with your favorite reference tracks',
         'Export broadcast-ready masters in crystal-clear quality'
       ],

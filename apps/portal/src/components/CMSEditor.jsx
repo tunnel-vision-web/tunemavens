@@ -321,7 +321,7 @@ export const PORTAL_FALLBACKS = {
   artists: {
     'homepage.hero.slide1.badge': 'For Independent Artists & Vocalists · 181+ DSPs',
     'homepage.hero.slide1.title': 'Release worldwide.<br/><em style="color:#c084fc">Own 100% of your sound.</em>',
-    'homepage.hero.slide1.subtitle': 'Deliver lossless masters to Spotify, Apple Music, Boomplay, and TuneStream, launch living EPK web worlds, and route tour dates from one artist studio.',
+    'homepage.hero.slide1.subtitle': 'Deliver lossless masters to World Standards, Apple Music, Boomplay, and TuneStream, launch living EPK web worlds, and route tour dates from one artist studio.',
     'homepage.hero.slide1.b1': 'Launch Artist Studio',
     'homepage.hero.slide1.b1link': '/for/creator',
     'homepage.hero.slide1.b2': 'Build My EPK',

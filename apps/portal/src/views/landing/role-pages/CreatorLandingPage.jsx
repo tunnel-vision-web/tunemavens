@@ -221,7 +221,7 @@ export default function CreatorLandingPage({ switcher }) {
       hLine1: 'Studio Sound in Seconds.',
       hLine2: 'Engineered for Streaming.',
       hLine2Color: '#06b6d4',
-      s: 'Master uncompressed WAV tracks with precision analog DSP targets (-14 LUFS) optimized for TuneStream, Spotify, and club sound systems.',
+      s: 'Master uncompressed WAV tracks with precision analog DSP targets (-14 LUFS) optimized for TuneStream, World Standards, and club sound systems.',
       b1: 'Master a Track Now',
       b1link: '/tools',
       b2: 'Mastering Specs',
@@ -642,7 +642,7 @@ export default function CreatorLandingPage({ switcher }) {
               <li><RiCheckFill size={18} /> Real-time split balance and withdrawal ledgers</li>
               <li><RiCheckFill size={18} /> Inline audio preview with 60fps continuous scrubber</li>
               <li><RiCheckFill size={18} /> Live EPK data preselection with 0% data loss across reloads</li>
-              <li><RiCheckFill size={18} /> Multi-network social URL validation (Spotify, Apple, TikTok, YouTube)</li>
+              <li><RiCheckFill size={18} /> Multi-network social URL validation (World Standards, Apple, TikTok, YouTube)</li>
             </ul>
             <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', marginTop: '20px' }}>
               <Link to="/register?role=creator" className="role-btn-primary">

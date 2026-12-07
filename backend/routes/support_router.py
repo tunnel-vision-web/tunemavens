@@ -160,7 +160,7 @@ def generate_ai_chat_response(ticket: Dict[str, Any], user_message: str) -> str:
             "Each external attributed owner receives an email invitation to negotiate and sign online; once all attributed owners sign, the track automatically unlocks from Free to Commercial. For **Artist Roster**, use the Profile Image file upload button when adding or editing an artist."
         )
 
-    if "ddex" in msg or "spotify" in msg or "apple" in msg or "distro" in msg:
+    if "ddex" in msg or "world_standards" in msg or "apple" in msg or "distro" in msg:
         return "Our DDEX Ingestion engine has isolated the audio metadata container discrepancy. We have prepared an automated re-delivery batch (ERN 4.3 standard) with synchronized frame headers. This will re-dispatch to DSPs without consuming any of your upload credits."
 
     if "human" in msg or "agent" in msg or "talk to someone" in msg:

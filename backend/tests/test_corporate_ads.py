@@ -84,15 +84,15 @@ def run_corporate_ads_tests():
     # 3. Test POST /api/corporate/campaigns
     print("Testing POST /api/corporate/campaigns...")
     test_campaign = {
-        "brand_name": "Spotify Wrapped Brand Integration",
-        "company_name": "Spotify MEA",
-        "contact_email": "brand_mea@spotify.com",
+        "brand_name": "World Standards Wrapped Brand Integration",
+        "company_name": "World Standards MEA",
+        "contact_email": "brand_mea@worldstandards.tunemavens.com",
         "contact_phone": "+254700000000",
         "tier_slug": "culture-lead",
         "spot_duration_seconds": 30,
-        "audio_asset_url": "https://assets.spotify.com/ads/wrapped_30s.mp3",
+        "audio_asset_url": "https://assets.worldstandards.tunemavens.com/ads/wrapped_30s.mp3",
         "companion_banner_url": "https://images.unsplash.com/photo-1514525253161-7a46d19cd819",
-        "destination_url": "https://spotify.com/wrapped",
+        "destination_url": "https://worldstandards.tunemavens.com",
         "promo_code": "WRAPPED2026",
         "target_regions": ["Kenya", "Nigeria", "South Africa"],
         "target_genres": ["Afrobeats", "Amapiano"],

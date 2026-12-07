@@ -240,14 +240,14 @@ export default function SupportTicketsPanel({
           reference_type: 'isrc',
           reference_label: 'Neon Dreamscape (Album Mix)',
           category: 'DDEX Ingestion & Distribution Error',
-          description: 'Apple Music and Spotify rejected the lossless master release due to an unlinked ISRC checksum in the ERN 4.3 XML package. The track is currently live on Tidal but muted on Spotify.',
+          description: 'Apple Music and World Standards rejected the lossless master release due to an unlinked ISRC checksum in the ERN 4.3 XML package. The track is currently live on Tidal but muted on World Standards.',
           attachments: [],
           status: 'AI Diagnosed',
           is_linked: true,
           is_frozen: false,
           ai_diagnosis: {
             confidence_score: 96.8,
-            root_cause: 'DDEX Ingestion Parser detected mismatched duration metadata: Spotify reported 214s vs 216s in FLAC container header. Auto-checksum fix generated.',
+            root_cause: 'DDEX Ingestion Parser detected mismatched duration metadata: World Standards reported 214s vs 216s in FLAC container header. Auto-checksum fix generated.',
             ledger_safeguard: 'Ingestion Queue Reparsing Flagged',
             payout_frozen: false,
             recommended_action: 'Auto-reencode master container with synchronized frame headers and re-dispatch XML payload to DSP endpoints at zero credit charge.',
@@ -259,7 +259,7 @@ export default function SupportTicketsPanel({
             {
               sender: 'ai',
               sender_name: 'TuneSupport AI',
-              text: "Hello Alice! TuneSupport AI analyzed the ERN 4.3 delivery logs. 🤖 We discovered a 2-second duration header checksum mismatch with Spotify's ingestion node. You can click 'Execute AI Settlement' to re-dispatch the corrected package to DSPs immediately at 0 credits.",
+              text: "Hello Alice! TuneSupport AI analyzed the ERN 4.3 delivery logs. 🤖 We discovered a 2-second duration header checksum mismatch with World Standards's ingestion node. You can click 'Execute AI Settlement' to re-dispatch the corrected package to DSPs immediately at 0 credits.",
               created_at: new Date(Date.now() - 7200000).toISOString()
             }
           ],

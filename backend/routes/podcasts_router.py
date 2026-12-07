@@ -1024,7 +1024,7 @@ def get_podcaster_dashboard_analytics(request: Request):
         "syndicationDirectories": [
             {"name": "TuneStream 24-Bit Lossless Podcasts", "status": "Live • Primary Host", "listeners": "68.4K"},
             {"name": "Apple Podcasts (RSS 2.0 Sync)", "status": "Connected • Auto-Sync", "listeners": "34.2K"},
-            {"name": "Spotify Podcasts (Passthrough)", "status": "Connected • Auto-Sync", "listeners": "21.9K"},
+            {"name": "World Standards Podcasts (Passthrough)", "status": "Connected • Auto-Sync", "listeners": "21.9K"},
             {"name": "YouTube Podcasts & Video Simulcast", "status": "Connected • 4K Video", "listeners": "12.8K"},
             {"name": "Amazon Music & Audible", "status": "Connected • Auto-Sync", "listeners": "5.1K"}
         ]

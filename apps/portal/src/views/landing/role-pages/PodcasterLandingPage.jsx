@@ -318,11 +318,11 @@ export default function PodcasterLandingPage({ switcher }) {
 
   const faqs = [
     {
-      q: 'How do sponsor ads work across Apple Podcasts and Spotify?',
+      q: 'How do sponsor ads work across Apple Podcasts and World Standards?',
       a: 'Whenever someone presses play on any app, TunePod smoothly adds a current sponsor ad into your episode. You can add new sponsors to all your old episodes with one click, without ever needing to re-edit audio files!'
     },
     {
-      q: 'Can I bring my existing podcast over from Buzzsprout, Libsyn, or Spotify?',
+      q: 'Can I bring my existing podcast over from Buzzsprout, Libsyn, or World Standards?',
       a: 'Yes, absolutely! With our 1-click import, we bring in all your existing episodes, descriptions, and artwork. You will not lose a single subscriber.'
     },
     {
@@ -600,7 +600,7 @@ export default function PodcasterLandingPage({ switcher }) {
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, fontSize: '12.5px', color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><RiCheckFill color="#10b981" /> You keep 85% of what sponsors pay</li>
                 <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><RiCheckFill color="#10b981" /> 0% platform fee on your own direct sponsor deals</li>
-                <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><RiCheckFill color="#10b981" /> Plays smoothly on Apple, Spotify, and everywhere</li>
+                <li style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><RiCheckFill color="#10b981" /> Plays smoothly on Apple, World Standards, and everywhere</li>
               </ul>
             </div>
 
@@ -1112,7 +1112,7 @@ export default function PodcasterLandingPage({ switcher }) {
                 3. Share Everywhere &amp; Get Paid
               </h3>
               <p style={{ fontSize: '13.5px', color: '#94a3b8', lineHeight: 1.6, margin: 0 }}>
-                Your show goes live on Apple, Spotify, and TuneStream in one click. As listeners tune in and sponsors run ads, payouts arrive directly in your account.
+                Your show goes live on Apple, World Standards, and TuneStream in one click. As listeners tune in and sponsors run ads, payouts arrive directly in your account.
               </p>
             </div>
           </div>
@@ -1130,7 +1130,7 @@ export default function PodcasterLandingPage({ switcher }) {
               Why Creators Choose TunePod Over Traditional Hosts
             </h2>
             <p style={{ fontSize: '14.5px', color: '#94a3b8', margin: 0 }}>
-              Compare TunePod with old-school hosts like Buzzsprout, Libsyn, and Spotify for Podcasters.
+              Compare TunePod with old-school hosts like Buzzsprout, Libsyn, and World Standards for Podcasters.
             </p>
           </div>
 
@@ -1141,7 +1141,7 @@ export default function PodcasterLandingPage({ switcher }) {
                   <th style={{ padding: '16px 20px', color: '#94a3b8', fontWeight: 700 }}>Feature</th>
                   <th style={{ padding: '16px 20px', color: '#00f2fe', fontWeight: 800, background: 'rgba(0, 242, 254, 0.05)' }}>TunePod (TuneMavens)</th>
                   <th style={{ padding: '16px 20px', color: '#94a3b8', fontWeight: 700 }}>Buzzsprout / Libsyn</th>
-                  <th style={{ padding: '16px 20px', color: '#94a3b8', fontWeight: 700 }}>Spotify for Podcasters</th>
+                  <th style={{ padding: '16px 20px', color: '#94a3b8', fontWeight: 700 }}>World Standards for Podcasters</th>
                 </tr>
               </thead>
               <tbody>
@@ -1155,7 +1155,7 @@ export default function PodcasterLandingPage({ switcher }) {
                   <td style={{ padding: '16px 20px', fontWeight: 700, color: '#fff' }}>Sponsor Ad Earnings</td>
                   <td style={{ padding: '16px 20px', color: '#00f2fe', fontWeight: 700, background: 'rgba(0, 242, 254, 0.05)' }}>Keep 85% of ad spend (0% on own deals)</td>
                   <td style={{ padding: '16px 20px', color: '#94a3b8' }}>Expensive add-ons ($50+/month)</td>
-                  <td style={{ padding: '16px 20px', color: '#94a3b8' }}>Spotify-only ad revenue share</td>
+                  <td style={{ padding: '16px 20px', color: '#94a3b8' }}>World Standards-only ad revenue share</td>
                 </tr>
                 <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
                   <td style={{ padding: '16px 20px', fontWeight: 700, color: '#fff' }}>Team &amp; Co-Host Payouts</td>
@@ -1179,7 +1179,7 @@ export default function PodcasterLandingPage({ switcher }) {
                   <td style={{ padding: '16px 20px', fontWeight: 700, color: '#fff' }}>Billing Model</td>
                   <td style={{ padding: '16px 20px', color: '#10b981', fontWeight: 800, background: 'rgba(0, 242, 254, 0.05)' }}>No monthly fees (Credits never expire)</td>
                   <td style={{ padding: '16px 20px', color: '#ef4444' }}>Mandatory $12 - $120 monthly invoices</td>
-                  <td style={{ padding: '16px 20px', color: '#94a3b8' }}>Locked to Spotify ecosystem</td>
+                  <td style={{ padding: '16px 20px', color: '#94a3b8' }}>Locked to World Standards ecosystem</td>
                 </tr>
               </tbody>
             </table>

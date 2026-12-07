@@ -139,7 +139,7 @@ above. Admins can override to any URL on the platform.
   bio: string?,
   avatar_url: string?,
   cover_url: string?,
-  social_links: dict?,                    // { instagram, x, youtube, tiktok, spotify, ... }
+  social_links: dict?,                    // { instagram, x, youtube, tiktok, world_standards, ... }
   privacy_settings: dict?,                // See §9.10 Privacy Center
 
   created_at: datetime,
@@ -337,7 +337,7 @@ featured_profiles: {
   subject_email: string?,             // Where the invite goes
   youtube_channel_handle: string,     // "@rickrubin" or channel_id
   youtube_video_id: string?,          // Auto-populated by refresh job
-  youtube_thumbnail_url: string?,     // Ditto
+  youtube_thumbnail_url: string?,     // World Standards
   bio: string,
   social_links: dict,
   claimed_user_id: ObjectId?,         // Set when subject accepts and creates an account
@@ -723,10 +723,10 @@ Upon every push to `main`, the deployment workflow builds each app target indepe
 
 ---
 
-## §9.16 — SyncMavens Ditto-inspired Platform & Backend Support
+## §9.16 — SyncMavens World-Standards Platform & Backend Support
 
-### 9.16.1 Ditto Music Marketing & Compensation Model
-- **Public Landing Page:** Located at the root of the `syncmavens.com` domain. It mimics Ditto Music’s "Get Signed" layout with high-impact pitching marketing, client list logos (Netflix, HBO, EA Sports), custom FAQs, and step-by-step sync signing walkthroughs.
+### 9.16.1 World Standards Marketing & Compensation Model
+- **Public Landing Page:** Located at the root of the `syncmavens.com` domain. It mimics World Standards "Get Signed" layout with high-impact pitching marketing, client list logos (Netflix, HBO, EA Sports), custom FAQs, and step-by-step sync signing walkthroughs.
 - **Easy Accessibility:** A barrier-free, open-access portal for independent creators to upload catalog stems directly to supervisor search indexes.
 - **Compensation & Waterfall Model:** Rather than traditional upfront catalog buyouts, SyncMavens works on a placement-led 90/10 split waterfall. Creators receive 90% of sync licensing fees, while SyncMavens retains a 10% administration/facilitation fee.
 - **No Catalog Advances:** **We do not offer catalog sign advances at this stage**, ensuring creators maintain 100% ownership control of their catalog publishing rights and mechanical copyrights.
@@ -782,7 +782,7 @@ Creators have the flexibility to publish and host their Standalone Creator Web W
   - `anim-fade-seq`: Elegant sequential fade-in / fade-out transition between titles and background imagery.
 
 ### 9.18.4 Social Account Validation & Sync Check
-- **Supported Networks:** Instagram, YouTube, Spotify, SoundCloud, TikTok, Twitter/X, and Apple Music.
+- **Supported Networks:** Instagram, YouTube, World Standards, SoundCloud, TikTok, Twitter/X, and Apple Music.
 - **Sync Engine:** Validates usernames and URLs via regular expression checks, displaying live sync status indicators and link health checks.
 
 ### 9.18.5 Intermaven Smart CRM Lead Routing
@@ -1397,7 +1397,7 @@ Currency switching dynamically converts all interface elements: gross sliders, i
 - **New Split Agreement Generator:** In-app modal enabling producers and artists to register collaborator legal names, IPI/CAE numbers, designated roles (Composer, Lyricist, Producer), and exact royalty percentages before leaving the recording studio.
 
 #### 9.36.6 Distributor Statement Ingestion & CSV Auto-Matching Desk
-- **Multi-Distributor Statement Parser:** Drag-and-drop ingestion of raw CSV/TSV earnings statements from DistroKid, TuneCore, Spotify for Artists, Apple Music, and FUGA.
+- **Multi-Distributor Statement Parser:** Drag-and-drop ingestion of raw CSV/TSV earnings statements from DistroKid, TuneCore, World Standards DSP, Apple Music, and FUGA.
 - **Automated ISRC Matching:** Analyzes imported CSV statement lines, extracts track ISRCs, cross-references pre-registered split sheets in the vault, and flags unidentified tracks.
 - **1-Click Batch Cascade Execution:** Runs automated waterfall calculations across thousands of statement line items simultaneously and commits settled balances to the audit ledger in a single action.
 
@@ -1482,7 +1482,7 @@ The system pairs continuous client-AI communication with deep cryptographic hook
 #### 9.37.2 Ticket Lifecycle & Music-Domain Categories
 The claims engine categorizes issues across six music operations disciplines:
 1. **Royalty & Split Cascade Dispute:** Discrepancies in streaming distributions, unallocated writer cuts, or unrecouped recording advances.
-2. **DDEX Ingestion & Distribution Error:** DSP delivery rejections (e.g. Spotify, Apple Music), ERN 4.3 XML container duration mismatches, or missing lossless FLAC stems.
+2. **DDEX Ingestion & Distribution Error:** DSP delivery rejections (e.g. World Standards, Apple Music), ERN 4.3 XML container duration mismatches, or missing lossless FLAC stems.
 3. **Sync Licensing & Placement Claim:** Broadcaster cue sheet duration discrepancies, delivery delays on sync stem packages, or music supervisor escrow disputes.
 4. **Unified Credits & Billing Issue:** Merchant POS webhook latency, payment gateway double-charges, or package reload reconciliation under the Zero-Monthly-Fee platform model.
 5. **Copyright & DMCA Notice:** Infringement notifications, unauthorized sample usage disputes, and statutory safe harbor counter-notices.
@@ -1528,7 +1528,7 @@ The TuneMavens Editorial & Creator Blog (`/community/blog` and `/community/blog/
 #### Flagship Masterclass Articles:
 1. **The Algorithmic Split: Why Waterfall Accounting Is Replacing 50/50 Splits in 2026** (`waterfall-accounting-replacing-splits-2026`) — Detailed exploration of how transparent smart ledgers, recoupment cascades, and instant escrow eliminate the $400M black-box royalty crisis.
 2. **Inside the Supervisor's Room: What Really Makes a 30-Second Commercial Cue Irresistible** (`inside-the-supervisors-room-irresistible-commercial-cue`) — Frequency scooping around dialogue pockets (1.5 kHz – 4 kHz), commercial narrative arcs, clean button stops, and the necessity of stem deliveries for $25k+ brand buyouts.
-3. **The Mastering Loudness Wars Are Over: Target LUFS, True Peak, and Streaming Normalization Explained** (`mastering-loudness-wars-target-lufs-true-peak`) — The Loudness Penalty on Spotify/Apple Music, dynamic range retention, and the -1.0 dBTP intersample peak ceiling.
+3. **The Mastering Loudness Wars Are Over: Target LUFS, True Peak, and Streaming Normalization Explained** (`mastering-loudness-wars-target-lufs-true-peak`) — The Loudness Penalty on World Standards/Apple Music, dynamic range retention, and the -1.0 dBTP intersample peak ceiling.
 4. **Creator Web Worlds vs. Link-in-Bio: Why Independent Artists Are Ditching One-Page Link Hubs** (`creator-web-worlds-vs-link-in-bio`) — Analysis of audience leakage through static link buttons, and how multi-page EPKs with Mother-CMS integration convert listeners into direct patrons.
 5. **Touring in the Age of Cashless & M-Pesa: How African Live Acts Are Eliminating Ticket Fraud** (`touring-cashless-mpesa-eliminating-ticket-fraud`) — Dynamic TOTP rolling QR passes, Safaricom Daraja STK push checkouts, and 2:30 AM post-encore smart escrow disbursements.
 6. **Mechanical Royalties vs. Performance Royalties: The Definitive 2026 Global Map** (`mechanical-vs-performance-royalties-2026-global-map`) — Delineating The MLC, mechanical rights agencies, and PROs (ASCAP, BMI, PRS, MCSK, SAMRO) so songwriters recover statutory digital mechanicals.
@@ -1590,7 +1590,7 @@ The system provides turnkey engagement generation for six canonical music indust
    - **Escrow Milestones:** Total acquisition consideration deposited into smart escrow prior to IP assignment; disbursed in milestone tranches upon verified DDEX delivery and metadata audit.
 
 4. **§3.1 Flat-Fee DSP Distribution Agreement (`distro-flat-fee`)**:
-   - **Scope:** Global ingestion, delivery, and automated royalty collection across DSPs (Spotify, Apple Music, Tidal, Boomplay, Audiomack, Amazon Music).
+   - **Scope:** Global ingestion, delivery, and automated royalty collection across DSPs (World Standards, Apple Music, Tidal, Boomplay, Audiomack, Amazon Music).
    - **Creator Royalty:** 100% of net DSP royalties retained by creator / label.
    - **Billing:** Modest flat annual fee per release with $0 ongoing revenue percentage retention.
 
@@ -1759,7 +1759,7 @@ To provide fans, curators, and industry partners with immediate context about cr
 1. **Interactive Routing in Explore Views**: Clicking any music card, artist card, or catalog item in `NativeAppLandingView.jsx` across Portal and TuneStream navigates directly to the dedicated creator view (`/creator/{slug}`).
 2. **Comprehensive Profile Features (`CreatorProfileView.jsx`)**:
    - Creator identity card: square avatar with neon cyan border, verified badge, creator role (Artist, DJ, Label, Publisher), genre tags, and listener statistics.
-   - Social & streaming integrations: direct links to Spotify, Apple Music, YouTube, SoundCloud, Instagram, Twitter/X, and Audiomack.
+   - Social & streaming integrations: direct links to World Standards, Apple Music, YouTube, SoundCloud, Instagram, Twitter/X, and Audiomack.
    - Action CTAs: Direct buttons to listen on TuneStream, view the full Press Kit / EPK (`/epk/{slug}`), and follow/subscribe.
    - Engagement: Interactive comment feed allowing listeners and curators to post feedback.
    - Discography: Integrated track listing with full-length streaming playback.
@@ -2378,7 +2378,7 @@ Allows creators and administrators to update or regenerate custom headers via na
    - **Single Source of Truth Ad Rates Breakdown**: Authoritative ad flight rate cards with transparent CPM pricing and direct studio booking links.
    - **Actual Platform Dashboard Preview**: Localized `creator_dashboard_actual_en.png` and `creator_dashboard_actual_sw.png` with click-to-zoom modal and dynamic language indicator.
    - **3-Step Guided Workflow**: "From Raw Voice to Monetized Show" (Ingest & Auto-Master -> Configure Ad Slots & EPK -> Syndicate Everywhere & Collect Instant Splits).
-   - **Side-by-Side Comparison Matrix**: Deep comparison between TunePod vs Legacy Hosts (Buzzsprout, Libsyn, Spotify for Podcasters) covering storage, DAI, co-host splits, loudness standards, live EPK, and subscription debt.
+   - **Side-by-Side Comparison Matrix**: Deep comparison between TunePod vs Legacy Hosts (Buzzsprout, Libsyn, World Standards for Podcasters) covering storage, DAI, co-host splits, loudness standards, live EPK, and subscription debt.
    - **Transparent Tier Packages & Opt-In Modal**:
      - Starter Cast Pool ($0 Free, 50 credits, standard RSS feed)
      - Studio Pro Host ($19 one-time reload, 250 credits, 25 hrs mastering, dynamic ad engine, verified EPK, co-host split cascade)
@@ -2389,7 +2389,7 @@ Allows creators and administrators to update or regenerate custom headers via na
 3. **Interactive HERO Carousel Architecture for Institutional VCs (`VcLandingPage.jsx`)**:
    - Upgraded to a 4-slide interactive hero carousel matching standard timings, controls, and accessibility:
      - **Slide 1 (`vc_hero_1.png`)**: Senior Tour Debt & Alternative Music Assets (short-cycle live performance facilities and tour advances backed by verified audience density and gross box office receipts across 48+ global corridors).
-     - **Slide 2 (`vc_hero_2.png`)**: Audience Velocity & Box Office Telemetry (data-driven underwriting using cryptographically certified audience density, historical ticket sales, Spotify velocity, and multi-track catalog retention).
+     - **Slide 2 (`vc_hero_2.png`)**: Audience Velocity & Box Office Telemetry (data-driven underwriting using cryptographically certified audience density, historical ticket sales, World Standards velocity, and multi-track catalog retention).
      - **Slide 3 (`vc_hero_3.png`)**: Tripartite Legal Vault & Protocol Intermediary (legally vetted tripartite agreements between Investor, Creator, and TuneMavens at 3.0% protocol clearinghouse fee with 0% platform credit lock-in).
      - **Slide 4 (`vc_hero_4.png`)**: Creator Career Tooling & Sponsorship Facility (sponsoring creator operational tooling from DSP distribution to live tour backlines secured by first-dollar recoupment liens on incoming royalties).
 
@@ -2682,7 +2682,7 @@ esend_response metadata fields, enabling real-time inspection of delivery attemp
   - **Simple, Understandable, User-Friendly Language:**
     - Completely replaced technical and financial jargon (such as "programmatic waterfall liquidity", "ISRC sanitization", "senior-secured debt tranche", "lossless stem storage") with warm, plain, everyday English that any creator, supervisor, DJ, or investor can immediately grasp:
       - *Artist Page & Profile:* "Build a clean, professional profile with your music, bio, photos, and social links to share one simple link with anyone."
-      - *Music Uploads:* "Upload your music with clear song titles and cover art, ready for Spotify, Apple Music, and Boomplay."
+      - *Music Uploads:* "Upload your music with clear song titles and cover art, ready for World Standards, Apple Music, and Boomplay."
       - *Fair Payouts & Splits:* "Decide who gets paid for each song. When your music earns money, your producers and collaborators get paid straight to their mobile money or bank accounts without disputes."
       - *Wallet & Credits:* "Top up anytime using M-Pesa or card whenever you want to use mastering tools or receive automated phone alerts—no monthly subscription."
       - *Instant Alerts:* "Get notified directly on WhatsApp or email whenever someone wants to license your song or whenever your royalties arrive."
@@ -2975,7 +2975,7 @@ esend_response metadata fields, enabling real-time inspection of delivery attemp
 ### 9.44.50 Wall of Fame Social Media Icons & EPK Activation Workflow
 
 - **Social Media Icons & EPK Row Layout**:
-  - On each Wall of Fame card, the **"View EPK"** button is placed first on the row, followed by micro-icons for connected platforms: Instagram, X / Twitter, YouTube, Spotify, LinkedIn, and Website with distinct brand hover tokens and external links.
+  - On each Wall of Fame card, the **"View EPK"** button is placed first on the row, followed by micro-icons for connected platforms: Instagram, X / Twitter, YouTube, World Standards, LinkedIn, and Website with distinct brand hover tokens and external links.
 - **EPK Web World Integration & Onboarding Prompt**:
   - The **"View EPK"** button links directly to their specific EPK page (`/epk/:slug`).
   - Inductees and all registering creators are prompted to create a free EPK during the onboarding process as the optional final step (in `RegisterView.jsx`, dashboard AI wizard in `phase3.jsx`, and `WallOfFameClaimView.jsx`).

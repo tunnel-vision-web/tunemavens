@@ -255,7 +255,7 @@ export default function VcLandingPage({ switcher }) {
       hLine1: 'Invest with Real Numbers.',
       hLine2: 'No Guesswork or Hype.',
       hLine2Color: '#10b981',
-      s: 'Inspect real ticket sales history, Spotify listener velocity, and venue capacity data before deploying a single dollar. Every metric is pulled directly from verified platform APIs.',
+      s: 'Inspect real ticket sales history, World Standards listener velocity, and venue capacity data before deploying a single dollar. Every metric is pulled directly from verified platform APIs.',
       b1: 'Review Opportunities',
       b1link: '#underwriting-roster',
       b2: 'Preview Command Center',

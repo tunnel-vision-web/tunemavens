@@ -2647,7 +2647,7 @@ export default function DashboardCmsStudio({ sessionUser, epk, setEpk, tracks: i
                         <button type="button" onClick={() => execCmd('insertUnorderedList')} style={tbBtn}><RiListUnordered /></button>
                         <button type="button" onClick={() => execCmd('insertOrderedList')} style={tbBtn}><RiListOrdered /></button>
                         <button type="button" onClick={() => {
-                          const url = prompt('Enter link URL (e.g. https://open.spotify.com):')
+                          const url = prompt('Enter link URL (e.g. https://open.worldstandards.tunemavens.com):')
                           if (url) execCmd('createLink', url)
                         }} style={tbBtn}><RiLink /></button>
                       </div>
@@ -4147,12 +4147,12 @@ export default function DashboardCmsStudio({ sessionUser, epk, setEpk, tracks: i
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
                       <div>
-                        <label style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '4px' }}>Spotify Artist URL</label>
+                        <label style={{ display: 'block', fontSize: '0.75rem', color: '#94a3b8', marginBottom: '4px' }}>World Standards Artist URL</label>
                         <input
                           type="text"
-                          value={formData.spotify || ''}
-                          onChange={e => updateField('spotify', e.target.value)}
-                          placeholder="https://open.spotify.com/artist/..."
+                          value={formData.world_standards || ''}
+                          onChange={e => updateField('world_standards', e.target.value)}
+                          placeholder="https://worldstandards.tunemavens.com"
                           style={{ width: '100%', padding: '9px 12px', background: '#04060d', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '3px', color: '#fff', fontSize: '0.84rem' }}
                         />
                       </div>

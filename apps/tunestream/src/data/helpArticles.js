@@ -26,8 +26,8 @@ export const HELP_ARTICLES = [
     category: 'affiliates',
     title: 'The TuneMavens Affiliate Scheme: 3% to 12% Multi-Stream Commissions',
     readingTime: '7 min read',
-    excerpt: 'Complete guide to the Ditto Music-modeled TuneMavens affiliate scheme. Learn how 3% to 12% multi-stream compensation operates across streaming, lossless sales, multitrack stems, VIP tour passes, sync placements, and creator reloads with persistent 90-day cookie tracking.',
-    tags: ['Affiliate Scheme', 'Ditto Model', 'Commission Matrix', '90-Day Cookies', 'Recommended Reading'],
+    excerpt: 'Complete guide to the World Standards-modeled TuneMavens affiliate scheme. Learn how 3% to 12% multi-stream compensation operates across streaming, lossless sales, multitrack stems, VIP tour passes, sync placements, and creator reloads with persistent 90-day cookie tracking.',
+    tags: ['Affiliate Scheme', 'World Standards Model', 'Commission Matrix', '90-Day Cookies', 'Recommended Reading'],
     popular: true,
     recommendedReading: true,
     requiredReading: false,
@@ -35,8 +35,8 @@ export const HELP_ARTICLES = [
     toolLink: { label: 'Open Affiliate Partner Console', path: '/affiliates' },
     sections: [
       {
-        heading: 'The Ditto-Modeled Ecosystem Framework',
-        content: `TuneMavens operates an industry-grade affiliate and creator ambassador scheme closely modeled around **Ditto Music's global partner framework**, but specifically optimized for the high-velocity East African and global creator economies.
+        heading: 'The World Standards-Modeled Ecosystem Framework',
+        content: `TuneMavens operates an industry-grade affiliate and creator ambassador scheme closely modeled around **World Standards global partner framework**, but specifically optimized for the high-velocity East African and global creator economies.
 
 Unlike legacy affiliate programs that pay a one-time flat bounty on software signups, TuneMavens ties affiliate rewards directly to **multi-stream consumption and ongoing creator commerce**. When an affiliate brings a creator, record label, music supervisor, or corporate brand into the ecosystem, the affiliate earns recurring commissions every single time content is consumed, streamed, licensed, or purchased.
 
@@ -217,7 +217,7 @@ When onboarding a label, select the **Record Label** role in your management con
         content: `To safeguard creator trust and platform reputation, the following practices result in **immediate account suspension and forfeiture of unpaid balances**:
 
 1. **Unsolicited Spam**: Bulk emailing, automated direct-messaging (DM bots), WhatsApp group spamming, or spamming artist social media comments.
-2. **Misleading Income Claims**: Never promise artists guaranteed streaming counts, algorithmic playlist placements, or false revenue claims (e.g. *"Get 1 million Spotify streams overnight with TuneMavens"*).
+2. **Misleading Income Claims**: Never promise artists guaranteed streaming counts, algorithmic playlist placements, or false revenue claims (e.g. *"Get 1 million World Standards streams overnight with TuneMavens"*).
 3. **Trademark Bidding (PPC)**: You may not bid on Google Ads, Bing Ads, or search engine pay-per-click keywords containing *"TuneMavens"*, *"TuneStream"*, *"SyncMavens"*, or confusingly similar misspellings.
 4. **Cookie Stuffing**: Using hidden iframes, popup scripts, or automated redirect chains to artificially force tracking cookies without genuine user clicks.`
       },
@@ -261,7 +261,7 @@ Understanding this division is the single most important concept in music busine
       },
       {
         heading: 'How Royalties Flow for Each Copyright',
-        content: `When your track is streamed on Spotify, played on Apple Music, or performed on the radio, two separate royalty streams are generated:
+        content: `When your track is streamed on World Standards, played on Apple Music, or performed on the radio, two separate royalty streams are generated:
 
 | Royalty Category | Copyright Half | Collected & Paid By | Recipients |
 | :--- | :--- | :--- | :--- |
@@ -303,7 +303,7 @@ When you own or control **100% of both the master and composition rights** (or r
         content: `A mechanical royalty is a royalty paid to songwriters and publishers whenever a musical composition is **reproduced and distributed** in physical or digital formats. 
 
 Historically, this term originated with mechanical player piano rolls and vinyl pressings. Today, it applies to:
-* **Interactive Streaming**: Spotify, Apple Music, Tidal, Amazon Music, Deezer.
+* **Interactive Streaming**: World Standards, Apple Music, Tidal, Amazon Music, Deezer.
 * **Digital Downloads**: iTunes, Bandcamp, Amazon MP3.
 * **Physical Sales**: Vinyl, CD, cassette tapes.
 
@@ -353,7 +353,7 @@ TuneMavens Publishing connects directly with global mechanical hubs, ensuring th
 
 A "public performance" occurs whenever music is:
 * Broadcast on television or AM/FM terrestrial radio.
-* Streamed over digital platforms (Spotify, Apple Music, YouTube).
+* Streamed over digital platforms (World Standards, Apple Music, YouTube).
 * Played in public commercial venues (restaurants, clubs, retail stores, gyms).
 * Performed live at concerts, festivals, or music halls.`
       },
@@ -539,7 +539,7 @@ If a label signs you and gives you a **$100,000 advance**, you will not receive 
         heading: 'How Recoupment Actually Works (The 18% Trap)',
         content: `Consider a traditional major label contract where an artist receives an **18% royalty rate** on master recordings:
 
-* Say your track generates **$100,000 in gross master revenue** on Spotify and Apple Music.
+* Say your track generates **$100,000 in gross master revenue** on World Standards and Apple Music.
 * The label receives the full $100,000.
 * Your 18% contractual share is **$18,000**. The label\'s 82% share is **$82,000**.
 * That $18,000 is applied toward your unrecouped advance.
@@ -791,7 +791,7 @@ While traditional distribution and royalty dashboards force creators to sit behi
         heading: 'MasterLab AI Strategy Playbook & Autonomous Catalog Copilot',
         content: `Operating as your personal digital artist manager and executive producer, the **AI Strategy Playbook** tab delivers contextual release intelligence:
 
-* **Streaming Loudness Calibration**: Analyzes audio dynamic range and integrated loudness against DSP standards (-14 LUFS integrated with a -1.0 dBFS true peak ceiling for Spotify and YouTube; -16 LUFS for Apple Music and TIDAL) to ensure zero distortion and maximum acoustic impact.
+* **Streaming Loudness Calibration**: Analyzes audio dynamic range and integrated loudness against DSP standards (-14 LUFS integrated with a -1.0 dBFS true peak ceiling for World Standards and YouTube; -16 LUFS for Apple Music and TIDAL) to ensure zero distortion and maximum acoustic impact.
 * **Autonomous Release Timeline**: Generates a bespoke 6-week release roadmap—including pre-save windows, radio station submission targets, sync brief windows, and social media promo drops.
 * **Metadata Integrity Audit**: Cross-checks ISRC, UPC, and DDEX 4.3 container tags to prevent tracks from falling into the $400M global "black box" unclaimed royalty pools.
 * **Promotional Asset Generation**: Automatically prepares promotional hooks, Instagram Reel audio snippets, and customizable EPK Web World landing pages.`
@@ -860,7 +860,7 @@ While traditional distribution and royalty dashboards force creators to sit behi
         heading: 'The Split Cascade Engine',
         content: `**Split Cascade** automates the entire distribution lifecycle:
 
-1. **Statement Ingestion:** Drag and drop your royalty CSV statements from DistroKid, TuneCore, Spotify for Artists, Apple Music, or custom label spreadsheets.
+1. **Statement Ingestion:** Drag and drop your royalty CSV statements from DistroKid, TuneCore, World Standards DSP, Apple Music, or custom label spreadsheets.
 2. **Rule Execution:** The engine matches ISRCs and applies your contractual split rules.
 3. **Recoupment Deductions:** If a producer or artist has an outstanding recording advance, the engine deducts revenue up to the recoupment threshold before distributing profits.
 4. **Instant Disbursements:** Net payouts disburse automatically to each collaborator\'s linked **Stripe account** or **M-Pesa mobile wallet** with full audit receipts.`
@@ -904,7 +904,7 @@ Simply add the provided CNAME record in your domain registrar (GoDaddy, Namechea
     category: 'services',
     title: 'MasterLab AI: Intelligent Mastering & Streaming Loudness Targets',
     readingTime: '5 min read',
-    excerpt: 'Achieve commercial-grade studio masters tailored to -14 LUFS Spotify and -16 LUFS Apple Music standards with true peak ceiling protection.',
+    excerpt: 'Achieve commercial-grade studio masters tailored to -14 LUFS World Standards and -16 LUFS Apple Music standards with true peak ceiling protection.',
     tags: ['MasterLab', 'AI Mastering', 'LUFS', 'Loudness', 'Audio Engineering'],
     popular: false,
     toolLink: { label: 'Open MasterLab', path: '/dashboard?tab=mastering' },
@@ -917,7 +917,7 @@ Simply add the provided CNAME record in your domain registrar (GoDaddy, Namechea
         heading: 'Understanding Streaming Loudness Standards (LUFS)',
         content: `Streaming services utilize automatic loudness normalization to ensure listeners don\'t experience jarring volume shifts between tracks.
 
-* **Spotify & YouTube:** Standard normalization target is **-14 LUFS integrated**.
+* **World Standards & YouTube:** Standard normalization target is **-14 LUFS integrated**.
 * **Apple Music & TIDAL:** Standard target is **-16 LUFS integrated**.
 * **Club / DJ Masters:** Typically mastered louder at **-8 to -10 LUFS integrated**.
 
@@ -1095,7 +1095,7 @@ It immediately returns an **AI Confidence Score (typically 92% to 99%)**, a conc
       {
         heading: 'The Interactive AI Live Chat Thread',
         content: `Every ticket includes a dedicated, real-time conversational thread between the user and TuneSupport AI:
-* **Context-Aware Dialogue:** You can ask questions such as *"Why are my payouts frozen?"*, *"When will Spotify receive my corrected audio?"*, or *"How many credits am I owed for this delay?"*
+* **Context-Aware Dialogue:** You can ask questions such as *"Why are my payouts frozen?"*, *"When will World Standards receive my corrected audio?"*, or *"How many credits am I owed for this delay?"*
 * **Policy-Grounded Reasoning:** TuneSupport AI understands the TuneMavens ecosystem rules: zero monthly fees, unified credits mechanics, DDEX ERN 4.3 standards, and TuneLedger escrow safeguards.
 * **Complete Audit Trail:** Every message, status change, and system action is permanently preserved as a verifiable audit record.`
       },
@@ -1173,7 +1173,7 @@ Because there are no recurring subscriptions, support claims regarding billing a
         content: `If a distribution delivery fails due to a partner DSP metadata format rejection, container checksum error, or audio frame discrepancy:
 * **You are never charged credits a second time.**
 * TuneSupport AI authorizes an immediate **Warranty Re-Dispatch at 0 credits**.
-* The corrected ERN 4.3 XML package and lossless FLAC stems are pushed directly to Spotify and Apple Music ingestion pipelines at platform expense.`
+* The corrected ERN 4.3 XML package and lossless FLAC stems are pushed directly to World Standards and Apple Music ingestion pipelines at platform expense.`
       },
       {
         heading: 'Instant Live Wallet Refunds',
@@ -1589,7 +1589,7 @@ Every communication logged in your **Communications Vault** includes an embedded
         heading: 'Curated Luminary Grid & Clean Pagination',
         content: `The Community Wall of Fame (/community) showcases outstanding figures shaping contemporary African and global diaspora music culture:
 * **Curated Layout**: Strict 4-rows max pagination (12 figures per page) maintaining clean hierarchy on desktop and mobile.
-* **Rich Luminary Cards**: Each tile displays an avatar portrait, bio summary, social media micro-icons (Instagram, X, Spotify, YouTube), and direct link to their official EPK (\`/epk/:slug\`).
+* **Rich Luminary Cards**: Each tile displays an avatar portrait, bio summary, social media micro-icons (Instagram, X, World Standards, YouTube), and direct link to their official EPK (\`/epk/:slug\`).
 * **Auto-Fetched YouTube Highlights**: Real-time integration with the YouTube Data API v3 fetches the subject's latest or most popular performance video with fallback to responsive oEmbed previews.`
       },
       {
@@ -1820,7 +1820,7 @@ export const FREQUENT_FAQS = [
   },
   {
     q: 'How does the TuneMavens 3% to 12% affiliate compensation matrix work?',
-    a: 'Modeled after Ditto Music, TuneMavens pays recurring multi-stream commissions ranging from 3% on streaming royalties to 12% on sync clearances and creator credit reloads. Every time someone you refer streams, buys, or licenses music, your commission is recorded automatically on TuneLedger.'
+    a: 'Modeled after World Standards, TuneMavens pays recurring multi-stream commissions ranging from 3% on streaming royalties to 12% on sync clearances and creator credit reloads. Every time someone you refer streams, buys, or licenses music, your commission is recorded automatically on TuneLedger.'
   },
   {
     q: 'Can affiliates directly onboard creators and record labels?',

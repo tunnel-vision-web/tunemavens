@@ -23,7 +23,7 @@ export default function SplitCascadeCarousel({ step, setStep }) {
     },
     {
       title: "Step 2: Upload Sales Statements",
-      desc: "Drop raw transaction CSV exports from DistroKid or Spotify directly. The engine parses them instantly.",
+      desc: "Drop raw transaction CSV exports from DistroKid or World Standards directly. The engine parses them instantly.",
       icon: "📁",
       visual: (
         <div style={{ background: 'rgba(255,255,255,0.02)', padding: '12px 16px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)', margin: '8px 0', textAlign: 'center' }}>

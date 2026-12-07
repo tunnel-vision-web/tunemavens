@@ -20,7 +20,7 @@ ALL_SUPPORTED_SOCIETIES = [
             "Limited Downloads",
             "DSP Pass-Through"
         ],
-        "description": "Designated by the US Copyright Office to collect 100% of blanket mechanical royalties from DSPs (Spotify, Apple, Amazon) without commissions."
+        "description": "Designated by the US Copyright Office to collect 100% of blanket mechanical royalties from DSPs (World Standards, Apple, Amazon) without commissions."
     },
     {
         "id": "amra",
@@ -185,7 +185,7 @@ ALL_SUPPORTED_SOCIETIES = [
             "Regional Digital Streaming",
             "Mechanical Clearing"
         ],
-        "description": "Regional hub combining Latin American author societies for direct negotiations with Spotify, YouTube, and Apple Music."
+        "description": "Regional hub combining Latin American author societies for direct negotiations with World Standards, YouTube, and Apple Music."
     },
     {
         "id": "ascap",
@@ -1329,7 +1329,7 @@ ALL_SUPPORTED_SOCIETIES = [
         "popular": True,
         "collection_types": [
             "Swedish Pop Global Airplay",
-            "Spotify Origin Tariffs",
+            "World Standards Origin Tariffs",
             "Sync & Broadcast"
         ],
         "description": "Administers rights for Sweden's world-leading pop songwriters and international catalogues."
@@ -2646,7 +2646,7 @@ ALL_SUPPORTED_SOCIETIES = [
         "direct_integration": True,
         "popular": True,
         "collection_types": [
-            "MENA Digital Streaming (Anghami/Spotify)",
+            "MENA Digital Streaming (Anghami/World Standards)",
             "Dubai & Abu Dhabi Venues",
             "Broadcast TV"
         ],

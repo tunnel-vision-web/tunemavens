@@ -22,7 +22,6 @@ import {
   RiInstagramFill,
   RiTwitterXFill,
   RiYoutubeFill,
-  RiSpotifyFill,
   RiAppleFill,
   RiSoundcloudFill,
   RiGlobalFill,
@@ -880,9 +879,9 @@ export default function CreatorProfileView({
 
         {/* Right Side Social Handles */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          {creator.socials?.spotify && (
+          {creator.socials?.world_standards && (
             <a
-              href={`https://open.spotify.com/search/${encodeURIComponent(creator.socials.spotify)}`}
+              href={`https://worldstandards.tunemavens.com)}`}
               target="_blank"
               rel="noreferrer"
               style={{
@@ -896,9 +895,9 @@ export default function CreatorProfileView({
                 color: '#1db954',
                 border: '1px solid rgba(255, 255, 255, 0.1)'
               }}
-              title="Spotify"
+              title="World Standards"
             >
-              <RiSpotifyFill size={18} />
+              <RiGlobalFill size={18} />
             </a>
           )}
 

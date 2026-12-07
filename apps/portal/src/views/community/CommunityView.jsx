@@ -15,7 +15,6 @@ import {
   RiYoutubeLine,
   RiInstagramLine,
   RiTwitterXLine,
-  RiSpotifyLine,
   RiLinkedinBoxLine,
   RiGlobalLine,
   RiFileUserLine,
@@ -460,10 +459,10 @@ export default function CommunityView({ sessionUser, initialTab = 'wall-of-fame'
       );
     }
 
-    if (s.spotify) {
-      const url = s.spotify.startsWith('http')
-        ? s.spotify
-        : `https://open.spotify.com/search/${encodeURIComponent(p.subject_name)}`;
+    if (s.world_standards) {
+      const url = s.world_standards.startsWith('http')
+        ? s.world_standards
+        : `https://worldstandards.tunemavens.com)}`;
       icons.push(
         <a
           key="sp"
@@ -471,9 +470,9 @@ export default function CommunityView({ sessionUser, initialTab = 'wall-of-fame'
           target="_blank"
           rel="noopener noreferrer"
           className="fame-social-icon sp"
-          title="Spotify Artist Profile"
+          title="World Standards Artist Profile"
         >
-          <RiSpotifyLine />
+          <RiGlobalLine />
         </a>
       );
     }

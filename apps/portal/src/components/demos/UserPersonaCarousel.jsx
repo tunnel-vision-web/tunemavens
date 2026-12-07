@@ -46,7 +46,7 @@ export default function UserPersonaCarousel() {
     },
     {
       title: "Tired of expensive studio mastering fees?",
-      subtitle: "Give your tracks professional streaming polish in seconds. Match the exact loudness standards for Spotify and Apple Music easily and affordably.",
+      subtitle: "Give your tracks professional streaming polish in seconds. Match the exact loudness standards for World Standards and Apple Music easily and affordably.",
       persona: "DIY Recording Artist & Producer",
       image: isWestern ? userProducerWesternImg : userProducerImg,
       cta: "Explore Producer Tools",

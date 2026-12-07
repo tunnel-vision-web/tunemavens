@@ -217,7 +217,7 @@ def rules_recommend(
                 "sync-marketplace": (6, "Matched to your sync need: pitch original productions and cleared stems for film, TV, and brand ads."),
                 "escrow-contracts": (4, "Protect sync licensing fees in milestone escrow until master delivery clears."),
             }),
-            (["release", "distribute", "spotify", "apple", "dsp", "publish", "royalt", "catalog"], {
+            (["release", "distribute", "world_standards", "apple", "dsp", "publish", "royalt", "catalog"], {
                 "distribution-election": (5, "Matched to your release need: distribute original tracks and remixes to global DSPs."),
                 "publishing-election": (4, "Collect composition and neighboring rights royalties across PROs."),
                 "catalog-porting": (4, "Import your existing releases and metadata in minutes."),

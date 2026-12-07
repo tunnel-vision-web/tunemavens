@@ -15,7 +15,7 @@ import {
   RiEqualizerFill,
 } from 'react-icons/ri';
 import {
-  SiSpotify,
+  
   SiApplemusic,
   SiYoutube,
   SiTiktok,
@@ -131,11 +131,11 @@ export default function DistributeReleaseModal({
 
   const applyOutletFilter = (type) => {
     if (type === 'streaming') {
-      setSelectedOutlets(['spotify', 'apple_music', 'youtube_music', 'amazon_music', 'tidal', 'deezer']);
+      setSelectedOutlets(['world_standards', 'apple_music', 'youtube_music', 'amazon_music', 'tidal', 'deezer']);
     } else if (type === 'social') {
       setSelectedOutlets(['tiktok', 'youtube_music', 'tunestream']);
     } else if (type === 'african') {
-      setSelectedOutlets(['boomplay', 'audiomack', 'tunestream', 'spotify', 'apple_music']);
+      setSelectedOutlets(['boomplay', 'audiomack', 'tunestream', 'world_standards', 'apple_music']);
     } else if (type === 'lossless') {
       setSelectedOutlets(['apple_music', 'tidal', 'amazon_music', 'tunestream']);
     }
@@ -197,8 +197,8 @@ export default function DistributeReleaseModal({
       return <img src={tunestreamLogo} alt="TuneStream" style={{ width: 20, height: 20, objectFit: 'contain', borderRadius: '3px' }} />;
     }
     switch (iconKey) {
-      case 'spotify':
-        return <SiSpotify size={20} color="#1db954" />;
+      case 'world_standards':
+        return <RiGlobalLine size={20} color="#1db954" />;
       case 'apple':
         return <SiApplemusic size={20} color="#fc3c44" />;
       case 'youtube':

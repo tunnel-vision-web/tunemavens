@@ -78,7 +78,7 @@ export default function DdexSheetModal({ isOpen, onClose, releaseId, releaseTitl
       <GlobalReleaseDate>${data.release_date || '2026-02-14'}</GlobalReleaseDate>
       <TerritoryCode>${data.territories === 'Worldwide' ? 'Worldwide' : 'Selective'}</TerritoryCode>
       <TargetDSPList>
-        ${(data.target_outlets || ['spotify', 'apple_music', 'tunestream'])
+        ${(data.target_outlets || ['world_standards', 'apple_music', 'tunestream'])
           .map((dsp) => `<DSPPartner>${dsp.toUpperCase()}</DSPPartner>`)
           .join('\n        ')}
       </TargetDSPList>

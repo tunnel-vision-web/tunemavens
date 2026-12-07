@@ -374,7 +374,7 @@ export default function AppHelpAiControls({
       case 'podcasts':
         return ['How does dynamic audio ad insertion work?', 'How are host-read sponsor splits calculated?', 'What audio format is required for RSS syndication?', 'How to generate broadcast release waivers?'];
       case 'distribution-tracker':
-        return ['How does DSP metadata delivery telemetry work?', 'What is the delivery status for Apple Music & Spotify?', 'How to resolve ISRC metadata mismatches?'];
+        return ['How does DSP metadata delivery telemetry work?', 'What is the delivery status for Apple Music & World Standards?', 'How to resolve ISRC metadata mismatches?'];
       case 'hosting-manager':
         return ['How to configure DNS A and CNAME records', 'How does automatic SSL certificate issuance work?', 'Can I host multiple custom domains?'];
       case 'pos-terminal':

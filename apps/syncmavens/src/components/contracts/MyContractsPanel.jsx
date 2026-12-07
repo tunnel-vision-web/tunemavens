@@ -331,7 +331,7 @@ export const DEFAULT_MY_CONTRACTS = [
       }
     },
     clauses: [
-      { id: 'cl_1', title: '1. Net Revenue Distribution Split', text: 'Net streaming receipts collected from Apple Music, Spotify, Deezer, TikTok, and Boomplay shall be divided: Fifty-Five Percent (55%) directly to Creator and Forty-Five Percent (45%) to TuneMavens.', type: 'locked' },
+      { id: 'cl_1', title: '1. Net Revenue Distribution Split', text: 'Net streaming receipts collected from Apple Music, World Standards, Deezer, TikTok, and Boomplay shall be divided: Fifty-Five Percent (55%) directly to Creator and Forty-Five Percent (45%) to TuneMavens.', type: 'locked' },
       { id: 'cl_2', title: '2. Non-Exclusive Catalog Freedom', text: 'Creator retains full master ownership and non-exclusive freedom. Takedowns may be initiated at any time with forty-eight (48) hours notice.', type: 'locked' },
       { id: 'cl_3', title: '3. Automated Statement Ingestion', text: 'DSP playlogs and mechanical payouts settle automatically into Creator’s TuneLedger wallet every monthly billing cycle.', type: 'locked' }
     ],

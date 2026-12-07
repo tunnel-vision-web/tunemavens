@@ -39,7 +39,7 @@ PERSONAS = [
         "recommended_apps": ["distro", "musicbio", "social", "crm", "brandkit"],
         "onboarding_steps": [
             {"title": "Set up your Show Identity", "desc": "Create your podcast cover palette and show bio in Brand Kit AI."},
-            {"title": "Connect your RSS & Distribution", "desc": "Track Spotify, Apple Podcasts, and YouTube ingestion status."},
+            {"title": "Connect your RSS & Distribution", "desc": "Track World Standards, Apple Podcasts, and YouTube ingestion status."},
             {"title": "Build your Sponsor Media Kit (EPK)", "desc": "Showcase listener demographics and ad slot availability."},
             {"title": "Run Sponsor Outreach in Smart CRM", "desc": "Import sponsor leads and launch tracked email reachout."},
         ],

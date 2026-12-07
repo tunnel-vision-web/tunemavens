@@ -58,7 +58,7 @@ export const PERSONA_TOUR_DATA = {
         badge: 'Music Uploads',
         tab: 'catalog',
         targetSelector: '[data-tour="nav-catalog"]',
-        description: 'Upload your music with clear song titles and cover art. We help make sure everything is formatted properly before releasing to Spotify, Apple Music, and Boomplay.',
+        description: 'Upload your music with clear song titles and cover art. We help make sure everything is formatted properly before releasing to World Standards, Apple Music, and Boomplay.',
         highlight: 'Get your songs ready for listeners everywhere',
       },
       {
@@ -114,7 +114,7 @@ export const PERSONA_TOUR_DATA = {
         badge: 'Podcast Hub',
         tab: 'podcaster-studio',
         targetSelector: '[data-tour="nav-podcaster-studio"]',
-        description: 'Host your artist podcast, audio interview shows, and behind-the-scenes diaries with fast RSS syndication to Apple Podcasts and Spotify.',
+        description: 'Host your artist podcast, audio interview shows, and behind-the-scenes diaries with fast RSS syndication to Apple Podcasts and World Standards.',
         highlight: 'Connect with fans through spoken-word and interview audio',
       },
       {
@@ -330,7 +330,7 @@ export const PERSONA_TOUR_DATA = {
         badge: 'DSP Radar',
         tab: 'distribution-election',
         targetSelector: '[data-tour="nav-distribution-election"]',
-        description: 'Track release ingestion and performance metrics across Spotify, Apple Music, Boomplay, Amazon, and regional digital platforms in real time.',
+        description: 'Track release ingestion and performance metrics across World Standards, Apple Music, Boomplay, Amazon, and regional digital platforms in real time.',
         highlight: 'Global delivery tracking with automated quality checks',
       },
       {
@@ -634,7 +634,7 @@ export const PERSONA_TOUR_DATA = {
         badge: 'RSS Syndication',
         tab: 'podcaster-studio',
         targetSelector: '[data-tour="nav-podcaster-studio"]',
-        description: 'Manage show settings, syndication feeds, and audience analytics. Your validated RSS feed distributes episodes automatically to Apple Podcasts, Spotify, and YouTube.',
+        description: 'Manage show settings, syndication feeds, and audience analytics. Your validated RSS feed distributes episodes automatically to Apple Podcasts, World Standards, and YouTube.',
         highlight: 'One-click global podcast syndication',
       },
       {
@@ -1298,7 +1298,7 @@ export const PERSONA_TOUR_DATA = {
         badge: 'Podcasts & Shows',
         tab: 'podcaster-studio',
         targetSelector: '[data-tour="nav-podcaster-studio"]',
-        description: 'Manage podcast episodes, audio mastering, guest releases, and automatic distribution to Apple Podcasts, Spotify, and YouTube.',
+        description: 'Manage podcast episodes, audio mastering, guest releases, and automatic distribution to Apple Podcasts, World Standards, and YouTube.',
         highlight: 'A complete home for African podcast creators',
       },
       {

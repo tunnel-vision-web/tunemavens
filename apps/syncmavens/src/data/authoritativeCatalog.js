@@ -22,7 +22,7 @@ export const AUTHORITATIVE_CATALOG_ARTISTS = [
       "instagram": "ndufo_official",
       "twitter": "ndufosound",
       "youtube": "NdufoMusic",
-      "spotify": "Ndufo",
+      "world_standards": "Ndufo",
       "apple": "Ndufo",
       "soundcloud": "ndufo-live"
     },
@@ -55,7 +55,7 @@ export const AUTHORITATIVE_CATALOG_ARTISTS = [
       "instagram": "khalidwaves_dj",
       "twitter": "khalidwaves",
       "youtube": "KhalidWavesSets",
-      "spotify": "Khalid Waves",
+      "world_standards": "Khalid Waves",
       "soundcloud": "khalidwaves-sessions"
     },
     "is_default": false,
@@ -87,7 +87,7 @@ export const AUTHORITATIVE_CATALOG_ARTISTS = [
       "instagram": "aisha_wanjiku_music",
       "twitter": "aishasings",
       "youtube": "AishaWanjikuVEVO",
-      "spotify": "Aisha Wanjiku",
+      "world_standards": "Aisha Wanjiku",
       "apple": "Aisha Wanjiku"
     },
     "is_default": false,
@@ -119,7 +119,7 @@ export const AUTHORITATIVE_CATALOG_ARTISTS = [
       "instagram": "brian_omondi_keys",
       "twitter": "brianomondiprod",
       "youtube": "BrianOmondiMusic",
-      "spotify": "Brian Omondi"
+      "world_standards": "Brian Omondi"
     },
     "is_default": false,
     "created_at": "2026-09-14T18:49:58.207000",
@@ -150,7 +150,7 @@ export const AUTHORITATIVE_CATALOG_ARTISTS = [
       "instagram": "kipronobeats",
       "twitter": "kipronobeats",
       "youtube": "KipronoBeatsMusic",
-      "spotify": "Kiprono Beats"
+      "world_standards": "Kiprono Beats"
     },
     "is_default": false,
     "created_at": "2026-09-14T21:02:16.481000",
@@ -183,7 +183,7 @@ export const AUTHORITATIVE_CATALOG_ARTISTS = [
       "instagram": "nairobicybersound",
       "twitter": "ncs_records",
       "youtube": "NCSROfficial",
-      "spotify": "Nairobi Cyber Sound",
+      "world_standards": "Nairobi Cyber Sound",
       "website": "https://nairobicybersound.com"
     },
     "is_default": false,

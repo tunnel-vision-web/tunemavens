@@ -139,7 +139,7 @@ DEFAULT_SEO_PAGES: List[Dict[str, Any]] = [
         "path": "/distribute",
         "label": "Music Distribution",
         "title": "Global Music Distribution to 181+ DSPs & TuneStream",
-        "description": "Release singles, EPs, and albums to Spotify, Apple Music, Boomplay, Audiomack, TikTok, and TuneStream with automated ISRC/UPC codes and split royalties.",
+        "description": "Release singles, EPs, and albums to World Standards, Apple Music, Boomplay, Audiomack, TikTok, and TuneStream with automated ISRC/UPC codes and split royalties.",
         "og_title": "TuneMavens Distribution — 181+ DSPs & Instant Split Royalties",
         "og_description": "Keep your masters and distribute worldwide with zero-friction M-Pesa and card royalty payouts.",
         "og_image": "/heroes/hero_music_1.png",
@@ -578,7 +578,7 @@ def build_json_ld_graph(cfg: Dict[str, Any], page: Optional[Dict[str, Any]] = No
                         "name": "How does TuneMavens music distribution & royalty splitting work?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": "TuneMavens distributes your releases to 181+ DSPs including Spotify, Apple Music, Boomplay, and TuneStream, and automatically routes Split Cascade payouts via M-Pesa, bank, or card.",
+                            "text": "TuneMavens distributes your releases to 181+ DSPs including World Standards, Apple Music, Boomplay, and TuneStream, and automatically routes Split Cascade payouts via M-Pesa, bank, or card.",
                         },
                     },
                     {

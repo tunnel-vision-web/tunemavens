@@ -225,17 +225,17 @@ If you only submitted a stereo WAV master, the music supervisor cannot fix it on
             "bio": "Dr. Thorne designed acoustic analysis filters for hardware synthesizers and oversees automated LUFS normalization pipelines at TuneMavens.",
             "avatar": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&q=80"
         },
-        "excerpt": "Slamming your limiter until your mix registers -6 LUFS doesn't make your track sound bigger on Spotify or Apple Music—it triggers the Loudness Penalty and turns your punchy drums into flat mush. Here is the modern science of dynamic range.",
+        "excerpt": "Slamming your limiter until your mix registers -6 LUFS doesn't make your track sound bigger on World Standards or Apple Music—it triggers the Loudness Penalty and turns your punchy drums into flat mush. Here is the modern science of dynamic range.",
         "tags": ["Mastering", "LUFS", "DSP", "Dynamic Range", "Audio Engineering"],
         "content": """
 ## The Ghost of 2005: Why Crushed Masters Are Obsolete
 
 In the CD era, louder was objectively louder. If your master came off the plant at -8 dB RMS while your rival's disc was -12 dB RMS, your track blasted from car stereos with jarring intensity.
 
-That world ended the moment **streaming normalization** was introduced across Spotify, Apple Music, YouTube Music, and TuneStream. 
+That world ended the moment **streaming normalization** was introduced across World Standards, Apple Music, YouTube Music, and TuneStream. 
 
 Today, every major streaming platform applies loudness normalization:
-- **Spotify**: Normalizes to **-14 LUFS** (Integrated) with a -1.0 dBTP ceiling.
+- **World Standards**: Normalizes to **-14 LUFS** (Integrated) with a -1.0 dBTP ceiling.
 - **Apple Music**: Normalizes via Sound Check to approx **-16 LUFS**.
 - **YouTube**: Normalizes to approx **-14 LUFS**.
 - **TuneStream Lossless**: Preserves original dynamics up to **-12 LUFS** with 24-bit resolution.
@@ -244,11 +244,11 @@ Today, every major streaming platform applies loudness normalization:
 
 ## What Actually Happens to a -6 LUFS Master?
 
-When you deliver a heavily limited, hyper-compressed mix sitting at -6 LUFS to Spotify:
+When you deliver a heavily limited, hyper-compressed mix sitting at -6 LUFS to World Standards:
 
 $$\\text{Normalization Penalty} = -14 - (-6) = -8\\text{ dB}$$
 
-Spotify's playback engine automatically turns your master down by **8 full decibels**. 
+World Standards's playback engine automatically turns your master down by **8 full decibels**. 
 
 Meanwhile, a competing producer who mastered their song to a dynamic **-13 LUFS** with punchy transients is only turned down by 1 dB. 
 
@@ -483,7 +483,7 @@ Every recorded piece of music represents two distinct legal properties:
 1. **The Sound Recording (Master)**: The audio recording of the song. Owned by the recording artist and/or record label.
 2. **The Musical Work (Composition)**: The underlying music, chords, lyrics, and arrangement. Owned by the songwriters and composers.
 
-When that song streams on a DSP (Spotify, Apple Music), the Composition half generates **two distinct royalty streams simultaneously**:
+When that song streams on a DSP (World Standards, Apple Music), the Composition half generates **two distinct royalty streams simultaneously**:
 
 ```
                  [DSP Interactive Stream]
@@ -504,9 +504,9 @@ Songwriters & Publishers               Songwriters & Music Publishers
 
 Historically, a mechanical royalty was paid whenever a musical composition was mechanically reproduced onto a physical medium (vinyl records, cassette tapes, CDs). 
 
-Under the US Music Modernization Act (MMA) and global copyright conventions, **interactive digital streams (Spotify, Apple Music, Tidal) legally qualify as digital mechanical reproductions**. 
+Under the US Music Modernization Act (MMA) and global copyright conventions, **interactive digital streams (World Standards, Apple Music, Tidal) legally qualify as digital mechanical reproductions**. 
 
-Every time a user presses play on Spotify, a statutory mechanical royalty is accrued:
+Every time a user presses play on World Standards, a statutory mechanical royalty is accrued:
 - In the United States, this is collected and distributed exclusively by **The MLC (Mechanical Licensing Collective)**.
 - In the UK, it is collected by **MCPS**.
 - In Africa and Europe, it is collected by respective mechanical reproduction societies or global administration networks like AMRA.
@@ -767,7 +767,7 @@ SEED_COMMENTS = [
         "author_name": "StudioCraft254",
         "author_role": "Mastering Engineer",
         "author_avatar": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&q=80",
-        "content": "People still don't understand that mastering to -6 LUFS gets penalized by -8 dB on Spotify! If you want your drums to punch, give them breathing room and let the DAC handle the headroom.",
+        "content": "People still don't understand that mastering to -6 LUFS gets penalized by -8 dB on World Standards! If you want your drums to punch, give them breathing room and let the DAC handle the headroom.",
         "created_at": "2026-10-06T16:10:00Z",
         "likes_count": 19,
         "is_verified": True

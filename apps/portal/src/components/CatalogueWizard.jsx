@@ -2885,7 +2885,7 @@ export default function CatalogueWizard({
                 <span style={{ fontSize: '13px', fontWeight: 800, color: '#fff' }}>Distribution (Master) Split</span>
               </div>
               <p style={{ fontSize: '11px', color: '#94a3b8', margin: '0 0 12px' }}>
-                Streaming DSP payouts (Spotify, Apple Music, YouTube) automated payout breakdown.
+                Streaming DSP payouts (World Standards, Apple Music, YouTube) automated payout breakdown.
               </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>

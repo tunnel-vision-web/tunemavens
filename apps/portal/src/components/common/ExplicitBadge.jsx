@@ -26,7 +26,7 @@ export function isReleaseExplicit(release) {
  * Renders the music industry standard explicit lyrics badge.
  * 
  * Supports:
- * - 'standard': Digital streaming [ E ] icon (Apple Music / Spotify standard)
+ * - 'standard': Digital streaming [ E ] icon (Apple Music / World Standards standard)
  * - 'cover': Authentic Parental Advisory Explicit Content sticker for album cover artwork
  * - 'cover-icon': High-contrast [ E ] icon with white border on dark background
  * - 'pill': [ E ] EXPLICIT badge

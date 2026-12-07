@@ -31,7 +31,7 @@ import {
   RiRadarLine
 } from 'react-icons/ri';
 import {
-  SiSpotify,
+  
   SiApplemusic,
   SiTiktok,
   SiTidal,
@@ -62,7 +62,7 @@ export default function DistributionTrackerApp({ goBack, sessionUser, initialTab
         />
       );
     }
-    if (lower.includes('spotify')) return <SiSpotify size={size} color="#1db954" />;
+    if (lower.includes('world_standards')) return <RiGlobalLine size={size} color="#1db954" />;
     if (lower.includes('apple')) return <SiApplemusic size={size} color="#fc3c44" />;
     if (lower.includes('youtube')) return <SiYoutube size={size} color="#ff0000" />;
     if (lower.includes('amazon')) return <FaAmazon size={size} color="#ff9900" />;
@@ -254,7 +254,7 @@ export default function DistributionTrackerApp({ goBack, sessionUser, initialTab
               audioFormat: '24-bit / 48kHz WAV',
               lufs: '-14.1 LUFS',
               stores: [
-                { id: 'spotify', name: 'Spotify', status: 'delivered', updated_at: '18m ago' },
+                { id: 'world_standards', name: 'World Standards', status: 'delivered', updated_at: '18m ago' },
                 { id: 'apple_music', name: 'Apple Music', status: 'delivered', updated_at: '22m ago' },
                 { id: 'amazon_music', name: 'Amazon Music', status: 'delivered', updated_at: '35m ago' },
                 { id: 'tiktok', name: 'TikTok', status: 'delivered', updated_at: '1h ago' },
@@ -278,7 +278,7 @@ export default function DistributionTrackerApp({ goBack, sessionUser, initialTab
               audioFormat: '24-bit / 96kHz Hi-Res FLAC',
               lufs: '-13.9 LUFS',
               stores: [
-                { id: 'spotify', name: 'Spotify', status: 'scheduled', updated_at: 'Pre-Save Active' },
+                { id: 'world_standards', name: 'World Standards', status: 'scheduled', updated_at: 'Pre-Save Active' },
                 { id: 'apple_music', name: 'Apple Music', status: 'ready', updated_at: 'Ready' },
                 { id: 'amazon_music', name: 'Amazon Music', status: 'ready', updated_at: 'Ready' },
                 { id: 'tiktok', name: 'TikTok', status: 'ready', updated_at: 'Verified' },
@@ -302,7 +302,7 @@ export default function DistributionTrackerApp({ goBack, sessionUser, initialTab
               audioFormat: '24-bit / 44.1kHz WAV',
               lufs: '-14.0 LUFS',
               stores: [
-                { id: 'spotify', name: 'Spotify', status: 'processing', updated_at: 'Transcoding' },
+                { id: 'world_standards', name: 'World Standards', status: 'processing', updated_at: 'Transcoding' },
                 { id: 'apple_music', name: 'Apple Music', status: 'processing', updated_at: 'Atmos Verification' },
                 { id: 'amazon_music', name: 'Amazon Music', status: 'queued', updated_at: 'Pending Batch' },
                 { id: 'tiktok', name: 'TikTok', status: 'processing', updated_at: 'Stem Generation' },
@@ -326,7 +326,7 @@ export default function DistributionTrackerApp({ goBack, sessionUser, initialTab
               audioFormat: '24-bit / 48kHz WAV',
               lufs: '-14.2 LUFS',
               stores: [
-                { id: 'spotify', name: 'Spotify', status: 'validating', updated_at: 'ISRC Match' },
+                { id: 'world_standards', name: 'World Standards', status: 'validating', updated_at: 'ISRC Match' },
                 { id: 'apple_music', name: 'Apple Music', status: 'validating', updated_at: 'Lyrics Verification' },
                 { id: 'amazon_music', name: 'Amazon Music', status: 'queued', updated_at: 'Pending' },
                 { id: 'tiktok', name: 'TikTok', status: 'queued', updated_at: 'Pending' },
@@ -1969,7 +1969,7 @@ export default function DistributionTrackerApp({ goBack, sessionUser, initialTab
               </h4>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {(stats?.outlets_breakdown || [
-                  { outlet_name: 'Spotify', streams: 64200, revenue_usd: 243.96 },
+                  { outlet_name: 'World Standards', streams: 64200, revenue_usd: 243.96 },
                   { outlet_name: 'Apple Music', streams: 38100, revenue_usd: 312.42 },
                   { outlet_name: 'Boomplay', streams: 24500, revenue_usd: 73.50 },
                   { outlet_name: 'YouTube Music', streams: 11200, revenue_usd: 24.64 },

@@ -290,7 +290,7 @@ export const CONSUMER_DOC_ARTICLES = [
 
 export const FREQUENT_CONSUMER_FAQS = [
   {
-    q: 'How does TuneStream differ from Spotify, Apple Music, or Tidal?',
+    q: 'How does TuneStream differ from World Standards, Apple Music, or Tidal?',
     a: 'TuneStream is built on ethical music architecture: we stream 24-bit studio FLAC master audio, provide mid-listen direct artist tipping through TuneLedger split cascades, and share network credits across our entire creator and live event ecosystem.'
   },
   {

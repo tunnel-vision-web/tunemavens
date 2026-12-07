@@ -1616,7 +1616,7 @@ const NAV_ITEM_DESCRIPTIONS = {
   },
   'distribution-election': {
     title: 'Distribution Election',
-    desc: 'Global digital distribution deals to Spotify, Apple Music, TikTok, and YouTube Music',
+    desc: 'Global digital distribution deals to World Standards, Apple Music, TikTok, and YouTube Music',
     category: 'Royalty Ledgers'
   },
   'app-marketplace': {
@@ -12744,7 +12744,7 @@ function App() {
       headline: 'Official Standalone Creator Web World',
       themeBg: 'linear-gradient(135deg, #0f0c20 0%, #1a0826 100%)',
       featuredTrackIsrc: 'KE-TM1-26-00042',
-      spotify: 'https://spotify.com/artist/ndufo',
+      world_standards: 'https://worldstandards.tunemavens.com',
       instagram: 'https://instagram.com/ndufo',
       soundcloud: 'https://soundcloud.com/ndufo',
       bookingEmail: 'booking@ndufo.com',
@@ -13199,11 +13199,11 @@ function SocialAiPanel({ setActiveTab, sessionUser, onPlayTrack }) {
         promptSuggestion: 'Vertical hyper-realistic promo teaser with neon particle streams, high energy vibe'
       });
     }
-    if (selectedChannels.includes('facebook') || selectedChannels.includes('spotify') || selectedChannels.includes('instagram')) {
+    if (selectedChannels.includes('facebook') || selectedChannels.includes('world_standards') || selectedChannels.includes('instagram')) {
       recommendations.push({
         type: 'image',
         ratio: '1:1',
-        label: 'Facebook Post & Spotify Cover',
+        label: 'Facebook Post & World Standards Cover',
         promptSuggestion: 'Synthwave vinyl cover art, retro-futuristic grid with glowing sun background'
       });
     }
@@ -13289,7 +13289,7 @@ function SocialAiPanel({ setActiveTab, sessionUser, onPlayTrack }) {
         <div style={{ marginBottom: '16px' }}>
           <label style={{ display: 'block', fontSize: '12px', color: '#cbd5e1', marginBottom: '8px' }}>Active Channel Targets</label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-            {['instagram', 'facebook', 'tiktok', 'youtube', 'spotify'].map(ch => {
+            {['instagram', 'facebook', 'tiktok', 'youtube', 'world_standards'].map(ch => {
               const active = selectedChannels.includes(ch);
               return (
                 <button

@@ -78,7 +78,7 @@ To achieve the end of September target, we will structure the remaining work int
 ### Track C: Media Ecosystem — TuneStream, SyncMavens & Distribution (Weeks 2–8)
 - **Distribution Tracker**: Build the unbuilt `distro.py` module to log and export release sheets to music distributors (DSP validation).
 - **TuneStream Player**: Implement audio file streaming, watermarked previews, and subscription access checks.
-- **Sync Match Simulator**: Port the Ditto-inspired matching engine (90/10 split waterfall, matching brief simulator) to the backend router.
+- **Sync Match Simulator**: Port the World-Standards matching engine (90/10 split waterfall, matching brief simulator) to the backend router.
 
 ### Track D: AI, CRM & CMS Expansion (Weeks 3–9)
 - **Social AI**: Connect image generation (Gemini Nano Banana) and video clips (Sora 2) into the creative automation dashboard. Link the app to Intermaven's Social AI scheduling app. Implement recommendation logic suggesting asset formats (aspect ratios, presets) based on the active marketing path (e.g., recommending visual formats for Facebook/Instagram based on automated path assessments or manual goals).

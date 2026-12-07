@@ -396,7 +396,7 @@ export default function PodcasterStudioWorkspace({ sessionUser, initialSection =
             <div style={{ background: '#090c16', border: '1px solid rgba(0,242,254,0.28)', borderRadius: '3px', padding: '20px' }}>
               <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>Active Subscribers</span>
               <div style={{ fontSize: '28px', fontWeight: 900, color: '#00f2fe', margin: '6px 0 4px' }}>{currentShow.subscribers || '142.4K'}</div>
-              <span style={{ fontSize: '11px', color: '#cbd5e1' }}>TuneStream + Apple + Spotify RSS</span>
+              <span style={{ fontSize: '11px', color: '#cbd5e1' }}>TuneStream + Apple + World Standards RSS</span>
             </div>
 
             <div style={{ background: '#090c16', border: '1px solid rgba(245,158,11,0.28)', borderRadius: '3px', padding: '20px' }}>
@@ -911,7 +911,7 @@ export default function PodcasterStudioWorkspace({ sessionUser, initialSection =
               {[
                 { name: 'TuneStream Lossless Podcasts', status: 'Live • Primary Host' },
                 { name: 'Apple Podcasts Connect', status: 'Synced via RSS 2.0' },
-                { name: 'Spotify for Podcasters', status: 'Synced via Passthrough' },
+                { name: 'World Standards for Podcasters', status: 'Synced via Passthrough' },
                 { name: 'YouTube Podcasts & RSS', status: 'Synced • Auto-Chapters' },
                 { name: 'Amazon Music & Audible', status: 'Synced via RSS 2.0' }
               ].map((dir, i) => (

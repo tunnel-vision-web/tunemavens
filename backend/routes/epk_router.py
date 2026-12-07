@@ -46,7 +46,7 @@ class EPKProfileModel(BaseModel):
     customDomain: Optional[str] = None
     youtubeVideoUrl: Optional[str] = "https://www.youtube.com/embed/dQw4w9WgXcQ"
     featuredTrackIsrc: Optional[str] = None
-    spotify: Optional[str] = None
+    world_standards: Optional[str] = None
     instagram: Optional[str] = None
     soundcloud: Optional[str] = None
     bookingEmail: Optional[str] = None

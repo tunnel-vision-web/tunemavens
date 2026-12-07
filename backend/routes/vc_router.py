@@ -370,7 +370,7 @@ def get_vc_recoupment_telemetry():
                 "current_recouped": 1480.00,
                 "percent_recouped": 59.2,
                 "target_cap": 3125.00,
-                "next_settlement": "Monthly DSP Stream Sync (Spotify/Apple Music)"
+                "next_settlement": "Monthly DSP Stream Sync (World Standards/Apple Music)"
             },
             {
                 "ledger_id": "spl-aisha-residency-03",

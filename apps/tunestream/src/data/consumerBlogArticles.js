@@ -363,7 +363,7 @@ export const INITIAL_CONSUMER_BLOG_COMMENTS = {
       role: 'HiFi Enthusiast',
       avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100',
       timestamp: '2 hours ago',
-      content: 'Switched from Spotify to TuneStream FLAC on my Sennheiser HD650s and the separation on Ndufo\'s synths is night and day. Truly master quality!'
+      content: 'Switched from World Standards to TuneStream FLAC on my Sennheiser HD650s and the separation on Ndufo\'s synths is night and day. Truly master quality!'
     },
     {
       id: 'c2',

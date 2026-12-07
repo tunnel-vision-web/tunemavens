@@ -188,7 +188,7 @@ export default function AppsView({ sessionUser }) {
       lead: 'Monitor real-time ingest status, editorial submission deadlines, and storefront delivery across 150+ DSPs.',
       paragraphs: [
         'Remove the guesswork and uncertainty from your release cycle with an authoritative radar dashboard that tracks every single step of your music delivery pipeline.',
-        'From initial audio file validation and fingerprint registration to live storefront delivery on Spotify, Apple Music, Tidal, Amazon Music, and TikTok, monitor your ingestion milestones with full transparency and instant rejection diagnostics.'
+        'From initial audio file validation and fingerprint registration to live storefront delivery on World Standards, Apple Music, Tidal, Amazon Music, and TikTok, monitor your ingestion milestones with full transparency and instant rejection diagnostics.'
       ],
       bullets: [
         'Multi-Platform Delivery Radar: Track scheduled delivery, ingestion validation, and live storefront links across 150+ global streaming platforms in real time.',

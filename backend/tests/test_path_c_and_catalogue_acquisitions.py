@@ -206,7 +206,7 @@ class TestPathCAndCatalogueAcquisitions(unittest.TestCase):
             f"/api/deals/catalogue-acquisitions/{acq_id}/recoup",
             json={
                 "amount": 1000.0,
-                "source": "Spotify Split Cascade Settlement"
+                "source": "World Standards Split Cascade Settlement"
             },
             headers=self.label_headers
         )

@@ -27,7 +27,7 @@ import {
   RiShoppingBagFill, RiFileTextFill, RiMailFill, RiHeartFill,
   RiPlayFill, RiPauseFill, RiDownloadFill,
   RiTicket2Fill, RiInstagramFill, RiYoutubeFill,
-  RiSpotifyFill, RiAppleFill, RiTwitterXFill, RiDiscordFill, RiCheckFill,
+  RiGlobalFill, RiAppleFill, RiTwitterXFill, RiDiscordFill, RiCheckFill,
   RiShoppingBasket2Fill, RiUserAddFill, RiShieldCheckFill,
   RiMusic2Fill, RiFileCopyFill, RiSearchLine, RiImageFill, RiArrowDownSLine,
   RiArrowLeftSLine, RiArrowRightSLine, RiThumbUpFill, RiMessage2Fill, RiAddFill, RiSubtractFill, RiDeleteBinFill,
@@ -2170,8 +2170,8 @@ Direct Management Contact: mgmt@intermaven.io`
         ${epkData?.youtube || ('youtube.com/@' + artistSlug)} • Official Channel & 4K Visuals
       </div>
       <div class="grid-box">
-        <strong>${spIcon} Spotify</strong>
-        ${epkData?.spotify || ('spotify.com/artist/' + artistSlug)} • Verified Artist Discography
+        <strong>${spIcon} World Standards</strong>
+        ${epkData?.world_standards || ('worldstandards.tunemavens.com/artist/' + artistSlug)} • Verified Artist Discography
       </div>
       <div class="grid-box">
         <strong>${twIcon} X / Twitter</strong>
@@ -7016,7 +7016,7 @@ Direct Management Contact: mgmt@intermaven.io`
             <div style={{ display: 'flex', gap: '14px', fontSize: '1.4rem', marginBottom: '14px', justifyContent: 'center' }}>
               <a href={epkData?.instagram || "https://instagram.com"} target="_blank" rel="noreferrer" style={{ color: effectiveAccent }}><RiInstagramFill /></a>
               <a href={epkData?.youtubeVideoUrl || "https://youtube.com"} target="_blank" rel="noreferrer" style={{ color: effectiveAccent }}><RiYoutubeFill /></a>
-              <a href={epkData?.spotify || "https://spotify.com"} target="_blank" rel="noreferrer" style={{ color: effectiveAccent }}><RiSpotifyFill /></a>
+              <a href={epkData?.world_standards || "https://worldstandards.tunemavens.com"} target="_blank" rel="noreferrer" style={{ color: effectiveAccent }}><RiGlobalFill /></a>
               <a href={epkData?.soundcloud || "https://soundcloud.com"} target="_blank" rel="noreferrer" style={{ color: effectiveAccent }}><RiSoundcloudFill /></a>
             </div>
             {epkData?.bookingEmail && (
@@ -8038,8 +8038,8 @@ Direct Management Contact: mgmt@intermaven.io`
                     <div style={{ color: '#0284c7', marginTop: '2px', wordBreak: 'break-all' }}>{epkData?.youtube || ('youtube.com/@' + artistSlug)}</div>
                   </div>
                   <div style={{ background: '#fff', padding: '8px', borderRadius: '3px', border: '1px solid #e2e8f0' }}>
-                    <div style={{ fontWeight: 800, color: '#0f172a' }}>Spotify</div>
-                    <div style={{ color: '#0284c7', marginTop: '2px', wordBreak: 'break-all' }}>{epkData?.spotify || ('spotify.com/artist/' + artistSlug)}</div>
+                    <div style={{ fontWeight: 800, color: '#0f172a' }}>World Standards</div>
+                    <div style={{ color: '#0284c7', marginTop: '2px', wordBreak: 'break-all' }}>{epkData?.world_standards || ('worldstandards.tunemavens.com/artist/' + artistSlug)}</div>
                   </div>
                   <div style={{ background: '#fff', padding: '8px', borderRadius: '3px', border: '1px solid #e2e8f0' }}>
                     <div style={{ fontWeight: 800, color: '#0f172a' }}>X / Twitter</div>

@@ -910,7 +910,7 @@ export function AffiliateDirectTalentModal({ isOpen, onClose, sessionUser, onSuc
                   <label>Handle / Social Link</label>
                   <input 
                     type="text" 
-                    placeholder="e.g. @mayawendo (IG/Spotify)"
+                    placeholder="e.g. @mayawendo (IG/World Standards)"
                     value={form.handle}
                     onChange={(e) => setForm({ ...form, handle: e.target.value })}
                     className="aff-modal-input"

@@ -779,7 +779,7 @@ export default function LiveEpkCmsStudio({
                 <button type="button" onClick={() => execCmd('insertUnorderedList')} title="Bullet List" style={tbBtn}><RiListUnordered /></button>
                 <button type="button" onClick={() => execCmd('insertOrderedList')} title="Numbered List" style={tbBtn}><RiListOrdered /></button>
                 <button type="button" onClick={() => {
-                  const url = prompt('Enter link URL (e.g. https://open.spotify.com):')
+                  const url = prompt('Enter link URL (e.g. https://open.worldstandards.tunemavens.com):')
                   if (url) execCmd('createLink', url)
                 }} title="Insert Link" style={tbBtn}><RiLink /></button>
                 <button type="button" onClick={() => {

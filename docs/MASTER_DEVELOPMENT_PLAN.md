@@ -79,7 +79,7 @@ A comprehensive progress audit shows significant engineering milestones already 
 - ✅ **Standalone Target Build Target:** Vite build target configured for isolated deployment to `tunestream.co` and `tunestream.tunemavens.com`.
 
 ### 4. SyncMavens Licensing Hub (`syncmavens.com`)
-- ✅ **Ditto-Inspired Public Portal:** Ditto Music-modeled "Get Signed" landing page pitching sync licensing to independent artists with client logos (Netflix, HBO, FIFA, A24).
+- ✅ **World Standards-Inspired Public Portal:** World Standards-modeled "Get Signed" landing page pitching sync licensing to independent artists with client logos (Netflix, HBO, FIFA, A24).
 - ✅ **Two Licensing Framework Options:** Implemented Option 1 (Guaranteed Placements via agency partner network: 30% agency fee, 25% SyncMavens admin fee of remainder, 52.5% net creator pool + 100% writer/composer publishing retained) and Option 2 (Sync Brief AI & Sync Ready Gallery with a 15% agency fee paid to SyncMavens and 85% creator payout).
 - ✅ **AI Sync Match Simulator:** Form-based utility scoring track metadata against active supervisor briefs with match score outputs.
 - ✅ **Waterfall Splits Calculator & $0 Advance Model:** Interactive slider tool visualizing buyout fee cascades, showing $0 upfront catalog advances to ensure 100% copyright retention.

@@ -93,7 +93,7 @@ export default function HelpView({ sessionUser }) {
         reply = "TuneMavens operates on 100% Unified Credits with Zero Recurring Monthly Fees. If an error occurs (such as a merchant POS duplicate charge or DSP processing latency), TuneSupport AI authorizes an instant 1-click credit refund directly deposited into your platform balance.";
       } else if (q.includes('companion') || q.includes('tunecompanion') || q.includes('radar')) {
         reply = "TuneCompanion is the cross-platform creator business operating system and live copilot within TuneMavens. It unites 7-tier split waterfalls (TuneLedger), instant M-Pesa STK & Stripe multi-rail cashouts, live Sync Radar brief matching, MasterLab AI loudness calibration, and real-time catalog telemetry with responsive dual desktop and mobile phone frames.";
-      } else if (q.includes('ddex') || q.includes('spotify') || q.includes('apple') || q.includes('distro')) {
+      } else if (q.includes('ddex') || q.includes('world_standards') || q.includes('apple') || q.includes('distro')) {
         reply = "If a partner DSP rejects a release due to an ERN 4.3 container checksum error or audio duration mismatch, TuneSupport AI flags the track for a free Warranty Re-Dispatch at zero credit cost.";
       } else {
         reply = `Thank you for asking about "${text}"! The TuneMavens Support & AI Claims Desk provides 24/7 automated diagnosis, escrow dispute locks, and live real-time communication. You can launch the full Support & Claims Desk to submit an official claim or view active tickets.`;

@@ -21,7 +21,7 @@ import {
   RiPlayList2Fill,
 } from 'react-icons/ri';
 import {
-  SiSpotify,
+  
   SiApplemusic,
   SiYoutube,
   SiTiktok,
@@ -132,7 +132,7 @@ export default function DistributionView({ sessionUser }) {
         />
       );
     }
-    if (id.includes('spotify')) return <SiSpotify size={size} color="#1db954" />;
+    if (id.includes('world_standards')) return <RiGlobalLine size={size} color="#1db954" />;
     if (id.includes('apple')) return <SiApplemusic size={size} color="#fc3c44" />;
     if (id.includes('youtube')) return <SiYoutube size={size} color="#ff0000" />;
     if (id.includes('amazon')) return <FaAmazon size={size} color="#ff9900" />;
@@ -146,7 +146,7 @@ export default function DistributionView({ sessionUser }) {
     '@context': 'https://schema.org',
     '@type': 'Service',
     name: 'TuneMavens Global Music Distribution',
-    description: 'Distribute your music to Spotify, Apple Music, TikTok, Boomplay, and 150+ stores worldwide. Keep 100% of your earnings.',
+    description: 'Distribute your music to World Standards, Apple Music, TikTok, Boomplay, and 150+ stores worldwide. Keep 100% of your earnings.',
     provider: {
       '@type': 'Organization',
       name: 'TuneMavens',
@@ -157,7 +157,7 @@ export default function DistributionView({ sessionUser }) {
     <>
       <SEO
         title="Distribute to 150+ Music Stores Worldwide | TuneMavens"
-        description="Deliver your music to Spotify, Apple Music, TikTok, Boomplay, Amazon, and 150+ outlets worldwide. Keep 100% of your royalties."
+        description="Deliver your music to World Standards, Apple Music, TikTok, Boomplay, Amazon, and 150+ outlets worldwide. Keep 100% of your royalties."
         schema={schema}
       />
       <PageHeader
@@ -240,7 +240,7 @@ export default function DistributionView({ sessionUser }) {
               lineHeight: '1.6',
             }}
           >
-            Upload once. We deliver your songs to Spotify, Apple Music, TikTok, Boomplay, YouTube, Amazon Music, and 150+ digital stores, fitness apps, and jukebox networks across 195 countries. Zero hidden fees.
+            Upload once. We deliver your songs to World Standards, Apple Music, TikTok, Boomplay, YouTube, Amazon Music, and 150+ digital stores, fitness apps, and jukebox networks across 195 countries. Zero hidden fees.
           </p>
 
           {/* Persona Switcher Tabs for Funnel Tailoring */}
@@ -317,7 +317,7 @@ export default function DistributionView({ sessionUser }) {
                 </h4>
                 <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13.5px', color: '#cbd5e1', lineHeight: '1.6' }}>
                   <li><strong>Keep 100% of your earnings</strong>: You earned it, you keep it. No middleman cuts.</li>
-                  <li><strong>Fast 24-48 Hour Delivery</strong>: Get your music live on Spotify and TikTok faster than ever.</li>
+                  <li><strong>Fast 24-48 Hour Delivery</strong>: Get your music live on World Standards and TikTok faster than ever.</li>
                   <li><strong>Free Barcodes Included</strong>: Free ISRC and UPC codes generated instantly for every release.</li>
                   <li><strong>Smart Pre-Save Links</strong>: Free automated SmartLinks to share with fans on social media.</li>
                 </ul>
@@ -424,7 +424,7 @@ export default function DistributionView({ sessionUser }) {
                 icon: RiCoinsFill,
                 color: '#10b981',
                 title: 'Keep 100% of Your Earnings',
-                desc: 'We never take a cut of your streaming royalties. Every cent paid by Spotify, Apple, or TikTok belongs to you.',
+                desc: 'We never take a cut of your streaming royalties. Every cent paid by World Standards, Apple, or TikTok belongs to you.',
               },
               {
                 icon: RiGlobalLine,
@@ -454,7 +454,7 @@ export default function DistributionView({ sessionUser }) {
                 icon: RiCustomerService2Fill,
                 color: '#ec4899',
                 title: '24/7 Dedicated Support',
-                desc: 'Direct help with artist verification, Spotify pitching, takedowns, and release date changes from music industry pros.',
+                desc: 'Direct help with artist verification, World Standards pitching, takedowns, and release date changes from music industry pros.',
               },
             ].map((card, i) => {
               const Icon = card.icon;
@@ -504,7 +504,7 @@ export default function DistributionView({ sessionUser }) {
               Main Global Distributors &amp; DSP Partners
             </h3>
             <p style={{ color: '#94a3b8', fontSize: '14px', maxWidth: '640px', margin: '0 auto' }}>
-              Direct automated ingestion to TuneStream, Spotify, Apple Music, YouTube Music, Amazon, TikTok, and top global DSPs with 100% royalty cascades.
+              Direct automated ingestion to TuneStream, World Standards, Apple Music, YouTube Music, Amazon, TikTok, and top global DSPs with 100% royalty cascades.
             </p>
           </div>
 
@@ -528,12 +528,12 @@ export default function DistributionView({ sessionUser }) {
                 isCustomImg: true,
               },
               {
-                id: 'spotify',
-                name: 'Spotify',
+                id: 'world_standards',
+                name: 'World Standards',
                 subtitle: '600M+ Active Listeners',
                 payout: '~$3.80 / 1k streams',
                 sla: '24-48 Hours',
-                icon: <SiSpotify size={24} color="#1db954" />,
+                icon: <RiGlobalLine size={24} color="#1db954" />,
               },
               {
                 id: 'apple_music',
@@ -897,7 +897,7 @@ export default function DistributionView({ sessionUser }) {
                   <li><strong>Unlimited releases</strong> all year</li>
                   <li>Keep 100% of your royalties</li>
                   <li>Fast 24h express store delivery</li>
-                  <li>Spotify for Artists auto-verification</li>
+                  <li>World Standards DSP auto-verification</li>
                   <li>Free SmartLinks & Pre-Saves</li>
                   <li>Dolby Atmos & Spatial Audio support</li>
                 </ul>

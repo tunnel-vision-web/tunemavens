@@ -4,7 +4,7 @@ import {
   RiPaletteFill, RiMenuFill, RiFileTextFill, RiEyeFill,
   RiUploadFill, RiAddFill, RiDeleteBinFill, RiDragMoveFill,
   RiSparklingFill, RiArrowLeftSLine, RiArrowRightSLine,
-  RiInstagramFill, RiSpotifyFill, RiSoundcloudFill, RiMailFill,
+  RiInstagramFill, RiSoundcloudFill, RiMailFill,
   RiSearchLine, RiSunFill, RiMoonFill, RiCloseFill,
   RiInformationLine, RiSaveFill, RiUpload2Fill, RiYoutubeFill, RiTwitterXFill,
   RiShieldCheckFill, RiRefreshLine, RiAlertFill
@@ -313,8 +313,8 @@ function Step1Domain({ data, onChange, sessionUser, onAvailabilityChange }) {
     if (!data.instagram || data.instagram.includes('instagram.com/')) {
       updates.instagram = clean ? `https://instagram.com/${clean}` : ''
     }
-    if (!data.spotify || data.spotify.includes('open.spotify.com/artist/')) {
-      updates.spotify = clean ? `https://open.spotify.com/artist/${clean}` : ''
+    if (!data.world_standards || data.world_standards.includes('open.worldstandards.tunemavens.com/artist/')) {
+      updates.world_standards = clean ? `https://worldstandards.tunemavens.com` : ''
     }
     if (!data.youtube || data.youtube.includes('youtube.com/@')) {
       updates.youtube = clean ? `https://youtube.com/@${clean}` : ''
@@ -1230,9 +1230,9 @@ export function validateSocialAccount(platform, url) {
   if (!url || !url.trim()) return { status: 'empty', message: 'Unconfigured' }
   const trimmed = url.trim()
   switch (platform) {
-    case 'spotify':
-      if (/^https:\/\/(open\.)?spotify\.com\/artist\/[a-zA-Z0-9]+(\?.*)?$/.test(trimmed) || trimmed.includes('spotify.com/artist/')) {
-        return { status: 'valid', message: '✓ Verified Spotify Link' }
+    case 'world_standards':
+      if (/^https:\/\/(open\.)?world_standards\.com\/artist\/[a-zA-Z0-9]+(\?.*)?$/.test(trimmed) || trimmed.includes('worldstandards.tunemavens.com/artist/')) {
+        return { status: 'valid', message: '✓ Verified World Standards Link' }
       }
       return { status: 'warning', message: '⚠️ Invalid format' }
     case 'soundcloud':
@@ -1720,7 +1720,7 @@ function Step7Content({ data, onChange, tracks, sessionUser }) {
 
   // Social Links Sync & Verification Check
   const handleRunSocialVerification = () => {
-    const fields = ['spotify', 'soundcloud', 'instagram', 'youtube', 'twitter', 'bookingEmail']
+    const fields = ['world_standards', 'soundcloud', 'instagram', 'youtube', 'twitter', 'bookingEmail']
     const results = {}
     fields.forEach(f => {
       const defaultVal = f === 'bookingEmail'
@@ -1737,7 +1737,7 @@ function Step7Content({ data, onChange, tracks, sessionUser }) {
   const handleAutoFixSocialLinks = () => {
     const clean = (currentUsername || 'creator').toLowerCase().replace(/[^a-z0-9_-]/g, '')
     const autoSynced = {
-      spotify: `https://open.spotify.com/artist/${clean}`,
+      world_standards: `https://worldstandards.tunemavens.com`,
       soundcloud: `https://soundcloud.com/${clean}`,
       instagram: `https://instagram.com/${clean}`,
       youtube: `https://youtube.com/@${clean}`,
@@ -2137,7 +2137,7 @@ function Step7Content({ data, onChange, tracks, sessionUser }) {
 
         <div className="epk-grid-2" style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap:12 }}>
           {[
-            ['spotify', RiSpotifyFill, `https://open.spotify.com/artist/${currentUsername}`, 'Spotify URL'],
+            ['world_standards', RiGlobalFill, `https://worldstandards.tunemavens.com`, 'World Standards URL'],
             ['soundcloud', RiSoundcloudFill, `https://soundcloud.com/${currentUsername}`, 'SoundCloud URL'],
             ['instagram', RiInstagramFill, `https://instagram.com/${currentUsername}`, 'Instagram URL'],
             ['youtube', RiYoutubeFill, `https://youtube.com/@${currentUsername}`, 'YouTube Channel URL'],
@@ -2459,7 +2459,7 @@ function EpkWizardInner({ tracks = [], epk, setEpk, sessionUser, activeArtist })
       pressOutlet: base.pressOutlet || '',
       pressQuote: base.pressQuote || '',
       youtubeVideoUrl: base.youtubeVideoUrl || '',
-      spotify: base.spotify || '',
+      world_standards: base.world_standards || '',
       soundcloud: base.soundcloud || '',
       instagram: base.instagram || '',
       bookingEmail: base.bookingEmail || '',
@@ -2502,7 +2502,7 @@ function EpkWizardInner({ tracks = [], epk, setEpk, sessionUser, activeArtist })
               pressOutlet: live.pressOutlet || prev.pressOutlet || 'Billboard & SyncMavens',
               pressQuote: live.pressQuote || prev.pressQuote || '',
               youtubeVideoUrl: live.youtubeVideoUrl || prev.youtubeVideoUrl || '',
-              spotify: live.spotify || prev.spotify || '',
+              world_standards: live.world_standards || prev.world_standards || '',
               soundcloud: live.soundcloud || prev.soundcloud || '',
               instagram: live.instagram || prev.instagram || '',
               bookingEmail: live.bookingEmail || prev.bookingEmail || '',
@@ -2558,7 +2558,7 @@ function EpkWizardInner({ tracks = [], epk, setEpk, sessionUser, activeArtist })
           pressOutlet: epk.pressOutlet || prev.pressOutlet,
           pressQuote: epk.pressQuote || prev.pressQuote,
           youtubeVideoUrl: epk.youtubeVideoUrl || prev.youtubeVideoUrl,
-          spotify: epk.spotify || prev.spotify,
+          world_standards: epk.world_standards || prev.world_standards,
           soundcloud: epk.soundcloud || prev.soundcloud,
           instagram: epk.instagram || prev.instagram,
           bookingEmail: epk.bookingEmail || prev.bookingEmail,

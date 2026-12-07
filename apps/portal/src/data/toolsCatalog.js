@@ -76,7 +76,7 @@ export const TOOLS_CATALOG = [
     isFree: false,
     desc: 'Optimizes output loudness targets (LUFS) and peaks based on reference tracks for commercial DSP compliance.',
     highlights: [
-      'Apple Music & Spotify -14 LUFS targets',
+      'Apple Music & World Standards -14 LUFS targets',
       'True Peak (-1.0 dBTP) clipping prevention',
       'Stereo width & dynamic range diagnostics'
     ],

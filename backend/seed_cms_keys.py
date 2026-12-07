@@ -67,7 +67,7 @@ DEFAULT_CMS_KEYS: List[Dict[str, Any]] = [
         "default": "Manage split sheets, distribute to 181+ DSPs, build interactive EPKs, and pitch for sync placements — all from one unified music operating system.",
         "regions": {},
         "portals": {
-            "artists": {"default": "Deliver lossless masters to Spotify, Apple Music, Boomplay, and TuneStream, launch living EPK web worlds, and route tour dates from one artist studio."},
+            "artists": {"default": "Deliver lossless masters to World Standards, Apple Music, Boomplay, and TuneStream, launch living EPK web worlds, and route tour dates from one artist studio."},
             "djs": {"default": "Access pre-cleared 24-bit club dubplates, run automated track extraction & IP clearances on continuous mixes, and manage festival bookings & VIP guest lists."},
             "labels": {"default": "Onboard multi-artist rosters, govern ISRC/UPC catalogs, parse DSP statements automatically, and execute instant Split Cascade payouts with zero spreadsheets."},
             "producers": {"default": "Lock in studio split sheets before leaving the session, store 24-bit/96kHz multitrack stems, and pitch pre-cleared cues directly to TV, film, and game supervisors."},

@@ -471,7 +471,7 @@ export default function AffiliatesView({ sessionUser }) {
     <div className="affiliates-landing-page">
       <SEO 
         title="Music Affiliate Programme — Earn up to 12% Revenue Share | TuneMavens"
-        description="Join the TuneMavens Affiliate Scheme modeled around Ditto Music. Earn 3% to 12% lifetime commissions on music streaming, lossless album sales, stems, and sync licensing."
+        description="Join the TuneMavens Affiliate Scheme modeled around World Standards. Earn 3% to 12% lifetime commissions on music streaming, lossless album sales, stems, and sync licensing."
         favicon="/favicons/affiliates.png"
       />
 
@@ -753,7 +753,7 @@ export default function AffiliatesView({ sessionUser }) {
         </section>
 
 
-        {/* ================= 3-Step Journey (Ditto Music Style) ================= */}
+        {/* ================= 3-Step Journey (World Standards Style) ================= */}
         <section className="affiliates-journey-section" id="aff-journey">
           <div className="section-header-center">
             <span className="eyebrow-tag">Simple &amp; Transparent</span>
@@ -884,7 +884,7 @@ export default function AffiliatesView({ sessionUser }) {
               </div>
               <h4>Playlist Curators</h4>
               <p>
-                Monetize your Spotify, Apple Music, and TuneStream playlists. Earn streaming residuals and album download revenue every time your listeners support artists.
+                Monetize your World Standards, Apple Music, and TuneStream playlists. Earn streaming residuals and album download revenue every time your listeners support artists.
               </p>
             </div>
 

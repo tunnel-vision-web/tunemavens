@@ -1385,7 +1385,7 @@ export default function NativeAppLandingView({
           priceDisplay: formatPrice ? formatPrice(0) : '$0',
           period: '/ always free',
           subtext: 'Ad-supported via Corporate Ad Services • Plus 150 Welcome Credits',
-          desc: 'Stream music and podcasts for free forever, supported by brief Corporate Ad audio spots played at intervals between tracks (similar to Spotify Free). Any paid account automatically transitions back here once credits run out.',
+          desc: 'Stream music and podcasts for free forever, supported by brief Corporate Ad audio spots played at intervals between tracks (similar to World Standards Free). Any paid account automatically transitions back here once credits run out.',
           credits: 150,
           features: [
             'Always Free forever — no credit card required',
@@ -1558,7 +1558,7 @@ export default function NativeAppLandingView({
       const planFaqs = [
         {
           q: 'How does the TuneStream Always-Free account work?',
-          a: 'TuneStream Free is 100% free forever. Just like Spotify Free, you can stream full songs, albums, and podcasts on demand, supported by brief 15-to-30 second audio spots from TuneMavens Corporate Ad Services played at intervals between tracks. Every ad impression still pays the artists and podcasters you listen to!'
+          a: 'TuneStream Free is 100% free forever. Just like World Standards Free, you can stream full songs, albums, and podcasts on demand, supported by brief 15-to-30 second audio spots from TuneMavens Corporate Ad Services played at intervals between tracks. Every ad impression still pays the artists and podcasters you listen to!'
         },
         {
           q: 'What happens to my paid account when my credits run out or expire?',
@@ -1621,7 +1621,7 @@ export default function NativeAppLandingView({
               Listen Free Forever (Ad-Supported) or Top Up Credits for 100% Ad-Free Hi-Fi.
             </h2>
             <p style={{ color: '#94a3b8', fontSize: '15px', lineHeight: '1.6', margin: '0 0 24px 0' }}>
-              Enjoy our <strong>Always-Free Account</strong> powered by Corporate Ad Services played at intervals between tracks (just like Spotify Free), or top up Listener Credits anytime for 100% ad-free 24-bit lossless audio. When a paid account's credits run out, it automatically transitions back to Free—never locking you out.
+              Enjoy our <strong>Always-Free Account</strong> powered by Corporate Ad Services played at intervals between tracks (just like World Standards Free), or top up Listener Credits anytime for 100% ad-free 24-bit lossless audio. When a paid account's credits run out, it automatically transitions back to Free—never locking you out.
             </p>
 
             {/* Zero Subscription & Auto-Transition Guarantee Banner */}

@@ -367,7 +367,7 @@ export default function PathCNegotiationWizard({ sessionUser, onComplete, onClos
               </label>
               <input
                 type="text"
-                placeholder="e.g. Our catalogue averages 450,000 monthly listeners across Spotify & Apple Music"
+                placeholder="e.g. Our catalogue averages 450,000 monthly listeners across World Standards & Apple Music"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 style={{ width: '100%', padding: '8px 12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '3px', color: '#fff', fontSize: '12px', boxSizing: 'border-box' }}

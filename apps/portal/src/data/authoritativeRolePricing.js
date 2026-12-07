@@ -12,7 +12,7 @@ export const AUTHORITATIVE_PODCASTER_PACKAGES = [
     credits: 50,
     key_metric: '5 Hours Audio Hosting · 50 Free Signup Credits',
     features: [
-      'Automatic feed delivery to Apple Podcasts, Spotify, and TuneStream',
+      'Automatic feed delivery to Apple Podcasts, World Standards, and TuneStream',
       '5 hours of high-quality episode audio storage with fast global playback',
       'Clear listener stats: total downloads, listener countries, and popular devices',
       'Simple episode upload with automatic cover art and episode tags',
@@ -133,7 +133,7 @@ export const AUTHORITATIVE_VC_PACKAGES = [
     features: [
       'Invest in vetted single-tour and multi-city concert projects',
       'Paid back first from every ticket sold before artist profits are released',
-      'Direct access to live ticket sales, Spotify streaming numbers, and tour budgets',
+      'Direct access to live ticket sales, World Standards streaming numbers, and tour budgets',
       'Backed by standardized, legally binding contracts with zero speculation',
       'TuneMavens acts as secure technology and escrow intermediary (3.0% fee)',
       '0 platform credits charged — permanent fee exemption for investors'

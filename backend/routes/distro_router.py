@@ -43,9 +43,9 @@ DEFAULT_SEEDED_RELEASES = [
         "status": "LIVE",
         "audio_url": "/uploads/tracks/midnight_drifter.mp3",
         "artwork_url": "/heroes/ndufo_hero_slide1_retina.jpg",
-        "outlets": ["spotify", "apple_music", "youtube_music", "amazon_music", "tiktok", "boomplay", "tunestream", "tidal", "deezer", "audiomack"],
+        "outlets": ["world_standards", "apple_music", "youtube_music", "amazon_music", "tiktok", "boomplay", "tunestream", "tidal", "deezer", "audiomack"],
         "outlet_statuses": {
-            "spotify": {"status": "Live", "time": "18m ago"},
+            "world_standards": {"status": "Live", "time": "18m ago"},
             "apple_music": {"status": "Live", "time": "22m ago"},
             "youtube_music": {"status": "Live", "time": "40m ago"},
             "amazon_music": {"status": "Live", "time": "35m ago"},
@@ -78,9 +78,9 @@ DEFAULT_SEEDED_RELEASES = [
         "status": "LIVE",
         "audio_url": "/uploads/nairobi_odyssey.mp3",
         "artwork_url": "/uploads/ai_assets/retina_art_9846064_2048x2048.jpg",
-        "outlets": ["spotify", "apple_music", "youtube_music", "amazon_music", "tiktok", "tidal", "deezer", "boomplay", "audiomack", "tencent_netease", "tunestream"],
+        "outlets": ["world_standards", "apple_music", "youtube_music", "amazon_music", "tiktok", "tidal", "deezer", "boomplay", "audiomack", "tencent_netease", "tunestream"],
         "outlet_statuses": {
-            "spotify": {"status": "Live", "time": "1d ago"},
+            "world_standards": {"status": "Live", "time": "1d ago"},
             "apple_music": {"status": "Live", "time": "1d ago"},
             "youtube_music": {"status": "Live", "time": "1d ago"},
             "amazon_music": {"status": "Live", "time": "1d ago"},
@@ -114,9 +114,9 @@ DEFAULT_SEEDED_RELEASES = [
         "status": "LIVE",
         "audio_url": "/uploads/tracks/sauti_ya_afrika.mp3",
         "artwork_url": "/uploads/ai_assets/retina_art_1908250_2560x1440.jpg",
-        "outlets": ["spotify", "apple_music", "boomplay", "audiomack", "tunestream", "tiktok", "youtube_music"],
+        "outlets": ["world_standards", "apple_music", "boomplay", "audiomack", "tunestream", "tiktok", "youtube_music"],
         "outlet_statuses": {
-            "spotify": {"status": "Live", "time": "2d ago"},
+            "world_standards": {"status": "Live", "time": "2d ago"},
             "apple_music": {"status": "Live", "time": "2d ago"},
             "boomplay": {"status": "Live", "time": "2d ago"},
             "audiomack": {"status": "Live", "time": "2d ago"},
@@ -146,9 +146,9 @@ DEFAULT_SEEDED_RELEASES = [
         "status": "LIVE",
         "audio_url": "/uploads/tracks/kilimani_sunset.mp3",
         "artwork_url": "/uploads/artwork/674a412e-1be4-44ba-8125-e7aa4190b437.jpg",
-        "outlets": ["spotify", "apple_music", "tiktok", "tidal", "deezer", "tunestream", "boomplay"],
+        "outlets": ["world_standards", "apple_music", "tiktok", "tidal", "deezer", "tunestream", "boomplay"],
         "outlet_statuses": {
-            "spotify": {"status": "Live", "time": "3d ago"},
+            "world_standards": {"status": "Live", "time": "3d ago"},
             "apple_music": {"status": "Live", "time": "3d ago"},
             "tiktok": {"status": "Live", "time": "3d ago"},
             "tidal": {"status": "Live", "time": "3d ago"},
@@ -178,9 +178,9 @@ DEFAULT_SEEDED_RELEASES = [
         "status": "SCHEDULED",
         "audio_url": "/uploads/tracks/starlight_anthem.wav",
         "artwork_url": "/heroes/ndufo_hero_slide2_retina.jpg",
-        "outlets": ["spotify", "apple_music", "amazon_music", "tiktok", "boomplay", "tunestream"],
+        "outlets": ["world_standards", "apple_music", "amazon_music", "tiktok", "boomplay", "tunestream"],
         "outlet_statuses": {
-            "spotify": {"status": "Scheduled", "time": "Pre-Save Active"},
+            "world_standards": {"status": "Scheduled", "time": "Pre-Save Active"},
             "apple_music": {"status": "Scheduled", "time": "Ready"},
             "amazon_music": {"status": "Scheduled", "time": "Ready"},
             "tiktok": {"status": "Ready", "time": "Sound Hook Verified"},
@@ -209,9 +209,9 @@ DEFAULT_SEEDED_RELEASES = [
         "status": "PROCESSING",
         "audio_url": "/uploads/tracks/echoes_in_berlin.wav",
         "artwork_url": "/heroes/ndufo_hero_slide3_retina.jpg",
-        "outlets": ["spotify", "apple_music", "tidal", "deezer", "tunestream"],
+        "outlets": ["world_standards", "apple_music", "tidal", "deezer", "tunestream"],
         "outlet_statuses": {
-            "spotify": {"status": "Processing", "time": "Transcoding 24-bit"},
+            "world_standards": {"status": "Processing", "time": "Transcoding 24-bit"},
             "apple_music": {"status": "Processing", "time": "Dolby Atmos Check"},
             "tidal": {"status": "Processing", "time": "Hi-Res FLAC Ingest"},
             "deezer": {"status": "Pending", "time": "Queued"},
@@ -357,7 +357,7 @@ def list_releases(
     for doc in cursor:
         doc["_id"] = str(doc["_id"])
         if "outlets" not in doc or not doc["outlets"]:
-            doc["outlets"] = ["spotify", "apple_music", "tunestream", "boomplay"]
+            doc["outlets"] = ["world_standards", "apple_music", "tunestream", "boomplay"]
         results.append(doc)
     return results
 
@@ -687,7 +687,7 @@ def get_distribution_stats(
 
     # Weight distribution across main outlets
     weight_map = {
-        "spotify": 0.30,
+        "world_standards": 0.30,
         "apple_music": 0.22,
         "youtube_music": 0.14,
         "tiktok": 0.09,
@@ -868,7 +868,7 @@ def get_admin_pipeline_status(
         })
 
     connectors = [
-        {"dsp": "Spotify SFTP Direct", "protocol": "SFTP / DDEX 3.8", "status": "ONLINE", "ping_ms": 24, "queue_pending": 0},
+        {"dsp": "World Standards SFTP Direct", "protocol": "SFTP / DDEX 3.8", "status": "ONLINE", "ping_ms": 24, "queue_pending": 0},
         {"dsp": "Apple Transporter API", "protocol": "Transporter API v2", "status": "ONLINE", "ping_ms": 38, "queue_pending": 0},
         {"dsp": "Google Content ID Feed", "protocol": "YouTube DDEX Feed", "status": "ONLINE", "ping_ms": 19, "queue_pending": 0},
         {"dsp": "Amazon S3 Batch Ingest", "protocol": "S3 / DDEX ERN 3.8", "status": "ONLINE", "ping_ms": 42, "queue_pending": 0},

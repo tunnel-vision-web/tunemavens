@@ -877,7 +877,7 @@ export default function AffiliateAdminPanel({ sessionUser, setActiveTab }) {
           <div className="aff-matrix-reference-card">
             <div className="matrix-ref-header">
               <h3>TuneMavens Multi-Stream 3%–12% Compensation Matrix</h3>
-              <p>Transparent commission tiers modeled around Ditto Music, adapted for East African creator economics.</p>
+              <p>Transparent commission tiers modeled around World Standards, adapted for East African creator economics.</p>
             </div>
 
             <div className="aff-table-wrapper">
@@ -1308,7 +1308,7 @@ export default function AffiliateAdminPanel({ sessionUser, setActiveTab }) {
                 id: 'affiliate-program-guide',
                 title: 'The TuneMavens Affiliate Scheme: 3% to 12% Multi-Stream Commissions',
                 time: '7 min read',
-                tag: 'Ditto-Modeled Matrix',
+                tag: 'World Standards-Modeled Matrix',
                 summary: 'Comprehensive breakdown of how multi-stream commissions operate across TuneStream playback, lossless track sales, multitrack producer stems, VIP tour passes, sync deals, and credit reloads.',
                 highlights: [
                   'Full 3% to 12% compensation matrix breakdown by channel',
@@ -1646,7 +1646,7 @@ export default function AffiliateAdminPanel({ sessionUser, setActiveTab }) {
                   onChange={(e) => setCookieDays(e.target.value)}
                   className="aff-form-input"
                 />
-                <span className="input-hint">Standard Ditto model is 90 days. Attribution persists across subdomains.</span>
+                <span className="input-hint">Standard World Standards model is 90 days. Attribution persists across subdomains.</span>
               </div>
 
               <div className="config-card">

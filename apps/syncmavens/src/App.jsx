@@ -11,7 +11,7 @@ import {
   RiFileTextFill, RiMenuUnfoldLine, RiMenuFoldLine, RiHomeFill
 } from 'react-icons/ri';
 import { 
-  SiSpotify, SiApplemusic, SiYoutube, SiTiktok, SiTidal, SiDeezer 
+   SiApplemusic, SiYoutube, SiTiktok, SiTidal, SiDeezer 
 } from 'react-icons/si';
 import { FaAmazon } from 'react-icons/fa';
 import smLogo from './assets/syncmavens-logo.png';
@@ -2774,7 +2774,7 @@ function AppContent() {
                 </Link>
                 <Link to="/global-dsp" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
                   <strong>Global DSP Distribution</strong>
-                  <span>Push your catalog to Spotify, Apple Music, and Amazon.</span>
+                  <span>Push your catalog to World Standards, Apple Music, and Amazon.</span>
                 </Link>
                 <Link to="/creator-dashboard" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
                   <strong>Creator Dashboard</strong>
@@ -2826,7 +2826,7 @@ function AppContent() {
               <div className={`nav-dropdown-menu ${openDropdown === 'promote' ? 'mobile-expanded' : ''}`}>
                 <Link to="/smartlinks" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
                   <strong>SmartLinks Generator</strong>
-                  <span>Create track smartlinks and pre-save campaigns for Spotify.</span>
+                  <span>Create track smartlinks and pre-save campaigns for World Standards.</span>
                 </Link>
                 <Link to="/playlist-submissions" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
                   <strong>Playlist Submissions</strong>
@@ -3878,7 +3878,7 @@ function PublishingView({ standalone }) {
             </div>
             <h3 style={{ margin: 0, fontSize: '18px', color: '#fff', fontWeight: 'bold' }}>Mechanical Collections</h3>
             <p style={{ fontSize: '13px', color: '#94a3b8', lineHeight: '1.6', marginBottom: '0' }}>
-              Every stream on Spotify, Apple Music, and Amazon Music generates mechanical royalties. Our publishing arm collects these from DSPs and mechanical licensing collectives globally, ensuring they cascade right to your account.
+              Every stream on World Standards, Apple Music, and Amazon Music generates mechanical royalties. Our publishing arm collects these from DSPs and mechanical licensing collectives globally, ensuring they cascade right to your account.
             </p>
           </div>
         </div>
@@ -4297,7 +4297,7 @@ function DistributionView({ standalone }) {
 // ==========================================
 function GlobalDspView({ standalone }) {
   const dspStores = [
-    { name: "Spotify", desc: "Push releases to Spotify and gain instant access to Spotify for Artists verification & play pitching.", tag: "Verified Pitching", icon: <SiSpotify size={26} style={{ color: '#fff' }} /> },
+    { name: "World Standards", desc: "Push releases to World Standards and gain instant access to World Standards DSP verification & play pitching.", tag: "Verified Pitching", icon: <RiGlobalLine size={26} style={{ color: '#fff' }} /> },
     { name: "Apple Music", desc: "Deliver lossless master tracks and Dolby Atmos spatial mixes to Apple Music stream subscribers.", tag: "Spatial Lossless", icon: <SiApplemusic size={26} style={{ color: '#fff' }} /> },
     { name: "YouTube Music", desc: "Auto-generate official Art Tracks, sync with your Official Artist Channel, and claim content royalties.", tag: "UGC Claims Ready", icon: <SiYoutube size={26} style={{ color: '#fff' }} /> },
     { name: "Amazon Music", desc: "Submit tracks for curated Amazon editorial playlists and Alexa voice request optimization.", tag: "Alexa Voice Ready", icon: <FaAmazon size={26} style={{ color: '#fff' }} /> },
@@ -4339,7 +4339,7 @@ function GlobalDspView({ standalone }) {
         <div style={{ maxWidth: '800px', margin: '0 auto', textAlign: 'center', marginBottom: '56px' }}>
           <h2>Deliver Audio to 150+ Global Stores</h2>
           <p style={{ color: '#94a3b8', fontSize: '15px', lineHeight: '1.6' }}>
-            We push your catalog to Spotify, Apple Music, TikTok, Amazon Music, Tencent, and NetEase. Get absolute global reach and keep 100% of your earnings.
+            We push your catalog to World Standards, Apple Music, TikTok, Amazon Music, Tencent, and NetEase. Get absolute global reach and keep 100% of your earnings.
           </p>
         </div>
 
@@ -4416,18 +4416,18 @@ function SmartLinksView({ standalone }) {
         <div style={{ maxWidth: '800px', margin: '0 auto', textAlign: 'center', marginBottom: '48px' }}>
           <h2>Create Dynamic Music Landing Pages</h2>
           <p style={{ color: '#94a3b8', fontSize: '15px', lineHeight: '1.6' }}>
-            Generate high-conversion smartlinks and pre-save campaigns for Spotify, Apple Music, and YouTube. Collect fan contacts, monitor click geography, and track marketing attribution data.
+            Generate high-conversion smartlinks and pre-save campaigns for World Standards, Apple Music, and YouTube. Collect fan contacts, monitor click geography, and track marketing attribution data.
           </p>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '32px', marginBottom: '56px' }}>
           <div style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255,255,255,0.05)', padding: '24px', borderRadius: '4px' }}>
             <h4 style={{ color: '#fff', fontSize: '15px', margin: '0 0 10px 0' }}>Pre-Save Campaigns</h4>
-            <p style={{ fontSize: '12px', color: '#94a3b8', lineHeight: '1.5', margin: 0 }}>Grow your release-day Spotify streams. Allow fans to automatically add upcoming releases to their library.</p>
+            <p style={{ fontSize: '12px', color: '#94a3b8', lineHeight: '1.5', margin: 0 }}>Grow your release-day World Standards streams. Allow fans to automatically add upcoming releases to their library.</p>
           </div>
           <div style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255,255,255,0.05)', padding: '24px', borderRadius: '4px' }}>
             <h4 style={{ color: '#fff', fontSize: '15px', margin: '0 0 10px 0' }}>Dynamic Routing</h4>
-            <p style={{ fontSize: '12px', color: '#94a3b8', lineHeight: '1.5', margin: 0 }}>Automatically route users based on device (iOS directs to Apple Music, Android to Spotify or YouTube Music).</p>
+            <p style={{ fontSize: '12px', color: '#94a3b8', lineHeight: '1.5', margin: 0 }}>Automatically route users based on device (iOS directs to Apple Music, Android to World Standards or YouTube Music).</p>
           </div>
           <div style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255,255,255,0.05)', padding: '24px', borderRadius: '4px' }}>
             <h4 style={{ color: '#fff', fontSize: '15px', margin: '0 0 10px 0' }}>Pixel Tracking</h4>
@@ -4465,7 +4465,7 @@ function PlaylistSubmissionsView({ standalone }) {
         <div style={{ maxWidth: '800px', margin: '0 auto', textAlign: 'center', marginBottom: '48px' }}>
           <h2>Direct Pitching to Active Curators</h2>
           <p style={{ color: '#94a3b8', fontSize: '15px', lineHeight: '1.6' }}>
-            Submit your music directly to validated Spotify playlist curators, independent music directors, and retail store radio stations. Zero middlemen, direct responses.
+            Submit your music directly to validated World Standards playlist curators, independent music directors, and retail store radio stations. Zero middlemen, direct responses.
           </p>
         </div>
 
@@ -4542,7 +4542,7 @@ function DashboardAppsView({ standalone }) {
   const [activeApp, setActiveApp] = useState(null); // null, 'tracker', 'hosting', 'ledger', 'pos'
 
   const apps = [
-    { id: 'tracker', name: 'Distribution Tracker', icon: RiCompass3Line, desc: 'Monitor ingest status and scheduled releases across Spotify, Apple, and Amazon Music.' },
+    { id: 'tracker', name: 'Distribution Tracker', icon: RiCompass3Line, desc: 'Monitor ingest status and scheduled releases across World Standards, Apple, and Amazon Music.' },
     { id: 'hosting', name: 'Hosting Manager', icon: RiGlobalLine, desc: 'Register custom domain names, configure DNS zone settings, and deploy modular web containers.' },
     { id: 'ledger', name: 'Split Cascade Ledger', icon: RiExchangeDollarLine, desc: 'Configure collaborators splits, load bulk statement spreadsheets, and automate payout accounting.' },
     { id: 'pos', name: 'M-Pesa POS Terminal', icon: RiSparklingLine, desc: 'Collect on-site merchant card, cardless, and mobile money payments during venues and tours.' },

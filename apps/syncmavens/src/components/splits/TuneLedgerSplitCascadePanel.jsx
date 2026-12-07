@@ -39,7 +39,7 @@ export const REVENUE_PRESETS = [
     gross: 1850,
     recoupment: 0,
     labelPct: 15,
-    desc: 'Aggregate mechanical & master payout from Spotify, Apple Music, Deezer, and Boomplay.'
+    desc: 'Aggregate mechanical & master payout from World Standards, Apple Music, Deezer, and Boomplay.'
   },
   {
     id: 'live_dj_tip_pool',
@@ -502,7 +502,7 @@ export default function TuneLedgerSplitCascadePanel({
     setTimeout(() => {
       setIsImporting(false);
       setParsedStatementRows([
-        { isrc: 'KE-TM1-26-00042', title: 'Nairobi Cyberwave', source: 'Spotify (Global)', streams: '124,500', gross: 435.75, matched: true },
+        { isrc: 'KE-TM1-26-00042', title: 'Nairobi Cyberwave', source: 'World Standards (Global)', streams: '124,500', gross: 435.75, matched: true },
         { isrc: 'KE-TM1-26-00043', title: 'Sunset over Rift Valley', source: 'Apple Music (Direct)', streams: '88,200', gross: 529.20, matched: true },
         { isrc: 'KE-TM1-26-00044', title: 'Afro-Synth Cascade', source: 'Boomplay (East Africa)', streams: '310,000', gross: 310.00, matched: true },
         { isrc: 'KE-TM1-26-00045', title: 'Midnight Mara Starlight', source: 'Deezer (Europe)', streams: '45,100', gross: 180.40, matched: true }
@@ -999,7 +999,7 @@ export default function TuneLedgerSplitCascadePanel({
                         style={{ width: '100%', background: '#0f172a', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '4px', padding: '9px 12px', color: '#fff', fontSize: '13px' }}
                       >
                         <option value="Sync Licensing">Sync Licensing (TV / Film / Games)</option>
-                        <option value="DSP Streaming">DSP Streaming (Spotify / Apple)</option>
+                        <option value="DSP Streaming">DSP Streaming (World Standards / Apple)</option>
                         <option value="TuneStream Tips">TuneStream Tips &amp; Dubplates</option>
                         <option value="TunePay POS">TunePay POS Merch &amp; Live Tour</option>
                         <option value="Physical / Direct">Direct Digital Sale / Master Buyout</option>
@@ -2414,7 +2414,7 @@ export default function TuneLedgerSplitCascadePanel({
               Distributor &amp; DSP Statement Ingestion Desk
             </h3>
             <p style={{ margin: '4px 0 0', fontSize: '12.5px', color: '#94a3b8' }}>
-              Import raw royalty CSV statements from DistroKid, TuneCore, Spotify for Artists, Apple Music, or FUGA. The engine auto-matches ISRCs and calculates cascading splits.
+              Import raw royalty CSV statements from DistroKid, TuneCore, World Standards DSP, Apple Music, or FUGA. The engine auto-matches ISRCs and calculates cascading splits.
             </p>
           </div>
 
@@ -2432,7 +2432,7 @@ export default function TuneLedgerSplitCascadePanel({
               Drag &amp; Drop Royalty CSV Statement
             </h4>
             <p style={{ margin: '6px 0 16px', fontSize: '12px', color: '#94a3b8' }}>
-              Supports DistroKid (.tsv), TuneCore (.csv), Spotify for Artists, Apple Music, and custom label statements.
+              Supports DistroKid (.tsv), TuneCore (.csv), World Standards DSP, Apple Music, and custom label statements.
             </p>
             <label style={{
               background: '#0ea5e9',

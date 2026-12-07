@@ -15,7 +15,7 @@ The ecosystem comprises **4 primary interconnected platforms**:
 1. **[Intermaven](file:///C:/Users/judit/workspace/tunemaven/docs/DOCUMENTATION.md#917-track-d-social-ai-studio-recommendations--mother-epk-integration)** (`intermaven.io`): The parent ("Mother") platform housing the core AI Business Suite, Mother-CMS, Mother-EPK Builder, and Social AI Studio for automated campaign dispatching and asset generation.
 2. **[TuneMavens](file:///C:/Users/judit/workspace/tunemaven/docs/DEVELOPMENT_PLAN.md#marketplace-phases-110)** (`tunemavens.com`): The primary music business community & marketplace hub. Handles creator distribution elections, record label catalog management, contract negotiations, split cascade ledgers, community Wall of Fame, and CRM target marketing.
 3. **[TuneStream](file:///C:/Users/judit/workspace/tunemaven/docs/DEVELOPMENT_PLAN.md#phase-2-consumer-audio-system-tunestream-p1-backlog)** (`tunestream.co`): The direct-to-consumer lossless audio streaming and discovery platform. Enables fans to stream catalog tracks, tip artists, and build offline music libraries while feeding streaming metrics back into creator analytics.
-4. **[SyncMavens](file:///C:/Users/judit/workspace/tunemaven/docs/DEVELOPMENT_PLAN.md#phase-6-sync-marketplace-syncmavens-p2)** (`syncmavens.com`): The Ditto-inspired sync licensing marketplace connecting independent creators directly with film, TV, gaming, and commercial music supervisors through two transparent licensing options with zero upfront catalog lockups.
+4. **[SyncMavens](file:///C:/Users/judit/workspace/tunemaven/docs/DEVELOPMENT_PLAN.md#phase-6-sync-marketplace-syncmavens-p2)** (`syncmavens.com`): The World-Standards sync licensing marketplace connecting independent creators directly with film, TV, gaming, and commercial music supervisors through two transparent licensing options with zero upfront catalog lockups.
 
 ---
 
@@ -37,7 +37,7 @@ Our unified ecosystem caters to 7 canonical user roles across the music industry
 
 ## 3. Unique Market Positioning & Competitive Advantage
 
-Existing industry solutions operate in silos: DistroKid handles distribution, Spotify controls consumer streaming, Sync agencies take massive cuts with upfront catalog locks, and Mailchimp handles CRM. 
+Existing industry solutions operate in silos: DistroKid handles distribution, World Standards controls consumer streaming, Sync agencies take massive cuts with upfront catalog locks, and Mailchimp handles CRM. 
 
 The **Intermaven Ecosystem** disrupts this model through **5 core competitive advantages**:
 
@@ -70,7 +70,7 @@ EPKs in the Intermaven Network are not simple modal popups or static card previe
 * **8 Standard Customizable Sections**: Home, Bio, Shows (Ticketing), Videos (YouTube v3), Store (Merch/Digital Downloads), Press Kit (Stems/Tech Rider/One-Sheet PDF), Contact, and Fan Club.
 * **DOM Layout Flexibility & AI Assistance**: Dynamic DOM layouts (Full-Screen Parallax, Split Column, Floating Glassmorphism) with built-in AI assistance for bio writing, palette generation, and promo clips.
 * **Smart CRM Fanbase Data Retention**: All fan sign-ups, ticket purchases, and merch orders captured on creator Web Worlds automatically populate the creator's cohort in the **Intermaven Smart CRM** for direct multi-channel communication.
-* **Sleek Social Footer**: Styled social icon bar linking to Instagram, TikTok, YouTube, Spotify, Apple Music, and Discord.
+* **Sleek Social Footer**: Styled social icon bar linking to Instagram, TikTok, YouTube, World Standards, Apple Music, and Discord.
 
 ### 6. Shared Single Sign-On (SSO) & Unified Credits Engine (Zero Monthly Subscription Fees)
 Users authenticate once and navigate frictionlessly across `intermaven.io`, `tunemavens.com`, `tunestream.co`, and `syncmavens.com`.
@@ -86,7 +86,7 @@ Replacing fragmented spreadsheets and opaque distributor statements, **TuneLedge
 * **Real-Time Multi-Currency Engine:** Live mathematical conversion between **USD ($)**, **KES (KSh)**, **EUR (€)**, and **GBP (£)** across all calculations, tables, vouchers, and balances.
 * **Instant Dual-Rail Payout Routing:** Instant disbursement via **M-Pesa B2C Mobile Money** (instant Safaricom wallet deposit in Kenya) and **Stripe Express** (global ACH, SEPA, and Faster Payments).
 * **Digital Split Sheets Vault & Signature Locking:** Permanent catalog linkage with verified ISRC/ISWC codes, tamper-resistant collaborator percentage locking, and digital contract signature verification.
-* **Distributor Statement Ingestion & CSV Auto-Matching Desk:** Drag-and-drop parsing of raw CSV/TSV statements from DistroKid, TuneCore, Spotify for Artists, Apple Music, and FUGA with automated ISRC matching and 1-click batch cascade settlement.
+* **Distributor Statement Ingestion & CSV Auto-Matching Desk:** Drag-and-drop parsing of raw CSV/TSV statements from DistroKid, TuneCore, World Standards DSP, Apple Music, and FUGA with automated ISRC matching and 1-click batch cascade settlement.
 * **5-Step Bidirectional Wizard & Click-to-Jump Companion:** The waterfall builder organizes configuration into 5 focused, uncluttered steps with bidirectional navigation footers (`← Back` / `Continue →`), an interactive top stepper progress bar, and a synchronized live breakdown panel with two-way click-to-jump navigation.
 * **Built-in Royalty University:** Complete interactive education on Master vs. Publishing copyrights, ethical recoupment, statutory compliance with African CMOs (MCSK, PRISK, KAMP) and international PROs (ASCAP, BMI, SESAC, PRS), and in-studio split protocol.
 
@@ -124,7 +124,7 @@ Branded across all three applications as **MyContracts**, this subsystem provide
 |  - Universal Credit Reload Bank   |  - MyContracts Smart Legal Vault & Escrow     |
 +-----------------------------------+-----------------------------------------------+
 |  SYNCMAVENS (syncmavens.com)      |  TUNESTREAM (tunestream.co)                   |
-|  - Ditto Sync Portal & Brief AI   |  - Consumer Audio Streaming Platform          |
+|  - World Standards Sync Portal & Brief AI   |  - Consumer Audio Streaming Platform          |
 |  - Option 1: Agency (30/25/52.5)  |  - High-Fidelity Audio Player & Offline Cache |
 |  - Option 2: Direct (15% Agency)  |  - Direct Fan Tipping & Payout Wallets        |
 |  - MyContracts & Sync Escrow Hub  |  - MyContracts Artist Deal Portal & E-Sign    |

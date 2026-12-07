@@ -52,7 +52,7 @@ admin console with role-gated tabs, domain-mapping registry.
 - End-to-end backend test suite (`backend/tests/test_djpool_engine.py`) passing with 100% assertions.
 
 ### Phase 6 · Sync Marketplace (SyncMavens) ✅ SHIPPED
-- Ditto Music-inspired public landing page and interactive portal deployed at `syncmavens.com` (`apps/syncmavens`).
+- World Standards-inspired public landing page and interactive portal deployed at `syncmavens.com` (`apps/syncmavens`).
 - 90/10 Pure Placement Waterfall compensation model ($0 catalog advances, 100% ownership retention by artists).
 - Interactive AI Sync Match Simulator testing track acoustic metadata against broadcast briefs with breakdown scoring.
 - Supervisor brief creation wizard, creator pitch submission flow, and live moderation ledger.
@@ -162,7 +162,7 @@ Ships alongside Phase 5.
 
 **Deliverables**
 - `/community` route with a curated grid of featured figures and strict 4-rows max pagination (12 items/page).
-- Each tile: profile thumbnail, short bio, social links, **auto-fetched featured YouTube video** (thumbnail via YouTube oEmbed, video pulled via YouTube Data API v3 `search.list` sorted by viewCount), **View EPK** button placed first on the row linking to their specific EPK (`/epk/:slug`), accompanied by **interactive micro social media icons** (Instagram, X/Twitter, YouTube, Spotify, LinkedIn, Website).
+- Each tile: profile thumbnail, short bio, social links, **auto-fetched featured YouTube video** (thumbnail via YouTube oEmbed, video pulled via YouTube Data API v3 `search.list` sorted by viewCount), **View EPK** button placed first on the row linking to their specific EPK (`/epk/:slug`), accompanied by **interactive micro social media icons** (Instagram, X/Twitter, YouTube, World Standards, LinkedIn, Website).
 - **EPK Onboarding Prompt & Activation Workflow**: Inductees and registering creators are prompted to create a free EPK during onboarding as an optional final step (in `RegisterView.jsx`, dashboard AI wizard, and `WallOfFameClaimView.jsx`). Figures without an active EPK can also be invited via Communication Protocols (Resend Email, User Inbox, WhatsApp) and Intermaven Smart CRM (`POST /api/community/wall-of-fame/{profile_id}/invite-epk`).
 - Dedicated Admin Management Console at `/admin/wall-of-fame` & `/community/admin`:
   - Luminary nomination & invite composer with real-time YouTube preview.
@@ -277,8 +277,8 @@ marketplace phase — they only depend on Phase 2.5 (roles) being in place.
 2. **Contextual Branding:** Sidebar logos update automatically according to the active domain target (`TuneStream` logo for tunestream.co, `SyncMavens` logo for syncmavens.com, `TuneMavens` logo for main portal).
 3. **Role-Driven Controls:** Menus and tab panels update dynamically according to the active workspace role (e.g. Creator vs Listener in TuneStream).
 
-### SyncMavens Ditto-inspired Frontend & Backend Support
-1. **Ditto Music Role Model:** The public landing page at `syncmavens.com` is comprehensively modeled after Ditto Music's "Get Signed" layout to pitch sync licensing opportunities (Netflix, HBO, FIFA, A24) to independent artists. We act as an easily accessible, barrier-free alternative.
+### SyncMavens World-Standards Frontend & Backend Support
+1. **World Standards Role Model:** The public landing page at `syncmavens.com` is comprehensively modeled after World Standards "Get Signed" layout to pitch sync licensing opportunities (Netflix, HBO, FIFA, A24) to independent artists. We act as an easily accessible, barrier-free alternative.
 2. **Compensation & Advance Model:**
    *   **Pure Placement Waterfall:** We utilize a 90/10 split cascade model (90% to creators, 10% administration/facilitation fee) instead of standard label/aggregator split shares.
    *   **No Catalog Advances:** To guarantee creators maintain 100% ownership control of their catalog publishing rights, **we do not offer upfront catalog sign advances at this stage**.

@@ -826,7 +826,7 @@ export function loadUserLifecycleMemory(user) {
     },
     activeWorkflows: {
       currentDraft: 'Single Release Campaign 2026',
-      targetDSPs: ['Spotify', 'Apple Music', 'TuneStream Lossless', 'Tidal'],
+      targetDSPs: ['World Standards', 'Apple Music', 'TuneStream Lossless', 'Tidal'],
       syncReadiness: 'High (Instrumentals & Stems Exported)'
     }
   };
@@ -1074,7 +1074,7 @@ All credits are shared universally between TuneMavens native utilities and Inter
       reply: `Looking at your lifecycle logs, you recently analyzed a 24-bit WAV file in **MasterLab** targeting **-14 LUFS integrated** with a **-1.0 dBFS true peak ceiling**.
 
 For optimal streaming distribution:
-* **Spotify & YouTube**: Target -14 LUFS. Going louder causes their normalization algorithm to turn down the digital fader, reducing dynamic punch.
+* **World Standards & YouTube**: Target -14 LUFS. Going louder causes their normalization algorithm to turn down the digital fader, reducing dynamic punch.
 * **Apple Music & TIDAL**: Target -16 LUFS for maximum preservation of transient acoustic detail.
 * **True Peak Protection**: Keeping your ceiling at -1.0 dBFS ensures no inter-sample distortion occurs during lossy transcoding to AAC/Ogg Vorbis.`,
       suggestedActions: [

@@ -18,8 +18,8 @@ ALL_SUPPORTED_OUTLETS = [
         "description": "TuneMavens flagship high-definition streaming service with instant settlement and 100% royalty pass-through."
     },
     {
-        "id": "spotify",
-        "name": "Spotify",
+        "id": "world_standards",
+        "name": "World Standards",
         "category": "streaming",
         "category_label": "Global Streaming",
         "territories": "Worldwide (184+ markets)",
@@ -27,7 +27,7 @@ ALL_SUPPORTED_OUTLETS = [
         "audio_quality": "24-bit / 48kHz WAV • Ogg 320k",
         "payout_est": 0.0038,
         "popular": True,
-        "features": ["Spotify for Artists auto-claim", "Editorial playlist pitching", "Lossless master transcode", "Canvas & Pre-save integration"],
+        "features": ["World Standards DSP auto-claim", "Editorial playlist pitching", "Lossless master transcode", "Canvas & Pre-save integration"],
         "description": "The world's most popular streaming service with 600M+ active listeners."
     },
     {
@@ -2015,8 +2015,8 @@ ALL_SUPPORTED_OUTLETS = [
         "audio_quality": "Time-Synced Word-by-Word LRC",
         "payout_est": 0.0030,
         "popular": True,
-        "features": ["Word-by-word synced scrolling lyrics on Spotify, Apple Music, and Instagram", "Multi-language translations", "Verified artist lyric control"],
-        "description": "Powers synchronized lyrics across Spotify, Instagram Reels, Apple Music, and Google Search."
+        "features": ["Word-by-word synced scrolling lyrics on World Standards, Apple Music, and Instagram", "Multi-language translations", "Verified artist lyric control"],
+        "description": "Powers synchronized lyrics across World Standards, Instagram Reels, Apple Music, and Google Search."
     },
     {
         "id": "gracenote",
@@ -2154,7 +2154,7 @@ ALL_SUPPORTED_OUTLETS = [
     },
     {
         "id": "soundtrack_your_brand",
-        "name": "Soundtrack Your Brand (Spotify for Business)",
+        "name": "Soundtrack Your Brand (World Standards for Business)",
         "category": "commercial",
         "category_label": "Bars, Retail & Jukeboxes",
         "territories": "Worldwide (75+ countries)",

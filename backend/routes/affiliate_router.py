@@ -1,4 +1,4 @@
-"""TuneMavens Ecosystem Affiliate Router — Ditto-Modeled Affiliate Program.
+"""TuneMavens Ecosystem Affiliate Router — World Standards-Modeled Affiliate Program.
 
 Manages public affiliate applications, referral code click tracking with 90-day cookies,
 dynamic 3% - 12% multi-stream compensation matrix, real-time conversion ledger,
