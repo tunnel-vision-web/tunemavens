@@ -315,7 +315,7 @@ def stream_catalog_track(
         except Exception:
             pass
 
-    if is_dj_mix_id:
+    if is_dj_mix_id or target_track is not None:
         for s_dir in search_dirs:
             if not os.path.exists(s_dir):
                 continue

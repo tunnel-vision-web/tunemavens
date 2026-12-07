@@ -751,8 +751,8 @@ function AppContent() {
         </div>
       )}
 
-      {/* Authoritative TuneMavens Hi-Fi Audio Player (suppressed on /epk to ensure single EPK overlay player) */}
-      {globalTrack && !location.pathname.startsWith('/epk') && (
+      {/* Authoritative TuneMavens Hi-Fi Audio Player (suppressed on /epk and /native* routes to ensure single active player) */}
+      {globalTrack && !location.pathname.startsWith('/epk') && !['/native', '/native-app', '/mobile', '/app'].includes(location.pathname) && (
         <HiFiAudioPlayer
           track={globalTrack}
           tracks={playlistQueue && playlistQueue.length > 0 ? playlistQueue : catalogTracks}
