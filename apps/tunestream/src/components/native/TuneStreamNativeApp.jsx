@@ -840,7 +840,7 @@ export default function TuneStreamNativeApp({
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                           <img
-                            src={t.coverArt || t.cover || '/heroes/ndufo_hero_slide1_retina.jpg'}
+                            src={normalizeMediaUrl(t.coverArt || t.cover) || '/heroes/ndufo_hero_slide1_retina.jpg'}
                             alt={t.title}
                             style={{ width: '40px', height: '40px', borderRadius: '3px', objectFit: 'cover' }}
                             onError={(e) => { e.currentTarget.src = '/heroes/ndufo_hero_slide1_retina.jpg'; }}
@@ -911,7 +911,7 @@ export default function TuneStreamNativeApp({
                       }}
                     >
                       <img
-                        src={art.avatar || '/heroes/ndufo_hero_slide1_retina.jpg'}
+                        src={normalizeMediaUrl(art.avatar) || '/heroes/ndufo_hero_slide1_retina.jpg'}
                         alt={art.name}
                         style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', marginBottom: '6px', border: '1px solid #10b981' }}
                         onError={(e) => { e.currentTarget.src = '/heroes/ndufo_hero_slide1_retina.jpg'; }}
@@ -1020,7 +1020,7 @@ export default function TuneStreamNativeApp({
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <img
-                          src={t.coverArt || t.cover || '/heroes/ndufo_hero_slide1_retina.jpg'}
+                          src={normalizeMediaUrl(t.coverArt || t.cover) || '/heroes/ndufo_hero_slide1_retina.jpg'}
                           alt={t.title}
                           style={{ width: '42px', height: '42px', borderRadius: '3px', objectFit: 'cover' }}
                           onError={(e) => { e.currentTarget.src = '/heroes/ndufo_hero_slide1_retina.jpg'; }}
@@ -1181,7 +1181,7 @@ export default function TuneStreamNativeApp({
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <img
-                          src={t.coverArt || t.cover || '/heroes/ndufo_hero_slide1_retina.jpg'}
+                          src={normalizeMediaUrl(t.coverArt || t.cover) || '/heroes/ndufo_hero_slide1_retina.jpg'}
                           alt={t.title}
                           style={{ width: '40px', height: '40px', borderRadius: '3px', objectFit: 'cover' }}
                         />
@@ -1443,7 +1443,7 @@ export default function TuneStreamNativeApp({
               style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
             />
             <img
-              src={currentTrack.coverArt || currentTrack.cover || '/heroes/ndufo_hero_slide1_retina.jpg'}
+              src={normalizeMediaUrl(currentTrack.coverArt || currentTrack.cover) || '/heroes/ndufo_hero_slide1_retina.jpg'}
               alt={currentTrack.title}
               style={{ width: '38px', height: '38px', borderRadius: '3px', objectFit: 'cover' }}
               onError={(e) => { e.currentTarget.src = '/heroes/ndufo_hero_slide1_retina.jpg'; }}
@@ -1579,7 +1579,7 @@ export default function TuneStreamNativeApp({
             {/* Spinning Vinyl Cover Art */}
             <div className={`vinyl-disc ${isPlaying ? 'playing' : ''}`}>
               <img
-                src={currentTrack.coverArt || currentTrack.cover || '/heroes/ndufo_hero_slide1_retina.jpg'}
+                src={normalizeMediaUrl(currentTrack.coverArt || currentTrack.cover) || '/heroes/ndufo_hero_slide1_retina.jpg'}
                 alt={currentTrack.title}
                 className="vinyl-center-art"
                 onError={(e) => { e.currentTarget.src = '/heroes/ndufo_hero_slide1_retina.jpg'; }}
