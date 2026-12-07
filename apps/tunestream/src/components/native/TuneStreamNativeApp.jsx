@@ -124,6 +124,7 @@ export default function TuneStreamNativeApp({
   // DOM Refs
   const audioRef = useRef(null);
   const shouldAutoPlayRef = useRef(false);
+  const prevTrackIdRef = useRef(currentTrack?.id);
 
   // Fetch live catalog tracks on mount so newly ingested tracks play in Native App
   useEffect(() => {
@@ -139,17 +140,19 @@ export default function TuneStreamNativeApp({
     return () => { active = false; };
   }, []);
 
-  // Reload <audio> whenever currentTrack changes and autoplay if requested
+  // Reload <audio> only when currentTrack actually changes (not on initial mount)
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !currentTrack) return;
+    if (prevTrackIdRef.current === currentTrack.id) return;
+    prevTrackIdRef.current = currentTrack.id;
     audio.load();
     if (shouldAutoPlayRef.current) {
       shouldAutoPlayRef.current = false;
       const tryPlay = () => {
         audio.play().then(() => {
           setIsPlaying(true);
-          broadcastPlaybackStart(null, currentTrack);
+          broadcastPlaybackStart('native-app', currentTrack);
         }).catch(() => {});
       };
       if (audio.readyState >= 2) {

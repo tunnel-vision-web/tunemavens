@@ -317,7 +317,7 @@ export default function HiFiAudioPlayer({
                 window.addEventListener('click', unmuteOnInteraction, true);
                 window.addEventListener('keydown', unmuteOnInteraction, true);
                 window.addEventListener('touchstart', unmuteOnInteraction, true);
-              } else {
+              } else if (err?.name !== 'AbortError') {
                 console.warn('[TuneStream Player] Playback notice:', err?.message || err);
               }
             });
