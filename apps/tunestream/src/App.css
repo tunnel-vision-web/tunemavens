@@ -205,7 +205,7 @@
 .hw {
   position: relative;
   min-height: 85vh;
-  overflow: hidden;
+  overflow: visible;
   margin-top: 0;
   padding-top: 80px;
 }

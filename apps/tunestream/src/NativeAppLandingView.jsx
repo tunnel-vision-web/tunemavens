@@ -521,32 +521,54 @@ export default function NativeAppLandingView({
   const [podcastsList, setPodcastsList] = useState(AUTHORITATIVE_PODCAST_SHOWS);
   const [djMixes, setDjMixes] = useState([]);
   const [activePodcasterEpkShow, setActivePodcasterEpkShow] = useState(null);
-  const [exploreSearch, setExploreSearch] = useState('');
-  const [heroSearchQuery, setHeroSearchQuery] = useState('');
+  const [exploreSearch, setExploreSearch] = useState(() => searchParams.get('q') || '');
+  const [heroSearchQuery, setHeroSearchQuery] = useState(() => searchParams.get('q') || '');
   const [heroSearchFocused, setHeroSearchFocused] = useState(false);
+
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null && qParam !== exploreSearch) {
+      setExploreSearch(qParam);
+    }
+  }, [location.search]);
 
   const heroSearchResults = React.useMemo(() => {
     const q = heroSearchQuery.trim().toLowerCase();
-    if (!q) return { albums: [], tracks: [], artists: [] };
-    const matchedAlbums = (albums || []).filter((a) =>
+    if (!q) return { albums: [], tracks: [], artists: [], podcasts: [] };
+    const albumPool = (albums && albums.length > 0) ? albums : AUTHORITATIVE_CATALOG_ALBUMS;
+    const trackPool = (tracks && tracks.length > 0) ? tracks : AUTHORITATIVE_CATALOG_TRACKS;
+    const artistPool = (artists && artists.length > 0) ? artists : AUTHORITATIVE_CATALOG_ARTISTS;
+    const podcastPool = (podcastsList && podcastsList.length > 0) ? podcastsList : AUTHORITATIVE_PODCAST_SHOWS;
+
+    const matchedAlbums = albumPool.filter((a) =>
       String(a.title || '').toLowerCase().includes(q) ||
       String(a.artist || '').toLowerCase().includes(q) ||
       String(a.genre || '').toLowerCase().includes(q) ||
-      String(a.type || '').toLowerCase().includes(q)
-    ).slice(0, 4);
-    const matchedTracks = (tracks || []).filter((t) =>
+      String(a.type || '').toLowerCase().includes(q) ||
+      String(a.year || '').includes(q) ||
+      (a.tracks || []).some((t) => String(t.title || '').toLowerCase().includes(q))
+    ).slice(0, 5);
+    const matchedTracks = trackPool.filter((t) =>
       String(t.title || '').toLowerCase().includes(q) ||
       String(t.artist || '').toLowerCase().includes(q) ||
       String(t.genre || '').toLowerCase().includes(q) ||
-      String(t.album || t.release || '').toLowerCase().includes(q)
+      String(t.album || t.release || '').toLowerCase().includes(q) ||
+      (t.writers || []).some((w) => String(w.name || '').toLowerCase().includes(q)) ||
+      (t.producers || []).some((p) => String(p.name || '').toLowerCase().includes(q))
     ).slice(0, 5);
-    const matchedArtists = (artists || []).filter((art) =>
+    const matchedArtists = artistPool.filter((art) =>
       String(art.name || '').toLowerCase().includes(q) ||
       String(art.genre || '').toLowerCase().includes(q) ||
-      String(art.location || '').toLowerCase().includes(q)
+      String(art.location || '').toLowerCase().includes(q) ||
+      String(art.role || '').toLowerCase().includes(q)
     ).slice(0, 4);
-    return { albums: matchedAlbums, tracks: matchedTracks, artists: matchedArtists };
-  }, [heroSearchQuery, albums, tracks, artists]);
+    const matchedPodcasts = podcastPool.filter((p) =>
+      String(p.title || '').toLowerCase().includes(q) ||
+      String(p.host || '').toLowerCase().includes(q) ||
+      String(p.genre || '').toLowerCase().includes(q)
+    ).slice(0, 3);
+    return { albums: matchedAlbums, tracks: matchedTracks, artists: matchedArtists, podcasts: matchedPodcasts };
+  }, [heroSearchQuery, albums, tracks, artists, podcastsList]);
 
   const handleHeroSearchSubmit = (e) => {
     e.preventDefault();
@@ -802,7 +824,7 @@ export default function NativeAppLandingView({
   };
 
   useEffect(() => {
-    if (!slideCount) return undefined;
+    if (!slideCount || heroSearchFocused || heroSearchQuery.trim()) return undefined;
     const startTime = Date.now();
     const updateProgress = () => {
       const elapsed = Date.now() - startTime;
@@ -825,7 +847,7 @@ export default function NativeAppLandingView({
       if (progressRef.current) cancelAnimationFrame(progressRef.current);
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [currentSlide, slideCount]);
+  }, [currentSlide, slideCount, heroSearchFocused, heroSearchQuery]);
 
   if (!data) {
     return (
@@ -933,7 +955,7 @@ export default function NativeAppLandingView({
                     {slide.sub}
                   </p>
 
-                  <div className={`hb hbtns ${slideState}`} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+                  <div className={`hb hbtns ${slideState}`} style={{ flexWrap: 'wrap', alignItems: 'center', position: 'relative', zIndex: 30 }}>
                     {currentSlide !== 0 && (
                       <>
                         <button
@@ -1010,7 +1032,7 @@ export default function NativeAppLandingView({
                             Search Catalogue
                           </button>
                         </form>
-                        {heroSearchFocused && heroSearchQuery.trim() && (
+                        {heroSearchQuery.trim() && (
                           <div
                             data-testid="hero-catalogue-search-results"
                             style={{
@@ -1022,7 +1044,7 @@ export default function NativeAppLandingView({
                               border: '1px solid rgba(34, 211, 238, 0.35)',
                               borderRadius: '4px',
                               padding: '10px',
-                              zIndex: 50,
+                              zIndex: 80,
                               maxHeight: '320px',
                               overflowY: 'auto',
                               boxShadow: '0 18px 40px rgba(0,0,0,0.75)',
@@ -1031,7 +1053,8 @@ export default function NativeAppLandingView({
                           >
                             {heroSearchResults.albums.length === 0 &&
                             heroSearchResults.tracks.length === 0 &&
-                            heroSearchResults.artists.length === 0 ? (
+                            heroSearchResults.artists.length === 0 &&
+                            heroSearchResults.podcasts.length === 0 ? (
                               <div style={{ fontSize: '12.5px', color: '#94a3b8', padding: '6px' }}>
                                 No matches in catalogue for &ldquo;{heroSearchQuery}&rdquo;.
                               </div>
