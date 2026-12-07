@@ -2228,9 +2228,9 @@
 
 /* Sidecar in Icon Menu (Collapsed) Mode - Compact rail leaving maximum room for apps */
 .dashboard-sidebar.collapsed {
-  width: 54px !important;
-  min-width: 54px !important;
-  padding: 14px 4px !important;
+  width: 86px !important;
+  min-width: 86px !important;
+  padding: 12px 6px !important;
 }
 
 .dashboard-sidebar.collapsed .dashboard-sidebar-header {
@@ -2245,13 +2245,17 @@
 }
 
 .dashboard-sidebar.collapsed .dashboard-nav-item {
-  width: 38px !important;
-  height: 38px !important;
-  padding: 0 !important;
-  margin: 3px auto !important;
+  width: 100% !important;
+  min-height: 48px !important;
+  height: auto !important;
+  padding: 7px 4px !important;
+  margin: 2px auto !important;
   display: flex !important;
+  flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
+  gap: 4px !important;
+  text-align: center !important;
   border-radius: 3px !important;
 }
 
@@ -2321,17 +2325,30 @@
   position: relative;
 }
 
-/* Icon-Only Mode: perfectly centered icons with tactile hover feedback */
+/* Icon-Only Mode: stacked icon + label below so users always know what they click */
 .dashboard-sidebar.collapsed .dashboard-nav-item {
-  justify-content: center;
-  padding: 10px 0;
-  gap: 0;
-  width: 100%;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  padding: 7px 4px !important;
+  gap: 4px !important;
+  width: 100% !important;
+  text-align: center !important;
+}
+
+.dashboard-sidebar.collapsed .nav-item-text {
+  display: block !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.15 !important;
+  text-align: center !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+  max-width: 100% !important;
 }
 
 .dashboard-sidebar.collapsed .sidebar-category-group > div:first-child,
 .dashboard-sidebar.collapsed .dashboard-profile-info,
-.dashboard-sidebar.collapsed .nav-item-text,
 .dashboard-sidebar.collapsed .dashboard-nav-badge,
 .dashboard-sidebar.collapsed .collapse-text-label {
   display: none !important;
@@ -4836,9 +4853,9 @@
 /* Tablet & Compact Desktop Breakpoint: Sidecar switches to slim icon rail leaving room for apps */
 @media (max-width: 1024px) {
   .dashboard-sidebar.collapsed:not(.mobile-expanded) {
-    width: 54px !important;
-    min-width: 54px !important;
-    padding: 14px 4px !important;
+    width: 78px !important;
+    min-width: 78px !important;
+    padding: 12px 4px !important;
   }
 
   .dashboard-sidebar.collapsed:not(.mobile-expanded) .dashboard-sidebar-scroll {
@@ -4859,20 +4876,33 @@
   }
 
   .dashboard-sidebar.collapsed:not(.mobile-expanded) .dashboard-nav-item {
-    width: 38px !important;
-    height: 38px !important;
-    padding: 0 !important;
-    margin: 3px auto !important;
+    width: 100% !important;
+    min-height: 46px !important;
+    height: auto !important;
+    padding: 7px 3px !important;
+    margin: 2px auto !important;
     display: flex !important;
+    flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
+    gap: 4px !important;
+    text-align: center !important;
     border-radius: 3px !important;
-    gap: 0 !important;
+  }
+
+  .dashboard-sidebar.collapsed:not(.mobile-expanded) .nav-item-text {
+    display: block !important;
+    font-size: 9px !important;
+    font-weight: 600 !important;
+    line-height: 1.15 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    max-width: 100% !important;
   }
 
   .dashboard-sidebar.collapsed:not(.mobile-expanded) .sidebar-category-group > div:first-child,
   .dashboard-sidebar.collapsed:not(.mobile-expanded) .dashboard-profile-info,
-  .dashboard-sidebar.collapsed:not(.mobile-expanded) .nav-item-text,
   .dashboard-sidebar.collapsed:not(.mobile-expanded) .dashboard-nav-badge,
   .dashboard-sidebar.collapsed:not(.mobile-expanded) .collapse-text-label {
     display: none !important;
@@ -5137,8 +5167,8 @@
 /* Mobile Handhelds (< 768px): Ultra-responsive sidecar icon rail & fluid panels */
 @media (max-width: 768px) {
   .dashboard-sidebar.collapsed:not(.mobile-expanded) {
-    width: 52px !important;
-    min-width: 52px !important;
+    width: 74px !important;
+    min-width: 74px !important;
     padding: 10px 3px !important;
     position: relative !important;
     flex-shrink: 0 !important;
@@ -5151,14 +5181,25 @@
   }
 
   .dashboard-sidebar.collapsed:not(.mobile-expanded) .dashboard-nav-item {
-    width: 36px !important;
-    height: 36px !important;
-    padding: 0 !important;
+    width: 100% !important;
+    min-height: 44px !important;
+    height: auto !important;
+    padding: 6px 2px !important;
     margin: 2px auto !important;
     display: flex !important;
+    flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
+    gap: 3px !important;
+    text-align: center !important;
     border-radius: 3px !important;
+  }
+
+  .dashboard-sidebar.collapsed:not(.mobile-expanded) .nav-item-text {
+    display: block !important;
+    font-size: 8.5px !important;
+    line-height: 1.12 !important;
+    text-align: center !important;
   }
 
   .dashboard-sidebar.collapsed:not(.mobile-expanded) .dashboard-sidebar-logo,

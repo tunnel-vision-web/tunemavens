@@ -1135,9 +1135,36 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
 
       </div>
 
-      {/* Row 3: Admin dropdown */}
-      <div className="dashboard-topbar-account-row" ref={accountRef}>
-        <div className="dashboard-topbar-item" style={{ width: '100%' }}>
+      {/* Row 3: Backend Switcher + Log Out + Admin dropdown */}
+      <div className="dashboard-topbar-account-row" ref={accountRef} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        {(() => {
+          const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+          return (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '3px' }} title="Switch Backend">
+              <span style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 700, color: '#a855f7', background: 'rgba(168,85,247,0.14)', border: '1px solid rgba(168,85,247,0.35)', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneMavens</span>
+              <a href={isLocal ? 'http://localhost:3001/#/dashboard' : 'https://tunestream.co/#/dashboard'} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneStream</a>
+              <a href={isLocal ? 'http://localhost:3002/#/dashboard' : 'https://syncmavens.com/#/dashboard'} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>SyncMavens</a>
+              <a href="https://intermaven.io" style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>Intermaven</a>
+            </div>
+          );
+        })()}
+        <button
+          type="button"
+          onClick={() => {
+            if (typeof onLogout === 'function') {
+              onLogout();
+            } else {
+              window.location.hash = '/login';
+              window.location.reload();
+            }
+          }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', height: '32px', padding: '0 10px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '3px', color: '#fca5a5', fontSize: '11px', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+          title="Log Out"
+        >
+          <RiLogoutBoxRFill size={13} />
+          <span>Log Out</span>
+        </button>
+        <div className="dashboard-topbar-item">
           <button
             className="topbar-account-btn"
             onClick={() => { setAccountOpen(o => !o); setNotifOpen(false); }}
@@ -3201,12 +3228,12 @@ function DashboardView({
                           className={`dashboard-nav-item ${isActive ? 'active' : ''}`}
                           onMouseEnter={(e) => handleNavItemMouseEnter(item.id, { label: item.label, category: category, desc: listenerTabTitles[item.id] || `Manage ${item.label.toLowerCase()}` }, e)}
                           onMouseLeave={handleNavItemMouseLeave}
-                          style={{ display: 'flex', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'space-between', width: '100%' }}
+                          style={{ display: 'flex', flexDirection: isIconMenu ? 'column' : 'row', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'space-between', width: '100%', gap: isIconMenu ? '4px' : undefined }}
                           title={!isIconMenu ? item.label : undefined}
                         >
-                          <span style={{ display: 'flex', alignItems: 'center', gap: isIconMenu ? '0' : '10px' }}>
+                          <span style={{ display: 'flex', flexDirection: isIconMenu ? 'column' : 'row', alignItems: 'center', gap: isIconMenu ? '4px' : '10px' }}>
                             <Icon size={16} style={{ color: isActive ? '#00f2fe' : (item.color || '#94a3b8') }} />
-                            {!isIconMenu && <span>{item.label}</span>}
+                            <span className="nav-item-text">{item.label}</span>
                           </span>
                           {!isIconMenu && item.badge && (
                             <span style={{ fontSize: '8.5px', fontWeight: 800, padding: '2px 5px', borderRadius: '3px', background: 'rgba(0,242,254,0.12)', color: item.color || '#00f2fe' }}>
@@ -3229,12 +3256,12 @@ function DashboardView({
                   className="dashboard-nav-item"
                   onMouseEnter={(e) => handleNavItemMouseEnter('admin-return', { label: isAdminUser ? "TuneMavens Admin Studio" : "TuneMavens Creator Studio", category: 'Workspace', desc: 'Open master management console' }, e)}
                   onMouseLeave={handleNavItemMouseLeave}
-                  style={{ width: '100%', border: 'none', background: 'transparent', textAlign: 'left', color: '#0ea5e9', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start', gap: '8px', cursor: 'pointer' }}
+                  style={{ width: '100%', border: 'none', background: 'transparent', textAlign: isIconMenu ? 'center' : 'left', color: '#0ea5e9', fontWeight: 700, display: 'flex', flexDirection: isIconMenu ? 'column' : 'row', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start', gap: isIconMenu ? '4px' : '8px', cursor: 'pointer' }}
                   data-testid="consumer-sidebar-nav-exit-btn"
                   title={!isIconMenu ? (isAdminUser ? "TuneMavens Admin Studio" : "TuneMavens Creator Studio") : undefined}
                 >
                   <RiShieldFill size={16} />
-                  {!isIconMenu && (isAdminUser ? "TuneMavens Admin Studio" : "TuneMavens Creator Studio")}
+                  <span className="nav-item-text">{isAdminUser ? (isIconMenu ? "Admin Studio" : "TuneMavens Admin Studio") : (isIconMenu ? "Creator Studio" : "TuneMavens Creator Studio")}</span>
                 </button>
               </li>
               <li>
@@ -3243,11 +3270,11 @@ function DashboardView({
                   className="dashboard-nav-item"
                   onMouseEnter={(e) => handleNavItemMouseEnter('back-player', { label: "Back to TuneStream Player", category: 'TuneStream', desc: 'Return to listener audio stream' }, e)}
                   onMouseLeave={handleNavItemMouseLeave}
-                  style={{ textDecoration: 'none', color: '#00f2fe', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start' }}
+                  style={{ textDecoration: 'none', color: '#00f2fe', fontWeight: 700, display: 'flex', flexDirection: isIconMenu ? 'column' : 'row', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start', gap: isIconMenu ? '4px' : '8px' }}
                   title={!isIconMenu ? "Back to TuneStream Player" : undefined}
                 >
                   <RiArrowLeftFill size={16} />
-                  {!isIconMenu && "Back to TuneStream Player"}
+                  <span className="nav-item-text">{isIconMenu ? "Web Player" : "Back to TuneStream Player"}</span>
                 </Link>
               </li>
             </ul>
@@ -3294,12 +3321,12 @@ function DashboardView({
               className="dashboard-nav-item"
               onMouseEnter={(e) => handleNavItemMouseEnter('logout', { label: 'Log Out', category: 'Account', desc: 'Securely sign out of your TuneStream session' }, e)}
               onMouseLeave={handleNavItemMouseLeave}
-              style={{ width: '100%', border: 'none', background: 'rgba(239, 68, 68, 0.08)', color: '#ef4444', justifyContent: 'center', marginTop: '8px', padding: isIconMenu ? '10px 0' : '10px 14px', cursor: 'pointer' }}
+              style={{ width: '100%', border: 'none', background: 'rgba(239, 68, 68, 0.08)', color: '#ef4444', display: 'flex', flexDirection: isIconMenu ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: isIconMenu ? '4px' : '8px', marginTop: '8px', padding: isIconMenu ? '8px 4px' : '10px 14px', cursor: 'pointer' }}
               data-testid="consumer-logout-btn"
               title={!isIconMenu ? "Log Out" : undefined}
             >
               <RiCloseFill size={14} />
-              {!isIconMenu && "Log Out"}
+              <span className="nav-item-text">Log Out</span>
             </button>
           </div>
         </aside>
@@ -3675,10 +3702,10 @@ function DashboardView({
                       onMouseLeave={handleNavItemMouseLeave}
                       className={`dashboard-nav-item ${adminSubTab === id ? 'active' : ''}`}
                       title={!isIconMenu ? label : undefined}
-                      style={{ display: 'flex', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start', fontSize: '12px' }}
+                      style={{ display: 'flex', flexDirection: isIconMenu ? 'column' : 'row', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start', gap: isIconMenu ? '4px' : '10px', fontSize: '12px' }}
                     >
                       <Icon size={16} />
-                      {!isIconMenu && <span>{label}</span>}
+                      <span className="nav-item-text">{label}</span>
                     </button>
                   </li>
                 ))}
@@ -3743,10 +3770,10 @@ function DashboardView({
                             onMouseLeave={handleNavItemMouseLeave}
                             className={`dashboard-nav-item ${activeTab === item.id ? 'active' : ''}`}
                             title={!isIconMenu ? item.label : undefined}
-                            style={{ display: 'flex', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start', fontSize: '12px' }}
+                            style={{ display: 'flex', flexDirection: isIconMenu ? 'column' : 'row', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start', gap: isIconMenu ? '4px' : '10px', fontSize: '12px' }}
                           >
                             <Icon size={16} />
-                            {!isIconMenu && <span>{item.label}</span>}
+                            <span className="nav-item-text">{item.label}</span>
                           </button>
                         </li>
                       );
@@ -3762,13 +3789,13 @@ function DashboardView({
               <Link 
                 to="/" 
                 className="dashboard-nav-item"
-                style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start', fontSize: '12px' }}
+                style={{ textDecoration: 'none', display: 'flex', flexDirection: isIconMenu ? 'column' : 'row', alignItems: 'center', justifyContent: isIconMenu ? 'center' : 'flex-start', gap: isIconMenu ? '4px' : '10px', fontSize: '12px' }}
                 onMouseEnter={(e) => handleNavItemMouseEnter('back-to-site', { label: 'Back to Home Site', category: 'Navigation', desc: 'Exit dashboard and return to TuneMavens public landing page' }, e)}
                 onMouseLeave={handleNavItemMouseLeave}
                 title={!isIconMenu ? "Back to Home Site" : undefined}
               >
                 <RiArrowLeftFill size={16} />
-                {!isIconMenu && (activeUser?.role === 'consumer' ? "Back to TuneStream Player" : "Back to Home Site")}
+                <span className="nav-item-text">{activeUser?.role === 'consumer' ? (isIconMenu ? "Web Player" : "Back to TuneStream Player") : (isIconMenu ? "Home Site" : "Back to Home Site")}</span>
               </Link>
             </li>
           </ul>
@@ -3796,8 +3823,10 @@ function DashboardView({
               onMouseLeave={handleNavItemMouseLeave}
               style={{
                 display: 'flex',
+                flexDirection: isIconMenu ? 'column' : 'row',
                 alignItems: 'center',
                 justifyContent: isIconMenu ? 'center' : 'flex-start',
+                gap: isIconMenu ? '4px' : '10px',
                 color: '#10b981',
                 fontWeight: 600,
                 fontSize: '12px',
@@ -3806,7 +3835,7 @@ function DashboardView({
               title={!isIconMenu ? 'Back to Dashboard' : undefined}
             >
               <ChevronLeft size={16} color="#10b981" />
-              {!isIconMenu && <span>Back to Dashboard</span>}
+              <span className="nav-item-text">{isIconMenu ? 'Dashboard' : 'Back to Dashboard'}</span>
             </button>
           ) : (
             <>
@@ -3858,8 +3887,10 @@ function DashboardView({
                     onMouseLeave={handleNavItemMouseLeave}
                     style={{
                       display: 'flex',
+                      flexDirection: isIconMenu ? 'column' : 'row',
                       alignItems: 'center',
                       justifyContent: isIconMenu ? 'center' : 'flex-start',
+                      gap: isIconMenu ? '4px' : '10px',
                       color: activeTab === 'cms' ? '#10b981' : '#34d399',
                       fontWeight: 600,
                       fontSize: '12px',
@@ -3867,7 +3898,7 @@ function DashboardView({
                     title={!isIconMenu ? 'Mother-CMS' : undefined}
                   >
                     <Globe size={16} color="#10b981" />
-                    {!isIconMenu && <span>Mother-CMS</span>}
+                    <span className="nav-item-text">Mother-CMS</span>
                   </button>
 
                   <button
@@ -3887,8 +3918,10 @@ function DashboardView({
                     onMouseLeave={handleNavItemMouseLeave}
                     style={{
                       display: 'flex',
+                      flexDirection: isIconMenu ? 'column' : 'row',
                       alignItems: 'center',
                       justifyContent: isIconMenu ? 'center' : 'flex-start',
+                      gap: isIconMenu ? '4px' : '10px',
                       color: activeTab === 'seo' ? '#22d3ee' : undefined,
                       fontWeight: 600,
                       fontSize: '12px',
@@ -3896,7 +3929,7 @@ function DashboardView({
                     title={!isIconMenu ? 'SEO Manager' : undefined}
                   >
                     <TrendingUp size={16} color="#22d3ee" />
-                    {!isIconMenu && <span>SEO Manager</span>}
+                    <span className="nav-item-text">SEO Manager</span>
                   </button>
 
                   <button
@@ -3916,14 +3949,16 @@ function DashboardView({
                     onMouseLeave={handleNavItemMouseLeave}
                     style={{
                       display: 'flex',
+                      flexDirection: isIconMenu ? 'column' : 'row',
                       alignItems: 'center',
                       justifyContent: isIconMenu ? 'center' : 'flex-start',
+                      gap: isIconMenu ? '4px' : '10px',
                       fontSize: '12px',
                     }}
                     title={!isIconMenu ? 'Admin Console' : undefined}
                   >
                     <Shield size={16} color="#f59e0b" />
-                    {!isIconMenu && <span>Admin Console</span>}
+                    <span className="nav-item-text">{isIconMenu ? 'Admin' : 'Admin Console'}</span>
                   </button>
 
                   <button
@@ -3943,8 +3978,10 @@ function DashboardView({
                     onMouseLeave={handleNavItemMouseLeave}
                     style={{
                       display: 'flex',
+                      flexDirection: isIconMenu ? 'column' : 'row',
                       alignItems: 'center',
                       justifyContent: isIconMenu ? 'center' : 'flex-start',
+                      gap: isIconMenu ? '4px' : '10px',
                       color: activeTab === 'careers' ? '#00f0ff' : undefined,
                       fontWeight: 600,
                       fontSize: '12px',
@@ -3952,7 +3989,7 @@ function DashboardView({
                     title={!isIconMenu ? 'Careers & Hiring' : undefined}
                   >
                     <Briefcase size={16} color="#00f0ff" />
-                    {!isIconMenu && <span>Careers &amp; Hiring</span>}
+                    <span className="nav-item-text">{isIconMenu ? 'Careers' : 'Careers & Hiring'}</span>
                   </button>
                 </>
               )}
@@ -3972,14 +4009,16 @@ function DashboardView({
             onMouseLeave={handleNavItemMouseLeave}
             style={{
               display: 'flex',
+              flexDirection: isIconMenu ? 'column' : 'row',
               alignItems: 'center',
               justifyContent: isIconMenu ? 'center' : 'flex-start',
+              gap: isIconMenu ? '4px' : '10px',
               fontSize: '12px',
             }}
             title={!isIconMenu ? 'Settings' : undefined}
           >
             <SettingsIcon size={16} color="#94a3b8" />
-            {!isIconMenu && <span>Settings</span>}
+            <span className="nav-item-text">Settings</span>
           </button>
           </>
           )}
@@ -4004,8 +4043,10 @@ function DashboardView({
               background: 'rgba(239, 68, 68, 0.08)',
               color: '#ef4444',
               display: 'flex',
+              flexDirection: isIconMenu ? 'column' : 'row',
               alignItems: 'center',
               justifyContent: isIconMenu ? 'center' : 'flex-start',
+              gap: isIconMenu ? '4px' : '10px',
               fontSize: '12px',
             }}
             onMouseEnter={(e) => handleNavItemMouseEnter('logout', { label: 'Log Out', category: 'Account', desc: 'Securely sign out of your TuneMavens account session' }, e)}
@@ -4013,7 +4054,7 @@ function DashboardView({
             title={!isIconMenu ? "Log Out" : undefined}
           >
             <LogOut size={16} color="#ef4444" />
-            {!isIconMenu && <span>Log Out</span>}
+            <span className="nav-item-text">Log Out</span>
           </button>
         </div>
       </aside>

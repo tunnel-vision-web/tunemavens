@@ -5724,8 +5724,8 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
           ))}
         </div>
 
-        {/* Back to Home CTA */}
-        <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255, 255, 255, 0.05)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        {/* Back to Home, Backend Switcher & Log Out */}
+        <div style={{ padding: isIconMenu ? '10px 6px' : '14px 16px', borderTop: '1px solid rgba(255, 255, 255, 0.06)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <button
             type="button"
             onClick={() => {
@@ -5737,22 +5737,94 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
             onMouseLeave={handleNavItemMouseLeave}
             style={{
               display: 'flex',
+              flexDirection: isIconMenu ? 'column' : 'row',
               alignItems: 'center',
-              gap: '8px',
-              padding: '8px 12px',
+              gap: isIconMenu ? '4px' : '8px',
+              padding: isIconMenu ? '8px 4px' : '8px 12px',
               background: 'rgba(0, 240, 255, 0.06)',
               border: '1px solid rgba(0, 240, 255, 0.2)',
               borderRadius: '3px',
               color: '#00f2fe',
-              fontSize: '11px',
+              fontSize: isIconMenu ? '9.5px' : '11px',
               fontWeight: 700,
               cursor: 'pointer',
-              textAlign: 'left',
-              justifyContent: isIconMenu ? 'center' : 'flex-start'
+              textAlign: isIconMenu ? 'center' : 'left',
+              justifyContent: isIconMenu ? 'center' : 'flex-start',
+              lineHeight: 1.15
             }}
           >
             <RiCompass3Line size={14} />
-            {!isIconMenu && <span>TuneStream Explore</span>}
+            <span>{isIconMenu ? 'Explore' : 'TuneStream Explore'}</span>
+          </button>
+
+          {(() => {
+            const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+            const backends = [
+              { id: 'tunemavens', label: 'TuneMavens', shortLabel: 'Mavens', href: isLocal ? 'http://localhost:3000/#/dashboard' : 'https://tunemavens.com/#/dashboard', color: '#a855f7' },
+              { id: 'syncmavens', label: 'SyncMavens', shortLabel: 'Sync', href: isLocal ? 'http://localhost:3002/#/dashboard' : 'https://syncmavens.com/#/dashboard', color: '#10b981' },
+              { id: 'intermaven', label: 'Intermaven', shortLabel: 'Inter', href: 'https://intermaven.io', color: '#38bdf8' },
+            ];
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '2px' }}>
+                {!isIconMenu && (
+                  <div style={{ fontSize: '9px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', paddingLeft: '2px' }}>
+                    Switch Backend
+                  </div>
+                )}
+                {backends.map((b) => (
+                  <a
+                    key={b.id}
+                    href={b.href}
+                    style={{
+                      display: 'flex',
+                      flexDirection: isIconMenu ? 'column' : 'row',
+                      alignItems: 'center',
+                      justifyContent: isIconMenu ? 'center' : 'flex-start',
+                      gap: isIconMenu ? '3px' : '8px',
+                      padding: isIconMenu ? '6px 4px' : '6px 10px',
+                      background: 'rgba(255, 255, 255, 0.03)',
+                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                      borderRadius: '3px',
+                      color: '#cbd5e1',
+                      fontSize: isIconMenu ? '9px' : '11px',
+                      fontWeight: 600,
+                      textDecoration: 'none',
+                      textAlign: isIconMenu ? 'center' : 'left',
+                      lineHeight: 1.15
+                    }}
+                  >
+                    <RiApps2Fill size={13} style={{ color: b.color, flexShrink: 0 }} />
+                    <span>{isIconMenu ? b.shortLabel : b.label}</span>
+                  </a>
+                ))}
+              </div>
+            );
+          })()}
+
+          <button
+            type="button"
+            onClick={onLogout}
+            style={{
+              display: 'flex',
+              flexDirection: isIconMenu ? 'column' : 'row',
+              alignItems: 'center',
+              justifyContent: isIconMenu ? 'center' : 'flex-start',
+              gap: isIconMenu ? '4px' : '8px',
+              padding: isIconMenu ? '8px 4px' : '8px 12px',
+              background: 'rgba(239, 68, 68, 0.08)',
+              border: '1px solid rgba(239, 68, 68, 0.28)',
+              borderRadius: '3px',
+              color: '#fca5a5',
+              fontSize: isIconMenu ? '9.5px' : '11px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              textAlign: isIconMenu ? 'center' : 'left',
+              lineHeight: 1.15,
+              marginTop: '2px'
+            }}
+          >
+            <RiLogoutBoxRFill size={14} />
+            <span>Log Out</span>
           </button>
         </div>
       </aside>
@@ -5980,6 +6052,19 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
               );
             })()}
 
+            {/* Backend Switcher */}
+            {(() => {
+              const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+              return (
+                <div className="topbar-backend-switcher" title="Switch Backend Console">
+                  <span className="topbar-backend-pill active">TuneStream</span>
+                  <a href={isLocal ? 'http://localhost:3000/#/dashboard' : 'https://tunemavens.com/#/dashboard'} className="topbar-backend-pill">TuneMavens</a>
+                  <a href={isLocal ? 'http://localhost:3002/#/dashboard' : 'https://syncmavens.com/#/dashboard'} className="topbar-backend-pill">SyncMavens</a>
+                  <a href="https://intermaven.io" className="topbar-backend-pill">Intermaven</a>
+                </div>
+              );
+            })()}
+
             {/* Quick Return to Web Player */}
             <Link
               to="/"
@@ -5989,6 +6074,17 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
               <RiHeadphoneFill size={14} />
               <span>Web Player</span>
             </Link>
+
+            {/* Quick Log Out */}
+            <button
+              type="button"
+              onClick={onLogout}
+              className="topbar-logout-btn"
+              title="Log Out of TuneStream"
+            >
+              <RiLogoutBoxRFill size={14} />
+              <span>Log Out</span>
+            </button>
 
             {/* Universal Get Help & Ask AI Action Buttons */}
             <GetHelpAskAiButtons activeTab={activeTab} sessionUser={activeUser} iconOnly={true} />

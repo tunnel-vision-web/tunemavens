@@ -1112,7 +1112,7 @@ function AppContent() {
                         title={!isIconMenu ? "Create Sync Brief" : undefined}
                       >
                         <RiBriefcaseLine size={16} />
-                        {!isIconMenu && "Create Sync Brief"}
+                        <span className="nav-item-text">Create Sync Brief</span>
                       </button>
                     </li>
                     <li>
@@ -1128,7 +1128,7 @@ function AppContent() {
                         title={!isIconMenu ? "Sync-Ready Vault" : undefined}
                       >
                         <RiMusicFill size={16} />
-                        {!isIconMenu && "Sync-Ready Vault"}
+                        <span className="nav-item-text">Sync-Ready Vault</span>
                       </button>
                     </li>
                   </>
@@ -1148,7 +1148,7 @@ function AppContent() {
                         title={!isIconMenu ? "Active Briefs" : undefined}
                       >
                         <RiBriefcaseLine size={16} />
-                        {!isIconMenu && "Active Briefs"}
+                        <span className="nav-item-text">Active Briefs</span>
                       </button>
                     </li>
                     <li>
@@ -1164,7 +1164,7 @@ function AppContent() {
                         title={!isIconMenu ? "My Catalog" : undefined}
                       >
                         <RiFolderMusicLine size={16} />
-                        {!isIconMenu && "My Catalog"}
+                        <span className="nav-item-text">My Catalog</span>
                       </button>
                     </li>
                     <li>
@@ -1180,7 +1180,7 @@ function AppContent() {
                         title={!isIconMenu ? "Music Publishing" : undefined}
                       >
                         <RiFileListLine size={16} />
-                        {!isIconMenu && "Music Publishing"}
+                        <span className="nav-item-text">Music Publishing</span>
                       </button>
                     </li>
                     <li>
@@ -1196,7 +1196,7 @@ function AppContent() {
                         title={!isIconMenu ? "YouTube Content ID" : undefined}
                       >
                         <RiUpload2Line size={16} />
-                        {!isIconMenu && "YouTube Content ID"}
+                        <span className="nav-item-text">YouTube Content ID</span>
                       </button>
                     </li>
                   </>
@@ -1226,7 +1226,7 @@ function AppContent() {
                         title={!isIconMenu ? "Pitches Received" : undefined}
                       >
                         <RiListCheck size={16} />
-                        {!isIconMenu && "Pitches Received"}
+                        <span className="nav-item-text">Pitches Received</span>
                       </button>
                     </li>
                     <li>
@@ -1242,7 +1242,7 @@ function AppContent() {
                         title={!isIconMenu ? "MyContracts & Escrow" : undefined}
                       >
                         <RiFileTextFill size={16} />
-                        {!isIconMenu && "MyContracts & Escrow"}
+                        <span className="nav-item-text">MyContracts &amp; Escrow</span>
                       </button>
                     </li>
                   </>
@@ -1262,7 +1262,7 @@ function AppContent() {
                         title={!isIconMenu ? "My Pitches" : undefined}
                       >
                         <RiListCheck size={16} />
-                        {!isIconMenu && "My Pitches"}
+                        <span className="nav-item-text">My Pitches</span>
                       </button>
                     </li>
                     <li>
@@ -1278,7 +1278,7 @@ function AppContent() {
                         title={!isIconMenu ? "Deal Ledger" : undefined}
                       >
                         <RiExchangeDollarLine size={16} />
-                        {!isIconMenu && "Deal Ledger"}
+                        <span className="nav-item-text">Deal Ledger</span>
                       </button>
                     </li>
                   </>
@@ -1306,7 +1306,7 @@ function AppContent() {
                     title={!isIconMenu ? "TuneLedger Split Cascade" : undefined}
                   >
                     <RiExchangeDollarLine size={16} style={{ color: '#22d3ee' }} />
-                    {!isIconMenu && "TuneLedger Splits"}
+                    <span className="nav-item-text">TuneLedger Splits</span>
                   </button>
                 </li>
                 <li>
@@ -1322,7 +1322,7 @@ function AppContent() {
                     title={!isIconMenu ? "Affiliate Scheme" : undefined}
                   >
                     <RiSparklingLine size={16} style={{ color: '#22d3ee' }} />
-                    {!isIconMenu && "Affiliate Hub"}
+                    <span className="nav-item-text">Affiliate Hub</span>
                   </button>
                 </li>
                 <li>
@@ -1338,7 +1338,7 @@ function AppContent() {
                     title={!isIconMenu ? "MyContracts Smart Legal Vault" : undefined}
                   >
                     <RiFileTextFill size={16} style={{ color: '#38bdf8' }} />
-                    {!isIconMenu && "MyContracts"}
+                    <span className="nav-item-text">MyContracts</span>
                   </button>
                 </li>
                 {(userRole === 'admin' || userRole === 'label') && (
@@ -1355,7 +1355,7 @@ function AppContent() {
                       title={!isIconMenu ? "Label Signed Roster" : undefined}
                     >
                       <RiFolderMusicLine size={16} style={{ color: '#a855f7' }} />
-                      {!isIconMenu && "Label Roster"}
+                      <span className="nav-item-text">Label Roster</span>
                     </button>
                   </li>
                 )}
@@ -1373,7 +1373,7 @@ function AppContent() {
                       title={!isIconMenu ? "Site Admin Team" : undefined}
                     >
                       <RiShieldFill size={16} style={{ color: '#ec4899' }} />
-                      {!isIconMenu && "Admin Team Seats"}
+                      <span className="nav-item-text">Admin Team Seats</span>
                     </button>
                   </li>
                 )}
@@ -1390,7 +1390,7 @@ function AppContent() {
                     title={!isIconMenu ? "Support & Claims Desk" : undefined}
                   >
                     <RiQuestionLine size={16} />
-                    {!isIconMenu && "Support Desk"}
+                    <span className="nav-item-text">Support Desk</span>
                   </button>
                 </li>
               </ul>
@@ -1416,7 +1416,7 @@ function AppContent() {
                     title={!isIconMenu ? "App Marketplace" : undefined}
                   >
                     <RiGlobalLine size={16} />
-                    {!isIconMenu && "App Marketplace"}
+                    <span className="nav-item-text">App Marketplace</span>
                   </button>
                 </li>
                 <li>
@@ -1432,7 +1432,7 @@ function AppContent() {
                     title={!isIconMenu ? "Domain Mappings" : undefined}
                   >
                     <RiGlobalLine size={16} />
-                    {!isIconMenu && "Domain Mappings"}
+                    <span className="nav-item-text">Domain Mappings</span>
                   </button>
                 </li>
                 <li>
@@ -1448,7 +1448,7 @@ function AppContent() {
                     title={!isIconMenu ? "Promoted Acts" : undefined}
                   >
                     <RiSparklingLine size={16} />
-                    {!isIconMenu && "Promoted Acts"}
+                    <span className="nav-item-text">Promoted Acts</span>
                   </button>
                 </li>
               </ul>
@@ -1464,7 +1464,7 @@ function AppContent() {
                   title={!isIconMenu ? "Back to Landing Page" : undefined}
                 >
                   <RiArrowLeftSFill size={16} />
-                  {!isIconMenu && "Back to Landing Page"}
+                  <span className="nav-item-text">Back to Landing Page</span>
                 </button>
               </li>
             </ul>
@@ -1495,10 +1495,11 @@ function AppContent() {
                 navigate('/');
               }} 
               className="dashboard-nav-item" 
-              style={{ width: '100%', border: 'none', background: 'rgba(239, 68, 68, 0.05)', color: '#ef4444', justifyContent: 'center', marginTop: '8px', padding: isIconMenu ? '10px 0' : '10px 14px' }}
+              style={{ width: '100%', border: 'none', background: 'rgba(239, 68, 68, 0.08)', color: '#ef4444', display: 'flex', flexDirection: isIconMenu ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: isIconMenu ? '4px' : '8px', marginTop: '8px', padding: isIconMenu ? '8px 4px' : '10px 14px', cursor: 'pointer' }}
               title="Log Out"
             >
-              {!isIconMenu && "Log Out"}
+              <RiLogoutBoxRFill size={15} />
+              <span className="nav-item-text">Log Out</span>
             </button>
           </div>
         </aside>
@@ -1872,9 +1873,29 @@ function AppContent() {
               </div>
             </div>
 
-            {/* Row 3: Admin dropdown */}
-            <div className="dashboard-topbar-account-row" ref={accountRef}>
-              <div className="dashboard-topbar-item" style={{ width: '100%' }}>
+            {/* Row 3: Backend Switcher + Log Out + Admin dropdown */}
+            <div className="dashboard-topbar-account-row" ref={accountRef} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {(() => {
+                const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+                return (
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '3px' }} title="Switch Backend">
+                    <span style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 700, color: '#10b981', background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.35)', borderRadius: '2px', whiteSpace: 'nowrap' }}>SyncMavens</span>
+                    <a href={isLocal ? 'http://localhost:3000/#/dashboard' : 'https://tunemavens.com/#/dashboard'} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneMavens</a>
+                    <a href={isLocal ? 'http://localhost:3001/#/dashboard' : 'https://tunestream.co/#/dashboard'} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneStream</a>
+                    <a href="https://intermaven.io" style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>Intermaven</a>
+                  </div>
+                );
+              })()}
+              <button
+                type="button"
+                onClick={handleLogout}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', height: '32px', padding: '0 10px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '3px', color: '#fca5a5', fontSize: '11px', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                title="Log Out"
+              >
+                <RiLogoutBoxRFill size={13} />
+                <span>Log Out</span>
+              </button>
+              <div className="dashboard-topbar-item">
                 <button
                   className="topbar-account-btn"
                   onClick={() => { setAccountOpen(o => !o); setNotifOpen(false); }}
