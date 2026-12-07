@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
   RiMusic2Fill, RiPlayFill, RiPauseFill, RiUploadCloud2Fill, RiCloseLine,
   RiCheckDoubleFill, RiLockFill, RiDownloadLine, RiShieldCheckFill,
@@ -783,6 +784,31 @@ export default function BeatMarketplace({
                   </div>
 
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <Link
+                      to={`/discography/${encodeURIComponent(b.id || b.title)}`}
+                      state={{
+                        collection: {
+                          id: b.id,
+                          title: b.title,
+                          artist: b.producer_name,
+                          type: 'Producer Beat',
+                          genre: b.genre,
+                          cover: b.artwork_url,
+                          description: b.description || `Instrumental beat by ${b.producer_name} · ${b.bpm || 112} BPM · Key ${b.musical_key || 'Am'}.`,
+                          tracks: [{
+                            id: b.id,
+                            title: b.title,
+                            artist: b.producer_name,
+                            duration: b.duration || '3:15',
+                            audioUrl: b.preview_url || b.audio_url,
+                            producers: [{ name: b.producer_name, role: 'Primary Producer' }],
+                          }],
+                        },
+                      }}
+                      style={{ padding: '8px 12px', background: 'rgba(34,211,238,0.12)', border: '1px solid rgba(34,211,238,0.38)', borderRadius: '4px', color: '#22d3ee', fontSize: '11.5px', fontWeight: 800, textDecoration: 'none' }}
+                    >
+                      Discography
+                    </Link>
                     <button
                       type="button"
                       disabled={b.exclusive_sold}

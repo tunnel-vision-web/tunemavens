@@ -3126,7 +3126,26 @@ function TuneStreamExplorePanel({
                     <span style={{ fontSize: '11px', color: mix.sale_locked ? '#22d3ee' : '#10b981', fontWeight: 700 }}>
                       {mix.is_original_ip_only ? '✓ 100% Sovereign IP' : mix.sale_locked ? '🎧 Free to Stream · IP Credits Active' : `✓ ${mix.tracklist?.length || 3} Tracks Cleared (${formatPrice ? formatPrice(Number(mix.commercial_price || 4.99)) : `$${Number(mix.commercial_price || 4.99).toFixed(2)}`})`}
                     </span>
-                    <div style={{ display: 'flex', gap: '6px' }}>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(`/discography/${encodeURIComponent(mix.id || mix.title)}`, {
+                            state: {
+                              collection: {
+                                ...mix,
+                                type: 'DJ Mix',
+                                artist: mix.dj_name || 'Verified DJ',
+                                cover: normalizeMediaUrl(mix.artwork_url),
+                                tracks: mix.tracklist || mix.tracks,
+                              },
+                            },
+                          })
+                        }
+                        style={{ padding: '7px 10px', background: 'rgba(139,92,246,0.16)', color: '#c4b5fd', border: '1px solid rgba(139,92,246,0.45)', borderRadius: '3px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                      >
+                        Discography
+                      </button>
                       <a
                         href={`#/epk/${djSlug}?persona=dj`}
                         data-testid="explore-dj-epk-link"

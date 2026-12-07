@@ -567,8 +567,14 @@ export default function NativeAppLandingView({
       String(p.host || '').toLowerCase().includes(q) ||
       String(p.genre || '').toLowerCase().includes(q)
     ).slice(0, 3);
-    return { albums: matchedAlbums, tracks: matchedTracks, artists: matchedArtists, podcasts: matchedPodcasts };
-  }, [heroSearchQuery, albums, tracks, artists, podcastsList]);
+    const djMixPool = (djMixes && djMixes.length > 0) ? djMixes : [];
+    const matchedDjMixes = djMixPool.filter((m) =>
+      String(m.title || '').toLowerCase().includes(q) ||
+      String(m.dj_name || m.artist || '').toLowerCase().includes(q) ||
+      String(m.genre || '').toLowerCase().includes(q)
+    ).slice(0, 3);
+    return { albums: matchedAlbums, tracks: matchedTracks, artists: matchedArtists, podcasts: matchedPodcasts, djMixes: matchedDjMixes };
+  }, [heroSearchQuery, albums, tracks, artists, podcastsList, djMixes]);
 
   const handleHeroSearchSubmit = (e) => {
     e.preventDefault();
@@ -1054,7 +1060,8 @@ export default function NativeAppLandingView({
                             {heroSearchResults.albums.length === 0 &&
                             heroSearchResults.tracks.length === 0 &&
                             heroSearchResults.artists.length === 0 &&
-                            heroSearchResults.podcasts.length === 0 ? (
+                            heroSearchResults.podcasts.length === 0 &&
+                            (heroSearchResults.djMixes || []).length === 0 ? (
                               <div style={{ fontSize: '12.5px', color: '#94a3b8', padding: '6px' }}>
                                 No matches in catalogue for &ldquo;{heroSearchQuery}&rdquo;.
                               </div>
@@ -1064,7 +1071,7 @@ export default function NativeAppLandingView({
                                   <button
                                     key={`alb-${alb.id}`}
                                     type="button"
-                                    onMouseDown={() => navigate(`/discography/${encodeURIComponent(alb.id || alb.title)}`)}
+                                    onMouseDown={() => navigate(`/discography/${encodeURIComponent(alb.id || alb.title)}`, { state: { collection: alb } })}
                                     style={{
                                       display: 'flex',
                                       justifyContent: 'space-between',
@@ -1079,6 +1086,28 @@ export default function NativeAppLandingView({
                                     }}
                                   >
                                     <span><strong>{alb.title}</strong> · {alb.artist || 'Album'}</span>
+                                    <span style={{ color: '#22d3ee', fontSize: '11px', fontWeight: 700 }}>Discography →</span>
+                                  </button>
+                                ))}
+                                {(heroSearchResults.djMixes || []).map((mix) => (
+                                  <button
+                                    key={`mix-${mix.id || mix.title}`}
+                                    type="button"
+                                    onMouseDown={() => navigate(`/discography/${encodeURIComponent(mix.id || mix.title)}`, { state: { collection: { ...mix, type: 'DJ Mix', artist: mix.dj_name || mix.artist, cover: mix.artwork_url || mix.cover, tracks: mix.tracklist || mix.tracks } } })}
+                                    style={{
+                                      display: 'flex',
+                                      justifyContent: 'space-between',
+                                      alignItems: 'center',
+                                      background: 'rgba(255,255,255,0.04)',
+                                      border: '1px solid rgba(255,255,255,0.08)',
+                                      borderRadius: '3px',
+                                      padding: '7px 10px',
+                                      color: '#f8fafc',
+                                      cursor: 'pointer',
+                                      fontSize: '12.5px',
+                                    }}
+                                  >
+                                    <span>🎧 <strong>{mix.title}</strong> · {mix.dj_name || mix.artist}</span>
                                     <span style={{ color: '#22d3ee', fontSize: '11px', fontWeight: 700 }}>Discography →</span>
                                   </button>
                                 ))}
@@ -2341,6 +2370,19 @@ export default function NativeAppLandingView({
                         >
                           ▶ Play
                         </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/discography/${encodeURIComponent(mix.id || mix.title)}`, {
+                              state: { collection: { ...mix, type: 'DJ Mix', tracks: mix.tracklist || mix.tracks } },
+                            });
+                          }}
+                          data-testid={`dj-mix-discography-btn-${mix.id || mix.title}`}
+                          style={{ background: 'rgba(34, 211, 238, 0.14)', color: '#22d3ee', border: '1px solid rgba(34, 211, 238, 0.4)', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                        >
+                          Discography
+                        </button>
                         {!mix.sale_locked && (
                           <button
                             type="button"
@@ -2514,6 +2556,16 @@ export default function NativeAppLandingView({
                         style={{ flex: 1, padding: '8px 10px', background: '#00f2fe', color: '#060813', border: 'none', borderRadius: '3px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}
                       >
                         <RiPlayFill size={14} /> Stream Ep. {pod.episodes?.[0]?.episodeNumber || 1}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/discography/${encodeURIComponent(pod.id || pod.slug || pod.title)}`, {
+                          state: { collection: { ...pod, type: 'Podcast Show', artist: pod.host, tracks: pod.episodes } },
+                        })}
+                        data-testid={`podcast-discography-btn-${pod.id}`}
+                        style={{ padding: '8px 10px', background: 'rgba(34,211,238,0.12)', color: '#22d3ee', border: '1px solid rgba(34,211,238,0.35)', borderRadius: '3px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer' }}
+                      >
+                        Discography
                       </button>
                       <button
                         type="button"
@@ -3407,9 +3459,41 @@ export default function NativeAppLandingView({
                   </div>
                   <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: '700', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</h3>
                   <p data-no-i18n="true" style={{ fontSize: '12px', color: 'var(--mu)', margin: '0 0 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.subtitle}</p>
-                  <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.04)', gap: '6px' }}>
+                  <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.04)', gap: '6px', flexWrap: 'wrap' }}>
                     <span style={{ color: 'var(--mu)', fontFamily: item.kind === 'single' ? 'monospace' : 'inherit', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.metaLeft}</span>
-                    {(item.kind === 'dj-mix' || item.kind === 'dj' || item.kind === 'creator') ? (
+                    <div style={{ display: 'flex', gap: '5px', alignItems: 'center' }}>
+                      {(item.kind === 'album' || item.kind === 'dj-mix' || item.kind === 'podcast' || item.kind === 'creator' || item.kind === 'dj' || item.kind === 'podcaster') && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const colId = item.data?.id || item.data?.subdomain || item.title;
+                            navigate(`/discography/${encodeURIComponent(colId)}`, {
+                              state: {
+                                collection: item.kind === 'dj-mix'
+                                  ? { ...item.data, type: 'DJ Mix', tracks: item.data?.tracklist || item.data?.tracks }
+                                  : item.kind === 'podcast'
+                                  ? { ...item.data, type: 'Podcast Show', artist: item.data?.host, tracks: item.data?.episodes }
+                                  : item.data,
+                              },
+                            });
+                          }}
+                          style={{
+                            background: 'rgba(34,211,238,0.12)',
+                            border: '1px solid rgba(34,211,238,0.35)',
+                            color: '#22d3ee',
+                            padding: '3px 7px',
+                            borderRadius: '3px',
+                            fontSize: '10.5px',
+                            fontWeight: 800,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          Discography
+                        </button>
+                      )}
+                      {(item.kind === 'dj-mix' || item.kind === 'dj' || item.kind === 'creator') ? (
                       <button
                         type="button"
                         data-testid={`explore-open-epk-btn-${item.id}`}
@@ -3445,6 +3529,7 @@ export default function NativeAppLandingView({
                         {(item.kind === 'podcaster' || item.kind === 'podcast') ? 'Open Podcaster EPK →' : 'View Creator Profile →'}
                       </span>
                     )}
+                    </div>
                   </div>
                 </div>
               ))}

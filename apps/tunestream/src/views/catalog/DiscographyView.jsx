@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
   RiPlayFill,
   RiPauseFill,
@@ -23,7 +23,9 @@ import {
 import {
   AUTHORITATIVE_CATALOG_ALBUMS,
   AUTHORITATIVE_CATALOG_ARTISTS,
+  AUTHORITATIVE_CATALOG_TRACKS,
 } from '../../data/authoritativeCatalog.js';
+import { AUTHORITATIVE_PODCAST_SHOWS } from '../../components/podcasts/PodcastStreamingHub.jsx';
 import { API_BASE, normalizeMediaUrl, tokenStore } from '../../lib/api.js';
 import { useRegion } from '../../RegionContext.jsx';
 
@@ -34,17 +36,89 @@ function slugify(text) {
     .replace(/^-+|-+$/g, '');
 }
 
-function buildFallbackCollection(albumId) {
+function buildFallbackCollection(albumId, stateCollection = null) {
   const target = decodeURIComponent(String(albumId || '')).toLowerCase();
-  const found = AUTHORITATIVE_CATALOG_ALBUMS.find((a) => {
-    const id = String(a.id || '').toLowerCase();
-    const slug = slugify(a.title);
-    return id === target || slug === target || String(a.title || '').toLowerCase() === target;
-  }) || AUTHORITATIVE_CATALOG_ALBUMS[0];
+  let found = stateCollection || null;
+
+  if (!found) {
+    found = AUTHORITATIVE_CATALOG_ALBUMS.find((a) => {
+      const id = String(a.id || '').toLowerCase();
+      const slug = slugify(a.title);
+      return id === target || slug === target || String(a.title || '').toLowerCase() === target;
+    }) || null;
+  }
+
+  if (!found) {
+    const pod = (AUTHORITATIVE_PODCAST_SHOWS || []).find((p) => {
+      const id = String(p.id || p.slug || '').toLowerCase();
+      const slug = slugify(p.title);
+      return id === target || slug === target || String(p.title || '').toLowerCase() === target;
+    });
+    if (pod) {
+      found = {
+        id: pod.id || pod.slug,
+        title: pod.title,
+        artist: pod.host,
+        type: 'Podcast Show',
+        year: '2026',
+        genre: pod.category || 'Podcast',
+        cover: pod.cover || pod.cover_url || '/heroes/ndufo_hero_slide2_retina.jpg',
+        description: pod.description,
+        recordLabel: pod.network || 'TuneMavens Broadcast Network',
+        tracks: (pod.episodes || []).map((ep, i) => ({
+          id: ep.id || `${pod.id}-ep-${i + 1}`,
+          title: ep.title,
+          artist: pod.host,
+          duration: ep.duration || '35:00',
+          isrc: `POD-EP-${i + 1}`,
+          audioUrl: ep.audioUrl || ep.audio_url,
+          producers: [{ name: pod.host, role: 'Host & Executive Producer' }],
+        })),
+      };
+    }
+  }
+
+  if (!found) {
+    const matchedArt = AUTHORITATIVE_CATALOG_ARTISTS.find((art) => {
+      const id = String(art.id || '').toLowerCase();
+      const sd = String(art.subdomain || '').toLowerCase();
+      const slug = slugify(art.name);
+      return target === id || target === sd || target === slug;
+    });
+    if (matchedArt) {
+      const artTracks = AUTHORITATIVE_CATALOG_TRACKS.filter(
+        (t) => String(t.artist || '').toLowerCase() === matchedArt.name.toLowerCase()
+      );
+      found = {
+        id: matchedArt.subdomain || matchedArt.id,
+        title: `${matchedArt.name} — Complete Works`,
+        artist: matchedArt.name,
+        type: matchedArt.creator_type === 'dj' ? 'DJ Discography' : matchedArt.creator_type === 'producer' ? 'Producer Catalogue' : 'Artist Discography',
+        year: '2026',
+        genre: matchedArt.genre || 'Afrobeats',
+        cover: matchedArt.avatar || matchedArt.headerImageUrl,
+        description: matchedArt.bio,
+        tracks: artTracks.length ? artTracks : AUTHORITATIVE_CATALOG_TRACKS.slice(0, 4),
+      };
+    }
+  }
+
+  if (!found) {
+    found = AUTHORITATIVE_CATALOG_ALBUMS[0];
+  }
 
   if (!found) return null;
-  const tracks = found.tracks || [];
-  const mainArtistName = (tracks[0]?.artist) || found.artist || 'Ndufo';
+  const rawTracks = found.tracks || found.tracklist || found.episodes || [];
+  const tracks = rawTracks.length > 0 ? rawTracks : [{
+    id: found.id || slugify(found.title),
+    title: found.title,
+    artist: found.artist || found.dj_name || found.producer_name || found.host || 'TuneMavens Creator',
+    duration: found.duration || '3:30',
+    isrc: found.isrc || 'TM-WORK-001',
+    audioUrl: found.audioUrl || found.audio_url || found.preview_url,
+    producers: [{ name: found.artist || found.dj_name || found.producer_name || 'Creator', role: found.type || 'Primary Creator' }],
+  }];
+  const mainArtistName = found.artist || found.dj_name || found.producer_name || found.host || tracks[0]?.artist || 'Ndufo';
   const artistMeta = AUTHORITATIVE_CATALOG_ARTISTS.find(
     (art) => art.name.toLowerCase() === mainArtistName.toLowerCase()
   ) || AUTHORITATIVE_CATALOG_ARTISTS[0];
@@ -124,10 +198,12 @@ export default function DiscographyView({
   isPlaying,
 }) {
   const { albumId } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const { currencyInfo } = useRegion();
 
-  const [collection, setCollection] = useState(() => buildFallbackCollection(albumId));
+  const stateCollection = location.state?.collection || null;
+  const [collection, setCollection] = useState(() => buildFallbackCollection(albumId, stateCollection));
   const [loading, setLoading] = useState(true);
   const [comments, setComments] = useState([]);
   const [commentText, setCommentText] = useState('');
@@ -154,7 +230,7 @@ export default function DiscographyView({
   useEffect(() => {
     let active = true;
     setLoading(true);
-    const fallback = buildFallbackCollection(albumId);
+    const fallback = buildFallbackCollection(albumId, stateCollection);
     if (fallback) setCollection(fallback);
 
     fetch(`${API_BASE}/api/catalog/discography/${encodeURIComponent(albumId || '')}`)

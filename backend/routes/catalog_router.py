@@ -2038,7 +2038,7 @@ def _slugify(text: str) -> str:
 
 
 def _resolve_discography_collection(album_id: str, subdomain: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    """Find an album/collection by id, slug, or title across creator albums."""
+    """Find a collection by id, slug, or title across albums, DJ mixes, producer beats, podcasts, and creator EPKs."""
     target = (album_id or "").strip().lower()
     if not target:
         return None
@@ -2072,6 +2072,124 @@ def _resolve_discography_collection(album_id: str, subdomain: Optional[str] = No
                     return alb_copy
         except Exception:
             continue
+
+    if db is not None:
+        # 1. Check DJ Mixes (db.dj_mixes)
+        try:
+            for mix in db.dj_mixes.find({}, {"_id": 0}).limit(100):
+                mid = str(mix.get("id") or mix.get("mix_id") or "").lower()
+                mslug = _slugify(mix.get("title") or "")
+                mtitle = str(mix.get("title") or "").strip().lower()
+                if target in (mid, mslug, mtitle):
+                    dj_name = (mix.get("dj_name") or mix.get("artist") or "Resident DJ").strip()
+                    raw_cues = mix.get("tracklist") or mix.get("tracks") or []
+                    mapped_tracks = []
+                    for idx, cue in enumerate(raw_cues):
+                        if isinstance(cue, dict):
+                            mapped_tracks.append({
+                                "id": cue.get("id") or f"{mid}-cue-{idx + 1}",
+                                "title": cue.get("title") or cue.get("track_title") or f"Track {idx + 1}",
+                                "artist": cue.get("artist") or dj_name,
+                                "duration": cue.get("duration") or cue.get("timestamp") or "4:00",
+                                "isrc": cue.get("isrc") or f"MIX-{idx + 1:03d}",
+                                "audioUrl": mix.get("audio_url") or mix.get("audioUrl"),
+                                "producers": [{"name": dj_name, "role": "DJ / Selector"}],
+                            })
+                    if not mapped_tracks:
+                        mapped_tracks = [{
+                            "id": mix.get("id") or mid,
+                            "title": mix.get("title"),
+                            "artist": dj_name,
+                            "duration": mix.get("duration") or "45:00",
+                            "isrc": mix.get("isrc") or "DJ-MIX-FULL",
+                            "audioUrl": mix.get("audio_url") or mix.get("audioUrl"),
+                            "producers": [{"name": dj_name, "role": "DJ / Selector"}],
+                        }]
+                    return {
+                        "id": mix.get("id") or mix.get("mix_id") or mslug,
+                        "title": mix.get("title"),
+                        "artist": dj_name,
+                        "subdomain": _slugify(dj_name),
+                        "type": "DJ Mix",
+                        "year": str(mix.get("year") or "2026"),
+                        "genre": mix.get("genre") or "Afro-House & Club",
+                        "cover": mix.get("artwork_url") or mix.get("cover") or DEFAULT_ARTWORK_URLS[0],
+                        "description": mix.get("description") or f"Live DJ mix curated by {dj_name} ({mix.get('bpm_avg') or 120} BPM).",
+                        "recordLabel": mix.get("label") or mix.get("sound_system") or "TuneMavens DJ Pool",
+                        "tracks": mapped_tracks,
+                    }
+        except Exception:
+            pass
+
+        # 2. Check Producer Beats & Beat Packs (db.beats)
+        try:
+            for beat in db.beats.find({}, {"_id": 0}).limit(100):
+                bid = str(beat.get("id") or beat.get("beat_id") or "").lower()
+                bslug = _slugify(beat.get("title") or "")
+                btitle = str(beat.get("title") or "").strip().lower()
+                if target in (bid, bslug, btitle):
+                    prod_name = (beat.get("producer_name") or beat.get("artist") or "Producer").strip()
+                    return {
+                        "id": beat.get("id") or beat.get("beat_id") or bslug,
+                        "title": beat.get("title"),
+                        "artist": prod_name,
+                        "subdomain": _slugify(prod_name),
+                        "type": "Producer Beat",
+                        "year": str(beat.get("year") or "2026"),
+                        "genre": beat.get("genre") or "Afrobeats / Amapiano",
+                        "cover": beat.get("artwork_url") or beat.get("cover") or DEFAULT_ARTWORK_URLS[1],
+                        "description": beat.get("description") or f"Instrumental production by {prod_name} · {beat.get('bpm') or 112} BPM · Key {beat.get('musical_key') or 'Am'}.",
+                        "recordLabel": beat.get("label") or "TuneMavens Producer Vault",
+                        "tracks": [{
+                            "id": beat.get("id") or bid,
+                            "title": beat.get("title"),
+                            "artist": prod_name,
+                            "duration": beat.get("duration") or "3:15",
+                            "isrc": beat.get("isrc") or "BEAT-MASTER",
+                            "audioUrl": beat.get("preview_url") or beat.get("audio_url"),
+                            "producers": [{"name": prod_name, "role": "Primary Producer & Beatmaker"}],
+                            "writers": [{"name": prod_name, "pro": "MCSK", "share": "100"}],
+                        }],
+                    }
+        except Exception:
+            pass
+
+        # 3. Check Podcast Shows (db.podcasts)
+        try:
+            for pod in db.podcasts.find({}, {"_id": 0}).limit(100):
+                pid = str(pod.get("id") or pod.get("slug") or "").lower()
+                pslug = _slugify(pod.get("title") or "")
+                ptitle = str(pod.get("title") or "").strip().lower()
+                if target in (pid, pslug, ptitle):
+                    host_name = (pod.get("host") or pod.get("creator_name") or "Podcaster").strip()
+                    eps = pod.get("episodes") or []
+                    return {
+                        "id": pod.get("id") or pod.get("slug") or pslug,
+                        "title": pod.get("title"),
+                        "artist": host_name,
+                        "subdomain": _slugify(host_name),
+                        "type": "Podcast Show",
+                        "year": str(pod.get("year") or "2026"),
+                        "genre": pod.get("category") or pod.get("genre") or "Podcast",
+                        "cover": pod.get("cover_url") or pod.get("cover") or DEFAULT_ARTWORK_URLS[2],
+                        "description": pod.get("description") or f"Original podcast series hosted by {host_name}.",
+                        "recordLabel": pod.get("network") or "TuneMavens Broadcast Network",
+                        "tracks": [
+                            {
+                                "id": ep.get("id") or f"{pid}-ep-{i + 1}",
+                                "title": ep.get("title") or f"Episode {i + 1}",
+                                "artist": host_name,
+                                "duration": ep.get("duration") or "35:00",
+                                "isrc": f"POD-EP-{i + 1:03d}",
+                                "audioUrl": ep.get("audio_url") or ep.get("audioUrl"),
+                                "producers": [{"name": host_name, "role": "Host & Executive Producer"}],
+                            }
+                            for i, ep in enumerate(eps)
+                        ],
+                    }
+        except Exception:
+            pass
+
     return None
 
 
