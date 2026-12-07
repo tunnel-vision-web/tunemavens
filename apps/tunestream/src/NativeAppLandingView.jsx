@@ -4664,19 +4664,26 @@ export default function NativeAppLandingView({
       </div>
       {/* HiFiAudioPlayer rendered globally at root */}
       {isNativeAppOpen && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(0,0,0,0.85)',
-          zIndex: 9999,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '20px',
-          backdropFilter: 'blur(10px)',
-          overflowY: 'auto'
-        }}>
-          <div style={{ maxWidth: '460px', width: '100%', position: 'relative' }}>
+        <div
+          data-testid="native-player-backdrop"
+          onClick={() => setIsNativeAppOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.85)',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '12px',
+            backdropFilter: 'blur(10px)',
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: '460px', width: '100%', maxHeight: 'calc(100dvh - 24px)', position: 'relative' }}
+          >
             <TuneStreamNativeApp
               sessionUser={sessionUser}
               onClose={() => setIsNativeAppOpen(false)}

@@ -134,12 +134,17 @@ function TuneStreamNativeWrapper({ sessionUser, onLogout }) {
         sessionUser={sessionUser} 
         onLogout={onLogout} 
       />
-      <div style={{ flex: 1, padding: '24px 16px 80px' }}>
-        <TuneStreamNativeApp
-          sessionUser={sessionUser}
-          onLogout={onLogout}
-          onClose={() => navigate('/stream')}
-        />
+      <div
+        onClick={() => navigate('/stream')}
+        style={{ flex: 1, padding: '16px 16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+      >
+        <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: '1200px' }}>
+          <TuneStreamNativeApp
+            sessionUser={sessionUser}
+            onLogout={onLogout}
+            onClose={() => navigate('/stream')}
+          />
+        </div>
       </div>
       <LandingFooter view="native-app" />
     </div>

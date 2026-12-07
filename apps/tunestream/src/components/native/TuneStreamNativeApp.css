@@ -11,14 +11,17 @@
   width: 100%;
   margin: 0 auto;
   background: #060813;
-  border: 10px solid #1e293b;
-  border-radius: 40px;
+  border: 8px solid #1e293b;
+  border-radius: 36px;
   box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
   overflow: hidden;
   position: relative;
   display: flex;
   flex-direction: column;
-  height: 860px;
+  height: min(820px, calc(100vh - 24px));
+  height: min(820px, calc(100dvh - 24px));
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
   box-sizing: border-box;
 }
 
@@ -34,7 +37,11 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 820px;
+  height: min(820px, calc(100vh - 120px));
+  height: min(820px, calc(100dvh - 120px));
+  max-height: calc(100vh - 120px);
+  max-height: calc(100dvh - 120px);
+  min-height: 480px;
   box-sizing: border-box;
 }
 

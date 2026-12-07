@@ -846,8 +846,21 @@ export default function TuneStreamNativeApp({
                             onError={(e) => { e.currentTarget.src = '/heroes/ndufo_hero_slide1_retina.jpg'; }}
                           />
                           <div>
-                            <div style={{ fontSize: '12px', fontWeight: 800, color: isSelected ? '#10b981' : '#fff' }}>
-                              {t.title}
+                            <div style={{ fontSize: '12px', fontWeight: 800, color: isSelected ? '#10b981' : '#fff', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                              <span>{t.title}</span>
+                              {isSelected && (
+                                <span style={{
+                                  fontSize: '9px',
+                                  fontWeight: 900,
+                                  padding: '1px 6px',
+                                  borderRadius: '2px',
+                                  background: isPlaying ? '#10b981' : 'rgba(34,211,238,0.18)',
+                                  color: isPlaying ? '#060813' : '#22d3ee',
+                                  letterSpacing: '0.4px',
+                                }}>
+                                  {isPlaying ? '● NOW PLAYING' : 'SELECTED'}
+                                </span>
+                              )}
                             </div>
                             <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>
                               {t.artist} &bull; {t.duration || '3:30'}
@@ -1437,7 +1450,12 @@ export default function TuneStreamNativeApp({
 
         {/* Floating Mini Player Dock (always anchored above tab bar) */}
         {currentTrack && (
-          <div className="mini-player-dock" onClick={() => setIsFullPlayerOpen(true)}>
+          <div
+            className="mini-player-dock"
+            data-testid="native-mini-player"
+            onClick={() => setIsFullPlayerOpen(true)}
+            style={{ borderTop: isPlaying ? '2px solid #10b981' : '1px solid rgba(34, 211, 238, 0.28)' }}
+          >
             <div
               className="mini-player-progress-bar"
               style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
@@ -1449,8 +1467,27 @@ export default function TuneStreamNativeApp({
               onError={(e) => { e.currentTarget.src = '/heroes/ndufo_hero_slide1_retina.jpg'; }}
             />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {currentTrack.title}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
+                <span
+                  data-testid="native-now-playing-badge"
+                  style={{
+                    fontSize: '8.5px',
+                    fontWeight: 900,
+                    padding: '1px 5px',
+                    borderRadius: '2px',
+                    background: isPlaying ? 'rgba(16, 185, 129, 0.2)' : 'rgba(34, 211, 238, 0.14)',
+                    color: isPlaying ? '#10b981' : '#22d3ee',
+                    border: isPlaying ? '1px solid rgba(16, 185, 129, 0.45)' : '1px solid rgba(34, 211, 238, 0.35)',
+                    letterSpacing: '0.5px',
+                    textTransform: 'uppercase',
+                    flexShrink: 0,
+                  }}
+                >
+                  {isPlaying ? '● Now Playing' : 'Paused'}
+                </span>
+                <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  {currentTrack.title}
+                </div>
               </div>
               <div style={{ fontSize: '10px', color: '#94a3b8' }}>
                 {currentTrack.artist} &bull; {formatTime(currentTime)} / {formatTime(duration || 210)}
