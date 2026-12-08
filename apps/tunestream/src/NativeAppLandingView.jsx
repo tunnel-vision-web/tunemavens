@@ -518,6 +518,7 @@ export default function NativeAppLandingView({
   const [isNativeAppOpen, setIsNativeAppOpen] = useState(false);
   const [downloadModalPlatform, setDownloadModalPlatform] = useState(null);
   const [waitlistModalOpen, setWaitlistModalOpen] = useState(false);
+  const [discoveryTab, setDiscoveryTab] = useState('trending');
   const [tracks, setTracks] = useState(() => (catalogTracks && catalogTracks.length > 0) ? catalogTracks : AUTHORITATIVE_CATALOG_TRACKS);
   const [artists, setArtists] = useState(AUTHORITATIVE_CATALOG_ARTISTS);
   const [albums, setAlbums] = useState(AUTHORITATIVE_CATALOG_ALBUMS);
@@ -2068,180 +2069,181 @@ export default function NativeAppLandingView({
               )}
             </section>
 
-            {/* Trending Songs Section */}
-            <section>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Trending Releases ({trendingSongs.length})</h2>
-                <Link to="?view=explore" style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all releases &rarr;</Link>
+            {/* Tabbed Music Discovery Grid (replaces stacked carousels; prevents button overlap) */}
+            <section data-testid="homepage-tabbed-discovery">
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '14px' }}>
+                <div role="tablist" aria-label="Music discovery categories" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                  {[
+                    { id: 'trending', label: `Trending Releases (${trendingSongs.length})`, filter: 'all' },
+                    { id: 'artists', label: `Artists (${popularCreators.length})`, filter: 'creators' },
+                    { id: 'singles', label: `Singles (${popularSingles.length})`, filter: 'singles' },
+                    { id: 'albums', label: `Albums & EPs (${popularAlbums.length})`, filter: 'albums' },
+                    { id: 'dj-mixes', label: `DJ Mixes & Sets (${homepageDjMixes.length})`, filter: 'dj-mixes' },
+                  ].map((tab) => {
+                    const active = discoveryTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        data-testid={`discovery-tab-${tab.id}`}
+                        onClick={() => setDiscoveryTab(tab.id)}
+                        style={{
+                          padding: '9px 15px',
+                          borderRadius: '6px',
+                          border: active ? '1px solid #10b981' : '1px solid rgba(255,255,255,0.1)',
+                          background: active ? 'rgba(16, 185, 129, 0.16)' : 'rgba(255,255,255,0.03)',
+                          color: active ? '#10b981' : '#cbd5e1',
+                          fontSize: '13px',
+                          fontWeight: active ? 800 : 600,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                          transition: 'all 0.15s ease',
+                        }}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <Link
+                  to={discoveryTab === 'trending' ? '?view=explore' : `?view=explore&filter=${discoveryTab === 'artists' ? 'creators' : discoveryTab}`}
+                  onClick={() => setExploreFilter(discoveryTab === 'trending' ? 'all' : discoveryTab === 'artists' ? 'creators' : discoveryTab)}
+                  style={{ color: 'var(--cyan)', fontSize: '12.5px', fontWeight: 700, whiteSpace: 'nowrap' }}
+                >
+                  See all &rarr;
+                </Link>
               </div>
-              <HorizontalSlider 
-                items={trendingSongs}
-                renderItem={(song) => (
-                  <div 
-                    className="landing-feature-card" 
-                    style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', padding: '16px', borderRadius: '3px', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box' }} 
-                    onClick={() => handlePlaySong(song)}
-                  >
-                    <div style={{ width: '100%', paddingBottom: '100%', borderRadius: '3px', position: 'relative', marginBottom: '12px', overflow: 'hidden', background: '#0e1424' }}>
-                      <img 
-                        src={song.cover} 
-                        alt={song.title} 
-                        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: '3px' }} 
-                        onError={(e) => { e.currentTarget.src = `https://picsum.photos/seed/${song.id}/400/400`; }}
-                      />
-                      <div style={{
-                        position: 'absolute',
-                        bottom: '6px',
-                        right: '6px',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'flex-end',
-                        gap: '4px',
-                        zIndex: 2
-                      }}>
-                        {isExplicit(song.track || song) && (
-                          <ExplicitBadge size="xs" variant="badge" label="explicit" />
-                        )}
-                        <div style={{ background: 'rgba(0,0,0,0.7)', borderRadius: '3px', padding: '2px 6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <RiPlayFill size={10} color="#00f2fe" />
-                          <span style={{ fontSize: '9px', color: '#fff', fontWeight: 'bold' }}>Lossless</span>
+
+              {discoveryTab === 'trending' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
+                  {trendingSongs.slice(0, 8).map((song) => (
+                    <div
+                      key={song.id}
+                      className="landing-feature-card"
+                      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', padding: '16px', borderRadius: '6px', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}
+                      onClick={() => handlePlaySong(song)}
+                    >
+                      <div style={{ width: '100%', paddingBottom: '100%', borderRadius: '4px', position: 'relative', marginBottom: '12px', overflow: 'hidden', background: '#0e1424' }}>
+                        <img
+                          src={song.cover}
+                          alt={song.title}
+                          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                          onError={(e) => { e.currentTarget.src = `https://picsum.photos/seed/${song.id}/400/400`; }}
+                        />
+                        <div style={{ position: 'absolute', bottom: '6px', right: '6px', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', zIndex: 2 }}>
+                          {isExplicit(song.track || song) && (
+                            <ExplicitBadge size="xs" variant="badge" label="explicit" />
+                          )}
+                          <div style={{ background: 'rgba(0,0,0,0.75)', borderRadius: '3px', padding: '2px 6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <RiPlayFill size={10} color="#00f2fe" />
+                            <span style={{ fontSize: '9px', color: '#fff', fontWeight: 'bold' }}>Lossless</span>
+                          </div>
                         </div>
                       </div>
+                      <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.title}</h3>
+                      <p data-no-i18n="true" style={{ fontSize: '12px', color: 'var(--mu)', margin: '0 0 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.artist}</p>
+                      <div style={{ fontSize: '11px', color: 'var(--cyan)', marginBottom: '10px' }}>{song.streams}</div>
+                      <button
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); handlePlaySong(song); }}
+                        style={{ marginTop: 'auto', width: '100%', background: '#10b981', color: '#06120e', border: 'none', borderRadius: '4px', padding: '8px 10px', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}
+                      >
+                        ▶ Play Track
+                      </button>
                     </div>
-                    <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.title}</h3>
-                    <p data-no-i18n="true" style={{ fontSize: '12px', color: 'var(--mu)', margin: '0 0 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{song.artist}</p>
-                    <span style={{ fontSize: '11px', color: 'var(--cyan)' }}>{song.streams}</span>
-                  </div>
-                )}
-              />
-            </section>
+                  ))}
+                </div>
+              )}
 
-            {/* Popular Creators Section */}
-            <section>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Artists ({popularCreators.length})</h2>
-                <Link to="?view=explore&filter=creators" onClick={() => setExploreFilter('creators')} style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all artists &rarr;</Link>
-              </div>
-              <HorizontalSlider 
-                items={popularCreators}
-                renderItem={(artist) => (
-                  <div 
-                    className="landing-feature-card" 
-                    style={{ background: 'rgba(255,255,255,0.02)', border: artist.creator_type === 'dj' ? '1px solid rgba(168,85,247,0.35)' : '1px solid rgba(255,255,255,0.06)', padding: '16px', borderRadius: '3px', textAlign: 'center', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }} 
-                    onClick={() => handleArtistClick(artist)}
-                  >
-                    <div style={{ width: '90px', height: '90px', borderRadius: '3px', margin: '0 auto 12px', overflow: 'hidden', background: '#0e1424', border: artist.creator_type === 'dj' ? '1.5px solid #a855f7' : '1px solid rgba(255,255,255,0.1)', position: 'relative' }}>
-                      <img 
-                        src={artist.avatar} 
-                        alt={artist.name} 
-                        style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '3px' }} 
-                        onError={(e) => { e.currentTarget.src = `https://picsum.photos/seed/${artist.id}/400/400`; }}
-                      />
-                      {artist.creator_type === 'dj' && (
-                        <span style={{ position: 'absolute', bottom: '4px', left: '4px', right: '4px', background: 'rgba(124,58,237,0.92)', color: '#fff', fontSize: '8px', fontWeight: 900, padding: '2px 4px', borderRadius: '2px', textTransform: 'uppercase' }}>
-                          🎧 DJ
-                        </span>
-                      )}
-                    </div>
-                    <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{artist.name}</h3>
-                    <span style={{ fontSize: '11px', color: artist.creator_type === 'dj' ? '#c084fc' : 'var(--cyan)', display: 'block', marginBottom: '4px' }}>{artist.genre}</span>
-                    <span style={{ fontSize: '11px', color: 'var(--mu)', marginBottom: '10px', display: 'block' }}>{artist.listeners}</span>
-                    <button
-                      type="button"
-                      data-testid={`listen-creator-epk-btn-${artist.subdomain}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        navigate(`/epk/${artist.subdomain}?persona=${artist.creator_type || 'artist'}`);
-                      }}
-                      style={{
-                        marginTop: 'auto',
-                        width: '100%',
-                        padding: '6px 10px',
-                        borderRadius: '3px',
-                        border: artist.creator_type === 'dj' ? '1px solid rgba(168,85,247,0.5)' : '1px solid rgba(0,242,254,0.35)',
-                        background: artist.creator_type === 'dj' ? 'rgba(168,85,247,0.15)' : 'rgba(0,242,254,0.1)',
-                        color: artist.creator_type === 'dj' ? '#c084fc' : '#00f2fe',
-                        fontSize: '11px',
-                        fontWeight: 800,
-                        cursor: 'pointer'
-                      }}
+              {discoveryTab === 'artists' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
+                  {popularCreators.slice(0, 8).map((artist) => (
+                    <div
+                      key={artist.id}
+                      className="landing-feature-card"
+                      style={{ background: 'rgba(255,255,255,0.02)', border: artist.creator_type === 'dj' ? '1px solid rgba(168,85,247,0.35)' : '1px solid rgba(255,255,255,0.06)', padding: '16px', borderRadius: '6px', textAlign: 'center', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}
+                      onClick={() => handleArtistClick(artist)}
                     >
-                      {artist.creator_type === 'dj' ? '🌐 DJ EPK & Book' : '🌐 Open EPK'}
-                    </button>
-                  </div>
-                )}
-              />
-            </section>
-
-            {/* Popular Singles Section */}
-            <section>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Authoritative Singles ({popularSingles.length})</h2>
-                <Link to="?view=explore&filter=singles" onClick={() => setExploreFilter('singles')} style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all singles &rarr;</Link>
-              </div>
-              <HorizontalSlider 
-                items={popularSingles}
-                renderItem={(single) => (
-                  <div 
-                    className="landing-feature-card" 
-                    style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', padding: '16px', borderRadius: '3px', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box' }} 
-                    onClick={() => handlePlaySong(single)}
-                  >
-                    <div style={{ width: '100%', paddingBottom: '100%', borderRadius: '3px', position: 'relative', marginBottom: '12px', overflow: 'hidden', background: '#0e1424' }}>
-                      <img 
-                        src={single.cover} 
-                        alt={single.title} 
-                        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: '3px' }} 
-                        onError={(e) => { e.currentTarget.src = `https://picsum.photos/seed/${single.id}/400/400`; }}
-                      />
-                      <div style={{
-                        position: 'absolute',
-                        bottom: '6px',
-                        right: '6px',
-                        display: 'inline-flex',
-                        flexDirection: 'column',
-                        alignItems: 'stretch',
-                        gap: '4px',
-                        zIndex: 2
-                      }}>
-                        {checkReleaseExplicit(single) && (
-                          <span
-                            aria-label="Explicit Lyrics Advisory"
-                            style={{
-                              fontSize: '9px',
-                              fontWeight: 'bold',
-                              background: '#000000',
-                              color: '#ffffff',
-                              border: '1px solid rgba(255, 255, 255, 0.75)',
-                              padding: '2px 6px',
-                              borderRadius: '3px',
-                              textTransform: 'uppercase',
-                              letterSpacing: '0.4px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              width: '100%',
-                              boxSizing: 'border-box',
-                              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.85)'
-                            }}
-                          >
-                            explicit
+                      <div style={{ width: '96px', height: '96px', borderRadius: '6px', margin: '0 auto 12px', overflow: 'hidden', background: '#0e1424', border: artist.creator_type === 'dj' ? '1.5px solid #a855f7' : '1px solid rgba(255,255,255,0.1)', position: 'relative' }}>
+                        <img
+                          src={artist.avatar}
+                          alt={artist.name}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          onError={(e) => { e.currentTarget.src = `https://picsum.photos/seed/${artist.id}/400/400`; }}
+                        />
+                        {artist.creator_type === 'dj' && (
+                          <span style={{ position: 'absolute', bottom: '4px', left: '4px', right: '4px', background: 'rgba(124,58,237,0.92)', color: '#fff', fontSize: '8px', fontWeight: 900, padding: '2px 4px', borderRadius: '2px', textTransform: 'uppercase' }}>
+                            🎧 DJ
                           </span>
                         )}
-                        <div style={{ background: 'rgba(16, 185, 129, 0.85)', borderRadius: '3px', padding: '2px 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', boxSizing: 'border-box' }}>
-                          <span style={{ fontSize: '9px', color: '#fff', fontWeight: 'bold' }}>Single</span>
+                      </div>
+                      <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{artist.name}</h3>
+                      <span style={{ fontSize: '11px', color: artist.creator_type === 'dj' ? '#c084fc' : 'var(--cyan)', display: 'block', marginBottom: '4px' }}>{artist.genre}</span>
+                      <span style={{ fontSize: '11px', color: 'var(--mu)', marginBottom: '12px', display: 'block' }}>{artist.listeners}</span>
+                      <button
+                        type="button"
+                        data-testid={`listen-creator-epk-btn-${artist.subdomain}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/epk/${artist.subdomain}?persona=${artist.creator_type || 'artist'}`);
+                        }}
+                        style={{
+                          marginTop: 'auto',
+                          width: '100%',
+                          padding: '8px 10px',
+                          borderRadius: '4px',
+                          border: artist.creator_type === 'dj' ? '1px solid rgba(168,85,247,0.5)' : '1px solid rgba(0,242,254,0.35)',
+                          background: artist.creator_type === 'dj' ? 'rgba(168,85,247,0.15)' : 'rgba(0,242,254,0.1)',
+                          color: artist.creator_type === 'dj' ? '#c084fc' : '#00f2fe',
+                          fontSize: '12px',
+                          fontWeight: 800,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        {artist.creator_type === 'dj' ? '🌐 DJ EPK & Book' : '🌐 Open EPK'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {discoveryTab === 'singles' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
+                  {popularSingles.slice(0, 8).map((single) => (
+                    <div
+                      key={single.id}
+                      className="landing-feature-card"
+                      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', padding: '16px', borderRadius: '6px', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}
+                      onClick={() => handlePlaySong(single)}
+                    >
+                      <div style={{ width: '100%', paddingBottom: '100%', borderRadius: '4px', position: 'relative', marginBottom: '12px', overflow: 'hidden', background: '#0e1424' }}>
+                        <img
+                          src={single.cover}
+                          alt={single.title}
+                          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                          onError={(e) => { e.currentTarget.src = `https://picsum.photos/seed/${single.id}/400/400`; }}
+                        />
+                        <div style={{ position: 'absolute', bottom: '6px', right: '6px', display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch', gap: '4px', zIndex: 2 }}>
+                          {checkReleaseExplicit(single) && (
+                            <span aria-label="Explicit Lyrics Advisory" style={{ fontSize: '9px', fontWeight: 'bold', background: '#000', color: '#fff', border: '1px solid rgba(255,255,255,0.75)', padding: '2px 6px', borderRadius: '3px', textTransform: 'uppercase' }}>
+                              explicit
+                            </span>
+                          )}
+                          <div style={{ background: 'rgba(16, 185, 129, 0.85)', borderRadius: '3px', padding: '2px 6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <span style={{ fontSize: '9px', color: '#fff', fontWeight: 'bold' }}>Single</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{single.title}</h3>
-                    <p data-no-i18n="true" style={{ fontSize: '12px', color: 'var(--mu)', margin: '0 0 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{single.artist}</p>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginTop: '6px' }}>
-                      <span style={{ fontSize: '11px', color: 'var(--cyan)', fontWeight: 700 }}>{single.dls}</span>
-                      <div className="ts-card-cta-row" style={{ display: 'flex', gap: '5px' }}>
+                      <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{single.title}</h3>
+                      <p data-no-i18n="true" style={{ fontSize: '12px', color: 'var(--mu)', margin: '0 0 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{single.artist}</p>
+                      <div style={{ fontSize: '11px', color: 'var(--cyan)', fontWeight: 700, marginBottom: '10px' }}>{single.dls}</div>
+                      <div style={{ marginTop: 'auto', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); handlePlaySong(single); }}
-                          style={{ background: '#00f2fe', color: '#050914', border: 'none', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}
+                          style={{ flex: '1 1 80px', background: '#00f2fe', color: '#050914', border: 'none', borderRadius: '4px', padding: '7px 10px', fontSize: '11.5px', fontWeight: 900, cursor: 'pointer' }}
                         >
                           ▶ Play
                         </button>
@@ -2255,86 +2257,51 @@ export default function NativeAppLandingView({
                               window.dispatchEvent(new CustomEvent('tunestreamQuickDownload', { detail: { track: single } }));
                             }
                           }}
-                          style={{ background: 'rgba(255,255,255,0.08)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                          style={{ flex: '1 1 80px', background: 'rgba(255,255,255,0.08)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '4px', padding: '7px 10px', fontSize: '11.5px', fontWeight: 800, cursor: 'pointer' }}
                         >
                           {sessionUser ? 'Buy' : 'Sign Up'}
                         </button>
                       </div>
                     </div>
-                  </div>
-                )}
-              />
-            </section>
+                  ))}
+                </div>
+              )}
 
-            {/* Popular Albums Section */}
-            <section>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>Authoritative Albums &amp; EPs ({popularAlbums.length})</h2>
-                <Link to="?view=explore&filter=albums" onClick={() => setExploreFilter('albums')} style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all albums &rarr;</Link>
-              </div>
-              <HorizontalSlider 
-                items={popularAlbums}
-                renderItem={(album) => (
-                  <div 
-                    className="landing-feature-card" 
-                    style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', padding: '16px', borderRadius: '3px', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box' }} 
-                    onClick={() => handlePlayAlbum(album)}
-                  >
-                    <div style={{ width: '100%', paddingBottom: '100%', borderRadius: '3px', position: 'relative', marginBottom: '12px', overflow: 'hidden', background: '#0e1424' }}>
-                      <img 
-                        src={album.cover} 
-                        alt={album.title} 
-                        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: '3px' }} 
-                        onError={(e) => { e.currentTarget.src = `https://picsum.photos/seed/${album.id}/400/400`; }}
-                      />
-                      <div style={{
-                        position: 'absolute',
-                        bottom: '6px',
-                        right: '6px',
-                        display: 'inline-flex',
-                        flexDirection: 'column',
-                        alignItems: 'stretch',
-                        gap: '4px',
-                        zIndex: 2
-                      }}>
-                        {checkReleaseExplicit(album) && (
-                          <span
-                            aria-label="Explicit Lyrics Advisory"
-                            style={{
-                              fontSize: '9px',
-                              fontWeight: 'bold',
-                              background: '#000000',
-                              color: '#ffffff',
-                              border: '1px solid rgba(255, 255, 255, 0.75)',
-                              padding: '2px 6px',
-                              borderRadius: '3px',
-                              textTransform: 'uppercase',
-                              letterSpacing: '0.4px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              width: '100%',
-                              boxSizing: 'border-box',
-                              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.85)'
-                            }}
-                          >
-                            explicit
-                          </span>
-                        )}
-                        <div style={{ background: 'rgba(168, 85, 247, 0.85)', borderRadius: '3px', padding: '2px 6px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', boxSizing: 'border-box' }}>
-                          <span style={{ fontSize: '9px', color: '#fff', fontWeight: 'bold' }}>{album.type || 'Album'}</span>
+              {discoveryTab === 'albums' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
+                  {popularAlbums.slice(0, 8).map((album) => (
+                    <div
+                      key={album.id}
+                      className="landing-feature-card"
+                      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', padding: '16px', borderRadius: '6px', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}
+                      onClick={() => handlePlayAlbum(album)}
+                    >
+                      <div style={{ width: '100%', paddingBottom: '100%', borderRadius: '4px', position: 'relative', marginBottom: '12px', overflow: 'hidden', background: '#0e1424' }}>
+                        <img
+                          src={album.cover}
+                          alt={album.title}
+                          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                          onError={(e) => { e.currentTarget.src = `https://picsum.photos/seed/${album.id}/400/400`; }}
+                        />
+                        <div style={{ position: 'absolute', bottom: '6px', right: '6px', display: 'inline-flex', flexDirection: 'column', alignItems: 'stretch', gap: '4px', zIndex: 2 }}>
+                          {checkReleaseExplicit(album) && (
+                            <span aria-label="Explicit Lyrics Advisory" style={{ fontSize: '9px', fontWeight: 'bold', background: '#000', color: '#fff', border: '1px solid rgba(255,255,255,0.75)', padding: '2px 6px', borderRadius: '3px', textTransform: 'uppercase' }}>
+                              explicit
+                            </span>
+                          )}
+                          <div style={{ background: 'rgba(168, 85, 247, 0.85)', borderRadius: '3px', padding: '2px 6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <span style={{ fontSize: '9px', color: '#fff', fontWeight: 'bold' }}>{album.type || 'Album'}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{album.title}</h3>
-                    <p data-no-i18n="true" style={{ fontSize: '12px', color: 'var(--mu)', margin: '0 0 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{album.artist} · {album.year}</p>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginTop: '6px' }}>
-                      <span style={{ fontSize: '11px', color: 'var(--mu)' }}>{album.tracksCount} tracks</span>
-                      <div className="ts-card-cta-row" style={{ display: 'flex', gap: '5px' }}>
+                      <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{album.title}</h3>
+                      <p data-no-i18n="true" style={{ fontSize: '12px', color: 'var(--mu)', margin: '0 0 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{album.artist} · {album.year}</p>
+                      <div style={{ fontSize: '11px', color: 'var(--mu)', marginBottom: '10px' }}>{album.tracksCount} tracks</div>
+                      <div style={{ marginTop: 'auto', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); handlePlayAlbum(album); }}
-                          style={{ background: '#00f2fe', color: '#050914', border: 'none', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}
+                          style={{ flex: '1 1 72px', background: '#00f2fe', color: '#050914', border: 'none', borderRadius: '4px', padding: '7px 8px', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}
                         >
                           ▶ Listen
                         </button>
@@ -2345,79 +2312,49 @@ export default function NativeAppLandingView({
                             navigate(`/discography/${encodeURIComponent(album.id || album.title)}`);
                           }}
                           data-testid={`album-discography-btn-${album.id}`}
-                          style={{ background: 'rgba(34, 211, 238, 0.14)', color: '#22d3ee', border: '1px solid rgba(34, 211, 238, 0.4)', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                          style={{ flex: '1 1 90px', background: 'rgba(34, 211, 238, 0.14)', color: '#22d3ee', border: '1px solid rgba(34, 211, 238, 0.4)', borderRadius: '4px', padding: '7px 8px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
                         >
                           Discography
                         </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (!sessionUser) {
-                              navigate('/register');
-                            } else {
-                              handlePlayAlbum(album);
-                            }
-                          }}
-                          style={{ background: 'rgba(168, 85, 247, 0.22)', color: '#e9d5ff', border: '1px solid rgba(168, 85, 247, 0.5)', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
-                        >
-                          {sessionUser ? 'Unlock' : 'Sign Up'}
-                        </button>
                       </div>
                     </div>
-                  </div>
-                )}
-              />
-            </section>
+                  ))}
+                </div>
+              )}
 
-            {/* DJ Mixes & Sets Carousel */}
-            <section data-testid="homepage-dj-mixes-carousel">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ color: '#fff', fontSize: '22px', fontWeight: '800', margin: 0 }}>🎧 DJ Mixes &amp; Sets ({homepageDjMixes.length})</h2>
-                <Link to="?view=explore&filter=dj-mixes" onClick={() => setExploreFilter('dj-mixes')} style={{ color: 'var(--cyan)', fontSize: '12px', fontWeight: 'bold' }}>See all DJ mixes &rarr;</Link>
-              </div>
-              <HorizontalSlider
-                items={homepageDjMixes}
-                renderItem={(mix) => (
-                  <div
-                    className="landing-feature-card"
-                    style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(34,211,238,0.16)', padding: '16px', borderRadius: '3px', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box' }}
-                    onClick={() => handlePlaySong(mix)}
-                  >
-                    <div style={{ width: '100%', paddingBottom: '100%', borderRadius: '3px', position: 'relative', marginBottom: '12px', overflow: 'hidden', background: '#0e1424' }}>
-                      <img
-                        src={mix.cover}
-                        alt={mix.title}
-                        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: '3px' }}
-                        onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80'; }}
-                      />
-                      <div style={{
-                        position: 'absolute',
-                        bottom: '6px',
-                        right: '6px',
-                        display: 'inline-flex',
-                        flexDirection: 'column',
-                        alignItems: 'flex-end',
-                        gap: '4px',
-                        zIndex: 2
-                      }}>
-                        <div style={{ background: 'rgba(0,0,0,0.78)', borderRadius: '3px', padding: '2px 6px', fontSize: '9px', color: '#22d3ee', fontWeight: 800 }}>
-                          {mix.bpm} BPM · {mix.duration}
-                        </div>
-                        <div style={{ background: mix.sale_locked ? 'rgba(34,211,238,0.9)' : 'rgba(16,185,129,0.9)', borderRadius: '3px', padding: '2px 6px', fontSize: '9px', color: '#050914', fontWeight: 900 }}>
-                          {mix.sale_locked ? 'Free Stream' : 'Cleared Mix'}
+              {discoveryTab === 'dj-mixes' && (
+                <div data-testid="homepage-dj-mixes-carousel" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
+                  {homepageDjMixes.slice(0, 8).map((mix) => (
+                    <div
+                      key={mix.id || mix.title}
+                      className="landing-feature-card"
+                      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(34,211,238,0.16)', padding: '16px', borderRadius: '6px', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}
+                      onClick={() => handlePlaySong(mix)}
+                    >
+                      <div style={{ width: '100%', paddingBottom: '100%', borderRadius: '4px', position: 'relative', marginBottom: '12px', overflow: 'hidden', background: '#0e1424' }}>
+                        <img
+                          src={mix.cover}
+                          alt={mix.title}
+                          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                          onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80'; }}
+                        />
+                        <div style={{ position: 'absolute', bottom: '6px', right: '6px', display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', zIndex: 2 }}>
+                          <div style={{ background: 'rgba(0,0,0,0.78)', borderRadius: '3px', padding: '2px 6px', fontSize: '9px', color: '#22d3ee', fontWeight: 800 }}>
+                            {mix.bpm} BPM · {mix.duration}
+                          </div>
+                          <div style={{ background: mix.sale_locked ? 'rgba(34,211,238,0.9)' : 'rgba(16,185,129,0.9)', borderRadius: '3px', padding: '2px 6px', fontSize: '9px', color: '#050914', fontWeight: 900 }}>
+                            {mix.sale_locked ? 'Free Stream' : 'Cleared Mix'}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.title}</h3>
-                    <p data-no-i18n="true" style={{ fontSize: '12px', color: 'var(--mu)', margin: '0 0 8px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.artist} · {mix.genre}</p>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginTop: '6px' }}>
-                      <span style={{ fontSize: '11px', color: 'var(--cyan)', fontWeight: 700 }}>{mix.streams}</span>
-                      <div className="ts-card-cta-row" style={{ display: 'flex', gap: '5px' }}>
+                      <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.title}</h3>
+                      <p data-no-i18n="true" style={{ fontSize: '12px', color: 'var(--mu)', margin: '0 0 6px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mix.artist} · {mix.genre}</p>
+                      <div style={{ fontSize: '11px', color: 'var(--cyan)', fontWeight: 700, marginBottom: '10px' }}>{mix.streams}</div>
+                      <div style={{ marginTop: 'auto', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); handlePlaySong(mix); }}
-                          style={{ background: '#00f2fe', color: '#050914', border: 'none', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}
+                          style={{ flex: '1 1 70px', background: '#00f2fe', color: '#050914', border: 'none', borderRadius: '4px', padding: '7px 8px', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}
                         >
                           ▶ Play
                         </button>
@@ -2430,31 +2367,15 @@ export default function NativeAppLandingView({
                             });
                           }}
                           data-testid={`dj-mix-discography-btn-${mix.id || mix.title}`}
-                          style={{ background: 'rgba(34, 211, 238, 0.14)', color: '#22d3ee', border: '1px solid rgba(34, 211, 238, 0.4)', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                          style={{ flex: '1 1 85px', background: 'rgba(34, 211, 238, 0.14)', color: '#22d3ee', border: '1px solid rgba(34, 211, 238, 0.4)', borderRadius: '4px', padding: '7px 8px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
                         >
                           Discography
                         </button>
-                        {!mix.sale_locked && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (!sessionUser) {
-                                navigate('/register');
-                              } else {
-                                window.dispatchEvent(new CustomEvent('tunestreamQuickDownload', { detail: { track: mix } }));
-                              }
-                            }}
-                            style={{ background: 'rgba(255,255,255,0.08)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '3px', padding: '4px 8px', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
-                          >
-                            {sessionUser ? 'Buy' : 'Sign Up'}
-                          </button>
-                        )}
                       </div>
                     </div>
-                  </div>
-                )}
-              />
+                  ))}
+                </div>
+              )}
             </section>
 
             {/* Localized Regional Pain Points & Direct Engagement Section */}
