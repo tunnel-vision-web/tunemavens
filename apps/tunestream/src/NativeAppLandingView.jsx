@@ -1544,6 +1544,15 @@ export default function NativeAppLandingView({
             {topUpPacks.map((p) => (
               <div
                 key={p.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => handlePackSelect(p)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handlePackSelect(p);
+                  }
+                }}
                 style={{
                   background: '#090d1f',
                   border: p.border,
@@ -1553,7 +1562,8 @@ export default function NativeAppLandingView({
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  position: 'relative'
+                  position: 'relative',
+                  cursor: 'pointer'
                 }}
               >
                 <div>
@@ -2903,9 +2913,24 @@ export default function NativeAppLandingView({
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px' }}>
-                {HOMEPAGE_COPY.creditsExplainer.packages.map((pkg) => (
+                {HOMEPAGE_COPY.creditsExplainer.packages.map((pkg) => {
+                  const openPackModal = () => {
+                    window.dispatchEvent(new CustomEvent('tunestreamOpenReload', {
+                      detail: { suggestedPkg: pkg.id, packName: pkg.name, credits: pkg.credits }
+                    }));
+                  };
+                  return (
                   <div
                     key={pkg.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={openPackModal}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openPackModal();
+                      }
+                    }}
                     style={{
                       background: pkg.popular ? 'rgba(34, 211, 238, 0.08)' : '#060a17',
                       border: pkg.popular ? '1px solid rgba(34, 211, 238, 0.6)' : '1px solid rgba(255,255,255,0.08)',
@@ -2914,6 +2939,7 @@ export default function NativeAppLandingView({
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
+                      cursor: 'pointer',
                     }}
                   >
                     <div>
@@ -2933,28 +2959,30 @@ export default function NativeAppLandingView({
                       </div>
                       <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8' }}>{pkg.note}</p>
                     </div>
-                    {sessionUser && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenCreditReload && onOpenCreditReload(pkg.id)}
-                        style={{
-                          marginTop: '12px',
-                          width: '100%',
-                          padding: '8px 10px',
-                          background: 'rgba(34, 211, 238, 0.14)',
-                          border: '1px solid rgba(34, 211, 238, 0.45)',
-                          borderRadius: '4px',
-                          color: '#22d3ee',
-                          fontSize: '12px',
-                          fontWeight: 800,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        Top Up {pkg.credits} Credits
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openPackModal();
+                      }}
+                      style={{
+                        marginTop: '12px',
+                        width: '100%',
+                        padding: '8px 10px',
+                        background: 'rgba(34, 211, 238, 0.14)',
+                        border: '1px solid rgba(34, 211, 238, 0.45)',
+                        borderRadius: '4px',
+                        color: '#22d3ee',
+                        fontSize: '12px',
+                        fontWeight: 800,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Top Up {pkg.credits} Credits
+                    </button>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
 
@@ -4457,10 +4485,14 @@ export default function NativeAppLandingView({
     };
 
     const renderPremiumPlan = () => {
-    const handleQuickTopUp = (packName, credits, usdPrice) => {
+    const handleQuickTopUp = (packName, credits, usdPrice, suggestedPkg = null) => {
+      if (usdPrice === 0) {
+        navigate('/register');
+        return;
+      }
       if (typeof window !== 'undefined' && window.dispatchEvent) {
         window.dispatchEvent(new CustomEvent('tunestreamOpenReload', {
-          detail: { packName, credits, usdPrice }
+          detail: { packName, credits, usdPrice, suggestedPkg }
         }));
       } else {
         navigate('/register');
@@ -4674,6 +4706,15 @@ export default function NativeAppLandingView({
           {CREDIT_PACKS.map((pack, idx) => (
             <div 
               key={idx}
+              role="button"
+              tabIndex={0}
+              onClick={() => handleQuickTopUp(pack.name, pack.credits, pack.priceUsd, pack.suggestedPkg)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleQuickTopUp(pack.name, pack.credits, pack.priceUsd, pack.suggestedPkg);
+                }
+              }}
               style={{
                 background: pack.popular ? 'rgba(0, 240, 255, 0.05)' : 'rgba(15, 23, 42, 0.65)',
                 border: pack.popular ? '2px solid #00f0ff' : '1px solid rgba(255,255,255,0.1)',
@@ -4682,7 +4723,8 @@ export default function NativeAppLandingView({
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                position: 'relative'
+                position: 'relative',
+                cursor: 'pointer'
               }}
             >
               {pack.popular && (
@@ -4735,7 +4777,10 @@ export default function NativeAppLandingView({
               </div>
 
               <button
-                onClick={() => handleQuickTopUp(pack.name, pack.credits, pack.priceUsd)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleQuickTopUp(pack.name, pack.credits, pack.priceUsd, pack.suggestedPkg);
+                }}
                 style={{
                   width: '100%',
                   padding: '12px',

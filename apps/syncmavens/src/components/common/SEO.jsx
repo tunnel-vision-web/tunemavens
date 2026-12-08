@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 export default function SEO({ title, description, schema }) {
   useEffect(() => {
     if (title) {
-      document.title = `${title} | TuneMavens`;
+      document.title = `${title} | SyncMavens`;
     }
     
     let metaDesc = document.querySelector('meta[name="description"]');
@@ -12,7 +12,7 @@ export default function SEO({ title, description, schema }) {
       metaDesc.name = 'description';
       document.head.appendChild(metaDesc);
     }
-    metaDesc.content = description || 'TuneMavens - The unified music-business ecosystem.';
+    metaDesc.content = description || 'SyncMavens — Post a music brief for film, ads, or games, or submit your tracks directly to music supervisors.';
     
     let ldJsonScript = document.getElementById('json-ld-schema');
     if (ldJsonScript) {

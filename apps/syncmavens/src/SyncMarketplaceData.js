@@ -654,124 +654,23 @@ export const SYNC_CATALOG_TRACKS = [
   }
 ];
 
-export const SYNC_ACTIVE_BRIEFS = [
-  {
-    id: 'brief_net_01',
-    title: 'Untitled Cyberpunk Nairobi Thriller',
-    client: 'Netflix International Original Series',
-    production_house: 'Film Studios Africa / Netflix UK',
-    budget_fee: 18000,
-    currency: 'USD',
-    required_genres: ['Synthwave', 'Afrofuturism', 'Dark Techno'],
-    required_moods: ['action', 'dark', 'energetic'],
-    target_bpm: 120,
-    duration_needed: 'Full Track & 60s Trailer Stems',
-    deadline_date: 'In 3 days',
-    deadline_iso: '2026-10-19T23:59:59Z',
-    status: 'ACTIVE',
-    urgency: 'high',
-    synopsis: 'High-octane car chase through futuristic neon Nairobi city streets at night. Looking for heavy, driving basslines, aggressive analog synths, and subtle African percussive rhythms.',
-    reference_tracks: 'Kavinsky, Gesaffelstein, Ndufo Cyberwave',
-    pitches_count: 24,
-    creator_split_promise: '90% Gross ($16,200 via TuneLedger Cascade)'
-  },
-  {
-    id: 'brief_auto_02',
-    title: 'Summer 4x4 Safari Global Ad',
-    client: 'Land Rover / Ogilvy Kenya',
-    production_house: 'Ogilvy East Africa & EMEA',
-    budget_fee: 45000,
-    currency: 'USD',
-    required_genres: ['Afrobeats', 'Indie Pop', 'Organic Groove'],
-    required_moods: ['uplifting', 'happy', 'sunset'],
-    target_bpm: 108,
-    duration_needed: '30s TV Cut, 60s Cinema Cut + Instrumental',
-    deadline_date: 'In 5 days',
-    deadline_iso: '2026-10-21T23:59:59Z',
-    status: 'ACTIVE',
-    urgency: 'medium',
-    synopsis: 'Aspirational luxury automotive TV commercial celebrating freedom, open savannas, and warm sunsets across East Africa. Needs bright acoustic guitars, infectious rhythmic bounce, and an undeniable feel-good hook.',
-    reference_tracks: 'Burna Boy, Vance Joy, Aisha Okoro',
-    pitches_count: 38,
-    creator_split_promise: '90% Gross ($40,500 via TuneLedger Cascade)'
-  },
-  {
-    id: 'brief_ea_03',
-    title: 'EA Sports FC 2027 In-Game Arena Track',
-    client: 'EA Sports Trax',
-    production_house: 'Electronic Arts Vancouver',
-    budget_fee: 25000,
-    currency: 'USD',
-    required_genres: ['Trap', 'Amapiano', 'Afro Percussion'],
-    required_moods: ['energetic', 'action', 'epic'],
-    target_bpm: 134,
-    duration_needed: 'Full In-Game Loop & Stems',
-    deadline_date: '24 hours left',
-    deadline_iso: '2026-10-17T18:00:00Z',
-    status: 'ACTIVE',
-    urgency: 'critical',
-    synopsis: 'Main arena menu track and Volta street football sequence. Seeking aggressive bounce, heavy sub bass, chanting crowd energy, and high BPM percussion.',
-    reference_tracks: 'Uncle Waffles, Asake, Travis Scott',
-    pitches_count: 52,
-    creator_split_promise: '90% Gross ($22,500 via TuneLedger Cascade)'
-  },
-  {
-    id: 'brief_doc_04',
-    title: 'Rift Valley Chronicles Wildlife Doc',
-    client: 'BBC Natural History Unit / National Geographic',
-    production_house: 'Silverback Films Bristol',
-    budget_fee: 12500,
-    currency: 'USD',
-    required_genres: ['Cinematic Orchestral', 'Neo-Classical', 'Ambient'],
-    required_moods: ['cinematic', 'epic', 'melancholy'],
-    target_bpm: 80,
-    duration_needed: 'Main Theme & 3 Tension Cues',
-    deadline_date: 'In 8 days',
-    deadline_iso: '2026-10-24T23:59:59Z',
-    status: 'ACTIVE',
-    urgency: 'low',
-    synopsis: 'Sweeping 4K aerial shots of the Great Migration and Great Rift Valley lakes. Needs rich orchestral strings, subtle traditional flutes or harp, and deep emotional resonance.',
-    reference_tracks: 'Hans Zimmer, Max Richter, Savannah Symphony',
-    pitches_count: 16,
-    creator_split_promise: '90% Gross ($11,250 via TuneLedger Cascade)'
-  },
-  {
-    id: 'brief_tech_05',
-    title: 'Safaricom M-Pesa Next-Gen Campaign',
-    client: 'Safaricom Kenya PLC / Dentsu',
-    production_house: 'Dentsu Creative Nairobi',
-    budget_fee: 10000,
-    currency: 'USD',
-    required_genres: ['Indie Pop', 'Lo-Fi Chill', 'Afrobeats'],
-    required_moods: ['happy', 'chill', 'uplifting'],
-    target_bpm: 96,
-    duration_needed: '15s & 30s Digital Video Ads',
-    deadline_date: 'In 4 days',
-    deadline_iso: '2026-10-20T12:00:00Z',
-    status: 'ACTIVE',
-    urgency: 'medium',
-    synopsis: 'Everyday entrepreneurs, street vendors, and young creatives transacting effortlessly on their phones. Music should feel modern, crisp, relatable, and optimistic.',
-    reference_tracks: 'Maya Wendo, Coastal Collective',
-    pitches_count: 29,
-    creator_split_promise: '90% Gross ($9,000 via TuneLedger Cascade)'
-  }
-];
+export const SYNC_ACTIVE_BRIEFS = [];
 
 export const SYNC_RATE_TIERS = [
   { id: 'indie_film', label: 'Indie Film & Festival Feature', basePrice: 350, rights: 'Festival & Limited Theatrical, 2 Years' },
-  { id: 'tv_series', label: 'Streaming / TV Series Episode (Netflix, HBO, Showmax)', basePrice: 1100, rights: 'Worldwide Streaming & Broadcast, Perpetuity' },
+  { id: 'tv_series', label: 'Streaming / TV Series Episode', basePrice: 1100, rights: 'Worldwide Streaming & Broadcast, Perpetuity' },
   { id: 'commercial', label: 'Commercial / Brand Flight (TV & Digital)', basePrice: 2200, rights: 'All Media TV, Web & Social, 1 Year' },
   { id: 'game_loop', label: 'Video Game / Interactive Media', basePrice: 900, rights: 'Global In-Game Integration & DLC, Perpetuity' },
   { id: 'broadcast_worldwide', label: 'Worldwide Major Studio / Global Campaign', basePrice: 4500, rights: 'All Media, Worldwide, In Perpetuity (Master + Sync)' }
 ];
 
-export const FALLBACK_VINYL_COVER = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500"><rect width="500" height="500" fill="%230b0f1e"/><circle cx="250" cy="250" r="180" fill="%23090e1f" stroke="%2322d3ee" stroke-width="2" stroke-opacity="0.3"/><circle cx="250" cy="250" r="140" fill="none" stroke="%2322d3ee" stroke-width="1" stroke-opacity="0.15"/><circle cx="250" cy="250" r="100" fill="none" stroke="%2322d3ee" stroke-width="1" stroke-opacity="0.15"/><circle cx="250" cy="250" r="70" fill="%2304060d" stroke="%2322d3ee" stroke-width="3"/><circle cx="250" cy="250" r="16" fill="%2322d3ee"/><text x="250" y="380" font-family="system-ui,sans-serif" font-weight="800" font-size="22" fill="%23ffffff" text-anchor="middle">TuneMavens Sync</text><text x="250" y="415" font-family="system-ui,sans-serif" font-weight="600" font-size="14" fill="%2300f2fe" text-anchor="middle">Pre-Cleared One-Stop</text></svg>`;
+export const FALLBACK_VINYL_COVER = `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500"><rect width="500" height="500" fill="%230b0f1e"/><circle cx="250" cy="250" r="180" fill="%23090e1f" stroke="%2322d3ee" stroke-width="2" stroke-opacity="0.3"/><circle cx="250" cy="250" r="140" fill="none" stroke="%2322d3ee" stroke-width="1" stroke-opacity="0.15"/><circle cx="250" cy="250" r="100" fill="none" stroke="%2322d3ee" stroke-width="1" stroke-opacity="0.15"/><circle cx="250" cy="250" r="70" fill="%2304060d" stroke="%2322d3ee" stroke-width="3"/><circle cx="250" cy="250" r="16" fill="%2322d3ee"/><text x="250" y="380" font-family="system-ui,sans-serif" font-weight="800" font-size="22" fill="%23ffffff" text-anchor="middle">SyncMavens</text><text x="250" y="415" font-family="system-ui,sans-serif" font-weight="600" font-size="14" fill="%2300f2fe" text-anchor="middle">Rights Ready</text></svg>`;
 
 export const getTrackCover = (track) => {
   if (track?.cover && typeof track.cover === 'string' && track.cover.trim().length > 5) return track.cover;
   if (track?.coverArt && typeof track.coverArt === 'string' && track.coverArt.trim().length > 5) return track.coverArt;
-  const title = encodeURIComponent((track?.title || 'TuneMavens Sync').slice(0, 30));
-  const genre = encodeURIComponent((track?.genre || track?.artist || 'Pre-Cleared One-Stop').slice(0, 30));
+  const title = encodeURIComponent((track?.title || 'SyncMavens').slice(0, 30));
+  const genre = encodeURIComponent((track?.genre || track?.artist || 'Rights Ready').slice(0, 30));
   return `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500"><rect width="500" height="500" fill="%230b0f1e"/><circle cx="250" cy="250" r="180" fill="%23090e1f" stroke="%2322d3ee" stroke-width="2" stroke-opacity="0.3"/><circle cx="250" cy="250" r="140" fill="none" stroke="%2322d3ee" stroke-width="1" stroke-opacity="0.15"/><circle cx="250" cy="250" r="100" fill="none" stroke="%2322d3ee" stroke-width="1" stroke-opacity="0.15"/><circle cx="250" cy="250" r="70" fill="%2304060d" stroke="%2322d3ee" stroke-width="3"/><circle cx="250" cy="250" r="16" fill="%2322d3ee"/><text x="250" y="380" font-family="system-ui,sans-serif" font-weight="800" font-size="22" fill="%23ffffff" text-anchor="middle">${title}</text><text x="250" y="415" font-family="system-ui,sans-serif" font-weight="600" font-size="14" fill="%2300f2fe" text-anchor="middle">${genre}</text></svg>`;
 };
 

@@ -30,6 +30,8 @@ import headerPricing from './assets/images/header_pricing.png';
 import headerPricingWestern from './assets/images/header_pricing_western.png';
 import interstellarHeader from './assets/images/interstellar_header.png';
 import SyncMarketplacePanel from './SyncMarketplacePanel.jsx';
+import SyncBriefCreationWizard from './SyncBriefCreationWizard.jsx';
+import SyncBriefPitchWizard from './SyncBriefPitchWizard.jsx';
 import FeaturedEventRow from './components/FeaturedEventRow.jsx';
 import CreditReloadModal from './components/common/CreditReloadModal.jsx';
 import AppHelpAiControls, { GetHelpAskAiButtons } from './components/common/AppHelpAiControls.jsx';
@@ -74,57 +76,38 @@ const EXTENSIVE_GENRES = [
 const SLIDES = [
   { 
     dot: '#00f2fe', 
-    badge: 'AI-Assisted Sync Matching',
-    hLine1: 'Pitch directly to',
-    hLine2: 'Netflix & HBO',
+    badge: 'For Music Supervisors',
+    hLine1: 'Need music for a film, ad or game?',
+    hLine2: 'Post a brief.',
     hLine2Color: '#00f2fe',
-    s: 'SyncMavens indexes your audio metadata, making your tracks immediately searchable by music supervisors looking for films, television, and sports placements.',
-    b1: 'Access Sync Dashboard',
-    b1action: '/dashboard',
-    b2: 'Simulate AI Match',
-    b2action: '/analyzer'
-  },
-  { 
-    dot: '#8b5cf6', 
-    badge: 'No Ownership Lockups',
-    hLine1: 'Keep 100% of',
-    hLine2: 'Your Publishing IP',
-    hLine2Color: '#8b5cf6',
-    s: 'Unlike legacy publishers who demand catalog advances and purchase rights, we do not offer advances. You retain full control of your masters and mechanical copyrights.',
-    b1: 'Calculate Splits',
-    b1action: '/calculator',
-    b2: 'View Placements',
+    s: 'Get tracks you can license in days, with the rights already sorted. Free to post. You pay only when you approve a track.',
+    b1: 'Post a brief',
+    b1action: '/post-brief',
+    b2: 'See open briefs',
     b2action: '/opportunities'
   },
   { 
-    dot: '#10b981', 
-    badge: 'Compensation Led Waterfall',
-    hLine1: 'Pure placement splits.',
-    hLine2: '52.5% Gross to Creator.',
-    hLine2Color: '#10b981',
-    s: 'Our agency partners take 30% off the top, and we charge a 25% admin fee from the remainder. The final 52.5% cascades instantly to writers and producers.',
-    b1: 'Calculate Splits',
-    b1action: '/calculator',
-    b2: 'Success Stories',
-    b2action: '/success'
+    dot: '#8b5cf6', 
+    badge: 'For Artists',
+    hLine1: 'Make music?',
+    hLine2: 'Get it in front of supervisors.',
+    hLine2Color: '#8b5cf6',
+    s: 'Browse open music requests, submit your track in minutes, and keep 90% on standard briefs (or 52.5% on guaranteed placement deals).',
+    b1: 'See open briefs',
+    b1action: '/opportunities',
+    b2: 'How it works',
+    b2action: '/how-it-works'
   }
 ];
 
-const SAMPLE_BRIEFS = [
-  { id: 1, project: "Untitled Cyberpunk Drama", client: "Netflix Series", budget: "$15,000", duration: "Full Sync", status: "Active", genre: "Synthwave / Dark Techno", mood: "Action / Retro", deadline: "3 days left", description: "Looking for dark, driving synthwave with heavy baseline and retro cyberpunk aesthetic. Perfect for a car chase scene." },
-  { id: 2, project: "Summer Adventure Campaign", client: "Automotive TV Commercial", budget: "$45,000", duration: "30s Edit", status: "Active", genre: "Indie Pop / Uplifting", mood: "Uplifting / Happy", deadline: "5 days left", description: "Uplifting, high-energy indie pop with acoustic guitar or bright synths. Needs to convey freedom, open roads, and summer vibes." },
-  { id: 3, project: "Ethereal Indie Film", client: "A24 Feature", budget: "$8,500", duration: "End Credits", status: "Closed", genre: "Neo-Classical / Dream Pop", mood: "Melancholy / Spacial", deadline: "Closed", description: "Melancholic, spacious tracks with piano and strings or ambient dream pop vocals. Will build slowly over 4 minutes." },
-  { id: 4, project: "Sports Energy Promo", client: "EA Sports Trax", budget: "$25,000", duration: "In-Game Loop", status: "Active", genre: "Phonk / Heavy Beats", mood: "Tension / Epic", deadline: "24 hours left", description: "Aggressive phonk, heavy trap, or hip-hop beats with high BPM. Needs a strong hook for high-action gameplay." },
-];
+const SAMPLE_BRIEFS = [];
 
 const INITIAL_CATALOG = [
   { id: 101, title: "Midnight Sun", artist: "Hologram Club", genre: "Synthwave", duration: "4:12", status: "Approved" },
   { id: 102, title: "Resonance", artist: "Aether Echo", genre: "Neo-Classical", duration: "3:28", status: "Approved" },
 ];
 
-const INITIAL_PITCHES = [
-  { id: 1, briefTitle: "Untitled Cyberpunk Drama", trackTitle: "Midnight Sun", client: "Netflix Series", status: "Under Review", date: "2026-07-09" }
-];
+const INITIAL_PITCHES = [];
 
 import LocaleWelcomeBanner from './components/common/LocaleWelcomeBanner.jsx';
 
@@ -305,7 +288,8 @@ function AppContent() {
   
   // Dashboard states
   const [briefs, setBriefs] = useState(SAMPLE_BRIEFS);
-  const [selectedBrief, setSelectedBrief] = useState(SAMPLE_BRIEFS[0]);
+  const [selectedBrief, setSelectedBrief] = useState(null);
+  const [publicPitchBrief, setPublicPitchBrief] = useState(null);
   const [pitchInput, setPitchInput] = useState('');
   const [submittedPitches, setSubmittedPitches] = useState({});
   const [myPitches, setMyPitches] = useState(INITIAL_PITCHES);
@@ -664,8 +648,7 @@ function AppContent() {
 
   const backgrounds = [
     `url(${syncPlacementHero})`,
-    `url(${creatorCatalogHero})`,
-    `url(${splitsCascadeHero})`
+    `url(${creatorCatalogHero})`
   ];
 
   const goToSlide = (index) => {
@@ -744,12 +727,12 @@ function AppContent() {
   const handleBackToTuneMavens = (e) => {
     e.preventDefault();
     const saved = sessionStorage.getItem('tunemavens_last_page');
-    window.location.href = saved ? `http://localhost:3000${saved}` : 'http://localhost:3000/';
+    window.location.href = saved ? `https://tunemavens.com${saved}` : 'https://tunemavens.com/';
   };
 
   const handlePitchSubmit = (e) => {
     e.preventDefault();
-    if (!pitchInput.trim()) return;
+    if (!selectedBrief || !pitchInput.trim()) return;
     
     setSubmittedPitches({
       ...submittedPitches,
@@ -827,6 +810,17 @@ function AppContent() {
       setTimeout(() => {
         setSimStep(3);
         setTimeout(() => {
+          if (!briefs.length) {
+            setSimReport({
+              score: 85,
+              brief: { project: "General Sync Readiness", client: "Open Catalog", budget: "Standard 90/10 or 52.5% Guaranteed" },
+              fee: "Based on brief budget",
+              rationale: `Your track "${simulatorForm.title}" has been tagged for ${simulatorForm.mood} mood and ${simulatorForm.genre}. No open briefs are posted right now — check Open Briefs as new requests arrive.`
+            });
+            setSimulating(false);
+            setSimStep(0);
+            return;
+          }
           let score = 75;
           let matchedBrief = briefs[0];
 
@@ -835,13 +829,13 @@ function AppContent() {
             matchedBrief = briefs[0];
           } else if (simulatorForm.mood === 'Uplifting' && simulatorForm.genre.includes('Pop')) {
             score = 94;
-            matchedBrief = briefs[1];
+            matchedBrief = briefs[1] || briefs[0];
           } else if (simulatorForm.mood === 'Melancholy' && simulatorForm.genre.includes('Classical')) {
             score = 91;
-            matchedBrief = briefs[2];
+            matchedBrief = briefs[2] || briefs[0];
           } else if (simulatorForm.mood === 'Tension' || simulatorForm.mood === 'Epic') {
             score = 88;
-            matchedBrief = briefs[3];
+            matchedBrief = briefs[3] || briefs[0];
           } else {
             score = 82;
             matchedBrief = briefs[Math.floor(Math.random() * briefs.length)];
@@ -2071,58 +2065,72 @@ function AppContent() {
                 {/* Briefs grid */}
                 <section className="briefs-section">
                   <h3 style={{ fontSize: '16px', marginBottom: '16px' }}>Incoming Licensing Briefs</h3>
-                  <div className="briefs-grid" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                    {briefs.map((brief) => (
-                      <div 
-                        key={brief.id} 
-                        className={`brief-card ${selectedBrief.id === brief.id ? 'active' : ''}`}
-                        onClick={() => setSelectedBrief(brief)}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '12px' }}>
-                          <span style={{ color: '#94a3b8' }}>{brief.client}</span>
-                          <span style={{ color: brief.status === 'Active' ? '#10b981' : '#ef4444', fontWeight: 'bold' }}>{brief.status}</span>
+                  {briefs.length === 0 ? (
+                    <div style={{ padding: '24px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px', color: '#94a3b8', fontSize: '13px' }}>
+                      No open briefs right now. When supervisors post a brief, it will appear here.
+                    </div>
+                  ) : (
+                    <div className="briefs-grid" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      {briefs.map((brief) => (
+                        <div 
+                          key={brief.id} 
+                          className={`brief-card ${selectedBrief?.id === brief.id ? 'active' : ''}`}
+                          onClick={() => setSelectedBrief(brief)}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '12px' }}>
+                            <span style={{ color: '#94a3b8' }}>{brief.client}</span>
+                            <span style={{ color: brief.status === 'Active' ? '#10b981' : '#ef4444', fontWeight: 'bold' }}>{brief.status}</span>
+                          </div>
+                          <h4 style={{ margin: '0 0 8px 0', fontSize: '14px' }}>{brief.project}</h4>
+                          <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 12px 0', lineHeight: '1.4' }}>{brief.description}</p>
+                          <div style={{ display: 'flex', gap: '16px', fontSize: '11px', color: '#94a3b8' }}>
+                            <span><strong>Budget:</strong> {brief.budget}</span>
+                            <span><strong>Style:</strong> {brief.genre}</span>
+                            <span><strong>Deadline:</strong> {brief.deadline}</span>
+                          </div>
                         </div>
-                        <h4 style={{ margin: '0 0 8px 0', fontSize: '14px' }}>{brief.project}</h4>
-                        <p style={{ fontSize: '12px', color: '#64748b', margin: '0 0 12px 0', lineHeight: '1.4' }}>{brief.description}</p>
-                        <div style={{ display: 'flex', gap: '16px', fontSize: '11px', color: '#94a3b8' }}>
-                          <span><strong>Budget:</strong> {brief.budget}</span>
-                          <span><strong>Style:</strong> {brief.genre}</span>
-                          <span><strong>Deadline:</strong> {brief.deadline}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </section>
 
                 {/* Pitch proposals */}
                 <aside className="pitch-panel">
-                  <h3>Submit Pitch Proposal</h3>
-                  <div style={{ margin: '16px 0', fontSize: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div><span style={{ color: '#64748b' }}>Target Brief:</span> <strong style={{ display: 'block', color: '#fff' }}>{selectedBrief.project}</strong></div>
-                    <div><span style={{ color: '#64748b' }}>Client:</span> <strong style={{ display: 'block', color: '#fff' }}>{selectedBrief.client}</strong></div>
-                    <div><span style={{ color: '#64748b' }}>Budget Limit:</span> <strong style={{ display: 'block', color: '#00f2fe' }}>{selectedBrief.budget}</strong></div>
-                  </div>
-
-                  {submittedPitches[selectedBrief.id] ? (
-                    <div style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.2)', padding: '16px', borderRadius: '3px', textAlign: 'center', color: '#10b981' }}>
-                      <RiCheckDoubleLine size={32} style={{ marginBottom: '8px' }} />
-                      <h5 style={{ margin: '0 0 4px 0' }}>Pitch Submitted!</h5>
-                      <p style={{ fontSize: '11px', color: '#94a3b8', margin: 0 }}>Pending supervisor review.</p>
-                    </div>
-                  ) : selectedBrief.status === 'Closed' ? (
-                    <div style={{ color: '#ef4444', textAlign: 'center', padding: '16px', fontSize: '12px' }}>This brief is closed.</div>
+                  <h3>Submit a Track</h3>
+                  {!selectedBrief ? (
+                    <p style={{ fontSize: '13px', color: '#94a3b8', marginTop: '12px' }}>
+                      Select an open brief to submit a track.
+                    </p>
                   ) : (
-                    <form onSubmit={handlePitchSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                      <label style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 'bold' }}>Choose Track & Pitch Rationale</label>
-                      <textarea 
-                        value={pitchInput}
-                        onChange={e => setPitchInput(e.target.value)}
-                        placeholder="e.g. Midnight Sun. Rationale: Matches the dark driving vibe requested in section 2..."
-                      />
-                      <button type="submit" className="btn-get-signed" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                        <RiSendPlaneFill /> Submit Pitch
-                      </button>
-                    </form>
+                    <>
+                      <div style={{ margin: '16px 0', fontSize: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div><span style={{ color: '#64748b' }}>Target Brief:</span> <strong style={{ display: 'block', color: '#fff' }}>{selectedBrief.project}</strong></div>
+                        <div><span style={{ color: '#64748b' }}>Client:</span> <strong style={{ display: 'block', color: '#fff' }}>{selectedBrief.client}</strong></div>
+                        <div><span style={{ color: '#64748b' }}>Budget Limit:</span> <strong style={{ display: 'block', color: '#00f2fe' }}>{selectedBrief.budget}</strong></div>
+                      </div>
+
+                      {submittedPitches[selectedBrief.id] ? (
+                        <div style={{ background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.2)', padding: '16px', borderRadius: '3px', textAlign: 'center', color: '#10b981' }}>
+                          <RiCheckDoubleLine size={32} style={{ marginBottom: '8px' }} />
+                          <h5 style={{ margin: '0 0 4px 0' }}>Sent to supervisor!</h5>
+                          <p style={{ fontSize: '11px', color: '#94a3b8', margin: 0 }}>Pending supervisor review.</p>
+                        </div>
+                      ) : selectedBrief.status === 'Closed' ? (
+                        <div style={{ color: '#ef4444', textAlign: 'center', padding: '16px', fontSize: '12px' }}>This brief is closed.</div>
+                      ) : (
+                        <form onSubmit={handlePitchSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                          <label style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 'bold' }}>Choose Track &amp; Optional Note</label>
+                          <textarea 
+                            value={pitchInput}
+                            onChange={e => setPitchInput(e.target.value)}
+                            placeholder="Enter track title and an optional note..."
+                          />
+                          <button type="submit" className="btn-get-signed" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                            <RiSendPlaneFill /> Submit
+                          </button>
+                        </form>
+                      )}
+                    </>
                   )}
                 </aside>
               </div>
@@ -2751,7 +2759,7 @@ function AppContent() {
               </div>
             </Link>
             <a
-              href="http://localhost:3000/"
+              href="https://tunemavens.com/"
               onClick={handleBackToTuneMavens}
               className="back-to-tm-link"
             >
@@ -2769,138 +2777,27 @@ function AppContent() {
             {mobileNavOpen ? <RiCloseFill size={26} /> : <RiMenuFill size={26} />}
           </button>
 
-          {/* Consolidated Dropdowns menu to fit width */}
+          {/* Simplified 5-link public menu + Post a brief */}
           <ul className={`nav-links ${mobileNavOpen ? 'mobile-open' : ''}`}>
-            <li className={`nav-dropdown-wrapper ${openDropdown === 'distribute' ? 'dropdown-open' : ''}`}>
-              <button 
-                type="button" 
-                className="nav-link dropdown-trigger"
-                onClick={() => setOpenDropdown(openDropdown === 'distribute' ? null : 'distribute')}
-              >
-                Distribute
-              </button>
-              <div className={`nav-dropdown-menu ${openDropdown === 'distribute' ? 'mobile-expanded' : ''}`}>
-                <Link to="/distribution" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Digital Release Ingestion</strong>
-                  <span>Upload and distribute singles, EPs, and albums worldwide.</span>
-                </Link>
-                <Link to="/global-dsp" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Global DSP Distribution</strong>
-                  <span>Push your catalog to World Standards, Apple Music, and Amazon.</span>
-                </Link>
-                <Link to="/creator-dashboard" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Creator Dashboard</strong>
-                  <span>Track your streams, analytics, and payouts in real-time.</span>
-                </Link>
-              </div>
+            <li>
+              <Link to="/for-supervisors" className="nav-link" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
+                For Supervisors
+              </Link>
             </li>
-
-            <li className={`nav-dropdown-wrapper ${openDropdown === 'monetize' ? 'dropdown-open' : ''}`}>
-              <button 
-                type="button" 
-                className="nav-link dropdown-trigger"
-                onClick={() => setOpenDropdown(openDropdown === 'monetize' ? null : 'monetize')}
-              >
-                Monetize
-              </button>
-              <div className={`nav-dropdown-menu ${openDropdown === 'monetize' ? 'mobile-expanded' : ''}`}>
-                <Link to="/opportunities" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Sync Opportunities</strong>
-                  <span>Browse active briefs from Netflix, HBO, and EA Sports.</span>
-                </Link>
-                <Link to="/analyzer" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>AI Match Simulator</strong>
-                  <span>Check your compatibility score against supervisor projects.</span>
-                </Link>
-                <Link to="/sync-ready" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Sync-Ready Catalog</strong>
-                  <span>Browse and preview our active registry of licensable music.</span>
-                </Link>
-                <Link to="/publishing" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Music Publishing</strong>
-                  <span>Register with PROs and collect 100% of your composer royalties.</span>
-                </Link>
-                <Link to="/youtube-id" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>YouTube Content ID</strong>
-                  <span>Monetize user videos containing your music on YouTube & TikTok.</span>
-                </Link>
-              </div>
+            <li>
+              <Link to="/for-artists" className="nav-link" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
+                For Artists
+              </Link>
             </li>
-
-            <li className={`nav-dropdown-wrapper ${openDropdown === 'promote' ? 'dropdown-open' : ''}`}>
-              <button 
-                type="button" 
-                className="nav-link dropdown-trigger"
-                onClick={() => setOpenDropdown(openDropdown === 'promote' ? null : 'promote')}
-              >
-                Promote
-              </button>
-              <div className={`nav-dropdown-menu ${openDropdown === 'promote' ? 'mobile-expanded' : ''}`}>
-                <Link to="/smartlinks" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>SmartLinks Generator</strong>
-                  <span>Create track smartlinks and pre-save campaigns for World Standards.</span>
-                </Link>
-                <Link to="/playlist-submissions" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Playlist Submissions</strong>
-                  <span>Submit your releases to active curators and radio pools.</span>
-                </Link>
-                <Link to="/press-releases" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Press Release Service</strong>
-                  <span>Draft and distribute professional EPKs and announcements.</span>
-                </Link>
-              </div>
+            <li>
+              <Link to="/opportunities" className="nav-link" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
+                Open Briefs
+              </Link>
             </li>
-
-            <li className={`nav-dropdown-wrapper ${openDropdown === 'learn' ? 'dropdown-open' : ''}`}>
-              <button 
-                type="button" 
-                className="nav-link dropdown-trigger"
-                onClick={() => setOpenDropdown(openDropdown === 'learn' ? null : 'learn')}
-              >
-                Learn
-              </button>
-              <div className={`nav-dropdown-menu ${openDropdown === 'learn' ? 'mobile-expanded' : ''}`}>
-                <Link to="/calculator" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Waterfall Calculator</strong>
-                  <span>Simulate agency payouts and split cascades.</span>
-                </Link>
-                <Link to="/pricing" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Ecosystem Pricing</strong>
-                  <span>View non-expiring credit packages and payment protocols.</span>
-                </Link>
-                <Link to="/success" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Success Stories</strong>
-                  <span>See independent creators who secured sync deals.</span>
-                </Link>
-                <Link to="/faq" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Sync Licensing FAQs</strong>
-                  <span>Learn about composer shares and mechanical royalties.</span>
-                </Link>
-                <Link to="/blog" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Artist Advice Blog</strong>
-                  <span>Tips on collecting mechanicals and performance royalties.</span>
-                </Link>
-              </div>
-            </li>
-
-            <li className={`nav-dropdown-wrapper ${openDropdown === 'apps' ? 'dropdown-open' : ''}`}>
-              <button 
-                type="button" 
-                className="nav-link dropdown-trigger"
-                onClick={() => setOpenDropdown(openDropdown === 'apps' ? null : 'apps')}
-              >
-                Apps
-              </button>
-              <div className={`nav-dropdown-menu ${openDropdown === 'apps' ? 'mobile-expanded' : ''}`}>
-                <Link to="/apps" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Dashboard Apps</strong>
-                  <span>Consolidated web portals for distribution and marketing.</span>
-                </Link>
-                <Link to="/native-apps" className="dropdown-item" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
-                  <strong>Native Apps</strong>
-                  <span>Standalone mobile companions for split sheets and live pay.</span>
-                </Link>
-              </div>
+            <li>
+              <Link to="/how-it-works" className="nav-link" onClick={() => { setMobileNavOpen(false); setOpenDropdown(null); }}>
+                How it works
+              </Link>
             </li>
 
             {/* Mobile Region Switcher & CTAs inside scroll flow */}
@@ -2911,25 +2808,33 @@ function AppContent() {
                 </div>
                 <div className="mobile-nav-ctas">
                   {isLoggedIn ? (
-                    <button 
-                      onClick={() => { setMobileNavOpen(false); navigate('/dashboard'); }} 
-                      className="btn-primary mobile-cta-btn"
-                    >
-                      Dashboard
-                    </button>
+                    <>
+                      <button 
+                        onClick={() => { setMobileNavOpen(false); navigate('/dashboard'); }} 
+                        className="btn-secondary mobile-cta-btn"
+                      >
+                        Dashboard
+                      </button>
+                      <button 
+                        onClick={() => { setMobileNavOpen(false); navigate('/post-brief'); }} 
+                        className="btn-primary mobile-cta-btn"
+                      >
+                        Post a brief
+                      </button>
+                    </>
                   ) : (
                     <>
                       <button 
                         onClick={() => { setMobileNavOpen(false); navigate('/login'); }} 
                         className="btn-secondary mobile-cta-btn"
                       >
-                        Log In
+                        Log in
                       </button>
                       <button 
-                        onClick={() => { setMobileNavOpen(false); navigate('/register'); }} 
+                        onClick={() => { setMobileNavOpen(false); navigate('/post-brief'); }} 
                         className="btn-primary mobile-cta-btn"
                       >
-                        Start Free
+                        Post a brief
                       </button>
                     </>
                   )}
@@ -2944,16 +2849,21 @@ function AppContent() {
               <RegionSwitcher />
             </div>
             {isLoggedIn ? (
-              <button onClick={() => navigate('/dashboard')} className="btn-primary">
-                Dashboard
-              </button>
+              <>
+                <button onClick={() => navigate('/dashboard')} className="btn-secondary">
+                  Dashboard
+                </button>
+                <button onClick={() => navigate('/post-brief')} className="btn-primary">
+                  Post a brief
+                </button>
+              </>
             ) : (
               <>
                 <button onClick={() => navigate('/login')} className="btn-secondary">
-                  Log In
+                  Log in
                 </button>
-                <button onClick={() => navigate('/register')} className="btn-primary">
-                  Start Free
+                <button onClick={() => navigate('/post-brief')} className="btn-primary">
+                  Post a brief
                 </button>
               </>
             )}
@@ -2965,7 +2875,7 @@ function AppContent() {
       <Routes location={backgroundLocation}>
         <Route path="/" element={
           <>
-            {/* Sliding Hero Banner */}
+            {/* 1. 2-Slide Persona Hero Banner with Hero Images */}
             <div className="hw">
               <div className="bgs">
                 {backgrounds.map((bg, idx) => (
@@ -3059,157 +2969,276 @@ function AppContent() {
               </div>
             </div>
 
-            <FeaturedEventRow />
-
-            {/* Brand partners */}
-            <section className="landing-partners">
-              <h5>WHERE OUR MUSIC PLACES</h5>
-              <div className="partners-grid">
-                <div className="partner-logo"><RiNetflixFill size={32} /><span>Netflix</span></div>
-                <div className="partner-logo"><RiMovieLine size={32} /><span>A24 Films</span></div>
-                <div className="partner-logo"><RiGlobalLine size={32} /><span>BBC Television</span></div>
-                <div className="partner-logo"><RiSparklingLine size={32} /><span>EA Sports</span></div>
-              </div>
-            </section>
-
-            {/* What's on the Table Section */}
-            <section className="landing-stepper" id="on-the-table" style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', paddingBottom: '80px', paddingTop: '40px' }}>
-              <div className="table-features-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '20px' }}>
-                <div className="step-card" style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '3px', padding: '32px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '16px' }}>
-                  <div style={{ background: 'rgba(0, 242, 254, 0.05)', border: '1px solid rgba(0, 242, 254, 0.15)', borderRadius: '3px', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#00f2fe' }}>
-                    <RiSparklingLine size={20} />
-                  </div>
-                  <h4 style={{ margin: 0, fontSize: '15px', color: '#fff', fontWeight: 'bold' }}>Keep 100% of Publishing share</h4>
-                  <p style={{ fontSize: '12px', color: '#64748b', lineHeight: '1.6', margin: 0 }}>
-                    Our publishing arm handles all tracking and administration. Typically, the artist retains their full writer and publisher shares, exactly like classic composers.
-                  </p>
-                </div>
-
-                <div className="step-card" style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '3px', padding: '32px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '16px' }}>
-                  <div style={{ background: 'rgba(139, 92, 246, 0.05)', border: '1px solid rgba(139, 92, 246, 0.15)', borderRadius: '3px', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8b5cf6' }}>
-                    <RiExchangeDollarLine size={20} />
-                  </div>
-                  <h4 style={{ margin: 0, fontSize: '15px', color: '#fff', fontWeight: 'bold' }}>No Predatory Advances</h4>
-                  <p style={{ fontSize: '12px', color: '#64748b', lineHeight: '1.6', margin: 0 }}>
-                    We do not offer catalog signing advances at this stage. This keeps our interests fully aligned with yours: we only make money when we secure placements for you.
-                  </p>
-                </div>
-
-                <div className="step-card" style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '3px', padding: '32px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '16px' }}>
-                  <div style={{ background: 'rgba(16, 185, 129, 0.05)', border: '1px solid rgba(16, 185, 129, 0.15)', borderRadius: '3px', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10b981' }}>
-                    <RiGlobalLine size={20} />
-                  </div>
-                  <h4 style={{ margin: 0, fontSize: '15px', color: '#fff', fontWeight: 'bold' }}>Agency Partner Network</h4>
-                  <p style={{ fontSize: '12px', color: '#64748b', lineHeight: '1.6', margin: 0 }}>
-                    We route pitches directly to global agency partners who hold guarantees and briefs from major networks, ensuring high placement success rates.
-                  </p>
-                </div>
-
-                <div className="step-card" style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '3px', padding: '32px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '16px' }}>
-                  <div style={{ background: 'rgba(0, 242, 254, 0.05)', border: '1px solid rgba(0, 242, 254, 0.15)', borderRadius: '3px', width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#00f2fe' }}>
-                    <RiCheckDoubleLine size={20} />
-                  </div>
-                  <h4 style={{ margin: 0, fontSize: '15px', color: '#fff', fontWeight: 'bold' }}>Automated Waterfall Splits</h4>
-                  <p style={{ fontSize: '12px', color: '#64748b', lineHeight: '1.6', margin: 0 }}>
-                    Sync buyout fees cascade automatically to writers, producers, and publisher shares, deposited straight into linked payout accounts instantly.
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            {/* How it Works Section */}
-            <section className="landing-stepper" id="how-it-works" style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', paddingBottom: '80px' }}>
-              <h2 style={{ textAlign: 'center', fontSize: '32px', fontWeight: '800', marginBottom: '8px' }}>How SyncMavens Works</h2>
-              <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px', marginBottom: '48px', maxWidth: '600px', margin: '0 auto 48px' }}>
-                Three simple steps to make your music available for high-value television, film, and commercial synchronization licensing.
+            {/* 2. How It Works: 3 steps per audience + Pricing & Payouts */}
+            <section className="landing-stepper" id="how-it-works" style={{ borderBottom: '1px solid rgba(255,255,255,0.04)', paddingBottom: '72px', paddingTop: '64px' }}>
+              <h2 style={{ textAlign: 'center', fontSize: '30px', fontWeight: '800', marginBottom: '8px' }}>How it works</h2>
+              <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px', marginBottom: '40px', maxWidth: '620px', margin: '0 auto 40px' }}>
+                Clear steps for music supervisors and artists — plus transparent payouts with no hidden fees.
               </p>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '32px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', position: 'relative' }}>
-                  <div style={{ fontSize: '72px', fontWeight: '900', color: 'rgba(0, 242, 254, 0.08)', fontFamily: "'Space Grotesk', sans-serif", lineHeight: 1 }}>01</div>
-                  <div style={{ marginTop: '-24px' }}>
-                    <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px', color: '#fff' }}>Upload Masters & Stems</h3>
-                    <p style={{ fontSize: '13px', color: '#94a3b8', lineHeight: '1.6' }}>
-                      Drag and drop your high-resolution masters, instrumental versions, and clean audio stem files into our secure ingestion engine.
-                    </p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', marginBottom: '36px' }}>
+                {/* Supervisors */}
+                <div id="for-supervisors" className="step-card" style={{ padding: '28px', background: 'var(--bg-panel)', border: '1px solid rgba(0, 242, 254, 0.18)', borderRadius: '4px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: '800', color: '#00f2fe', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>For Supervisors</div>
+                  <h3 style={{ fontSize: '20px', color: '#fff', margin: '0 0 18px 0' }}>Find the right track fast</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', textAlign: 'left' }}>
+                    <div>
+                      <strong style={{ color: '#fff', fontSize: '14px' }}>1. Post a brief</strong>
+                      <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#94a3b8' }}>Share your project, mood, genre, and budget. Posting a brief is free.</p>
+                    </div>
+                    <div>
+                      <strong style={{ color: '#fff', fontSize: '14px' }}>2. Review tracks</strong>
+                      <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#94a3b8' }}>Listen to matching tracks with ownership confirmed and rights already sorted.</p>
+                    </div>
+                    <div>
+                      <strong style={{ color: '#fff', fontSize: '14px' }}>3. License your pick</strong>
+                      <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#94a3b8' }}>Your payment is held safely until you approve a track and download the files.</p>
+                    </div>
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', position: 'relative' }}>
-                  <div style={{ fontSize: '72px', fontWeight: '900', color: 'rgba(139, 92, 246, 0.08)', fontFamily: "'Space Grotesk', sans-serif", lineHeight: 1 }}>02</div>
-                  <div style={{ marginTop: '-24px' }}>
-                    <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px', color: '#fff' }}>Tag AI Metadata</h3>
-                    <p style={{ fontSize: '13px', color: '#94a3b8', lineHeight: '1.6' }}>
-                      Specify the mood, genre, bpm, and vocal styling. Our AI system indexes your metadata so it matches searches by global music supervisors immediately.
-                    </p>
+                {/* Artists */}
+                <div id="for-artists" className="step-card" style={{ padding: '28px', background: 'var(--bg-panel)', border: '1px solid rgba(139, 92, 246, 0.22)', borderRadius: '4px' }}>
+                  <div style={{ fontSize: '11px', fontWeight: '800', color: '#a78bfa', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '6px' }}>For Artists</div>
+                  <h3 style={{ fontSize: '20px', color: '#fff', margin: '0 0 18px 0' }}>Get heard by real projects</h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', textAlign: 'left' }}>
+                    <div>
+                      <strong style={{ color: '#fff', fontSize: '14px' }}>1. Find a brief</strong>
+                      <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#94a3b8' }}>Browse open music requests with deadlines, budgets, and sound notes up front.</p>
+                    </div>
+                    <div>
+                      <strong style={{ color: '#fff', fontSize: '14px' }}>2. Submit a track</strong>
+                      <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#94a3b8' }}>Pick a track from your uploads or upload a new one, and confirm you own it.</p>
+                    </div>
+                    <div>
+                      <strong style={{ color: '#fff', fontSize: '14px' }}>3. Get paid if it&apos;s chosen</strong>
+                      <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#94a3b8' }}>Automatic payouts to everyone who owns the song. You keep 100% of your copyrights.</p>
+                    </div>
                   </div>
                 </div>
+              </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', position: 'relative' }}>
-                  <div style={{ fontSize: '72px', fontWeight: '900', color: 'rgba(16, 185, 129, 0.08)', fontFamily: "'Space Grotesk', sans-serif", lineHeight: 1 }}>03</div>
-                  <div style={{ marginTop: '-24px' }}>
-                    <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '8px', color: '#fff' }}>Get Pitched & Paid</h3>
-                    <p style={{ fontSize: '13px', color: '#94a3b8', lineHeight: '1.6' }}>
-                      Our agency partners secure television, film, and commercial contracts. Buyout fees cascade instantly to your linked team splits.
-                    </p>
-                  </div>
+              {/* Pricing & Payout Pathways (moved into How it works) */}
+              <div id="licensing-options" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+                <div className="step-card" style={{ padding: '24px', border: '1px solid rgba(16, 185, 129, 0.25)', background: 'rgba(16, 185, 129, 0.04)', textAlign: 'left' }}>
+                  <div style={{ fontSize: '28px', fontWeight: '900', color: '#10b981', marginBottom: '4px' }}>90% to artist</div>
+                  <h4 style={{ margin: '0 0 8px 0', fontSize: '16px', color: '#fff' }}>Standard Briefs (90/10 split)</h4>
+                  <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8', lineHeight: 1.5 }}>
+                    For direct briefs posted on SyncMavens, 90% goes to the artist and song owners, and 10% covers platform and safe payment handling.
+                  </p>
+                </div>
+
+                <div className="step-card" style={{ padding: '24px', border: '1px solid rgba(0, 242, 254, 0.25)', background: 'rgba(0, 242, 254, 0.04)', textAlign: 'left' }}>
+                  <div style={{ fontSize: '28px', fontWeight: '900', color: '#00f2fe', marginBottom: '4px' }}>52.5% to artist</div>
+                  <h4 style={{ margin: '0 0 8px 0', fontSize: '16px', color: '#fff' }}>Guaranteed Placement Pathway</h4>
+                  <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8', lineHeight: 1.5 }}>
+                    When backed by industry partners who secure guaranteed placements, partners take 30% off the top and SyncMavens takes a 25% fee on the remaining 70%, leaving 52.5% for the artist.
+                  </p>
                 </div>
               </div>
             </section>
 
-            {/* In-page rendering of opportunities & widgets */}
-            <OpportunitiesView briefs={briefs} />
-            <AnalyzerView briefs={briefs} simulatorForm={simulatorForm} setSimulatorForm={setSimulatorForm} runSimulation={runSimulation} simulating={simulating} simStep={simStep} simReport={simReport} loadSampleTrack={loadSampleTrack} navigate={navigate} uploadedFileName={uploadedFileName} setUploadedFileName={setUploadedFileName} showConfirmModal={showConfirmModal} setShowConfirmModal={setShowConfirmModal} handleAudioUpload={handleAudioUpload} />
+            {/* 3. Open Briefs Preview (real briefs only, clean empty state if none) */}
+            <OpportunitiesView briefs={briefs} onSelectBriefForPitch={(b) => setPublicPitchBrief(b)} />
 
-            {/* Licensing Options Section */}
-            <section className="landing-stepper" id="licensing-options" style={{ borderBottom: '1px solid rgba(255,255,255,0.03)', paddingBottom: '80px', paddingTop: '40px' }}>
-              <h2 style={{ textAlign: 'center', fontSize: '32px', fontWeight: '800', marginBottom: '12px' }}>Choose Your Licensing Model</h2>
-              <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px', marginBottom: '40px', maxWidth: '600px', margin: '0 auto 40px' }}>
-                We offer two transparent licensing frameworks to put your music in front of supervisors under artist-friendly conditions.
+            {/* 4. Trust Strip */}
+            <section style={{
+              padding: '32px 24px',
+              background: 'rgba(255,255,255,0.02)',
+              borderTop: '1px solid rgba(255,255,255,0.06)',
+              borderBottom: '1px solid rgba(255,255,255,0.06)',
+              textAlign: 'center'
+            }}>
+              <div style={{ maxWidth: '900px', margin: '0 auto', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '24px', alignItems: 'center' }}>
+                <span style={{ fontSize: '14px', fontWeight: '700', color: '#fff' }}>
+                  Free to post. Payment is held safely until you approve a track.
+                </span>
+                <span style={{ color: '#475569' }}>|</span>
+                <span style={{ fontSize: '14px', color: '#10b981', fontWeight: '700' }}>
+                  90% to artist on standard briefs · 52.5% on guaranteed placements
+                </span>
+              </div>
+            </section>
+
+            {/* 5. Closing Call to Action */}
+            <section style={{ padding: '64px 24px', textAlign: 'center' }}>
+              <h2 style={{ fontSize: '28px', fontWeight: '800', color: '#fff', margin: '0 0 12px 0' }}>Ready to get started?</h2>
+              <p style={{ fontSize: '14px', color: '#94a3b8', margin: '0 auto 24px', maxWidth: '520px' }}>
+                Post a brief for your next project or browse open briefs to submit your music.
               </p>
-              
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '20px' }}>
-                {/* Option 1 Box */}
-                <div className="step-card" style={{ padding: '32px', border: '1px solid rgba(0, 242, 254, 0.15)', background: 'radial-gradient(circle at top left, rgba(0, 242, 254, 0.03) 0%, transparent 80%)' }}>
-                  <div style={{ background: 'rgba(0, 242, 254, 0.05)', border: '1px solid rgba(0, 242, 254, 0.15)', borderRadius: '3px', width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#00f2fe', marginBottom: '16px' }}>
-                    <RiBriefcaseLine size={24} />
-                  </div>
-                  <h3 style={{ fontSize: '18px', color: '#fff', marginBottom: '12px' }}>Option 1: Guaranteed Placements</h3>
-                  <p style={{ fontSize: '13px', color: '#94a3b8', lineHeight: '1.6', marginBottom: '16px' }}>
-                    Secure placement deals through our curated agency partners. Perfect for artists seeking direct pitching backing to major networks.
-                  </p>
-                  <ul style={{ textAlign: 'left', fontSize: '12.5px', color: '#cbd5e1', listStyleType: 'square', paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '8px', margin: 0 }}>
-                    <li><strong>Agency Commission:</strong> 30% off the top goes to securing partners.</li>
-                    <li><strong>SyncMavens Split:</strong> 25% administration fee from the remainder.</li>
-                    <li><strong>Publishing Retention:</strong> Handled by our publishing arm—writer, composer, and performer retain 100% of their respective shares.</li>
-                  </ul>
-                </div>
-
-                {/* Option 2 Box */}
-                <div className="step-card" style={{ padding: '32px', border: '1px solid rgba(139, 92, 246, 0.15)', background: 'radial-gradient(circle at top right, rgba(139, 92, 246, 0.03) 0%, transparent 80%)' }}>
-                  <div style={{ background: 'rgba(139, 92, 246, 0.05)', border: '1px solid rgba(139, 92, 246, 0.15)', borderRadius: '3px', width: '48px', height: '48px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8b5cf6', marginBottom: '16px' }}>
-                    <RiSparklingLine size={24} />
-                  </div>
-                  <h3 style={{ fontSize: '18px', color: '#fff', marginBottom: '12px' }}>Option 2: Sync Brief AI & 'Sync Ready' Gallery</h3>
-                  <p style={{ fontSize: '13px', color: '#94a3b8', lineHeight: '1.6', marginBottom: '16px' }}>
-                    Upload and match your songs. Approved tracks are indexed directly in the "Sync Ready" catalog for supervisors.
-                  </p>
-                  <ul style={{ textAlign: 'left', fontSize: '12.5px', color: '#cbd5e1', listStyleType: 'square', paddingLeft: '16px', display: 'flex', flexDirection: 'column', gap: '8px', margin: 0 }}>
-                    <li><strong>AI Ingestion:</strong> Smart matching tags audio metadata and scene vibes automatically.</li>
-                    <li><strong>Supervisor Previews:</strong> Verified supervisors can stream 45-second clips.</li>
-                    <li><strong>Secure Vault:</strong> Restricts master WAV file downloads and cue sheets behind verified supervisor sign-ins.</li>
-                  </ul>
-                </div>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '14px', flexWrap: 'wrap' }}>
+                <button type="button" onClick={() => navigate('/post-brief')} className="hbp">
+                  Post a brief
+                </button>
+                <button type="button" onClick={() => navigate('/opportunities')} className="hbg">
+                  See open briefs
+                </button>
               </div>
             </section>
-
-            <CalculatorView buyoutFee={buyoutFee} setBuyoutFee={setBuyoutFee} writerSplit={writerSplit} setWriterSplit={setWriterSplit} producerSplit={producerSplit} setProducerSplit={setProducerSplit} />
-            <SuccessStoriesView />
-            <FaqView openFaq={openFaq} toggleFaq={toggleFaq} />
           </>
         } />
+
+        <Route path="/for-supervisors" element={
+          <div className="standalone-page-wrapper">
+            <div className="page-header-banner" style={{ backgroundImage: `url(${syncPlacementHero})` }}>
+              <div className="page-header-overlay" />
+              <div className="page-header-content">
+                <h1 className="page-header-title">For Supervisors</h1>
+                <div className="page-header-breadcrumb">
+                  <Link to="/" className="breadcrumb-link">Home</Link>
+                  <span className="breadcrumb-separator">/</span>
+                  <span className="breadcrumb-active">For Supervisors</span>
+                </div>
+              </div>
+            </div>
+            <section className="landing-stepper" style={{ paddingTop: '60px', paddingBottom: '60px', maxWidth: '820px', margin: '0 auto' }}>
+              <div style={{ fontSize: '12px', fontWeight: '800', color: '#00f2fe', textTransform: 'uppercase', marginBottom: '8px' }}>For Supervisors</div>
+              <h2 style={{ fontSize: '30px', fontWeight: '900', color: '#fff', margin: '0 0 12px 0' }}>Music you can license in days, with the rights already sorted</h2>
+              <p style={{ fontSize: '15px', color: '#94a3b8', lineHeight: 1.6, marginBottom: '28px' }}>
+                Post a brief for free, review matching tracks with ownership confirmed, and pay only when you approve a track.
+              </p>
+              <div style={{ display: 'grid', gap: '16px', marginBottom: '28px' }}>
+                <div className="step-card" style={{ padding: '20px', textAlign: 'left' }}>
+                  <strong style={{ color: '#fff' }}>1. Post a brief</strong>
+                  <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#94a3b8' }}>Tell artists about your film, ad, game, or series, the sound you need, and your budget range.</p>
+                </div>
+                <div className="step-card" style={{ padding: '20px', textAlign: 'left' }}>
+                  <strong style={{ color: '#fff' }}>2. Review tracks</strong>
+                  <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#94a3b8' }}>Every submission confirms ownership up front so clearances don&apos;t stall your edit.</p>
+                </div>
+                <div className="step-card" style={{ padding: '20px', textAlign: 'left' }}>
+                  <strong style={{ color: '#fff' }}>3. License your pick</strong>
+                  <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#94a3b8' }}>Your payment is held safely until you approve a track.</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => navigate('/post-brief')} className="hbp">Post a brief</button>
+            </section>
+          </div>
+        } />
+
+        <Route path="/for-artists" element={
+          <div className="standalone-page-wrapper">
+            <div className="page-header-banner" style={{ backgroundImage: `url(${creatorCatalogHero})` }}>
+              <div className="page-header-overlay" />
+              <div className="page-header-content">
+                <h1 className="page-header-title">For Artists</h1>
+                <div className="page-header-breadcrumb">
+                  <Link to="/" className="breadcrumb-link">Home</Link>
+                  <span className="breadcrumb-separator">/</span>
+                  <span className="breadcrumb-active">For Artists</span>
+                </div>
+              </div>
+            </div>
+            <section className="landing-stepper" style={{ paddingTop: '60px', paddingBottom: '60px', maxWidth: '820px', margin: '0 auto' }}>
+              <div style={{ fontSize: '12px', fontWeight: '800', color: '#a78bfa', textTransform: 'uppercase', marginBottom: '8px' }}>For Artists</div>
+              <h2 style={{ fontSize: '30px', fontWeight: '900', color: '#fff', margin: '0 0 12px 0' }}>Get your music in front of supervisors</h2>
+              <p style={{ fontSize: '15px', color: '#94a3b8', lineHeight: 1.6, marginBottom: '28px' }}>
+                Browse open briefs, submit your track in three steps, and keep 90% on standard briefs (or 52.5% on guaranteed placement partner deals).
+              </p>
+              <div style={{ display: 'grid', gap: '16px', marginBottom: '28px' }}>
+                <div className="step-card" style={{ padding: '20px', textAlign: 'left' }}>
+                  <strong style={{ color: '#fff' }}>1. Find a brief</strong>
+                  <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#94a3b8' }}>See deadlines, budgets, and sound requirements before signing up.</p>
+                </div>
+                <div className="step-card" style={{ padding: '20px', textAlign: 'left' }}>
+                  <strong style={{ color: '#fff' }}>2. Submit a track</strong>
+                  <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#94a3b8' }}>Pick from your uploads or upload a track, confirm ownership, and send.</p>
+                </div>
+                <div className="step-card" style={{ padding: '20px', textAlign: 'left' }}>
+                  <strong style={{ color: '#fff' }}>3. Automatic payouts to everyone who owns the song</strong>
+                  <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#94a3b8' }}>When your track is chosen, payouts go automatically to you and your collaborators.</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => navigate('/opportunities')} className="hbp">See open briefs</button>
+            </section>
+          </div>
+        } />
+
+        <Route path="/how-it-works" element={
+          <div className="standalone-page-wrapper">
+            <div className="page-header-banner" style={{ backgroundImage: `url(${splitsCascadeHero})` }}>
+              <div className="page-header-overlay" />
+              <div className="page-header-content">
+                <h1 className="page-header-title">How It Works</h1>
+                <div className="page-header-breadcrumb">
+                  <Link to="/" className="breadcrumb-link">Home</Link>
+                  <span className="breadcrumb-separator">/</span>
+                  <span className="breadcrumb-active">How it works</span>
+                </div>
+              </div>
+            </div>
+            <section className="landing-stepper" style={{ paddingTop: '60px', paddingBottom: '60px', maxWidth: '880px', margin: '0 auto' }}>
+              <h2 style={{ fontSize: '30px', fontWeight: '900', color: '#fff', margin: '0 0 12px 0', textAlign: 'center' }}>How SyncMavens works</h2>
+              <p style={{ fontSize: '15px', color: '#94a3b8', textAlign: 'center', marginBottom: '36px' }}>
+                Clear pricing and simple steps for both music supervisors and artists.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginBottom: '32px' }}>
+                <div className="step-card" style={{ padding: '24px', border: '1px solid rgba(16, 185, 129, 0.25)', textAlign: 'left' }}>
+                  <div style={{ fontSize: '26px', fontWeight: '900', color: '#10b981', marginBottom: '6px' }}>90% to artist</div>
+                  <h3 style={{ margin: '0 0 8px', color: '#fff', fontSize: '16px' }}>Standard Briefs (90/10 split)</h3>
+                  <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8', lineHeight: 1.5 }}>
+                    Supervisors post for free and pay only when they approve a track. 90% goes to the artist and song owners; 10% covers the platform.
+                  </p>
+                </div>
+                <div className="step-card" style={{ padding: '24px', border: '1px solid rgba(0, 242, 254, 0.25)', textAlign: 'left' }}>
+                  <div style={{ fontSize: '26px', fontWeight: '900', color: '#00f2fe', marginBottom: '6px' }}>52.5% to artist</div>
+                  <h3 style={{ margin: '0 0 8px', color: '#fff', fontSize: '16px' }}>Guaranteed Placement Pathway</h3>
+                  <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8', lineHeight: 1.5 }}>
+                    Industry partners take 30% off the top to secure guaranteed placements, then SyncMavens takes a 25% fee on the remaining 70%, leaving 52.5% to the artist.
+                  </p>
+                </div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '14px', flexWrap: 'wrap' }}>
+                <button type="button" onClick={() => navigate('/post-brief')} className="hbp">Post a brief</button>
+                <button type="button" onClick={() => navigate('/opportunities')} className="hbg">See open briefs</button>
+              </div>
+            </section>
+          </div>
+        } />
+
+        <Route path="/post-brief" element={
+          <div className="standalone-page-wrapper">
+            <div className="page-header-banner" style={{ backgroundImage: `url(${interstellarHeader})` }}>
+              <div className="page-header-overlay" />
+              <div className="page-header-content">
+                <h1 className="page-header-title">Post a Music Brief</h1>
+                <div className="page-header-breadcrumb">
+                  <Link to="/" className="breadcrumb-link">Home</Link>
+                  <span className="breadcrumb-separator">/</span>
+                  <span className="breadcrumb-active">Post a brief</span>
+                </div>
+              </div>
+            </div>
+            <div style={{ padding: '48px 16px 60px', maxWidth: '760px', margin: '0 auto' }}>
+            <SyncBriefCreationWizard
+              isOpen={true}
+              embedded={true}
+              isLoggedIn={isLoggedIn}
+              onRequireAuth={() => navigate('/register')}
+              onClose={() => navigate('/')}
+              onCreated={(newBrief) => {
+                setBriefs((prev) => [{
+                  id: newBrief.id || Date.now(),
+                  project: newBrief.title,
+                  client: newBrief.client || newBrief.project_type || 'Music Supervisor',
+                  budget: newBrief.budget_label || `$${Number(newBrief.budget_fee || 0).toLocaleString()}`,
+                  duration: newBrief.usage || 'Full Sync',
+                  status: 'Active',
+                  genre: (newBrief.required_genres || []).join(' / '),
+                  mood: (newBrief.required_moods || []).join(' / '),
+                  deadline: newBrief.deadline_date || 'Open',
+                  description: newBrief.synopsis || newBrief.notes || ''
+                }, ...prev]);
+                navigate('/opportunities');
+              }}
+            />
+            </div>
+          </div>
+        } />
+
+        <Route path="/open-briefs" element={<OpportunitiesView briefs={briefs} standalone={true} onSelectBriefForPitch={(b) => setPublicPitchBrief(b)} />} />
         
-        <Route path="/opportunities" element={<OpportunitiesView briefs={briefs} standalone={true} />} />
+        <Route path="/opportunities" element={<OpportunitiesView briefs={briefs} standalone={true} onSelectBriefForPitch={(b) => setPublicPitchBrief(b)} />} />
         <Route path="/analyzer" element={<AnalyzerView briefs={briefs} simulatorForm={simulatorForm} setSimulatorForm={setSimulatorForm} runSimulation={runSimulation} simulating={simulating} simStep={simStep} simReport={simReport} loadSampleTrack={loadSampleTrack} navigate={navigate} standalone={true} uploadedFileName={uploadedFileName} setUploadedFileName={setUploadedFileName} showConfirmModal={showConfirmModal} setShowConfirmModal={setShowConfirmModal} handleAudioUpload={handleAudioUpload} />} />
         <Route path="/calculator" element={<CalculatorView buyoutFee={buyoutFee} setBuyoutFee={setBuyoutFee} writerSplit={writerSplit} setWriterSplit={setWriterSplit} producerSplit={producerSplit} setProducerSplit={setProducerSplit} standalone={true} />} />
         <Route path="/success" element={<SuccessStoriesView standalone={true} />} />
@@ -3271,17 +3300,13 @@ function AppContent() {
             {/* Sync licensing links */}
             <div className="footer-col">
               <div style={{ display: 'inline-block', textAlign: 'left' }}>
-                <h4>Sync & Monetize</h4>
+                <h4>Music Licensing</h4>
                 <div className="footer-links">
-                  <Link to="/opportunities" className="footer-link">Active Briefs</Link>
-                  <Link to="/analyzer" className="footer-link">Match Simulator</Link>
-                  <Link to="/sync-ready" className="footer-link">Sync-Ready Catalog</Link>
-                  <Link to="/calculator" className="footer-link">Waterfall Calculator</Link>
-                  <Link to="/publishing" className="footer-link">Music Publishing</Link>
-                  <Link to="/youtube-id" className="footer-link">YouTube Content ID</Link>
-                  <Link to="/success" className="footer-link">Success Stories</Link>
+                  <Link to="/opportunities" className="footer-link">Open Briefs</Link>
+                  <Link to="/post-brief" className="footer-link">Post a brief</Link>
+                  <Link to="/how-it-works" className="footer-link">How it works</Link>
+                  <Link to="/calculator" className="footer-link">See who gets what</Link>
                   <Link to="/faq" className="footer-link">FAQs</Link>
-                  <Link to="/blog" className="footer-link">Advice Blog</Link>
                 </div>
               </div>
             </div>
@@ -3289,13 +3314,14 @@ function AppContent() {
             {/* Ecosystem links */}
             <div className="footer-col">
               <div style={{ display: 'inline-block', textAlign: 'left' }}>
-                <h4>Ecosystem</h4>
+                <h4>More</h4>
                 <div className="footer-links">
-                  <a href="http://localhost:3000/" className="footer-link">TuneMavens Portal</a>
-                  <a href="http://localhost:3001/" className="footer-link">TuneStream Player</a>
-                  <Link to="/distribution" className="footer-link">Digital Release Ingestion</Link>
-                  <Link to="/pricing" className="footer-link">Ecosystem Pricing</Link>
-                  <Link to="/calculator" className="footer-link">Escrow split ledgers</Link>
+                  <a href="https://tunemavens.com/" className="footer-link">TuneMavens Portal</a>
+                  <a href="https://tunestream.co/" className="footer-link">TuneStream Player</a>
+                  <Link to="/publishing" className="footer-link">Music Publishing</Link>
+                  <Link to="/distribution" className="footer-link">Release Distribution</Link>
+                  <Link to="/apps" className="footer-link">Dashboard Apps</Link>
+                  <Link to="/blog" className="footer-link">Advice Blog</Link>
                 </div>
               </div>
             </div>
@@ -3356,6 +3382,32 @@ function AppContent() {
         {mainLayoutContent}
       </div>
 
+      {publicPitchBrief && (
+        <SyncBriefPitchWizard
+          isOpen={!!publicPitchBrief}
+          brief={{
+            id: publicPitchBrief.id,
+            title: publicPitchBrief.project,
+            client: publicPitchBrief.client,
+            budget_fee: Number(String(publicPitchBrief.budget || '0').replace(/[^0-9.]/g, '')) || 0,
+            deadline_date: publicPitchBrief.deadline,
+            synopsis: publicPitchBrief.description,
+            required_genres: publicPitchBrief.genre ? [publicPitchBrief.genre] : [],
+            required_moods: publicPitchBrief.mood ? [publicPitchBrief.mood] : []
+          }}
+          catalogTracks={myCatalog}
+          isLoggedIn={isLoggedIn}
+          onRequireAuth={() => {
+            setPublicPitchBrief(null);
+            navigate('/register');
+          }}
+          onClose={() => setPublicPitchBrief(null)}
+          onPitchSuccess={(pitch) => {
+            setMyPitches((prev) => [pitch, ...prev]);
+          }}
+        />
+      )}
+
       {/* Auth Modal Overlay Wrapper (Matches TuneMavens Exactly) */}
       {isAuthModalActive && (
         <div className="auth-modal-overlay-wrapper" onClick={handleBackdropClose}>
@@ -3371,42 +3423,65 @@ function AppContent() {
 }
 
 // Sub-components for PageViews
-function OpportunitiesView({ briefs, standalone }) {
+function OpportunitiesView({ briefs, standalone, onSelectBriefForPitch }) {
   return (
     <div className={standalone ? "standalone-page-wrapper" : ""}>
       {standalone && (
         <div className="page-header-banner" style={{ backgroundImage: `url(${syncPlacementHero})` }}>
           <div className="page-header-overlay" />
           <div className="page-header-content">
-            <h1 className="page-header-title">Sync Placements Opportunities</h1>
+            <h1 className="page-header-title">Open Briefs</h1>
             <div className="page-header-breadcrumb">
               <Link to="/" className="breadcrumb-link">Home</Link>
               <span className="breadcrumb-separator">/</span>
-              <span className="breadcrumb-active">Opportunities</span>
+              <span className="breadcrumb-active">Open Briefs</span>
             </div>
           </div>
         </div>
       )}
-      <section className="landing-stepper" id="opportunities" style={{ paddingTop: standalone ? '60px' : '80px', paddingBottom: '40px' }}>
-        {!standalone && <h2 style={{ marginBottom: '8px' }}>Active Sync Placements</h2>}
-        <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px', marginBottom: '32px' }}>Real-time briefs from music supervisors currently seeking tracks.</p>
-        <div className="steps-container" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
-          {briefs.map(brief => (
-            <div key={brief.id} className="step-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
-                <span style={{ color: '#00f2fe', fontWeight: 'bold' }}>{brief.client}</span>
-                <span style={{ color: brief.status === 'Active' ? '#10b981' : '#ef4444' }}>{brief.status}</span>
+      <section className="landing-stepper" id="opportunities" style={{ paddingTop: standalone ? '60px' : '64px', paddingBottom: '64px' }}>
+        {!standalone && <h2 style={{ marginBottom: '8px', textAlign: 'center' }}>Open Briefs</h2>}
+        <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: '14px', marginBottom: '32px' }}>
+          Real music requests from supervisors. Browse deadlines and budgets before signing up.
+        </p>
+        {briefs.length === 0 ? (
+          <div className="step-card" style={{ maxWidth: '580px', margin: '0 auto', padding: '32px 24px', textAlign: 'center' }}>
+            <h4 style={{ margin: '0 0 8px 0', fontSize: '16px', color: '#fff' }}>No open briefs right now</h4>
+            <p style={{ margin: '0 0 20px 0', fontSize: '13px', color: '#94a3b8', lineHeight: 1.5 }}>
+              When supervisors post a music request for a film, ad, game, or series, it appears here.
+            </p>
+            <Link to="/post-brief" className="hbp" style={{ display: 'inline-block', textDecoration: 'none' }}>
+              Post a brief
+            </Link>
+          </div>
+        ) : (
+          <div className="steps-container" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
+            {(standalone ? briefs : briefs.slice(0, 3)).map(brief => (
+              <div key={brief.id} className="step-card" style={{ display: 'flex', flexDirection: 'column', gap: '12px', textAlign: 'left' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
+                  <span style={{ color: '#00f2fe', fontWeight: 'bold' }}>{brief.client}</span>
+                  <span style={{ color: brief.status === 'Active' ? '#10b981' : '#ef4444' }}>{brief.deadline || brief.status}</span>
+                </div>
+                <h4 style={{ margin: '4px 0 0', fontSize: '15px', color: '#fff' }}>{brief.project}</h4>
+                <p style={{ fontSize: '12px', color: '#94a3b8', lineHeight: '1.5', flexGrow: 1, margin: 0 }}>{brief.description}</p>
+                <div style={{ borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '10px', fontSize: '12px', color: '#cbd5e1', display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Budget: <strong>{brief.budget}</strong></span>
+                  <span>Genre: <strong>{(brief.genre || '').split('/')[0]}</strong></span>
+                </div>
+                {onSelectBriefForPitch && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectBriefForPitch(brief)}
+                    className="btn-primary"
+                    style={{ width: '100%', padding: '9px', fontSize: '13px', marginTop: '4px' }}
+                  >
+                    Submit track
+                  </button>
+                )}
               </div>
-              <h4 style={{ margin: '4px 0 0', fontSize: '15px' }}>{brief.project}</h4>
-              <p style={{ fontSize: '12px', color: '#64748b', lineHeight: '1.4', flexGrow: 1 }}>{brief.description}</p>
-              <div style={{ borderTop: '1px solid rgba(255,255,255,0.03)', paddingTop: '10px', fontSize: '11px', color: '#94a3b8', display: 'flex', justifyContent: 'space-between' }}>
-                <span>Fee: <strong>{brief.budget}</strong></span>
-                <span>Genre: <strong>{brief.genre.split(' ')[0]}</strong></span>
-              </div>
-            </div>
-          ))}
-        </div>
-        <SignUpCTA />
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
@@ -3772,32 +3847,18 @@ function SuccessStoriesView({ standalone }) {
         )}
         
         <div className="steps-container" style={{ marginTop: standalone ? '40px' : '0' }}>
-          <div className="step-card" style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-              <img src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=80&auto=format&fit=crop&q=60" alt="Hologram Club" style={{ width: '48px', height: '48px', borderRadius: '3px', objectFit: 'cover' }} />
-              <div>
-                <h4 style={{ margin: 0, fontSize: '14px' }}>Hologram Club</h4>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Placed: Netflix Cyberpunk Series</span>
-              </div>
-            </div>
-            <p style={{ fontStyle: 'italic', fontSize: '12px', lineHeight: '1.5' }}>
-              "Midnight Sun matched a Netflix action sequence. SyncMavens handled the agreements, split calculations, and payout automatically. Pure placement royalties, no catalog lockups."
+          <div className="step-card" style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px', textAlign: 'left', padding: '24px' }}>
+            <h4 style={{ margin: '0 0 8px', fontSize: '15px', color: '#fff' }}>For Music Supervisors</h4>
+            <p style={{ fontSize: '13px', lineHeight: '1.6', color: '#94a3b8', margin: 0 }}>
+              Post a music request in minutes, listen to tracks with ownership already confirmed, and pay only when you approve a track.
             </p>
-            <div style={{ marginTop: '12px', fontSize: '11px', color: '#00f2fe', fontWeight: 'bold' }}>Payout: $15,000 Upfront Buyout</div>
           </div>
 
-          <div className="step-card" style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-              <img src="https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=80&auto=format&fit=crop&q=60" alt="Aether Echo" style={{ width: '48px', height: '48px', borderRadius: '3px', objectFit: 'cover' }} />
-              <div>
-                <h4 style={{ margin: 0, fontSize: '14px' }}>Aether Echo</h4>
-                <span style={{ fontSize: '11px', color: '#64748b' }}>Placed: EA Sports Promo Spot</span>
-              </div>
-            </div>
-            <p style={{ fontStyle: 'italic', fontSize: '12px', lineHeight: '1.5' }}>
-              "I uploaded my stems, filled in metadata, and got pitched to a sports promo brief. SyncMavens' low 10% fee means I collect the bulk of the upfront license fee directly."
+          <div className="step-card" style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px', textAlign: 'left', padding: '24px' }}>
+            <h4 style={{ margin: '0 0 8px', fontSize: '15px', color: '#fff' }}>For Independent Artists</h4>
+            <p style={{ fontSize: '13px', lineHeight: '1.6', color: '#94a3b8', margin: 0 }}>
+              Browse open briefs with real budgets and deadlines, submit your tracks directly, and keep 90% on standard briefs (or 52.5% on guaranteed placement partner deals).
             </p>
-            <div style={{ marginTop: '12px', fontSize: '11px', color: '#00f2fe', fontWeight: 'bold' }}>Payout: $25,000 Upfront Buyout</div>
           </div>
         </div>
         <SignUpCTA />
@@ -3826,10 +3887,10 @@ function FaqView({ openFaq, toggleFaq, standalone }) {
         {!standalone && <h2>Sync Licensing FAQ</h2>}
         <div className="faq-list" style={{ marginTop: standalone ? '40px' : '0' }}>
           {[
-            { q: "How does the SyncMavens compensation model work?", a: "SyncMavens operates on a transparent, placement-led model. When we pitch and successfully license your track: 30% off the top goes to our agency partners who secure the deal, SyncMavens retains a 25% administration fee from the remainder, and the final 52.5% gross value cascades directly to creators (writers and producers) instantly." },
-            { q: "Do you offer up-front catalog sign advances?", a: "No. Unlike traditional publishers who lock up your catalogue with advances and take ownership of your publishing rights, we do not offer catalog sign advances. You retain 100% of your copyright. Payouts are made purely upon placement deals, keeping you in full control of your IP." },
-            { q: "Is SyncMavens accessible to independent artists?", a: "Yes. Traditional sync pitching is gated behind agents and labels. SyncMavens is built to be easily accessible to any independent creator. Once you upload your catalog, our AI system indexes your metadata against supervisor briefs immediately." },
-            { q: "What audio assets do I need to prepare?", a: "Supervisors require professional masters (WAV or AIFF, 16/24-bit, 44.1/48kHz). Having instrumental versions (no vocals) and split stem tracks significantly increases your chances of getting placed." }
+            { q: "How much do artists get paid?", a: "Payout depends on the pathway you choose. On standard briefs posted directly on SyncMavens, artists and song owners keep 90% (90/10 split). On guaranteed placement deals backed by industry partners, partners take 30% off the top and SyncMavens takes a 25% fee on the remaining 70%, leaving 52.5% to the artist." },
+            { q: "How does payment work for supervisors?", a: "Posting a brief is free. Your payment is held safely until you approve a track for your project, and payouts go automatically to everyone who owns the song." },
+            { q: "Do I keep my music rights?", a: "Yes. You keep 100% of your copyrights and back-end performance royalties." },
+            { q: "What audio files should I upload?", a: "Upload high-quality WAV or AIFF masters (16/24-bit, 44.1/48kHz). Having an instrumental version ready makes it much easier for editors to license your track." }
           ].map((faq, idx) => (
             <div key={idx} className="faq-item" onClick={() => toggleFaq(idx)} style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '3px' }}>
               <div className="faq-question" style={{ color: openFaq === idx ? '#00f2fe' : '#fff' }}>

@@ -75,16 +75,16 @@ export default function LoginView({ onLogin, onClose }) {
         <RiCloseLine size={20} />
       </button>
 
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '14px' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
         <img src={smLogo} alt="SyncMavens Logo" style={{ height: '34px', width: 'auto', display: 'block' }} />
       </div>
-      <div className="auth-header" style={{ marginBottom: '14px' }}>
-        <h3 style={{ fontSize: '19px', fontWeight: '800', margin: '0 0 4px', color: '#fff', textAlign: 'center' }}>Log In to SyncMavens</h3>
-        <p style={{ fontSize: '12px', color: 'var(--mu, #94a3b8)', textAlign: 'center', margin: 0 }}>One-stop pre-cleared briefs, sync pitching &amp; cue sheets</p>
+      <div className="auth-header" style={{ marginBottom: '16px' }}>
+        <h3 style={{ fontSize: '20px', fontWeight: '800', margin: '0 0 6px', color: '#fff', textAlign: 'center' }}>Log in to SyncMavens</h3>
+        <p style={{ fontSize: '12.5px', color: 'var(--mu, #94a3b8)', textAlign: 'center', margin: 0 }}>Post a brief or submit your tracks to music supervisors.</p>
       </div>
 
       {/* User Journey Scenario Selector */}
-      <div className="role-scenario-toggle" title="Select your journey in SyncMavens">
+      <div className="role-scenario-toggle" title="Select your role in SyncMavens">
         <button
           type="button"
           className={`role-scenario-btn ${userJourney === 'supervisor' ? 'active' : ''}`}
@@ -97,11 +97,12 @@ export default function LoginView({ onLogin, onClose }) {
           className={`role-scenario-btn ${userJourney === 'creator' ? 'active' : ''}`}
           onClick={() => setUserJourney('creator')}
         >
-          <RiMusicFill size={13} /> Creator / Rights-Holder
+          <RiMusicFill size={13} /> Artist / Rights-Holder
         </button>
       </div>
 
       <button 
+        type="button"
         onClick={handleGoogleLogin} 
         className="google-sso-btn" 
         disabled={googleLoading}
@@ -120,52 +121,50 @@ export default function LoginView({ onLogin, onClose }) {
       </button>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-        <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
-        <span style={{ fontSize: '11px', color: 'var(--mu, #94a3b8)' }}>or login with email (auto-sandbox)</span>
-        <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
+        <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }} />
+        <span style={{ fontSize: '11px', color: 'var(--mu, #94a3b8)' }}>or log in with email</span>
+        <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.08)' }} />
       </div>
 
       <form onSubmit={handleEmailSubmit}>
-        <div className="form-group" style={{ marginBottom: '12px', textAlign: 'left' }}>
-          <label className="form-label" style={{ fontSize: '12px', marginBottom: '4px', display: 'block', color: 'var(--mu, #94a3b8)' }}>Email Address</label>
+        <div className="form-group" style={{ marginBottom: '14px', textAlign: 'left' }}>
+          <label className="auth-form-label">Email Address</label>
           <input 
             type="email" 
-            placeholder={userJourney === 'supervisor' ? 'supervisor@tunemavens.com' : 'creator@syncmavens.com'} 
+            placeholder="name@example.com" 
             value={emailVal} 
             onChange={(e) => setEmailVal(e.target.value)} 
-            className="form-control" 
-            style={{ fontSize: '13px', padding: '9px 12px', width: '100%', boxSizing: 'border-box', background: '#060813', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '3px', color: '#fff' }} 
+            className="auth-form-input" 
             required 
           />
         </div>
         <div className="form-group" style={{ marginBottom: '18px', textAlign: 'left' }}>
-          <label className="form-label" style={{ fontSize: '12px', marginBottom: '4px', display: 'block', color: 'var(--mu, #94a3b8)' }}>Password</label>
+          <label className="auth-form-label">Password</label>
           <input
             type="password"
             placeholder="••••••••"
             value={passwordVal}
             onChange={(e) => setPasswordVal(e.target.value)}
-            className="form-control" 
-            style={{ fontSize: '13px', padding: '9px 12px', width: '100%', boxSizing: 'border-box', background: '#060813', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '3px', color: '#fff' }}
+            className="auth-form-input" 
             required
             data-testid="login-password-input"
           />
         </div>
         {errorMsg && (
-          <p data-testid="login-error" style={{ color: '#ff6b6b', fontSize: '12px', marginBottom: '12px' }}>{errorMsg}</p>
+          <div data-testid="login-error" className="auth-error-banner">{errorMsg}</div>
         )}
         <button
           type="submit"
           disabled={submitting}
           className="btn-primary"
-          style={{ width: '100%', padding: '10px', fontSize: '13px', fontWeight: '700', borderRadius: '4px', cursor: submitting ? 'wait' : 'pointer', opacity: submitting ? 0.7 : 1 }}
+          style={{ width: '100%', padding: '11px 16px', fontSize: '13.5px', cursor: submitting ? 'wait' : 'pointer', opacity: submitting ? 0.7 : 1 }}
           data-testid="login-submit-button"
         >
-          {submitting ? 'Logging in…' : `Log In as ${userJourney === 'supervisor' ? 'Music Supervisor' : 'Creator / Label'}`}
+          {submitting ? 'Logging in…' : `Log in as ${userJourney === 'supervisor' ? 'Music Supervisor' : 'Artist'}`}
         </button>
       </form>
-      <p style={{ fontSize: '12px', color: 'var(--mu, #94a3b8)', marginTop: '16px', textAlign: 'center', margin: '16px 0 0' }}>
-        Don't have an account? <Link to="/register" style={{ color: 'var(--cyan, #00f2fe)', textDecoration: 'none', fontWeight: '600' }}>Register here</Link>
+      <p style={{ fontSize: '12.5px', color: 'var(--mu, #94a3b8)', textAlign: 'center', margin: '18px 0 0' }}>
+        Don&apos;t have an account? <Link to="/register" style={{ color: 'var(--accent-green, #10b981)', textDecoration: 'none', fontWeight: '600' }}>Register here</Link>
       </p>
     </div>
   );

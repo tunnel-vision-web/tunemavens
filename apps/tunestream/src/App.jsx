@@ -994,8 +994,12 @@ function AppContent() {
         isOpen={showCreditReloadModal}
         onClose={() => setShowCreditReloadModal(false)}
         sessionUser={sessionUser}
-        suggestedPackageId={reloadPackageInfo ? reloadPackageInfo.packName : null}
-        reason={reloadPackageInfo ? `Top-Up ${reloadPackageInfo.packName}` : 'TuneStream Non-Expiring Credits'}
+        suggestedPackageId={reloadPackageInfo ? (reloadPackageInfo.suggestedPkg || reloadPackageInfo.id || reloadPackageInfo.packName) : null}
+        reason={reloadPackageInfo ? `Top-Up ${reloadPackageInfo.packName || ''}`.trim() : 'TuneStream Non-Expiring Credits'}
+        onRequireAuth={(mode) => {
+          setShowCreditReloadModal(false);
+          navigate(mode === 'login' ? '/login?next=topup' : '/register?next=topup');
+        }}
         onCreditsUpdated={(newCredits) => {
           setUserCredits(newCredits);
           try { localStorage.setItem('tunemavens_user_credits', String(newCredits)); } catch (_) {}
@@ -4739,9 +4743,29 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
     }
   };
 
+  const [dashboardReloadPkgId, setDashboardReloadPkgId] = useState(null);
+
   useEffect(() => {
-    const handleReload = () => setIsCreditReloadOpen(true);
+    const handleReload = (e) => {
+      if (e?.detail?.suggestedPackageId || e?.detail?.suggestedPkg) {
+        setDashboardReloadPkgId(e.detail.suggestedPackageId || e.detail.suggestedPkg);
+      }
+      setIsCreditReloadOpen(true);
+    };
     window.addEventListener('tunestreamOpenReload', handleReload);
+
+    try {
+      const pendingRaw = sessionStorage.getItem('tunestream_pending_topup');
+      if (pendingRaw) {
+        const pending = JSON.parse(pendingRaw);
+        sessionStorage.removeItem('tunestream_pending_topup');
+        if (pending?.suggestedPackageId) {
+          setDashboardReloadPkgId(pending.suggestedPackageId);
+        }
+        setIsCreditReloadOpen(true);
+      }
+    } catch (_) {}
+
     return () => window.removeEventListener('tunestreamOpenReload', handleReload);
   }, []);
 
@@ -6555,6 +6579,7 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
         isOpen={isCreditReloadOpen}
         onClose={() => setIsCreditReloadOpen(false)}
         sessionUser={activeUser}
+        suggestedPackageId={dashboardReloadPkgId}
         onCreditsUpdated={(newCredits) => {
           setUserCredits(newCredits);
           localStorage.setItem('tunemavens_user_credits', newCredits.toString());

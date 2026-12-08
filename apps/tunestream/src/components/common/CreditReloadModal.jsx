@@ -13,6 +13,9 @@ import { getApiBase } from '../../lib/api.js';
 
 export { CREDIT_LOAD_PACKAGES, CREDIT_EXCHANGE_RATE, formatCreditPrice };
 
+const HOMEPAGE_PACKAGE_IDS = ['listener-mini', 'listener-starter', 'listener-fan', 'listener-superfan'];
+const MODAL_PACKAGES = CREDIT_LOAD_PACKAGES.filter((p) => HOMEPAGE_PACKAGE_IDS.includes(p.id));
+
 export default function CreditReloadModal({
   isOpen,
   onClose,
@@ -20,17 +23,15 @@ export default function CreditReloadModal({
   onUpdateUser,
   reason = null, // e.g. { action: 'Add Team Collaborator', required: 50, current: 10 }
   suggestedPackageId = null,
-  onSuccess = null
+  onSuccess = null,
+  onRequireAuth = null
 }) {
   const [selectedPackage, setSelectedPackage] = useState(() => {
     if (suggestedPackageId) {
-      const found = CREDIT_LOAD_PACKAGES.find(p => p.id === suggestedPackageId);
+      const found = MODAL_PACKAGES.find(p => p.id === suggestedPackageId);
       if (found) return found;
     }
-    if (sessionUser?.role === 'label') {
-      return CREDIT_LOAD_PACKAGES.find(p => p.id === 'label-team-starter') || CREDIT_LOAD_PACKAGES[4];
-    }
-    return CREDIT_LOAD_PACKAGES[0]; // Starter Floor (250 Credits / KSH 250 / $2.50)
+    return MODAL_PACKAGES[0] || CREDIT_LOAD_PACKAGES[0];
   });
 
   const [paymentMethod, setPaymentMethod] = useState('mpesa'); // 'mpesa' | 'card' | 'bank'
@@ -647,137 +648,156 @@ export default function CreditReloadModal({
           {/* RELOAD CONFIGURATOR (Rendered when idle or initiating) */}
           {(processingState === 'idle' || processingState === 'initiating' || processingState === 'verifying') && (
             <>
-              {/* Step 1: Select Credit Load Bundle */}
+              {/* Step 1: Select Credit Load Bundle (4 homepage packages + 1 custom amount slot) */}
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
                   <label style={{ fontSize: '12px', fontWeight: 800, color: '#f1f5f9', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
                     1. Choose Credit Load Package
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setIsCustomMode(!isCustomMode)}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: isCustomMode ? '#00f0ff' : '#94a3b8',
-                      fontSize: '11.5px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      textDecoration: 'underline'
-                    }}
-                  >
-                    {isCustomMode ? '← Pick from Recommended Packages' : '+ Custom Credit Amount'}
-                  </button>
                 </div>
 
-                {!isCustomMode ? (
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                    gap: '10px'
-                  }}>
-                    {CREDIT_LOAD_PACKAGES.map(pkg => {
-                      const isSelected = selectedPackage.id === pkg.id;
-                      return (
-                        <div
-                          key={pkg.id}
-                          onClick={() => handleSelectPackage(pkg)}
-                          style={{
-                            background: isSelected ? '#1e293b' : '#0f172a',
-                            border: `1.5px solid ${isSelected ? '#00f0ff' : '#1e293b'}`,
-                            borderRadius: '3px',
-                            padding: '14px',
-                            cursor: 'pointer',
-                            transition: 'all 0.15s ease',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            justifyContent: 'space-between'
-                          }}
-                        >
-                          <div>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
-                              <span style={{
-                                fontSize: '9px',
-                                fontWeight: 800,
-                                textTransform: 'uppercase',
-                                color: pkg.badgeColor,
-                                background: `${pkg.badgeColor}22`,
-                                padding: '2px 6px',
-                                borderRadius: '3px'
-                              }}>
-                                {pkg.badge}
-                              </span>
-                              {isSelected && <RiCheckLine size={15} style={{ color: '#00f0ff' }} />}
-                            </div>
-
-                            <h4 style={{ fontSize: '14px', fontWeight: 800, color: '#ffffff', margin: '6px 0 2px' }}>
-                              {pkg.name}
-                            </h4>
-
-                            <div style={{ fontSize: '18px', fontWeight: 900, color: '#00f0ff', margin: '4px 0' }}>
-                              +{pkg.credits.toLocaleString()} <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>Credits</span>
-                            </div>
-
-                            <p style={{ fontSize: '11.5px', color: '#94a3b8', margin: '4px 0 10px', lineHeight: 1.4 }}>
-                              {pkg.desc}
-                            </p>
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+                  gap: '10px'
+                }}>
+                  {MODAL_PACKAGES.map(pkg => {
+                    const isSelected = !isCustomMode && selectedPackage.id === pkg.id;
+                    return (
+                      <div
+                        key={pkg.id}
+                        onClick={() => handleSelectPackage(pkg)}
+                        style={{
+                          background: isSelected ? '#1e293b' : '#0f172a',
+                          border: `1.5px solid ${isSelected ? '#00f0ff' : '#1e293b'}`,
+                          borderRadius: '3px',
+                          padding: '14px',
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-between'
+                        }}
+                      >
+                        <div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
+                            <span style={{
+                              fontSize: '9px',
+                              fontWeight: 800,
+                              textTransform: 'uppercase',
+                              color: pkg.badgeColor,
+                              background: `${pkg.badgeColor}22`,
+                              padding: '2px 6px',
+                              borderRadius: '3px'
+                            }}>
+                              {pkg.badge}
+                            </span>
+                            {isSelected && <RiCheckLine size={15} style={{ color: '#00f0ff' }} />}
                           </div>
 
-                          <div style={{ borderTop: '1px solid #1e293b', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                            <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#ffffff' }}>
-                              KES {pkg.priceKes.toLocaleString()}
-                            </span>
-                            <span style={{ fontSize: '11px', color: '#64748b' }}>
-                              ${pkg.priceUsd.toFixed(2)} USD
-                            </span>
+                          <h4 style={{ fontSize: '14px', fontWeight: 800, color: '#ffffff', margin: '6px 0 2px' }}>
+                            {pkg.name}
+                          </h4>
+
+                          <div style={{ fontSize: '18px', fontWeight: 900, color: '#00f0ff', margin: '4px 0' }}>
+                            +{pkg.credits.toLocaleString()} <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 600 }}>Credits</span>
                           </div>
+
+                          <p style={{ fontSize: '11.5px', color: '#94a3b8', margin: '4px 0 10px', lineHeight: 1.4 }}>
+                            {pkg.desc}
+                          </p>
                         </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  /* Custom input slider/field */
-                  <div style={{
-                    background: '#0f172a',
-                    border: '1.5px solid #00f0ff',
-                    borderRadius: '3px',
-                    padding: '18px'
-                  }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '16px', alignItems: 'center' }}>
-                      <div>
-                        <label style={{ fontSize: '12px', fontWeight: 700, color: '#ffffff', display: 'block', marginBottom: '6px' }}>
-                          Enter Desired Credit Amount (Min. 250):
-                        </label>
-                        <input
-                          type="number"
-                          min="250"
-                          step="50"
-                          value={customCredits}
-                          onChange={e => setCustomCredits(Math.max(250, parseInt(e.target.value) || 250))}
-                          className="form-control"
-                          style={{
-                            width: '100%',
-                            background: '#090e24',
-                            border: '1px solid #334155',
-                            borderRadius: '3px',
-                            color: '#00f0ff',
-                            fontSize: '16px',
-                            fontWeight: 800,
-                            padding: '10px'
-                          }}
-                        />
+
+                        <div style={{ borderTop: '1px solid #1e293b', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                          <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#ffffff' }}>
+                            KES {pkg.priceKes.toLocaleString()}
+                          </span>
+                          <span style={{ fontSize: '11px', color: '#64748b' }}>
+                            ${pkg.priceUsd.toFixed(2)} USD
+                          </span>
+                        </div>
                       </div>
-                      <div>
-                        <span style={{ fontSize: '11.5px', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>
-                          Calculated Rate (1 Credit = KES 1.00 · $0.01 USD)
+                    );
+                  })}
+
+                  {/* 5th slot: Custom Credit Amount */}
+                  <div
+                    onClick={() => setIsCustomMode(true)}
+                    style={{
+                      background: isCustomMode ? '#1e293b' : '#0f172a',
+                      border: `1.5px solid ${isCustomMode ? '#00f0ff' : '#1e293b'}`,
+                      borderRadius: '3px',
+                      padding: '14px',
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between'
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
+                        <span style={{
+                          fontSize: '9px',
+                          fontWeight: 800,
+                          textTransform: 'uppercase',
+                          color: '#a78bfa',
+                          background: 'rgba(167, 139, 250, 0.16)',
+                          padding: '2px 6px',
+                          borderRadius: '3px'
+                        }}>
+                          Custom
                         </span>
-                        <div style={{ fontSize: '18px', fontWeight: 900, color: '#ffffff' }}>
-                          ${(customCredits * CREDIT_EXCHANGE_RATE.USD_PER_CREDIT).toFixed(2)} USD <span style={{ fontSize: '13px', color: '#10b981', marginLeft: '6px' }}>/ KES {Math.round(customCredits * CREDIT_EXCHANGE_RATE.KES_PER_CREDIT).toLocaleString()}</span>
-                        </div>
+                        {isCustomMode && <RiCheckLine size={15} style={{ color: '#00f0ff' }} />}
                       </div>
+
+                      <h4 style={{ fontSize: '14px', fontWeight: 800, color: '#ffffff', margin: '6px 0 6px' }}>
+                        Custom Amount
+                      </h4>
+
+                      <input
+                        type="number"
+                        min="49"
+                        step="50"
+                        value={customCredits}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIsCustomMode(true);
+                        }}
+                        onChange={(e) => {
+                          setIsCustomMode(true);
+                          setCustomCredits(Math.max(49, parseInt(e.target.value, 10) || 49));
+                        }}
+                        className="form-control"
+                        style={{
+                          width: '100%',
+                          background: '#060813',
+                          border: '1px solid #334155',
+                          borderRadius: '3px',
+                          color: '#00f0ff',
+                          fontSize: '16px',
+                          fontWeight: 800,
+                          padding: '8px 10px',
+                          marginBottom: '8px',
+                          boxSizing: 'border-box'
+                        }}
+                      />
+
+                      <p style={{ fontSize: '11.5px', color: '#94a3b8', margin: '0 0 10px', lineHeight: 1.4 }}>
+                        Enter any amount from 49 credits (1 Credit = KES 1.00).
+                      </p>
+                    </div>
+
+                    <div style={{ borderTop: '1px solid #1e293b', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                      <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#ffffff' }}>
+                        KES {Math.round((Math.max(49, parseInt(customCredits, 10) || 49)) * CREDIT_EXCHANGE_RATE.KES_PER_CREDIT).toLocaleString()}
+                      </span>
+                      <span style={{ fontSize: '11px', color: '#64748b' }}>
+                        ${((Math.max(49, parseInt(customCredits, 10) || 49)) * CREDIT_EXCHANGE_RATE.USD_PER_CREDIT).toFixed(2)} USD
+                      </span>
                     </div>
                   </div>
-                )}
+                </div>
               </div>
 
               {/* Step 2: Select Reload Payment Protocol */}
@@ -926,8 +946,94 @@ export default function CreditReloadModal({
                 </div>
               )}
 
-              {/* Step 3: Trigger Payment Button */}
+              {/* Step 3: Trigger Payment Button or Registration Link */}
               <div>
+                {!sessionUser ? (
+                  <div style={{
+                    background: 'rgba(0, 240, 255, 0.06)',
+                    border: '1px solid rgba(0, 240, 255, 0.25)',
+                    borderRadius: '3px',
+                    padding: '14px',
+                    marginBottom: '12px'
+                  }}>
+                    <div style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', marginBottom: '4px' }}>
+                      Create a free account to store your credits
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#94a3b8', lineHeight: 1.45, marginBottom: '12px' }}>
+                      Your {activeCredits.toLocaleString()} credits will be saved to your TuneStream wallet as soon as you register.
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const pending = {
+                            suggestedPackageId: isCustomMode ? 'custom' : selectedPackage.id,
+                            credits: activeCredits,
+                            isCustomMode,
+                            customCredits
+                          };
+                          try {
+                            sessionStorage.setItem('tunestream_pending_topup', JSON.stringify(pending));
+                          } catch (_) {}
+                          if (onRequireAuth) {
+                            onRequireAuth('register', pending);
+                          } else {
+                            onClose();
+                            window.location.hash = '#/register?next=topup';
+                          }
+                        }}
+                        style={{
+                          flex: 1,
+                          minWidth: '200px',
+                          background: '#00f0ff',
+                          color: '#060813',
+                          border: 'none',
+                          padding: '12px 16px',
+                          borderRadius: '3px',
+                          fontSize: '13.5px',
+                          fontWeight: 900,
+                          cursor: 'pointer'
+                        }}
+                        data-testid="topup-register-btn"
+                      >
+                        Create Free Account &amp; Continue (+{activeCredits.toLocaleString()} Credits)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const pending = {
+                            suggestedPackageId: isCustomMode ? 'custom' : selectedPackage.id,
+                            credits: activeCredits,
+                            isCustomMode,
+                            customCredits
+                          };
+                          try {
+                            sessionStorage.setItem('tunestream_pending_topup', JSON.stringify(pending));
+                          } catch (_) {}
+                          if (onRequireAuth) {
+                            onRequireAuth('login', pending);
+                          } else {
+                            onClose();
+                            window.location.hash = '#/login?next=topup';
+                          }
+                        }}
+                        style={{
+                          background: 'rgba(255,255,255,0.06)',
+                          color: '#cbd5e1',
+                          border: '1px solid rgba(255,255,255,0.16)',
+                          padding: '12px 16px',
+                          borderRadius: '3px',
+                          fontSize: '13px',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                        data-testid="topup-login-btn"
+                      >
+                        Log in
+                      </button>
+                    </div>
+                  </div>
+                ) : (
                 <button
                   type="button"
                   onClick={handleInitiatePayment}
@@ -966,6 +1072,7 @@ export default function CreditReloadModal({
                     </>
                   )}
                 </button>
+                )}
 
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', marginTop: '10px', fontSize: '11px', color: '#64748b' }}>
                   <RiLockFill size={12} />

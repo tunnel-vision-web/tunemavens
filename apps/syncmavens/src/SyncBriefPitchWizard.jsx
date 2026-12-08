@@ -1,18 +1,16 @@
-import React, { useState } from 'react'
+import React, { useState } from 'react';
 import {
   RiShieldCheckFill,
-  RiCheckLine,
   RiCloseLine,
   RiArrowRightLine,
   RiArrowLeftLine,
   RiSendPlaneFill,
   RiCheckboxCircleFill,
-  RiFlashlightLine,
-  RiSparklingLine,
+  RiUpload2Line,
   RiMusicFill
-} from 'react-icons/ri'
-import { SYNC_CATALOG_TRACKS, FALLBACK_VINYL_COVER, getTrackCover } from './SyncMarketplaceData.js'
-import './SyncMarketplace.css'
+} from 'react-icons/ri';
+import { FALLBACK_VINYL_COVER, getTrackCover } from './SyncMarketplaceData.js';
+import './SyncMarketplace.css';
 
 export default function SyncBriefPitchWizard({
   isOpen,
@@ -20,95 +18,121 @@ export default function SyncBriefPitchWizard({
   brief,
   catalogTracks,
   sessionUser,
-  onPitchSubmitted
+  onPitchSubmitted,
+  onPitchSuccess,
+  isLoggedIn = true,
+  onRequireAuth
 }) {
   if (!isOpen || !brief) return null;
 
-  const availableTracks = Array.isArray(catalogTracks) && catalogTracks.length > 0 
-    ? catalogTracks 
-    : SYNC_CATALOG_TRACKS;
+  const availableTracks = Array.isArray(catalogTracks) ? catalogTracks : [];
 
   const [step, setStep] = useState(1);
-  const [selectedTrackId, setSelectedTrackId] = useState(availableTracks[0]?.id || 'sync_trk_01');
+  const [selectedTrackId, setSelectedTrackId] = useState('');
+  const [uploadedFile, setUploadedFile] = useState(null);
+  const [uploadedTitle, setUploadedTitle] = useState('');
   const [pitchNote, setPitchNote] = useState('');
-  const [oneStopConfirmed, setOneStopConfirmed] = useState(true);
-  const [stemsReadyConfirmed, setStemsReadyConfirmed] = useState(true);
+  const [ownershipConfirmed, setOwnershipConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [pitchResult, setPitchResult] = useState(null);
 
-  const selectedTrack = availableTracks.find(t => t.id === selectedTrackId) || availableTracks[0];
+  const selectedCatalogTrack = availableTracks.find((t) => t.id === selectedTrackId) || null;
+  const activeTrack = selectedCatalogTrack || (uploadedFile ? {
+    id: `upload_${Date.now()}`,
+    title: uploadedTitle.trim() || uploadedFile.name.replace(/\.[^/.]+$/, ''),
+    artist: sessionUser?.name || 'You',
+    genre: '',
+    moods: [],
+    bpm: null,
+    audio_url: ''
+  } : null);
 
-  // Calculate AI Match Score
-  const computeMatchScore = () => {
-    let score = 70;
-    const reqGenres = (brief.required_genres || []).map(g => g.toLowerCase());
-    const trkGenre = (selectedTrack?.genre || '').toLowerCase();
-    if (reqGenres.some(rg => trkGenre.includes(rg) || rg.includes(trkGenre))) {
-      score += 15;
-    }
+  const hasTrackSelected = Boolean(selectedCatalogTrack || uploadedFile);
 
-    const reqMoods = (brief.required_moods || []).map(m => m.toLowerCase());
-    const trkMoods = (selectedTrack?.moods || []).map(m => m.toLowerCase());
-    if (reqMoods.some(rm => trkMoods.includes(rm))) {
-      score += 10;
-    }
-
-    const bpmDiff = Math.abs((brief.target_bpm || 120) - (selectedTrack?.bpm || 120));
-    if (bpmDiff <= 10) score += 5;
-
-    return Math.min(98, score);
+  const isGoodFit = (track) => {
+    if (!track) return false;
+    const reqGenres = (brief.required_genres || []).map((g) => g.toLowerCase());
+    const trkGenre = (track.genre || '').toLowerCase();
+    const genreMatch = reqGenres.some((rg) => trkGenre && (trkGenre.includes(rg) || rg.includes(trkGenre)));
+    const reqMoods = (brief.required_moods || []).map((m) => m.toLowerCase());
+    const trkMoods = (track.moods || []).map((m) => m.toLowerCase());
+    const moodMatch = reqMoods.some((rm) => trkMoods.includes(rm));
+    return genreMatch || moodMatch;
   };
 
-  const matchScore = computeMatchScore();
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadedFile(file);
+    setSelectedTrackId('');
+    if (!uploadedTitle) {
+      setUploadedTitle(file.name.replace(/\.[^/.]+$/, ''));
+    }
+  };
 
   const handleSubmitPitch = async () => {
+    setSubmitError('');
+    if (!hasTrackSelected || !activeTrack) {
+      setSubmitError('Please pick a track from your uploads or upload an audio file before submitting.');
+      return;
+    }
+    if (!ownershipConfirmed) {
+      setSubmitError('Please confirm that you own the rights to this track.');
+      return;
+    }
+    if (!isLoggedIn && onRequireAuth) {
+      onRequireAuth();
+      return;
+    }
+
     setSubmitting(true);
-    let submission = {
-      pitch_id: `PITCH-${Date.now().toString().slice(-6)}`,
+    const payload = {
       brief_id: brief.id || brief._id || brief.brief_id,
-      brief_title: brief.title,
-      client: brief.client,
-      track_id: selectedTrack?.id || selectedTrack?._id || 'sync_trk_01',
-      track_title: selectedTrack?.title || 'Selected Track',
-      artist: selectedTrack?.artist || 'Artist',
-      genre: selectedTrack?.genre || 'Afrobeats',
-      mood: Array.isArray(selectedTrack?.moods) ? selectedTrack.moods[0] : (selectedTrack?.mood || 'Action'),
-      bpm: selectedTrack?.bpm || 120,
-      audio_url: selectedTrack?.audio_url || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-      match_score: matchScore,
-      pitch_note: pitchNote,
-      status: 'UNDER_REVIEW',
-      submitted_at: new Date().toISOString()
+      track_id: activeTrack.id || activeTrack._id,
+      track_title: activeTrack.title,
+      artist: activeTrack.artist || sessionUser?.name || 'Artist',
+      genre: activeTrack.genre || undefined,
+      mood: Array.isArray(activeTrack.moods) ? activeTrack.moods[0] : activeTrack.mood,
+      bpm: activeTrack.bpm || undefined,
+      audio_url: activeTrack.audio_url || undefined,
+      pitch_note: pitchNote.trim()
     };
 
     try {
       const { syncApi } = await import('./lib/api.js');
-      const res = await syncApi.submitPitch({
-        brief_id: submission.brief_id,
-        track_id: submission.track_id,
-        track_title: submission.track_title,
-        artist: submission.artist,
-        genre: submission.genre,
-        mood: submission.mood,
-        bpm: submission.bpm,
-        audio_url: submission.audio_url,
-        pitch_note: submission.pitch_note
-      });
-      if (res && res.pitch_id) {
-        submission = { ...submission, ...res };
+      const res = await syncApi.submitPitch(payload);
+      if (!res || res.error) {
+        throw new Error(res?.error || 'The server did not confirm your submission.');
       }
+
+      const confirmedSubmission = {
+        pitch_id: res.pitch_id || res.id || `SUB-${Date.now().toString().slice(-6)}`,
+        brief_id: payload.brief_id,
+        brief_title: brief.title,
+        client: brief.client,
+        track_id: payload.track_id,
+        track_title: payload.track_title,
+        artist: payload.artist,
+        pitch_note: payload.pitch_note,
+        status: res.status || 'SUBMITTED',
+        submitted_at: res.submitted_at || new Date().toISOString(),
+        ...res
+      };
+
+      setPitchResult(confirmedSubmission);
+      setStep(4);
+
+      if (typeof onPitchSubmitted === 'function') onPitchSubmitted(confirmedSubmission);
+      if (typeof onPitchSuccess === 'function') onPitchSuccess(confirmedSubmission);
     } catch (err) {
-      console.warn('Backend pitch sync fallback:', err);
-    }
-
-    setSubmitting(false);
-    setPitchResult(submission);
-    setStep(4);
-
-    if (typeof onPitchSubmitted === 'function') {
-      onPitchSubmitted(submission);
+      setSubmitError(err?.message || 'Submission failed. Your track was not sent. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   };
+
+  const budgetNumber = Number(brief.budget_fee || 0);
 
   return (
     <div className="sync-wizard-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -116,9 +140,9 @@ export default function SyncBriefPitchWizard({
         {/* Header */}
         <div className="sync-wizard-header">
           <div>
-            <span className="sync-wizard-eyebrow">Creator Sync Placement Pitch</span>
+            <span className="sync-wizard-eyebrow">Submit a track</span>
             <h3 className="sync-wizard-title">
-              <RiSendPlaneFill color="#22d3ee" /> Pitch to: "{brief.title}"
+              <RiSendPlaneFill color="#22d3ee" /> {brief.title}
             </h3>
           </div>
           <button className="sync-wizard-close-btn" onClick={onClose} aria-label="Close wizard">
@@ -126,183 +150,226 @@ export default function SyncBriefPitchWizard({
           </button>
         </div>
 
-        {/* Stepper Progress */}
-        <div className="sync-wizard-stepper">
-          {[
-            { num: 1, label: '1. Select Track' },
-            { num: 2, label: '2. AI Compatibility' },
-            { num: 3, label: '3. Clearance & Note' },
-            { num: 4, label: '4. Dispatched' },
-          ].map((st, idx) => (
-            <React.Fragment key={st.num}>
-              {idx > 0 && <div className="sync-stepper-divider" />}
-              <div className={`sync-stepper-step ${step === st.num ? 'active' : ''} ${step > st.num ? 'done' : ''}`}>
-                <div className="sync-step-num">
-                  {step > st.num ? '✓' : st.num}
+        {/* 3-Step Progress */}
+        {step <= 3 && (
+          <div className="sync-wizard-stepper">
+            {[
+              { num: 1, label: '1. Brief details' },
+              { num: 2, label: '2. Pick a track' },
+              { num: 3, label: '3. Confirm & submit' }
+            ].map((st, idx) => (
+              <React.Fragment key={st.num}>
+                {idx > 0 && <div className="sync-stepper-divider" />}
+                <div className={`sync-stepper-step ${step === st.num ? 'active' : ''} ${step > st.num ? 'done' : ''}`}>
+                  <div className="sync-step-num">
+                    {step > st.num ? '✓' : st.num}
+                  </div>
+                  <span>{st.label}</span>
                 </div>
-                <span>{st.label}</span>
-              </div>
-            </React.Fragment>
-          ))}
-        </div>
+              </React.Fragment>
+            ))}
+          </div>
+        )}
 
         {/* Body */}
         <div className="sync-wizard-body">
-          {/* STEP 1: SELECT TRACK */}
+          {/* STEP 1: BRIEF DETAILS */}
           {step === 1 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ background: 'rgba(15, 23, 42, 0.7)', padding: '14px', borderRadius: '3px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                <span style={{ fontSize: '11px', color: '#64748b', textTransform: 'uppercase', fontWeight: 800 }}>Supervisor Brief Criteria</span>
-                <h4 style={{ margin: '4px 0', fontSize: '15px', color: '#fff' }}>{brief.title} ({brief.client})</h4>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
-                  <span className="sync-badge-bpm">${brief.budget_fee?.toLocaleString()} USD Budget</span>
-                  <span className="sync-badge-genre">{brief.required_genres?.join(' / ')}</span>
-                  <span className="sync-badge-genre">Target {brief.target_bpm} BPM</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div style={{ background: 'rgba(15, 23, 42, 0.7)', padding: '16px', borderRadius: '3px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <span style={{ fontSize: '12px', color: '#22d3ee', fontWeight: 700 }}>{brief.client || 'Music Supervisor'}</span>
+                  {brief.deadline_date && (
+                    <span style={{ fontSize: '12px', color: '#eab308', fontWeight: 700 }}>Deadline: {brief.deadline_date}</span>
+                  )}
+                </div>
+                <h4 style={{ margin: '0 0 8px 0', fontSize: '17px', color: '#fff' }}>{brief.title}</h4>
+                {brief.synopsis && (
+                  <p style={{ margin: '0 0 12px 0', fontSize: '13px', color: '#cbd5e1', lineHeight: 1.5 }}>
+                    {brief.synopsis}
+                  </p>
+                )}
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {budgetNumber > 0 && (
+                    <span className="sync-badge-bpm">Budget: ${budgetNumber.toLocaleString()} USD</span>
+                  )}
+                  {(brief.required_genres || []).length > 0 && (
+                    <span className="sync-badge-genre">{brief.required_genres.join(' / ')}</span>
+                  )}
+                  {brief.target_bpm && (
+                    <span className="sync-badge-genre">Target {brief.target_bpm} BPM</span>
+                  )}
                 </div>
               </div>
-
-              <div className="aff-modal-form-group">
-                <label>Choose a Track from Your Roster / Sync Vault *</label>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '280px', overflowY: 'auto' }}>
-                  {availableTracks.map(t => (
-                    <div 
-                      key={t.id}
-                      onClick={() => setSelectedTrackId(t.id)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '12px',
-                        padding: '10px 14px',
-                        background: selectedTrackId === t.id ? 'rgba(34, 211, 238, 0.12)' : 'rgba(255, 255, 255, 0.03)',
-                        border: selectedTrackId === t.id ? '1px solid #22d3ee' : '1px solid rgba(255, 255, 255, 0.08)',
-                        borderRadius: '3px',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <img
-                        src={getTrackCover(t)}
-                        alt=""
-                        style={{ width: '44px', height: '44px', borderRadius: '3px', objectFit: 'cover' }}
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = FALLBACK_VINYL_COVER;
-                        }}
-                      />
-                      <div style={{ flex: 1 }}>
-                        <strong style={{ fontSize: '13.5px', color: '#fff', display: 'block' }}>{t.title}</strong>
-                        <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>{t.artist} · {t.genre} · {t.bpm} BPM</span>
-                      </div>
-                      {selectedTrackId === t.id && (
-                        <span style={{ color: '#22d3ee', fontSize: '12px', fontWeight: 800 }}>Selected ✓</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <p style={{ margin: 0, fontSize: '12.5px', color: '#94a3b8' }}>
+                Standard briefs pay 90% to the artist (90/10 split). Guaranteed placement deals pay 52.5% after partner and platform fees.
+              </p>
             </div>
           )}
 
-          {/* STEP 2: AI SCENE COMPATIBILITY */}
+          {/* STEP 2: PICK OR UPLOAD A TRACK */}
           {step === 2 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '20px', background: 'rgba(34, 211, 238, 0.08)', border: '1px solid rgba(34, 211, 238, 0.3)', padding: '20px', borderRadius: '3px' }}>
-                <div style={{ textAlign: 'center', minWidth: '90px' }}>
-                  <span style={{ fontSize: '36px', fontWeight: 900, color: '#22d3ee', display: 'block', lineHeight: 1 }}>{matchScore}%</span>
-                  <span style={{ fontSize: '10.5px', color: '#6ee7b7', fontWeight: 800, textTransform: 'uppercase' }}>AI Match Score</span>
-                </div>
-                <div style={{ flex: 1 }}>
-                  <h4 style={{ margin: '0 0 6px 0', fontSize: '15px', color: '#fff' }}>Strong Placement Potential</h4>
-                  <p style={{ margin: 0, fontSize: '12.5px', color: '#cbd5e1', lineHeight: 1.45 }}>
-                    "{selectedTrack?.title}" matches the client's genre specifications ({selectedTrack?.genre}) with tempo aligned to within {Math.abs((brief.target_bpm || 120) - (selectedTrack?.bpm || 120))} BPM of target.
-                  </p>
-                </div>
+              <div className="aff-modal-form-group">
+                <label>Pick a track from your uploads</label>
+                {availableTracks.length === 0 ? (
+                  <div style={{ padding: '14px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '3px', fontSize: '13px', color: '#94a3b8' }}>
+                    You don&apos;t have any uploaded tracks yet. Upload an audio file below to submit it.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '220px', overflowY: 'auto' }}>
+                    {availableTracks.map((t) => {
+                      const selected = selectedTrackId === t.id;
+                      const goodFit = isGoodFit(t);
+                      return (
+                        <div
+                          key={t.id}
+                          onClick={() => {
+                            setSelectedTrackId(t.id);
+                            setUploadedFile(null);
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px',
+                            padding: '10px 14px',
+                            background: selected ? 'rgba(34, 211, 238, 0.12)' : 'rgba(255, 255, 255, 0.03)',
+                            border: selected ? '1px solid #22d3ee' : '1px solid rgba(255, 255, 255, 0.08)',
+                            borderRadius: '3px',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <img
+                            src={getTrackCover(t)}
+                            alt=""
+                            style={{ width: '40px', height: '40px', borderRadius: '3px', objectFit: 'cover' }}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = FALLBACK_VINYL_COVER;
+                            }}
+                          />
+                          <div style={{ flex: 1 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <strong style={{ fontSize: '13.5px', color: '#fff' }}>{t.title}</strong>
+                              {goodFit && (
+                                <span style={{ fontSize: '11px', color: '#10b981', background: 'rgba(16, 185, 129, 0.12)', padding: '2px 6px', borderRadius: '3px', fontWeight: 700 }}>
+                                  Good fit
+                                </span>
+                              )}
+                            </div>
+                            <span style={{ fontSize: '11.5px', color: '#94a3b8' }}>
+                              {t.artist}{t.genre ? ` · ${t.genre}` : ''}{t.bpm ? ` · ${t.bpm} BPM` : ''}
+                            </span>
+                          </div>
+                          {selected && (
+                            <span style={{ color: '#22d3ee', fontSize: '12px', fontWeight: 800 }}>Selected ✓</span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
-              {/* Match Breakdown Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-                <div style={{ background: 'rgba(15, 23, 42, 0.7)', padding: '12px', borderRadius: '3px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>GENRE FIT</span>
-                  <strong style={{ fontSize: '13px', color: '#34d399', display: 'block', marginTop: '2px' }}>High (95%)</strong>
+              <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '14px' }}>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#cbd5e1', marginBottom: '8px' }}>
+                  Or upload a new track (WAV, AIFF, or MP3)
+                </label>
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <label style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    padding: '8px 14px',
+                    background: 'rgba(255,255,255,0.06)',
+                    border: '1px solid rgba(255,255,255,0.14)',
+                    borderRadius: '3px',
+                    color: '#fff',
+                    fontSize: '13px',
+                    cursor: 'pointer'
+                  }}>
+                    <RiUpload2Line /> Choose audio file
+                    <input type="file" accept="audio/*" onChange={handleFileChange} style={{ display: 'none' }} />
+                  </label>
+                  {uploadedFile && (
+                    <span style={{ fontSize: '12.5px', color: '#10b981', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                      <RiMusicFill /> {uploadedFile.name}
+                    </span>
+                  )}
                 </div>
-                <div style={{ background: 'rgba(15, 23, 42, 0.7)', padding: '12px', borderRadius: '3px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>MOOD ALIGNMENT</span>
-                  <strong style={{ fontSize: '13px', color: '#34d399', display: 'block', marginTop: '2px' }}>Strong (92%)</strong>
-                </div>
-                <div style={{ background: 'rgba(15, 23, 42, 0.7)', padding: '12px', borderRadius: '3px', border: '1px solid rgba(255, 255, 255, 0.06)' }}>
-                  <span style={{ fontSize: '11px', color: '#64748b' }}>TEMPO ACCURACY</span>
-                  <strong style={{ fontSize: '13px', color: '#22d3ee', display: 'block', marginTop: '2px' }}>{selectedTrack?.bpm} BPM (96%)</strong>
-                </div>
-              </div>
-
-              <div className="aff-action-notice-box">
-                <RiSparklingLine size={20} color="#22d3ee" />
-                <span>
-                  Music supervisors on SyncMavens review AI-prioritized tracks first. Pitching deducts <strong>0 platform credits</strong>.
-                </span>
+                {uploadedFile && (
+                  <input
+                    type="text"
+                    className="aff-modal-input"
+                    style={{ marginTop: '10px' }}
+                    placeholder="Track title"
+                    value={uploadedTitle}
+                    onChange={(e) => setUploadedTitle(e.target.value)}
+                  />
+                )}
               </div>
             </div>
           )}
 
-          {/* STEP 3: CLEARANCE CONFIRMATION & NOTE */}
+          {/* STEP 3: CONFIRM & SUBMIT */}
           {step === 3 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ background: 'rgba(15, 23, 42, 0.7)', padding: '12px 14px', borderRadius: '3px', border: '1px solid rgba(255, 255, 255, 0.08)', fontSize: '13px', color: '#cbd5e1' }}>
+                Submitting: <strong style={{ color: '#fff' }}>{activeTrack?.title}</strong>
+              </div>
+
+              <label style={{ fontSize: '13px', color: '#cbd5e1', cursor: 'pointer', display: 'flex', alignItems: 'flex-start', gap: '10px', background: 'rgba(15, 23, 42, 0.7)', padding: '14px', borderRadius: '3px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                <input
+                  type="checkbox"
+                  checked={ownershipConfirmed}
+                  onChange={(e) => setOwnershipConfirmed(e.target.checked)}
+                  style={{ marginTop: '2px' }}
+                />
+                <span>
+                  <strong>I confirm I own this track</strong> (or have permission from everyone who owns the song) and it is ready to license.
+                </span>
+              </label>
+
               <div className="aff-modal-form-group">
-                <label>Personal Rationale Note to Music Supervisor</label>
-                <textarea 
+                <label>Optional note to supervisor</label>
+                <textarea
                   rows={3}
                   value={pitchNote}
-                  onChange={e => setPitchNote(e.target.value)}
-                  placeholder="e.g. Hi! Here is our lead track with authentic East African instruments and driving synths. Instrumental mix and clean broadcast stems are ready for immediate drop-in."
+                  onChange={(e) => setPitchNote(e.target.value)}
+                  placeholder="Add any helpful context (for example, instrumental version available)..."
                   className="aff-modal-input"
                   style={{ resize: 'none', height: '80px' }}
                 />
               </div>
 
-              {/* Clearance Checkboxes */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', background: 'rgba(15, 23, 42, 0.7)', padding: '14px', borderRadius: '3px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-                <label style={{ fontSize: '12px', color: '#cbd5e1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <input 
-                    type="checkbox" 
-                    checked={oneStopConfirmed} 
-                    onChange={e => setOneStopConfirmed(e.target.checked)} 
-                  />
-                  <span>
-                    <strong>100% One-Stop Master &amp; Composition:</strong> I confirm full copyright ownership or verified TuneLedger split clearance for this recording.
-                  </span>
-                </label>
-
-                <label style={{ fontSize: '12px', color: '#cbd5e1', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <input 
-                    type="checkbox" 
-                    checked={stemsReadyConfirmed} 
-                    onChange={e => setStemsReadyConfirmed(e.target.checked)} 
-                  />
-                  <span>
-                    <strong>Production Stems Ready:</strong> Full 24-bit WAV master and instrumental stems are prepared for instant broadcast delivery.
-                  </span>
-                </label>
-              </div>
-
-              <div style={{ fontSize: '12px', color: '#94a3b8' }}>
-                If placed, 90.0% of the gross sync placement fee (${Math.round(brief.budget_fee * 0.9).toLocaleString()} USD) will disburse directly to your payout rail via TuneLedger.
-              </div>
+              {submitError && (
+                <div style={{
+                  padding: '12px 14px',
+                  background: 'rgba(239, 68, 68, 0.12)',
+                  border: '1px solid rgba(239, 68, 68, 0.35)',
+                  borderRadius: '3px',
+                  color: '#fca5a5',
+                  fontSize: '13px'
+                }}>
+                  {submitError}
+                </div>
+              )}
             </div>
           )}
 
-          {/* STEP 4: DISPATCHED CONFIRMATION */}
+          {/* CONFIRMATION */}
           {step === 4 && pitchResult && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="aff-success-inner-card">
                 <RiCheckboxCircleFill size={52} color="#10b981" />
-                <h4 style={{ margin: '10px 0 4px', fontSize: '22px' }}>Track Successfully Pitched!</h4>
+                <h4 style={{ margin: '10px 0 4px', fontSize: '22px' }}>Sent to supervisor</h4>
                 <p>
-                  "{selectedTrack?.title}" has been submitted to the music supervision team for <strong>{brief.title}</strong>. Reference ID: <strong>{pitchResult.pitch_id}</strong>.
+                  &ldquo;{pitchResult.track_title}&rdquo; was sent for <strong>{brief.title}</strong>. Reference ID: <strong>{pitchResult.pitch_id}</strong>.
                 </p>
                 <div className="aff-action-notice-box" style={{ width: '100%', marginTop: '10px' }}>
                   <RiShieldCheckFill size={20} color="#22d3ee" />
                   <span>
-                    Pitch logged to your Sync Pitches Ledger. You will receive an immediate SMS/Email alert when the supervisor listens or requests a cue hold.
+                    We&apos;ll notify you if the supervisor shortlists or approves your track.
                   </span>
                 </div>
               </div>
@@ -313,7 +380,7 @@ export default function SyncBriefPitchWizard({
         {/* Footer */}
         <div className="sync-wizard-footer">
           {step > 1 && step < 4 ? (
-            <button type="button" className="aff-btn-secondary" onClick={() => setStep(s => s - 1)}>
+            <button type="button" className="aff-btn-secondary" onClick={() => setStep((s) => s - 1)}>
               <RiArrowLeftLine /> Back
             </button>
           ) : (
@@ -321,26 +388,31 @@ export default function SyncBriefPitchWizard({
           )}
 
           {step < 3 && (
-            <button type="button" className="aff-btn-submit-primary" onClick={() => setStep(s => s + 1)}>
+            <button
+              type="button"
+              className="aff-btn-submit-primary"
+              disabled={step === 2 && !hasTrackSelected}
+              onClick={() => setStep((s) => s + 1)}
+            >
               Continue <RiArrowRightLine />
             </button>
           )}
 
           {step === 3 && (
-            <button 
-              type="button" 
-              className="aff-btn-submit-primary" 
+            <button
+              type="button"
+              className="aff-btn-submit-primary"
               onClick={handleSubmitPitch}
-              disabled={submitting || !oneStopConfirmed}
+              disabled={submitting || !ownershipConfirmed || !hasTrackSelected}
               style={{ background: '#10b981', color: '#fff' }}
             >
-              <RiSendPlaneFill /> {submitting ? 'Dispatching Pitch...' : 'Submit Pitch (0 Credits)'}
+              <RiSendPlaneFill /> {submitting ? 'Sending...' : (isLoggedIn ? 'Submit' : 'Sign up & submit')}
             </button>
           )}
 
           {step === 4 && (
             <button type="button" className="aff-btn-submit-primary" onClick={onClose}>
-              Done &amp; Return to Briefs
+              Done
             </button>
           )}
         </div>

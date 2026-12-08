@@ -342,26 +342,26 @@ export default function SyncMarketplacePanel({ sessionUser }) {
       <div className="sync-hero-banner">
         <div>
           <div className="sync-hero-eyebrow">
-            <RiSparklingLine /> 100% PRE-CLEARED ONE-STOP SYNC MARKETPLACE
+            <RiSparklingLine /> MUSIC LICENSING FOR FILM, ADS & GAMES
           </div>
-          <h1 className="sync-hero-title">TuneMavens Sync Licensing Hub</h1>
+          <h1 className="sync-hero-title">SyncMavens Licensing Hub</h1>
           <p className="sync-hero-desc">
-            Link creators with global film, TV, and gaming placements — and provide music supervisors with pre-cleared East African IP and transparent 90/10 royalty splits.
+            Music you can license in days, with the rights already sorted. Standard briefs pay 90% to the artist (90/10 split); guaranteed placement deals pay 52.5% after partner and platform fees.
           </p>
         </div>
 
         <div className="sync-hero-stats-row">
           <div className="sync-hero-stat-pill">
             <strong>{catalogTracks.length} Titles</strong>
-            <span>One-Stop Cleared</span>
+            <span>Rights Ready</span>
           </div>
           <div className="sync-hero-stat-pill">
-            <strong style={{ color: '#22d3ee' }}>{activeBriefs.length} Active Briefs</strong>
-            <span>$125,000 Pool</span>
+            <strong style={{ color: '#22d3ee' }}>{activeBriefs.length} Open Briefs</strong>
+            <span>${activeBriefs.reduce((sum, b) => sum + (Number(b.budget_fee) || 0), 0).toLocaleString()} Pool</span>
           </div>
           <div className="sync-hero-stat-pill">
-            <strong style={{ color: '#10b981' }}>90% / 10%</strong>
-            <span>Direct Creator Split</span>
+            <strong style={{ color: '#10b981' }}>90% / 52.5%</strong>
+            <span>Artist Payouts</span>
           </div>
         </div>
       </div>
@@ -899,6 +899,29 @@ export default function SyncMarketplacePanel({ sessionUser }) {
           </div>
 
           {/* Active Briefs Grid */}
+          {activeBriefs.length === 0 ? (
+            <div style={{
+              background: '#090e1f',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              borderRadius: '3px',
+              padding: '32px',
+              textAlign: 'center',
+              color: '#94a3b8'
+            }}>
+              <h3 style={{ color: '#fff', margin: '0 0 8px 0', fontSize: '18px' }}>No open briefs right now</h3>
+              <p style={{ margin: '0 0 16px 0', fontSize: '13px' }}>
+                New music requests from film, TV, ad, and game supervisors appear here as soon as they are posted.
+              </p>
+              <button
+                type="button"
+                className="sync-primary-btn"
+                onClick={() => setIsCreateBriefOpen(true)}
+                style={{ fontSize: '12px', padding: '8px 16px' }}
+              >
+                <RiAddLine /> Post a brief
+              </button>
+            </div>
+          ) : (
           <div className="sync-briefs-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
             {activeBriefs.map(brief => {
               const isUrgent = brief.urgency === 'critical';
@@ -1010,7 +1033,7 @@ export default function SyncMarketplacePanel({ sessionUser }) {
                     }}
                     style={{ padding: '10px', fontSize: '13px' }}
                   >
-                    <RiSparklingLine /> Pitch Track to Brief (0 Credits)
+                    <RiSparklingLine /> Submit track
                   </button>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#64748b' }}>
@@ -1021,6 +1044,7 @@ export default function SyncMarketplacePanel({ sessionUser }) {
               );
             })}
           </div>
+          )}
         </div>
       )}
 
@@ -1357,17 +1381,17 @@ export default function SyncMarketplacePanel({ sessionUser }) {
         }}>
           <div style={{ maxWidth: '720px' }}>
             <span style={{ fontSize: '11px', color: '#10b981', fontWeight: 'bold', textTransform: 'uppercase' }}>
-              ROYALTY INTEGRITY · ZERO MIDDLEMAN DEDUCTIONS
+              CLEAR PAYOUTS · NO SURPRISES
             </span>
             <h2 style={{ fontSize: '24px', color: '#fff', fontWeight: '800', margin: '4px 0 12px 0' }}>
-              TuneLedger 90/10 Sync Revenue Cascade
+              See Who Gets What
             </h2>
             <p style={{ color: '#94a3b8', fontSize: '14px', lineHeight: '1.6' }}>
-              Traditional music libraries keep 50% to 70% of sync licensing fees. TuneMavens operates on a transparent 90/10 waterfall model designed to enrich Kenyan and African music creators while providing music supervisors with guaranteed 100% legal indemnity.
+              Payout depends on the pathway you choose. On standard briefs, artists keep 90% (90/10 split). On guaranteed placement deals backed by industry partners, partners take 30% off the top and SyncMavens takes 25% of the remaining 70%, leaving 52.5% to the artist. Your payment is held safely until you approve a track, with automatic payouts to everyone who owns the song.
             </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginTop: '24px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '20px', marginTop: '24px' }}>
             <div style={{
               background: 'rgba(16, 185, 129, 0.08)',
               border: '1px solid rgba(16, 185, 129, 0.3)',
@@ -1376,10 +1400,10 @@ export default function SyncMarketplacePanel({ sessionUser }) {
             }}>
               <div style={{ fontSize: '36px', fontWeight: '900', color: '#10b981' }}>90%</div>
               <h3 style={{ fontSize: '16px', color: '#fff', margin: '8px 0 4px 0', fontWeight: '700' }}>
-                Net Placement to Songwriter & Master Owner
+                Standard Briefs (90/10 Split)
               </h3>
               <p style={{ fontSize: '13px', color: '#94a3b8', margin: 0, lineHeight: '1.5' }}>
-                Paid automatically via M-Pesa Express, Kenyan bank wire, or USD ACH within 48 hours of license execution. Zero hidden recoupments.
+                For direct briefs on SyncMavens, 90% goes to the artist and song owners, and 10% covers platform fees and safe payment holding.
               </p>
             </div>
 
@@ -1389,12 +1413,12 @@ export default function SyncMarketplacePanel({ sessionUser }) {
               borderRadius: '3px',
               padding: '24px'
             }}>
-              <div style={{ fontSize: '36px', fontWeight: '900', color: '#22d3ee' }}>10%</div>
+              <div style={{ fontSize: '36px', fontWeight: '900', color: '#22d3ee' }}>52.5%</div>
               <h3 style={{ fontSize: '16px', color: '#fff', margin: '8px 0 4px 0', fontWeight: '700' }}>
-                TuneMavens Legal & Escrow Facilitation
+                Guaranteed Placement Pathway
               </h3>
               <p style={{ fontSize: '13px', color: '#94a3b8', margin: 0, lineHeight: '1.5' }}>
-                Covers master clearance verification, cue sheet filing with PROs (MCSK, BMI, ASCAP, SAMRO), high-res stem delivery, and full buyer indemnity.
+                Industry partners take 30% off the top to secure the placement, then SyncMavens takes a 25% fee on the remaining 70%, leaving 52.5% to the artist.
               </p>
             </div>
 
@@ -1406,10 +1430,10 @@ export default function SyncMarketplacePanel({ sessionUser }) {
             }}>
               <div style={{ fontSize: '36px', fontWeight: '900', color: '#f1f5f9' }}>100%</div>
               <h3 style={{ fontSize: '16px', color: '#fff', margin: '8px 0 4px 0', fontWeight: '700' }}>
-                Back-End Performance Royalties Retained
+                Performance Royalties Retained
               </h3>
               <p style={{ fontSize: '13px', color: '#94a3b8', margin: 0, lineHeight: '1.5' }}>
-                TuneMavens takes 0% of your performance royalties. Every TV broadcast or cinema screening pays 100% of composer shares directly to your PRO.
+                SyncMavens takes 0% of your back-end performance royalties. Broadcast and screening royalties go directly to your PRO.
               </p>
             </div>
           </div>
