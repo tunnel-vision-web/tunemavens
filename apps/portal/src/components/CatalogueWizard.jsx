@@ -12,6 +12,7 @@ import { BASE, tokenStore } from '../lib/api.js';
 import { logAppError } from '../lib/errorLogger.js';
 import BulkCatalogueIngestModal from './BulkCatalogueIngestModal';
 import ExplicitBadge, { isExplicit } from './common/ExplicitBadge';
+import DistroWaitlistModal from './distribution/DistroWaitlistModal.jsx';
 
 const GENRES = DEFAULT_CANONICAL_GENRES;
 
@@ -78,6 +79,7 @@ export default function CatalogueWizard({
 
   // Add artist modal & custom fields
   const [showAddArtistModal, setShowAddArtistModal] = useState(false);
+  const [isrcWaitlistOpen, setIsrcWaitlistOpen] = useState(false);
   const [newArtistName, setNewArtistName] = useState('');
   const [newArtistGenre, setNewArtistGenre] = useState('Afro-fusion');
   const [newArtistRole, setNewArtistRole] = useState('Primary Artist');
@@ -497,9 +499,7 @@ export default function CatalogueWizard({
         .map(w => w.charAt(0).toUpperCase() + w.slice(1))
         .join(' ') || `Track ${tracks.length + idx + 1}`;
 
-      const sequence = existingTracksCount + tracks.length + idx + 1;
-      const isrcSeq = String(sequence).padStart(5, '0');
-      const generatedIsrc = `KE-TM1-${releaseYear.slice(-2)}-${isrcSeq}`;
+      const generatedIsrc = 'COMING-SOON';
       const trackId = Date.now() + idx;
       const uploadId = `aud_${trackId}`;
 
@@ -547,9 +547,7 @@ export default function CatalogueWizard({
     e.preventDefault();
     if (!manualTitle.trim()) return;
 
-    const sequence = existingTracksCount + tracks.length + 1;
-    const isrcSeq = String(sequence).padStart(5, '0');
-    const generatedIsrc = `KE-TM1-${releaseYear.slice(-2)}-${isrcSeq}`;
+    const generatedIsrc = 'COMING-SOON';
 
     const newTrack = {
       id: Date.now(),
@@ -2135,12 +2133,35 @@ export default function CatalogueWizard({
           gap: '20px'
         }}>
           <div>
-            <h3 style={{ fontSize: '18px', fontWeight: 900, color: '#fff', margin: '0 0 6px' }}>
-              Step 2: Master Audio Ingestion & ISRCs
-            </h3>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '6px' }}>
+              <h3 style={{ fontSize: '18px', fontWeight: 900, color: '#fff', margin: 0 }}>
+                Step 2: Master Audio Ingestion &amp; ISRCs
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsrcWaitlistOpen(true)}
+                style={{
+                  background: 'rgba(245, 158, 11, 0.14)',
+                  border: '1px solid rgba(245, 158, 11, 0.4)',
+                  color: '#fbbf24',
+                  borderRadius: '3px',
+                  padding: '4px 10px',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                ISRC Issuance Coming Soon · Join Waitlist
+              </button>
+            </div>
             <p style={{ fontSize: '13px', color: '#94a3b8', margin: 0 }}>
-              Drag and drop WAV, MP3, or FLAC master files. We will auto-parse track names and provision compliant ISRC codes.
+              Drag and drop WAV, MP3, or FLAC master files. Enter your own ISRC if you have one, or join the Smart CRM waitlist for official TuneMavens ISRC issuance.
             </p>
+            <DistroWaitlistModal
+              isOpen={isrcWaitlistOpen}
+              onClose={() => setIsrcWaitlistOpen(false)}
+              feature="isrc_issuance"
+            />
           </div>
 
           {/* DRAG & DROP ZONE */}

@@ -899,6 +899,9 @@ export default function NativeAppLandingView({
     const renderTopHeader = () => {
       if (view === 'listen') {
         const slide = TUNESTREAM_HERO_SLIDES[currentSlide] || TUNESTREAM_HERO_SLIDES[0];
+        const portalOrigin = (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
+          ? `${window.location.protocol}//${window.location.hostname}:3000`
+          : 'https://tunemavens.com';
         return (
           <>
             <div className="hw">
@@ -1187,6 +1190,42 @@ export default function NativeAppLandingView({
                   ))}
                 </div>
               </div>
+            </div>
+            <div
+              data-testid="tunestream-artist-strip"
+              style={{
+                background: '#0b0f1e',
+                borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                borderBottom: '1px solid rgba(34, 211, 238, 0.22)',
+                padding: '10px 16px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '12px',
+                flexWrap: 'wrap',
+                fontSize: '13px',
+                color: '#e2e8f0'
+              }}
+            >
+              <span>Are you an artist?</span>
+              <a
+                href={`${portalOrigin}/register?role=creator`}
+                style={{
+                  color: '#22d3ee',
+                  fontWeight: 700,
+                  textDecoration: 'underline',
+                  textUnderlineOffset: '3px'
+                }}
+              >
+                Upload free
+              </a>
+              <span style={{ color: '#64748b' }}>·</span>
+              <a
+                href={`${portalOrigin}/for/creator`}
+                style={{ color: '#94a3b8', fontSize: '12.5px', textDecoration: 'none' }}
+              >
+                For Creators
+              </a>
             </div>
           </>
         );

@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { RiRefreshFill, RiCloseLine } from 'react-icons/ri'
 import { Sparkles } from 'lucide-react'
 import { authApi, tokenStore } from '../../lib/api.js'
+import TuneStreamThreeStepSignup from './TuneStreamThreeStepSignup.jsx'
 import { ROLE_LOGOS } from '../../components/PerfectForSidebar.jsx'
 import { TUNEMAVENS_PERSONAS, getPersonaMeta, normalizeClientRole } from '../../data/personasCatalog.js'
 import MavenPersonaSelector, { resolvePendingPersona, sanitizeRolesForSubmit } from '../../../../../shared/components/auth/MavenPersonaSelector.jsx'
@@ -31,7 +32,7 @@ export default function RegisterView({ onLogin, onClose }) {
     }
   };
   
-  const initialPendingPersona = resolvePendingPersona(location.search, 'creator');
+  const initialPendingPersona = resolvePendingPersona(location.search, 'consumer');
   const [persona, setPersona] = useState(initialPendingPersona);
   const [portal, setPortal] = useState(getPersonaMeta(initialPendingPersona).portal || 'music');
 
@@ -58,7 +59,7 @@ export default function RegisterView({ onLogin, onClose }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [name, setName] = useState(() => sessionStorage.getItem('signup_name') || '');
   const [email, setEmail] = useState(() => sessionStorage.getItem('signup_email') || '');
-  const [password, setPassword] = useState(() => sessionStorage.getItem('signup_password') || '');
+  const [password, setPassword] = useState('');
   const [step, setStep] = useState(() => {
     const saved = sessionStorage.getItem('signup_step');
     return saved !== null ? parseInt(saved) : 0;
@@ -166,7 +167,6 @@ export default function RegisterView({ onLogin, onClose }) {
   useEffect(() => { sessionStorage.setItem('signup_roles', JSON.stringify(roles)); }, [roles]);
   useEffect(() => { sessionStorage.setItem('signup_name', name); }, [name]);
   useEffect(() => { sessionStorage.setItem('signup_email', email); }, [email]);
-  useEffect(() => { sessionStorage.setItem('signup_password', password); }, [password]);
   useEffect(() => { sessionStorage.setItem('signup_step', step.toString()); }, [step]);
   useEffect(() => { sessionStorage.setItem('signup_is_ai', isAiMode.toString()); }, [isAiMode]);
   useEffect(() => { sessionStorage.setItem('signup_ai_step', aiStep.toString()); }, [aiStep]);
@@ -558,6 +558,23 @@ export default function RegisterView({ onLogin, onClose }) {
       navigate('/');
     }
   };
+
+  if (!isAiMode) {
+    const searchParams = new URLSearchParams(location.search);
+    const explicitRole = searchParams.get('persona') || searchParams.get('role');
+    const normExplicit = explicitRole ? normalizeClientRole(explicitRole) : null;
+    const resolvedInitial = normExplicit && TUNEMAVENS_PERSONAS.some((p) => p.key === normExplicit)
+      ? normExplicit
+      : 'consumer';
+    return (
+      <TuneStreamThreeStepSignup
+        onLogin={onLogin}
+        clearSignupMemory={clearSignupMemory}
+        initialPersona={resolvedInitial}
+        onClose={handleClose}
+      />
+    );
+  }
 
   return (
     <div className="auth-modal-card" style={{ cursor: 'default' }}>

@@ -6,6 +6,7 @@ import {
   RiMusic2Fill,
 } from 'react-icons/ri';
 import { distroApi } from '../../lib/api.js';
+import DistroWaitlistModal from './DistroWaitlistModal.jsx';
 
 export default function BulkDeliverModal({
   isOpen,
@@ -18,10 +19,11 @@ export default function BulkDeliverModal({
     releases.slice(0, 5).map((r) => r._id)
   );
   const [selectedOutlets, setSelectedOutlets] = useState(() =>
-    supportedOutlets.map((o) => o.id)
+    supportedOutlets.filter((o) => o.id === 'tunestream').map((o) => o.id)
   );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
 
   if (!isOpen) return null;
 
@@ -247,40 +249,88 @@ export default function BulkDeliverModal({
 
           {/* Outlets Selection */}
           <div>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>
-              Target Outlets ({selectedOutlets.length} of {supportedOutlets.length} selected)
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+              <label style={{ fontSize: '13px', fontWeight: 700, color: '#fff', margin: 0 }}>
+                Target Outlets (TuneStream Live · External DSPs Coming Soon)
+              </label>
+              <button
+                type="button"
+                onClick={() => setWaitlistOpen(true)}
+                style={{
+                  background: 'rgba(245, 158, 11, 0.14)',
+                  border: '1px solid rgba(245, 158, 11, 0.4)',
+                  color: '#fbbf24',
+                  borderRadius: '3px',
+                  padding: '4px 10px',
+                  fontSize: '11.5px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Join Global DSP Waitlist
+              </button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '8px' }}>
               {supportedOutlets.map((o) => {
-                const isChecked = selectedOutlets.includes(o.id);
+                const isLive = o.id === 'tunestream';
+                const isChecked = isLive && selectedOutlets.includes(o.id);
                 return (
-                  <label
+                  <div
                     key={o.id}
+                    onClick={() => {
+                      if (isLive) {
+                        toggleOutlet(o.id);
+                      } else {
+                        setWaitlistOpen(true);
+                      }
+                    }}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
+                      justifyContent: 'space-between',
                       gap: '8px',
                       padding: '8px 12px',
-                      background: isChecked ? 'rgba(0, 242, 254, 0.08)' : 'rgba(255, 255, 255, 0.02)',
-                      border: isChecked ? '1px solid var(--cyan)' : '1px solid rgba(255, 255, 255, 0.06)',
+                      background: isChecked ? 'rgba(16, 185, 129, 0.12)' : 'rgba(255, 255, 255, 0.02)',
+                      border: isChecked ? '1px solid #10b981' : '1px solid rgba(255, 255, 255, 0.06)',
                       borderRadius: '3px',
                       cursor: 'pointer',
                       fontSize: '12px',
                       color: isChecked ? '#fff' : '#94a3b8',
                     }}
                   >
-                    <input
-                      type="checkbox"
-                      checked={isChecked}
-                      onChange={() => toggleOutlet(o.id)}
-                      style={{ accentColor: 'var(--cyan)' }}
-                    />
-                    <span>{o.name}</span>
-                  </label>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        disabled={!isLive}
+                        onChange={() => isLive && toggleOutlet(o.id)}
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ accentColor: '#10b981' }}
+                      />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.name}</span>
+                    </span>
+                    <span style={{
+                      fontSize: '10px',
+                      fontWeight: 700,
+                      padding: '2px 6px',
+                      borderRadius: '3px',
+                      whiteSpace: 'nowrap',
+                      background: isLive ? 'rgba(16, 185, 129, 0.16)' : 'rgba(245, 158, 11, 0.14)',
+                      color: isLive ? '#10b981' : '#fbbf24',
+                      border: isLive ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(245, 158, 11, 0.35)',
+                    }}>
+                      {isLive ? 'Live' : 'Coming Soon'}
+                    </span>
+                  </div>
                 );
               })}
             </div>
           </div>
+          <DistroWaitlistModal
+            isOpen={waitlistOpen}
+            onClose={() => setWaitlistOpen(false)}
+            feature="global_distribution"
+          />
         </div>
 
         {/* Footer */}

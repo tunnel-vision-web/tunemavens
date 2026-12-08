@@ -176,6 +176,17 @@ function ToursRouteRedirect() {
   return <Navigate to={`/?${sp.toString()}`} replace />;
 }
 
+function CreatorPortalRedirect() {
+  useEffect(() => {
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const portalOrigin = isLocal
+      ? `${window.location.protocol}//${window.location.hostname}:3000`
+      : 'https://tunemavens.com';
+    window.location.replace(`${portalOrigin}/for/creator`);
+  }, []);
+  return null;
+}
+
 function AppContent() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -690,6 +701,8 @@ function AppContent() {
           <Route path="/community/forum" element={<Navigate to="/?view=forum" replace />} />
           <Route path="/plans" element={<Navigate to="/?view=plans" replace />} />
           <Route path="/pricing" element={<Navigate to="/?view=plans" replace />} />
+          <Route path="/creators" element={<CreatorPortalRedirect />} />
+          <Route path="/for/creator" element={<CreatorPortalRedirect />} />
           <Route path="/reachout/:token" element={<ReachoutLandingView sessionUser={sessionUser} onLogin={handleLogin} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

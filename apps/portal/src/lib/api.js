@@ -549,6 +549,7 @@ export const publishingApi = {
 
 export const distroApi = {
   getOutlets: () => request('/api/distro/outlets'),
+  joinWaitlist: (payload) => request('/api/distro/waitlist', { method: 'POST', body: payload }),
   getReleases: (params = {}) => {
     const q = new URLSearchParams();
     if (params.persona) q.append('persona', params.persona);

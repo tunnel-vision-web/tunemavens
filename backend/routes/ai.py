@@ -26,7 +26,7 @@ PORTAL_VOICES = {
     "artists": {
         "persona": "Independent Artists & Recording Creators",
         "accent": "#c084fc",
-        "angle": "181+ DSP distribution, interactive EPK web worlds, release splits, tour routing, and direct fan tipping",
+        "angle": "direct TuneStream distribution (global DSPs & ISRC issuance coming soon), interactive EPK web worlds, release splits, tour routing, and direct fan tipping",
     },
     "djs": {
         "persona": "DJs, Club Curators & Festival Promoters",
@@ -70,7 +70,7 @@ def _generate_music_copy_fallback(
         if tone == "kenya":
             headlines = {
                 "global": f'From Nairobi to the world.<br/><em style="color:{accent}">Own your music career.</em>',
-                "artists": f'Nairobi to global DSPs.<br/><em style="color:{accent}">Instant M-Pesa royalties.</em>',
+                "artists": f'From Nairobi to TuneStream.<br/><em style="color:{accent}">Instant M-Pesa royalties.</em>',
                 "djs": f'East Africa\'s sharpest crates.<br/><em style="color:{accent}">100% cleared club sets.</em>',
                 "labels": f'Powering African labels.<br/><em style="color:{accent}">Instant B2C split payouts.</em>',
                 "producers": f'Afrobeats &amp; Amapiano stems.<br/><em style="color:{accent}">Cleared for global TV &amp; film.</em>',
@@ -80,7 +80,7 @@ def _generate_music_copy_fallback(
     if ".badge" in k_lower:
         badges = {
             "global": "TuneMavens Music OS · Zero Monthly Lock-In",
-            "artists": "For Independent Artists & Vocalists · 181+ DSPs",
+            "artists": "For Independent Artists & Vocalists · Live on TuneStream",
             "djs": "Verified DJ Promo Pool & Mix Clearances",
             "labels": "Enterprise Label Roster & Royalty Ledger",
             "producers": "Pre-Cleared Stems & SyncMavens Briefs",

@@ -36,16 +36,16 @@ const FALLBACK_CREATOR_RATES = [
     price_usd: 0.0,
     billing_period: 'free access',
     credits: 50,
-    key_metric: '85/15 Net Splits · 50 Free Signup Credits',
+    key_metric: 'Free during beta · 95% fan tips to artist',
     features: [
-      '50 free signup credits for mastering & EPK testing',
+      'Free during beta — no credit charges for creators, labels, or musicians',
       'Lossless streaming playback & 60fps waveform player',
-      'Direct fan tips via M-Pesa, card & mobile wallets (100% to creator)',
-      'Standard Split Cascade math engine (up to 3 collaborators)',
-      'Public EPK portfolio link on tunemavens.com'
+      'Direct fan tips (95% to artist, 5% platform fee)',
+      'Automatic royalty splits (up to 3 collaborators)',
+      'Your artist page on tunestream.co'
     ],
     is_popular: false,
-    cta: 'Start for Free'
+    cta: 'Upload Your First Track'
   },
   {
     slug: 'starter-floor',
@@ -138,8 +138,9 @@ const FALLBACK_CREATOR_RATES = [
 ];
 
 export default function CreatorLandingPage({ switcher }) {
-  const { formatPrice, language } = useRegion();
+  const { formatPrice, language, country } = useRegion();
   const isSw = language === 'sw';
+  const isWestern = ['US', 'GB', 'EU'].includes(country);
   const [previewModal, setPreviewModal] = useState(false);
   const accent = '#06b6d4';
   const syncMavensUrl = getServiceUrl('syncmavens');
@@ -550,19 +551,19 @@ export default function CreatorLandingPage({ switcher }) {
         <section className="role-stats-ribbon" style={{ marginTop: '40px' }}>
           <div className="role-stat-item">
             <span className="role-stat-value">0%</span>
-            <span className="role-stat-label">Dispute Risk on Split Cascades</span>
+            <span className="role-stat-label">Automatic Royalty Splits</span>
           </div>
           <div className="role-stat-item">
-            <span className="role-stat-value">90–100%</span>
-            <span className="role-stat-label">Royalty Retention for Artists</span>
+            <span className="role-stat-value">95%</span>
+            <span className="role-stat-label">Fan Tips to Artist (5% Fee)</span>
           </div>
           <div className="role-stat-item">
             <span className="role-stat-value">Instant</span>
-            <span className="role-stat-label">Mobile Money Direct Fan Tipping</span>
+            <span className="role-stat-label">{isWestern ? 'Card & Bank Fan Tipping' : 'M-Pesa Direct Fan Tipping'}</span>
           </div>
           <div className="role-stat-item">
-            <span className="role-stat-value">Global</span>
-            <span className="role-stat-label">Direct Hollywood Sync Matching</span>
+            <span className="role-stat-value">Coming Next</span>
+            <span className="role-stat-label">TV, Film &amp; Ad Sync Licensing</span>
           </div>
         </section>
 
@@ -579,33 +580,35 @@ export default function CreatorLandingPage({ switcher }) {
           <div className="role-pillars-grid">
             <div className="role-pillar-card">
               <div className="role-pillar-icon"><RiCoinsFill size={24} /></div>
-              <h4 className="role-pillar-title">Split Cascade Royalty Ledger</h4>
+              <h4 className="role-pillar-title">Automatic Royalty Splits</h4>
               <p className="role-pillar-desc">
-                Define master and publishing splits for producers, co-writers, and vocalists. Our automated engine enforces agreements on all downstream sync and stream income.
+                Define master and publishing splits for producers, co-writers, and vocalists. Our automated engine enforces agreements on all downstream stream and sales income.
               </p>
             </div>
 
             <div className="role-pillar-card" id="epk-worlds" style={{ scrollMarginTop: '100px' }}>
               <div className="role-pillar-icon"><RiGlobalFill size={24} /></div>
-              <h4 className="role-pillar-title">Mother-CMS Creator Web Worlds</h4>
+              <h4 className="role-pillar-title">Your Artist Page</h4>
               <p className="role-pillar-desc">
-                Deploy high-converting EPK worlds on your own subdomain with audio streaming, lossless stem downloads ($9.99 / 50 credits), dynamic tour dates, and instant M-Pesa ticketing.
+                {isWestern
+                  ? 'Launch your public artist page on TuneStream with audio streaming, digital stem packs, dynamic tour dates, and direct fan support.'
+                  : 'Launch your public artist page on TuneStream with audio streaming, digital stem packs, dynamic tour dates, and instant M-Pesa ticketing.'}
               </p>
             </div>
 
             <div className="role-pillar-card" id="mastering" style={{ scrollMarginTop: '100px' }}>
               <div className="role-pillar-icon"><RiEqualizerFill size={24} /></div>
-              <h4 className="role-pillar-title">Cloud Studio DSP Mastering</h4>
+              <h4 className="role-pillar-title">One-Click Mastering</h4>
               <p className="role-pillar-desc">
-                Target industry-standard loudness profiles (-14 LUFS) with custom analog DSP models. Render streaming and CD-ready masters in seconds with instant A/B waveform previews.
+                Polish your tracks for streaming loudness standards automatically. Render streaming-ready masters in seconds with instant A/B waveform previews.
               </p>
             </div>
 
             <div className="role-pillar-card" id="sync-pipeline" style={{ scrollMarginTop: '100px' }}>
               <div className="role-pillar-icon"><RiMusic2Fill size={24} /></div>
-              <h4 className="role-pillar-title">Sync Brief AI Matching</h4>
+              <h4 className="role-pillar-title">Get Considered for TV, Film &amp; Ads (Coming Later)</h4>
               <p className="role-pillar-desc">
-                Automatically translate creative scripts and director notes into searchable sync tags (BPM, mood, instrumentation), putting your catalog directly before supervisors on SyncMavens.
+                Tag your tracks with moods, BPMs, and instrumentation so music supervisors can discover and license your catalog when sync matching launches.
               </p>
               <a href={syncMavensUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', color: 'var(--role-accent)', fontSize: '12.5px', marginTop: '12px', fontWeight: 700, textDecoration: 'none' }}>
                 Launch SyncMavens Platform <RiExternalLinkLine size={13} />
@@ -614,17 +617,19 @@ export default function CreatorLandingPage({ switcher }) {
 
             <div className="role-pillar-card">
               <div className="role-pillar-icon"><RiDatabase2Fill size={24} /></div>
-              <h4 className="role-pillar-title">Discography &amp; Stems Ingestion</h4>
+              <h4 className="role-pillar-title">Upload Your Music</h4>
               <p className="role-pillar-desc">
-                Full-screen 5-step modal wizard supporting lossless WAV, MP3-320, separated stem archives, AI cover generation, and multi-track album editing.
+                Upload lossless WAV or MP3 tracks, cover art, and multi-track stems in minutes so your music is live on TuneStream right away.
               </p>
             </div>
 
             <div className="role-pillar-card">
               <div className="role-pillar-icon"><RiShieldCheckFill size={24} /></div>
-              <h4 className="role-pillar-title">Direct Fan Tipping &amp; Merch</h4>
+              <h4 className="role-pillar-title">{isWestern ? 'Fans Tip You by Card & Apple Pay' : 'Fans Tip You Through M-Pesa'}</h4>
               <p className="role-pillar-desc">
-                Fans tip directly via M-Pesa mobile money, cards, and digital wallets. Funds route straight into your balance with transparent payout ledgers.
+                {isWestern
+                  ? 'Fans tip directly via cards, Apple Pay, and digital wallets. 95% of every tip goes straight to your balance (5% platform fee).'
+                  : 'Fans tip directly via M-Pesa mobile money and cards. 95% of every tip goes straight to your balance (5% platform fee).'}
               </p>
             </div>
           </div>
@@ -677,30 +682,32 @@ export default function CreatorLandingPage({ switcher }) {
             <div className="role-workflow-step">
               <div className="role-workflow-icon"><RiDatabase2Fill size={24} /></div>
               <span className="role-step-number">01</span>
-              <span className="role-step-badge">Step 1 · Ingestion</span>
-              <h4 className="role-step-title">Ingest Your Discography &amp; Stems</h4>
+              <span className="role-step-badge">Step 1 · Upload</span>
+              <h4 className="role-step-title">Upload a Track</h4>
               <p className="role-step-desc">
-                Upload your master audio files, assign ISRC tags, upload high-res artwork, and package multi-track stems with our 5-step modal wizard.
+                Upload your WAV or MP3 audio file and optional cover art in under two minutes—no admin approval needed to go live.
               </p>
             </div>
 
             <div className="role-workflow-step">
               <div className="role-workflow-icon"><RiCoinsFill size={24} /></div>
               <span className="role-step-number">02</span>
-              <span className="role-step-badge">Step 2 · Configuration</span>
-              <h4 className="role-step-title">Set Split Cascade Percentages</h4>
+              <span className="role-step-badge">Step 2 · Splits</span>
+              <h4 className="role-step-title">Set Your Price &amp; Who Shares In It</h4>
               <p className="role-step-desc">
-                Lock in split rights for writers, producers, and vocalists. Our automated engine enforces agreement compliance across all downstream sales.
+                Set your track price and automatic royalty splits for producers, writers, and collaborators when you add them.
               </p>
             </div>
 
             <div className="role-workflow-step">
               <div className="role-workflow-icon"><RiGlobalFill size={24} /></div>
               <span className="role-step-number">03</span>
-              <span className="role-step-badge">Step 3 · Monetization</span>
-              <h4 className="role-step-title">Deploy EPK World &amp; Receive Payouts</h4>
+              <span className="role-step-badge">Step 3 · Earn</span>
+              <h4 className="role-step-title">{isWestern ? 'Get Paid Straight to Your Bank or Card' : 'Get Paid Straight to M-Pesa'}</h4>
               <p className="role-step-desc">
-                Launch your public web world, sell digital stem packs ($9.99), accept mobile money tips, and watch earnings deposit straight into your payout account.
+                {isWestern
+                  ? 'Share your artist page on TuneStream, accept fan tips (95% to you, 5% platform fee), and withdraw directly to your bank or card.'
+                  : 'Share your artist page on TuneStream, accept M-Pesa fan tips (95% to you, 5% platform fee), and withdraw straight to M-Pesa.'}
               </p>
             </div>
           </div>
@@ -748,10 +755,10 @@ export default function CreatorLandingPage({ switcher }) {
               Public Beta Notice
             </div>
             <div style={{ flex: 1, fontSize: '13px', lineHeight: 1.5, color: '#f1f5f9' }}>
-              <strong style={{ color: '#00f0ff' }}>All Creator Pricing &amp; Credit Reloading Suspended: </strong>
-              During the public beta period, all independent creator, artist, and producer credit reloading is temporarily suspended with 100% complimentary platform access.
+              <strong style={{ color: '#00f0ff' }}>Free During Public Beta (No Credit Charges): </strong>
+              During the public beta period, creators, labels, and musicians are not charged credits—uploading tracks, setting splits, and launching your artist page are 100% free.
               <span style={{ display: 'block', marginTop: '4px', color: '#94a3b8', fontSize: '12px' }}>
-                The only active commercial accounts during beta are: <strong style={{ color: '#fff' }}>Consumers / Listeners</strong> (tipping), <strong style={{ color: '#fff' }}>Corporates</strong> (advertising &amp; sponsorships), <strong style={{ color: '#fff' }}>Media Houses</strong> (ingestion &amp; tracking), <strong style={{ color: '#fff' }}>Music Supervisors</strong> (when licensing), and <strong style={{ color: '#fff' }}>VCs</strong> (investing in projects &amp; creators).
+                Fan tips carry a flat <strong style={{ color: '#fff' }}>5% platform fee</strong> (95% goes to the artist). Keep 100% ownership of your masters.
               </span>
             </div>
           </div>
@@ -801,18 +808,18 @@ export default function CreatorLandingPage({ switcher }) {
                   ))}
                 </ul>
 
-                <button
-                  type="button"
+                <Link
+                  to="/register?role=creator"
                   className="role-btn-primary"
-                  onClick={() => handleOpenBooking(rate)}
                   style={{
                     width: '100%',
                     justifyContent: 'center',
-                    marginTop: 'auto'
+                    marginTop: 'auto',
+                    textDecoration: 'none'
                   }}
                 >
-                  {rate.cta || 'Get Started'} <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
-                </button>
+                  {rate.price_usd === 0 ? 'Upload Your First Track' : 'Join Free During Beta'} <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                </Link>
               </div>
             ))}
           </div>
@@ -840,7 +847,9 @@ export default function CreatorLandingPage({ switcher }) {
               <div className="role-spec-box">
                 <span className="role-spec-label">Direct Fan Tipping</span>
                 <div className="role-spec-value">
-                  Integrated M-Pesa STK push, mobile wallets, and Apple/Google Pay. 100% of fan contributions route to your balance.
+                  {isWestern
+                    ? 'Integrated card, Apple/Google Pay, and wallet tipping. 95% of every fan tip goes to you (5% platform fee).'
+                    : 'Integrated M-Pesa STK push, mobile wallets, and Apple/Google Pay. 95% of every fan tip goes to you (5% platform fee).'}
                 </div>
               </div>
 
@@ -856,20 +865,20 @@ export default function CreatorLandingPage({ switcher }) {
 
         {/* 7. Conversion CTA Banner */}
         <section className="role-conversion-banner">
-          <h3>Ready to Take Ownership of Your Music Career?</h3>
+          <h3>Ready to Share Your Music and Get Paid?</h3>
           <p>
-            Join thousands of independent artists and producers using TuneMavens to eliminate split disputes and pitch directly to global supervisors.
+            Upload your first track in two minutes, get your live artist page on TuneStream, and keep 95% of every fan tip—free during beta.
           </p>
           <div className="role-conversion-actions">
             <Link to="/register?role=creator" className="role-btn-primary">
-              Get Started as a Creator <RiArrowRightLine size={15} />
+              Upload Your First Track <RiArrowRightLine size={15} />
             </Link>
             <a href="#creator-rates" className="role-btn-secondary" onClick={scrollToRates}>
-              Review Creator Pricing Tiers
+              See Beta Pricing Details
             </a>
           </div>
           <span className="role-trust-note">
-            Free Starter plan available · 50 free credits on sign up · No credit card required
+            Free during beta for creators, labels &amp; musicians · Keep ownership of your masters · No credit card required
           </span>
         </section>
       </div>

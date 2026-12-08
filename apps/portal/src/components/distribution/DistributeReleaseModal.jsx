@@ -28,6 +28,7 @@ import ExplicitBadge from '../common/ExplicitBadge.jsx';
 import tunestreamLogo from '../../assets/logos/tunestream-logo.png';
 import { distroApi } from '../../lib/api.js';
 import { AUTHORITATIVE_CATALOG_TRACKS } from '../../data/authoritativeCatalog.js';
+import DistroWaitlistModal from './DistroWaitlistModal.jsx';
 
 export default function DistributeReleaseModal({
   isOpen,
@@ -68,10 +69,12 @@ export default function DistributeReleaseModal({
 
   // Selected Outlets - default all supported
   const [selectedOutlets, setSelectedOutlets] = useState([]);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [waitlistFeature, setWaitlistFeature] = useState('both');
 
   useEffect(() => {
     if (supportedOutlets && supportedOutlets.length > 0) {
-      setSelectedOutlets(supportedOutlets.map((o) => o.id));
+      setSelectedOutlets(supportedOutlets.filter((o) => o.id === 'tunestream').map((o) => o.id));
     }
   }, [supportedOutlets]);
 
@@ -83,14 +86,10 @@ export default function DistributeReleaseModal({
 
   if (!isOpen) return null;
 
-  // Generate ISRC helper
-  const handleGenerateIsrc = async () => {
-    try {
-      const res = await distroApi.generateIsrc();
-      if (res?.isrc) setIsrc(res.isrc);
-    } catch {
-      setIsrc(`KE-TM1-26-${Math.floor(10000 + Math.random() * 90000)}`);
-    }
+  // ISRC issuance is coming soon — open Smart CRM waitlist
+  const handleGenerateIsrc = () => {
+    setWaitlistFeature('isrc_issuance');
+    setWaitlistOpen(true);
   };
 
   // Generate UPC helper
@@ -651,15 +650,23 @@ export default function DistributeReleaseModal({
                 }}
               >
                 {supportedOutlets.map((o) => {
-                  const isChecked = selectedOutlets.includes(o.id);
+                  const isLive = o.id === 'tunestream';
+                  const isChecked = isLive && selectedOutlets.includes(o.id);
                   return (
                     <div
                       key={o.id}
-                      onClick={() => toggleOutlet(o.id)}
+                      onClick={() => {
+                        if (isLive) {
+                          toggleOutlet(o.id);
+                        } else {
+                          setWaitlistFeature('global_distribution');
+                          setWaitlistOpen(true);
+                        }
+                      }}
                       style={{
                         padding: '14px',
-                        backgroundColor: isChecked ? 'rgba(0, 242, 254, 0.08)' : 'rgba(255, 255, 255, 0.02)',
-                        border: isChecked ? '1px solid var(--cyan)' : '1px solid rgba(255, 255, 255, 0.06)',
+                        backgroundColor: isChecked ? 'rgba(16, 185, 129, 0.1)' : 'rgba(255, 255, 255, 0.02)',
+                        border: isChecked ? '1px solid #10b981' : '1px solid rgba(255, 255, 255, 0.06)',
                         borderRadius: '3px',
                         cursor: 'pointer',
                         transition: 'all 0.15s ease',
@@ -677,8 +684,9 @@ export default function DistributeReleaseModal({
                           <input
                             type="checkbox"
                             checked={isChecked}
+                            disabled={!isLive}
                             onChange={() => {}}
-                            style={{ accentColor: 'var(--cyan)', cursor: 'pointer' }}
+                            style={{ accentColor: '#10b981', cursor: isLive ? 'pointer' : 'not-allowed' }}
                           />
                         </div>
                         <span
@@ -686,14 +694,15 @@ export default function DistributeReleaseModal({
                             fontSize: '10px',
                             padding: '2px 6px',
                             borderRadius: '3px',
-                            background: 'rgba(255,255,255,0.06)',
-                            color: o.color || '#fff',
+                            background: isLive ? 'rgba(16, 185, 129, 0.16)' : 'rgba(245, 158, 11, 0.15)',
+                            color: isLive ? '#10b981' : '#fbbf24',
+                            border: isLive ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(245, 158, 11, 0.35)',
                             fontWeight: 700,
                             display: 'inline-block',
                             marginBottom: '6px',
                           }}
                         >
-                          {o.tag}
+                          {isLive ? 'Live' : 'Coming Soon · Join Waitlist'}
                         </span>
                         <p style={{ margin: 0, fontSize: '11.5px', color: '#94a3b8', lineHeight: '1.4' }}>
                           {o.description}
@@ -752,22 +761,27 @@ export default function DistributeReleaseModal({
                       onClick={handleGenerateIsrc}
                       style={{
                         padding: '0 14px',
-                        background: 'rgba(0,242,254,0.15)',
-                        border: '1px solid var(--cyan)',
+                        background: 'rgba(245, 158, 11, 0.15)',
+                        border: '1px solid rgba(245, 158, 11, 0.45)',
                         borderRadius: '3px',
-                        color: 'var(--cyan)',
+                        color: '#fbbf24',
                         fontSize: '12px',
                         fontWeight: 700,
                         cursor: 'pointer',
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      Generate ISRC
+                      Coming Soon · Join Waitlist
                     </button>
                   </div>
-                  <span style={{ fontSize: '11px', color: '#64748b', marginTop: '4px', display: 'block' }}>
-                    TuneMavens Official Kenya Registrant: KE-TM1-26
+                  <span style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px', display: 'block' }}>
+                    Official ISRC issuance is coming soon — enter an existing ISRC or join the Smart CRM waitlist.
                   </span>
+                  <DistroWaitlistModal
+                    isOpen={waitlistOpen}
+                    onClose={() => setWaitlistOpen(false)}
+                    feature={waitlistFeature}
+                  />
                 </div>
 
                 <div>

@@ -130,7 +130,7 @@ When you onboard a user directly from your backend:
 
 Key features to highlight for label executives:
 * **Multi-Artist Roster Management**: Labels manage all signed artists under a single unified dashboard with seat-based permission access.
-* **Publishing & Distribution Elections**: Instant worldwide DDEX distribution coupled with publishing administration that registers mechanicals with The MLC and global PROs.
+* **Publishing & Distribution Elections**: Direct TuneStream distribution is live today, with global external DSP distribution and official ISRC issuance coming soon (waitlist open via Smart CRM), alongside publishing administration.
 * **Escrow Contract Protection**: Automated contract generation with digital signature locks for recording agreements, master licensing, and exclusive distribution deals.
 
 When onboarding a label, select the **Record Label** role in your management console. The label's entire catalog GMV and streaming royalty flow will attribute commissions to your affiliate account.`
@@ -1164,7 +1164,7 @@ Replicating Atlanta TV Mount Pro's escrow protection, **TuneLedger solves this p
 You load credits when you need them across all tools:
 * MasterLab AI audio mastering.
 * SyncMavens television & film brief pitching.
-* DDEX digital distribution to 150+ DSPs.
+* Direct TuneStream distribution (with global external DSP distribution & official ISRC issuance coming soon via waitlist).
 * TunePay physical merch point-of-sale inventory.
 
 Because there are no recurring subscriptions, support claims regarding billing are never entangled in monthly renewal disputes.`
@@ -1174,7 +1174,7 @@ Because there are no recurring subscriptions, support claims regarding billing a
         content: `If a distribution delivery fails due to a partner DSP metadata format rejection, container checksum error, or audio frame discrepancy:
 * **You are never charged credits a second time.**
 * TuneSupport AI authorizes an immediate **Warranty Re-Dispatch at 0 credits**.
-* The corrected ERN 4.3 XML package and lossless FLAC stems are pushed directly to World Standards and Apple Music ingestion pipelines at platform expense.`
+* Once global DSP DDEX delivery is live, corrected ERN 4.3 XML packages and lossless FLAC stems will re-dispatch at platform expense.`
       },
       {
         heading: 'Instant Live Wallet Refunds',

@@ -1353,9 +1353,9 @@ Want to check your ISRC/ISWC links next?`,
     };
   }
 
-  if (q.includes('distribution radar') || q.includes('telemetry') || activeTab === 'distribution-tracker') {
+  if (q.includes('isrc') || q.includes('distribution radar') || q.includes('telemetry') || q.includes('distribute') || activeTab === 'distribution-tracker') {
     return {
-      reply: `**Distribution Radar** shows where your releases are live across 150+ stores and flags any missing ISRC/UPC metadata before it holds up royalties.`,
+      reply: `**TuneStream** distribution is live right now. **Global DSP distribution** (all external stores like Spotify, Apple Music, Boomplay, and Audiomack) and **Official ISRC code issuance** are **Coming Soon**—you can enter your own existing ISRC or join the **Smart CRM Waitlist** directly in **Distribution Radar** to get notified when they launch.`,
       suggestedActions: [
         { label: 'Open Distribution Radar', tab: 'distribution-tracker' },
         { label: 'Metadata & ISRC Guide', link: '/#/help#music-metadata-isrc-iswc-ipi-upc' }

@@ -199,20 +199,20 @@ export const HOW_TO_GUIDES = {
     appTitle: 'Music Distribution & DSP Telemetry',
     category: 'Distribution',
     accent: '#38bdf8',
-    intelligenceSummary: 'Delivers DDEX-compliant audio and artwork to World Standards, Apple Music, Boomplay, Audiomack, and TuneStream.',
+    intelligenceSummary: 'Distributes music live to TuneStream today. Global external DSP distribution (World Standards, Apple Music, Boomplay, Audiomack) and official ISRC issuance are Coming Soon via waitlist.',
     guides: [
       {
-        title: 'Deliver a Release Cleanly to Global DSPs',
+        title: 'Publish to TuneStream & Join the Global DSP Waitlist',
         badge: 'Release Ops',
         steps: [
-          'Prepare 3000x3000px RGB cover art (no URLs, blurry logos, or unauthorized brand marks) and mastered WAVs.',
-          'Schedule release date at least 14–21 days ahead to qualify for World Standards DSP & Apple editorial pitching.',
-          'Monitor DSP Metadata Delivery Telemetry in Distribution Tracker to resolve any ISRC or territory flags.'
+          'Prepare 3000x3000px RGB cover art (no URLs, blurry logos, or unauthorized brand marks) and mastered WAVs or MP3s.',
+          'Publish directly to TuneStream right away. Enter your own existing ISRC if you have one, or join the Smart CRM waitlist for official TuneMavens ISRC issuance (Coming Soon).',
+          'External global DSPs (Spotify, Apple Music, Boomplay, Audiomack, etc.) are Coming Soon—join the waitlist inside Distribution Tracker to get early access.'
         ],
         prompts: [
-          'How does DSP metadata delivery telemetry work?',
-          'How do I resolve ISRC metadata mismatches with World Standards & Apple Music?',
-          'Checklist for a 21-day DSP release rollout'
+          'Which platforms can I distribute to right now?',
+          'How do I join the Global DSP & ISRC waitlist?',
+          'How does TuneStream distribution work?'
         ]
       }
     ]

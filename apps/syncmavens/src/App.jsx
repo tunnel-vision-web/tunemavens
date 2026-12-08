@@ -1090,369 +1090,357 @@ function AppContent() {
               {isIconMenu ? <RiArrowRightSFill size={16} /> : <RiArrowLeftSFill size={16} />}
             </button>
 
-            <div className="sidebar-category-group" style={{ marginBottom: '12px' }}>
-              {!isIconMenu && (
-                <div style={{ fontSize: '10px', color: '#475569', fontWeight: 'bold', letterSpacing: '1px', textTransform: 'uppercase', padding: '6px 14px 4px' }}>
-                  Operations
-                </div>
-              )}
-              <ul className="dashboard-nav-list" style={{ gap: '4px' }}>
-                {(userRole === 'supervisor' || userRole === 'admin') && (
-                  <>
-                    <li>
-                      <button 
-                        onClick={() => {
-                          setActiveTab('briefs_mgmt');
-                          setHoveredNavItem(null);
-                          if (isTabletOrMobile) setCollapsed(true);
-                        }} 
-                        onMouseEnter={(e) => handleNavItemMouseEnter('briefs_mgmt', { label: 'Create Sync Brief', category: 'Operations', desc: 'Author and deploy sync licensing briefs' }, e)}
-                        onMouseLeave={handleNavItemMouseLeave}
-                        className={`dashboard-nav-item ${activeTab === 'briefs_mgmt' ? 'active' : ''}`}
-                        title={!isIconMenu ? "Create Sync Brief" : undefined}
-                      >
-                        <RiBriefcaseLine size={16} />
-                        <span className="nav-item-text">Create Sync Brief</span>
-                      </button>
-                    </li>
-                    <li>
-                      <button 
-                        onClick={() => {
-                          setActiveTab('sync_ready_vault');
-                          setHoveredNavItem(null);
-                          if (isTabletOrMobile) setCollapsed(true);
-                        }} 
-                        onMouseEnter={(e) => handleNavItemMouseEnter('sync_ready_vault', { label: 'Sync-Ready Vault', category: 'Operations', desc: 'Browse pre-cleared tracks and master stems' }, e)}
-                        onMouseLeave={handleNavItemMouseLeave}
-                        className={`dashboard-nav-item ${activeTab === 'sync_ready_vault' ? 'active' : ''}`}
-                        title={!isIconMenu ? "Sync-Ready Vault" : undefined}
-                      >
-                        <RiMusicFill size={16} />
-                        <span className="nav-item-text">Sync-Ready Vault</span>
-                      </button>
-                    </li>
-                  </>
-                )}
-                {(userRole !== 'supervisor') && (
-                  <>
-                    <li>
-                      <button 
-                        onClick={() => {
-                          setActiveTab('briefs');
-                          setHoveredNavItem(null);
-                          if (isTabletOrMobile) setCollapsed(true);
-                        }} 
-                        onMouseEnter={(e) => handleNavItemMouseEnter('briefs', { label: 'Active Briefs', category: 'Operations', desc: 'View open sync licensing briefs from film/TV supervisors' }, e)}
-                        onMouseLeave={handleNavItemMouseLeave}
-                        className={`dashboard-nav-item ${activeTab === 'briefs' ? 'active' : ''}`}
-                        title={!isIconMenu ? "Active Briefs" : undefined}
-                      >
-                        <RiBriefcaseLine size={16} />
-                        <span className="nav-item-text">Active Briefs</span>
-                      </button>
-                    </li>
-                    <li>
-                      <button 
-                        onClick={() => {
-                          setActiveTab('catalog');
-                          setHoveredNavItem(null);
-                          if (isTabletOrMobile) setCollapsed(true);
-                        }} 
-                        onMouseEnter={(e) => handleNavItemMouseEnter('catalog', { label: 'My Catalog', category: 'Operations', desc: 'Manage your sovereign catalog and metadata' }, e)}
-                        onMouseLeave={handleNavItemMouseLeave}
-                        className={`dashboard-nav-item ${activeTab === 'catalog' ? 'active' : ''}`}
-                        title={!isIconMenu ? "My Catalog" : undefined}
-                      >
-                        <RiFolderMusicLine size={16} />
-                        <span className="nav-item-text">My Catalog</span>
-                      </button>
-                    </li>
-                    <li>
-                      <button 
-                        onClick={() => {
-                          setActiveTab('dashboard_publishing');
-                          setHoveredNavItem(null);
-                          if (isTabletOrMobile) setCollapsed(true);
-                        }} 
-                        onMouseEnter={(e) => handleNavItemMouseEnter('dashboard_publishing', { label: 'Music Publishing', category: 'Operations', desc: 'Publishing rights, PRO registration and splits' }, e)}
-                        onMouseLeave={handleNavItemMouseLeave}
-                        className={`dashboard-nav-item ${activeTab === 'dashboard_publishing' ? 'active' : ''}`}
-                        title={!isIconMenu ? "Music Publishing" : undefined}
-                      >
-                        <RiFileListLine size={16} />
-                        <span className="nav-item-text">Music Publishing</span>
-                      </button>
-                    </li>
-                    <li>
-                      <button 
-                        onClick={() => {
-                          setActiveTab('dashboard_youtube');
-                          setHoveredNavItem(null);
-                          if (isTabletOrMobile) setCollapsed(true);
-                        }} 
-                        onMouseEnter={(e) => handleNavItemMouseEnter('dashboard_youtube', { label: 'YouTube Content ID', category: 'Operations', desc: 'Monetize and protect digital audio fingerprinting' }, e)}
-                        onMouseLeave={handleNavItemMouseLeave}
-                        className={`dashboard-nav-item ${activeTab === 'dashboard_youtube' ? 'active' : ''}`}
-                        title={!isIconMenu ? "YouTube Content ID" : undefined}
-                      >
-                        <RiUpload2Line size={16} />
-                        <span className="nav-item-text">YouTube Content ID</span>
-                      </button>
-                    </li>
-                  </>
-                )}
-              </ul>
-            </div>
+            {(() => {
+              const isSyncBuyer = ['supervisor', 'studio', 'corporate', 'media', 'media_house', 'admin'].includes(userRole);
+              const isSyncSeller = ['creator', 'label', 'dj', 'podcaster', 'admin'].includes(userRole);
+              return (
+                <>
+                  {(isSyncBuyer || isSyncSeller) && (
+                    <div className="sidebar-category-group" style={{ marginBottom: '12px' }}>
+                      {!isIconMenu && (
+                        <div style={{ fontSize: '10px', color: '#475569', fontWeight: 'bold', letterSpacing: '1px', textTransform: 'uppercase', padding: '6px 14px 4px' }}>
+                          Sync Deals
+                        </div>
+                      )}
+                      <ul className="dashboard-nav-list" style={{ gap: '4px' }}>
+                        {isSyncBuyer && (
+                          <>
+                            <li>
+                              <button
+                                onClick={() => {
+                                  setActiveTab('briefs_mgmt');
+                                  setHoveredNavItem(null);
+                                  if (isTabletOrMobile) setCollapsed(true);
+                                }}
+                                onMouseEnter={(e) => handleNavItemMouseEnter('briefs_mgmt', { label: 'Create Sync Brief', category: 'Sync Deals', desc: 'Author and deploy sync licensing briefs' }, e)}
+                                onMouseLeave={handleNavItemMouseLeave}
+                                className={`dashboard-nav-item ${activeTab === 'briefs_mgmt' ? 'active' : ''}`}
+                                title={!isIconMenu ? "Create Sync Brief" : undefined}
+                              >
+                                <RiBriefcaseLine size={16} />
+                                <span className="nav-item-text">Create Sync Brief</span>
+                              </button>
+                            </li>
+                            <li>
+                              <button
+                                onClick={() => {
+                                  setActiveTab('sync_ready_vault');
+                                  setHoveredNavItem(null);
+                                  if (isTabletOrMobile) setCollapsed(true);
+                                }}
+                                onMouseEnter={(e) => handleNavItemMouseEnter('sync_ready_vault', { label: 'Sync-Ready Vault', category: 'Sync Deals', desc: 'Browse pre-cleared tracks and master stems' }, e)}
+                                onMouseLeave={handleNavItemMouseLeave}
+                                className={`dashboard-nav-item ${activeTab === 'sync_ready_vault' ? 'active' : ''}`}
+                                title={!isIconMenu ? "Sync-Ready Vault" : undefined}
+                              >
+                                <RiMusicFill size={16} />
+                                <span className="nav-item-text">Sync-Ready Vault</span>
+                              </button>
+                            </li>
+                          </>
+                        )}
+                        {isSyncSeller && (
+                          <>
+                            <li>
+                              <button
+                                onClick={() => {
+                                  setActiveTab('briefs');
+                                  setHoveredNavItem(null);
+                                  if (isTabletOrMobile) setCollapsed(true);
+                                }}
+                                onMouseEnter={(e) => handleNavItemMouseEnter('briefs', { label: 'Active Briefs', category: 'Sync Deals', desc: 'View open sync licensing briefs from film/TV supervisors' }, e)}
+                                onMouseLeave={handleNavItemMouseLeave}
+                                className={`dashboard-nav-item ${activeTab === 'briefs' ? 'active' : ''}`}
+                                title={!isIconMenu ? "Active Briefs" : undefined}
+                              >
+                                <RiBriefcaseLine size={16} />
+                                <span className="nav-item-text">Active Briefs</span>
+                              </button>
+                            </li>
+                            <li>
+                              <button
+                                onClick={() => {
+                                  setActiveTab('catalog');
+                                  setHoveredNavItem(null);
+                                  if (isTabletOrMobile) setCollapsed(true);
+                                }}
+                                onMouseEnter={(e) => handleNavItemMouseEnter('catalog', { label: 'My Sync Catalog', category: 'Sync Deals', desc: 'Manage your sync-ready catalog and stems' }, e)}
+                                onMouseLeave={handleNavItemMouseLeave}
+                                className={`dashboard-nav-item ${activeTab === 'catalog' ? 'active' : ''}`}
+                                title={!isIconMenu ? "My Sync Catalog" : undefined}
+                              >
+                                <RiFolderMusicLine size={16} />
+                                <span className="nav-item-text">My Sync Catalog</span>
+                              </button>
+                            </li>
+                          </>
+                        )}
+                      </ul>
+                    </div>
+                  )}
 
-            <div className="sidebar-category-group" style={{ marginBottom: '12px' }}>
-              {!isIconMenu && (
-                <div style={{ fontSize: '10px', color: '#475569', fontWeight: 'bold', letterSpacing: '1px', textTransform: 'uppercase', padding: '6px 14px 4px' }}>
-                  Transactions
-                </div>
-              )}
-              <ul className="dashboard-nav-list" style={{ gap: '4px' }}>
-                {(userRole === 'supervisor' || userRole === 'admin') && (
-                  <>
-                    <li>
-                      <button 
-                        onClick={() => {
-                          setActiveTab('pitches_received');
-                          setHoveredNavItem(null);
-                          if (isTabletOrMobile) setCollapsed(true);
-                        }} 
-                        onMouseEnter={(e) => handleNavItemMouseEnter('pitches_received', { label: 'Pitches Received', category: 'Transactions', desc: 'Incoming music sync submissions from artists and labels' }, e)}
-                        onMouseLeave={handleNavItemMouseLeave}
-                        className={`dashboard-nav-item ${activeTab === 'pitches_received' ? 'active' : ''}`}
-                        title={!isIconMenu ? "Pitches Received" : undefined}
-                      >
-                        <RiListCheck size={16} />
-                        <span className="nav-item-text">Pitches Received</span>
-                      </button>
-                    </li>
-                    <li>
-                      <button 
-                        onClick={() => {
-                          setActiveTab('contracts');
-                          setHoveredNavItem(null);
-                          if (isTabletOrMobile) setCollapsed(true);
-                        }} 
-                        onMouseEnter={(e) => handleNavItemMouseEnter('contracts', { label: 'MyContracts & Escrow', category: 'Transactions', desc: 'Smart legal contracts and sovereign escrow disbursements' }, e)}
-                        onMouseLeave={handleNavItemMouseLeave}
-                        className={`dashboard-nav-item ${(activeTab === 'contracts' || activeTab === 'escrow_splits' || activeTab === 'mycontracts') ? 'active' : ''}`}
-                        title={!isIconMenu ? "MyContracts & Escrow" : undefined}
-                      >
-                        <RiFileTextFill size={16} />
-                        <span className="nav-item-text">MyContracts &amp; Escrow</span>
-                      </button>
-                    </li>
-                  </>
-                )}
-                {(userRole !== 'supervisor') && (
-                  <>
-                    <li>
-                      <button 
-                        onClick={() => {
-                          setActiveTab('pitches');
-                          setHoveredNavItem(null);
-                          if (isTabletOrMobile) setCollapsed(true);
-                        }} 
-                        onMouseEnter={(e) => handleNavItemMouseEnter('pitches', { label: 'My Pitches', category: 'Transactions', desc: 'Active sync submissions to production houses and studios' }, e)}
-                        onMouseLeave={handleNavItemMouseLeave}
-                        className={`dashboard-nav-item ${activeTab === 'pitches' ? 'active' : ''}`}
-                        title={!isIconMenu ? "My Pitches" : undefined}
-                      >
-                        <RiListCheck size={16} />
-                        <span className="nav-item-text">My Pitches</span>
-                      </button>
-                    </li>
-                    <li>
-                      <button 
-                        onClick={() => {
-                          setActiveTab('ledger');
-                          setHoveredNavItem(null);
-                          if (isTabletOrMobile) setCollapsed(true);
-                        }} 
-                        onMouseEnter={(e) => handleNavItemMouseEnter('ledger', { label: 'Deal Ledger', category: 'Transactions', desc: 'Sync licensing deal accounting and payment records' }, e)}
-                        onMouseLeave={handleNavItemMouseLeave}
-                        className={`dashboard-nav-item ${activeTab === 'ledger' ? 'active' : ''}`}
-                        title={!isIconMenu ? "Deal Ledger" : undefined}
-                      >
-                        <RiExchangeDollarLine size={16} />
-                        <span className="nav-item-text">Deal Ledger</span>
-                      </button>
-                    </li>
-                  </>
-                )}
-              </ul>
-            </div>
+                  {(isSyncBuyer || isSyncSeller) && (
+                    <div className="sidebar-category-group" style={{ marginBottom: '12px' }}>
+                      {!isIconMenu && (
+                        <div style={{ fontSize: '10px', color: '#475569', fontWeight: 'bold', letterSpacing: '1px', textTransform: 'uppercase', padding: '6px 14px 4px' }}>
+                          Pitches &amp; Escrow
+                        </div>
+                      )}
+                      <ul className="dashboard-nav-list" style={{ gap: '4px' }}>
+                        {isSyncBuyer && (
+                          <>
+                            <li>
+                              <button
+                                onClick={() => {
+                                  setActiveTab('pitches_received');
+                                  setHoveredNavItem(null);
+                                  if (isTabletOrMobile) setCollapsed(true);
+                                }}
+                                onMouseEnter={(e) => handleNavItemMouseEnter('pitches_received', { label: 'Pitches Received', category: 'Pitches & Escrow', desc: 'Incoming music sync submissions from artists and labels' }, e)}
+                                onMouseLeave={handleNavItemMouseLeave}
+                                className={`dashboard-nav-item ${activeTab === 'pitches_received' ? 'active' : ''}`}
+                                title={!isIconMenu ? "Pitches Received" : undefined}
+                              >
+                                <RiListCheck size={16} />
+                                <span className="nav-item-text">Pitches Received</span>
+                              </button>
+                            </li>
+                            <li>
+                              <button
+                                onClick={() => {
+                                  setActiveTab('contracts');
+                                  setHoveredNavItem(null);
+                                  if (isTabletOrMobile) setCollapsed(true);
+                                }}
+                                onMouseEnter={(e) => handleNavItemMouseEnter('contracts', { label: 'Sync Contracts & Escrow', category: 'Pitches & Escrow', desc: 'Sync licensing contracts and escrow disbursements' }, e)}
+                                onMouseLeave={handleNavItemMouseLeave}
+                                className={`dashboard-nav-item ${(activeTab === 'contracts' || activeTab === 'escrow_splits' || activeTab === 'mycontracts') ? 'active' : ''}`}
+                                title={!isIconMenu ? "Sync Contracts & Escrow" : undefined}
+                              >
+                                <RiFileTextFill size={16} />
+                                <span className="nav-item-text">Sync Contracts &amp; Escrow</span>
+                              </button>
+                            </li>
+                          </>
+                        )}
+                        {isSyncSeller && (
+                          <>
+                            <li>
+                              <button
+                                onClick={() => {
+                                  setActiveTab('pitches');
+                                  setHoveredNavItem(null);
+                                  if (isTabletOrMobile) setCollapsed(true);
+                                }}
+                                onMouseEnter={(e) => handleNavItemMouseEnter('pitches', { label: 'My Pitches', category: 'Pitches & Escrow', desc: 'Active sync submissions to production houses and studios' }, e)}
+                                onMouseLeave={handleNavItemMouseLeave}
+                                className={`dashboard-nav-item ${activeTab === 'pitches' ? 'active' : ''}`}
+                                title={!isIconMenu ? "My Pitches" : undefined}
+                              >
+                                <RiListCheck size={16} />
+                                <span className="nav-item-text">My Pitches</span>
+                              </button>
+                            </li>
+                            <li>
+                              <button
+                                onClick={() => {
+                                  setActiveTab('ledger');
+                                  setHoveredNavItem(null);
+                                  if (isTabletOrMobile) setCollapsed(true);
+                                }}
+                                onMouseEnter={(e) => handleNavItemMouseEnter('ledger', { label: 'Deal Ledger', category: 'Pitches & Escrow', desc: 'Sync licensing deal accounting and payment records' }, e)}
+                                onMouseLeave={handleNavItemMouseLeave}
+                                className={`dashboard-nav-item ${activeTab === 'ledger' ? 'active' : ''}`}
+                                title={!isIconMenu ? "Deal Ledger" : undefined}
+                              >
+                                <RiExchangeDollarLine size={16} />
+                                <span className="nav-item-text">Deal Ledger</span>
+                              </button>
+                            </li>
+                          </>
+                        )}
+                      </ul>
+                    </div>
+                  )}
 
-            <div className="sidebar-category-group" style={{ marginBottom: '12px' }}>
-              {!isIconMenu && (
-                <div style={{ fontSize: '10px', color: '#475569', fontWeight: 'bold', letterSpacing: '1px', textTransform: 'uppercase', padding: '6px 14px 4px' }}>
-                  Governance & Splits
-                </div>
-              )}
-              <ul className="dashboard-nav-list" style={{ gap: '4px' }}>
-                <li>
-                  <button 
-                    onClick={() => {
-                      setActiveTab('splits');
-                      setHoveredNavItem(null);
-                      if (isTabletOrMobile) setCollapsed(true);
-                    }} 
-                    onMouseEnter={(e) => handleNavItemMouseEnter('splits', { label: 'TuneLedger Splits', category: 'Governance & Splits', desc: 'Automated multi-party royalty and sync split cascade' }, e)}
-                    onMouseLeave={handleNavItemMouseLeave}
-                    className={`dashboard-nav-item ${activeTab === 'splits' ? 'active' : ''}`}
-                    title={!isIconMenu ? "TuneLedger Split Cascade" : undefined}
-                  >
-                    <RiExchangeDollarLine size={16} style={{ color: '#22d3ee' }} />
-                    <span className="nav-item-text">TuneLedger Splits</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    onClick={() => {
-                      setActiveTab('affiliates');
-                      setHoveredNavItem(null);
-                      if (isTabletOrMobile) setCollapsed(true);
-                    }} 
-                    onMouseEnter={(e) => handleNavItemMouseEnter('affiliates', { label: 'Affiliate Hub', category: 'Governance & Splits', desc: 'Partner links, commission tracking, and payout ledger' }, e)}
-                    onMouseLeave={handleNavItemMouseLeave}
-                    className={`dashboard-nav-item ${activeTab === 'affiliates' ? 'active' : ''}`}
-                    title={!isIconMenu ? "Affiliate Scheme" : undefined}
-                  >
-                    <RiSparklingLine size={16} style={{ color: '#22d3ee' }} />
-                    <span className="nav-item-text">Affiliate Hub</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    onClick={() => {
-                      setActiveTab('contracts');
-                      setHoveredNavItem(null);
-                      if (isTabletOrMobile) setCollapsed(true);
-                    }} 
-                    onMouseEnter={(e) => handleNavItemMouseEnter('contracts', { label: 'MyContracts', category: 'Governance & Splits', desc: 'Smart legal vault and executed licensing agreements' }, e)}
-                    onMouseLeave={handleNavItemMouseLeave}
-                    className={`dashboard-nav-item ${(activeTab === 'contracts' || activeTab === 'mycontracts') ? 'active' : ''}`}
-                    title={!isIconMenu ? "MyContracts Smart Legal Vault" : undefined}
-                  >
-                    <RiFileTextFill size={16} style={{ color: '#38bdf8' }} />
-                    <span className="nav-item-text">MyContracts</span>
-                  </button>
-                </li>
-                {(userRole === 'admin' || userRole === 'label') && (
-                  <li>
-                    <button 
-                      onClick={() => {
-                        setActiveTab('label-team');
-                        setHoveredNavItem(null);
-                        if (isTabletOrMobile) setCollapsed(true);
-                      }} 
-                      onMouseEnter={(e) => handleNavItemMouseEnter('label-team', { label: 'Label Roster', category: 'Governance & Splits', desc: 'Roster artists, team management, and signing privileges' }, e)}
-                      onMouseLeave={handleNavItemMouseLeave}
-                      className={`dashboard-nav-item ${activeTab === 'label-team' ? 'active' : ''}`}
-                      title={!isIconMenu ? "Label Signed Roster" : undefined}
-                    >
-                      <RiFolderMusicLine size={16} style={{ color: '#a855f7' }} />
-                      <span className="nav-item-text">Label Roster</span>
-                    </button>
-                  </li>
-                )}
-                {userRole === 'admin' && (
-                  <li>
-                    <button 
-                      onClick={() => {
-                        setActiveTab('admin-team');
-                        setHoveredNavItem(null);
-                        if (isTabletOrMobile) setCollapsed(true);
-                      }} 
-                      onMouseEnter={(e) => handleNavItemMouseEnter('admin-team', { label: 'Admin Team Seats', category: 'Governance & Splits', desc: 'Configure platform administration team seats and RBAC' }, e)}
-                      onMouseLeave={handleNavItemMouseLeave}
-                      className={`dashboard-nav-item ${activeTab === 'admin-team' ? 'active' : ''}`}
-                      title={!isIconMenu ? "Site Admin Team" : undefined}
-                    >
-                      <RiShieldFill size={16} style={{ color: '#ec4899' }} />
-                      <span className="nav-item-text">Admin Team Seats</span>
-                    </button>
-                  </li>
-                )}
-                <li>
-                  <button 
-                    onClick={() => {
-                      setActiveTab('support');
-                      setHoveredNavItem(null);
-                      if (isTabletOrMobile) setCollapsed(true);
-                    }} 
-                    onMouseEnter={(e) => handleNavItemMouseEnter('support', { label: 'Support Desk', category: 'Governance & Splits', desc: 'Disputes, licensing support, and community tickets' }, e)}
-                    onMouseLeave={handleNavItemMouseLeave}
-                    className={`dashboard-nav-item ${activeTab === 'support' ? 'active' : ''}`}
-                    title={!isIconMenu ? "Support & Claims Desk" : undefined}
-                  >
-                    <RiQuestionLine size={16} />
-                    <span className="nav-item-text">Support Desk</span>
-                  </button>
-                </li>
-              </ul>
-            </div>
+                  <div className="sidebar-category-group" style={{ marginBottom: '12px' }}>
+                    {!isIconMenu && (
+                      <div style={{ fontSize: '10px', color: '#475569', fontWeight: 'bold', letterSpacing: '1px', textTransform: 'uppercase', padding: '6px 14px 4px' }}>
+                        Governance &amp; Splits
+                      </div>
+                    )}
+                    <ul className="dashboard-nav-list" style={{ gap: '4px' }}>
+                      {(isSyncBuyer || isSyncSeller) && (
+                        <li>
+                          <button
+                            onClick={() => {
+                              setActiveTab('splits');
+                              setHoveredNavItem(null);
+                              if (isTabletOrMobile) setCollapsed(true);
+                            }}
+                            onMouseEnter={(e) => handleNavItemMouseEnter('splits', { label: 'Sync Splits', category: 'Governance & Splits', desc: 'Automated multi-party sync split cascade' }, e)}
+                            onMouseLeave={handleNavItemMouseLeave}
+                            className={`dashboard-nav-item ${activeTab === 'splits' ? 'active' : ''}`}
+                            title={!isIconMenu ? "Sync Splits" : undefined}
+                          >
+                            <RiExchangeDollarLine size={16} style={{ color: '#22d3ee' }} />
+                            <span className="nav-item-text">Sync Splits</span>
+                          </button>
+                        </li>
+                      )}
+                      {isSyncSeller && !isSyncBuyer && (
+                        <li>
+                          <button
+                            onClick={() => {
+                              setActiveTab('contracts');
+                              setHoveredNavItem(null);
+                              if (isTabletOrMobile) setCollapsed(true);
+                            }}
+                            onMouseEnter={(e) => handleNavItemMouseEnter('contracts', { label: 'Sync Contracts', category: 'Governance & Splits', desc: 'Executed sync licensing agreements' }, e)}
+                            onMouseLeave={handleNavItemMouseLeave}
+                            className={`dashboard-nav-item ${(activeTab === 'contracts' || activeTab === 'mycontracts') ? 'active' : ''}`}
+                            title={!isIconMenu ? "Sync Contracts" : undefined}
+                          >
+                            <RiFileTextFill size={16} style={{ color: '#38bdf8' }} />
+                            <span className="nav-item-text">Sync Contracts</span>
+                          </button>
+                        </li>
+                      )}
+                      {(userRole === 'admin' || userRole === 'affiliate') && (
+                        <li>
+                          <button
+                            onClick={() => {
+                              setActiveTab('affiliates');
+                              setHoveredNavItem(null);
+                              if (isTabletOrMobile) setCollapsed(true);
+                            }}
+                            onMouseEnter={(e) => handleNavItemMouseEnter('affiliates', { label: 'Affiliate Hub', category: 'Governance & Splits', desc: 'Partner links, commission tracking, and payout ledger' }, e)}
+                            onMouseLeave={handleNavItemMouseLeave}
+                            className={`dashboard-nav-item ${activeTab === 'affiliates' ? 'active' : ''}`}
+                            title={!isIconMenu ? "Affiliate Hub" : undefined}
+                          >
+                            <RiSparklingLine size={16} style={{ color: '#22d3ee' }} />
+                            <span className="nav-item-text">Affiliate Hub</span>
+                          </button>
+                        </li>
+                      )}
+                      {(userRole === 'admin' || userRole === 'label') && (
+                        <li>
+                          <button
+                            onClick={() => {
+                              setActiveTab('label-team');
+                              setHoveredNavItem(null);
+                              if (isTabletOrMobile) setCollapsed(true);
+                            }}
+                            onMouseEnter={(e) => handleNavItemMouseEnter('label-team', { label: 'Label Roster', category: 'Governance & Splits', desc: 'Roster artists, team management, and sync signing privileges' }, e)}
+                            onMouseLeave={handleNavItemMouseLeave}
+                            className={`dashboard-nav-item ${activeTab === 'label-team' ? 'active' : ''}`}
+                            title={!isIconMenu ? "Label Roster" : undefined}
+                          >
+                            <RiFolderMusicLine size={16} style={{ color: '#a855f7' }} />
+                            <span className="nav-item-text">Label Roster</span>
+                          </button>
+                        </li>
+                      )}
+                      {userRole === 'admin' && (
+                        <li>
+                          <button
+                            onClick={() => {
+                              setActiveTab('admin-team');
+                              setHoveredNavItem(null);
+                              if (isTabletOrMobile) setCollapsed(true);
+                            }}
+                            onMouseEnter={(e) => handleNavItemMouseEnter('admin-team', { label: 'Admin Team Seats', category: 'Governance & Splits', desc: 'Configure platform administration team seats and RBAC' }, e)}
+                            onMouseLeave={handleNavItemMouseLeave}
+                            className={`dashboard-nav-item ${activeTab === 'admin-team' ? 'active' : ''}`}
+                            title={!isIconMenu ? "Admin Team Seats" : undefined}
+                          >
+                            <RiShieldFill size={16} style={{ color: '#ec4899' }} />
+                            <span className="nav-item-text">Admin Team Seats</span>
+                          </button>
+                        </li>
+                      )}
+                      <li>
+                        <button
+                          onClick={() => {
+                            setActiveTab('support');
+                            setHoveredNavItem(null);
+                            if (isTabletOrMobile) setCollapsed(true);
+                          }}
+                          onMouseEnter={(e) => handleNavItemMouseEnter('support', { label: 'Support Desk', category: 'Governance & Splits', desc: 'Sync licensing support and claims tickets' }, e)}
+                          onMouseLeave={handleNavItemMouseLeave}
+                          className={`dashboard-nav-item ${activeTab === 'support' ? 'active' : ''}`}
+                          title={!isIconMenu ? "Support & Claims Desk" : undefined}
+                        >
+                          <RiQuestionLine size={16} />
+                          <span className="nav-item-text">Support Desk</span>
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
 
-            <div className="sidebar-category-group" style={{ marginBottom: '12px' }}>
-              {!isIconMenu && (
-                <div style={{ fontSize: '10px', color: '#475569', fontWeight: 'bold', letterSpacing: '1px', textTransform: 'uppercase', padding: '6px 14px 4px' }}>
-                  Ecosystem Admin
-                </div>
-              )}
-              <ul className="dashboard-nav-list" style={{ gap: '4px' }}>
-                <li>
-                  <button 
-                    onClick={() => {
-                      setActiveTab('app_marketplace');
-                      setHoveredNavItem(null);
-                      if (isTabletOrMobile) setCollapsed(true);
-                    }} 
-                    onMouseEnter={(e) => handleNavItemMouseEnter('app_marketplace', { label: 'App Marketplace', category: 'Ecosystem Admin', desc: 'Browse and activate modular apps across the suite' }, e)}
-                    onMouseLeave={handleNavItemMouseLeave}
-                    className={`dashboard-nav-item ${activeTab === 'app_marketplace' ? 'active' : ''}`}
-                    title={!isIconMenu ? "App Marketplace" : undefined}
-                  >
-                    <RiGlobalLine size={16} />
-                    <span className="nav-item-text">App Marketplace</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    onClick={() => {
-                      setActiveTab('domain_mappings');
-                      setHoveredNavItem(null);
-                      if (isTabletOrMobile) setCollapsed(true);
-                    }} 
-                    onMouseEnter={(e) => handleNavItemMouseEnter('domain_mappings', { label: 'Domain Mappings', category: 'Ecosystem Admin', desc: 'Manage custom CNAME domains and routing' }, e)}
-                    onMouseLeave={handleNavItemMouseLeave}
-                    className={`dashboard-nav-item ${activeTab === 'domain_mappings' ? 'active' : ''}`}
-                    title={!isIconMenu ? "Domain Mappings" : undefined}
-                  >
-                    <RiGlobalLine size={16} />
-                    <span className="nav-item-text">Domain Mappings</span>
-                  </button>
-                </li>
-                <li>
-                  <button 
-                    onClick={() => {
-                      setActiveTab('promoted_acts');
-                      setHoveredNavItem(null);
-                      if (isTabletOrMobile) setCollapsed(true);
-                    }} 
-                    onMouseEnter={(e) => handleNavItemMouseEnter('promoted_acts', { label: 'Promoted Acts', category: 'Ecosystem Admin', desc: 'Promoted artist placements and campaign analytics' }, e)}
-                    onMouseLeave={handleNavItemMouseLeave}
-                    className={`dashboard-nav-item ${activeTab === 'promoted_acts' ? 'active' : ''}`}
-                    title={!isIconMenu ? "Promoted Acts" : undefined}
-                  >
-                    <RiSparklingLine size={16} />
-                    <span className="nav-item-text">Promoted Acts</span>
-                  </button>
-                </li>
-              </ul>
-            </div>
+                  {userRole === 'admin' && (
+                    <div className="sidebar-category-group" style={{ marginBottom: '12px' }}>
+                      {!isIconMenu && (
+                        <div style={{ fontSize: '10px', color: '#475569', fontWeight: 'bold', letterSpacing: '1px', textTransform: 'uppercase', padding: '6px 14px 4px' }}>
+                          Ecosystem Admin
+                        </div>
+                      )}
+                      <ul className="dashboard-nav-list" style={{ gap: '4px' }}>
+                        <li>
+                          <button
+                            onClick={() => {
+                              setActiveTab('app_marketplace');
+                              setHoveredNavItem(null);
+                              if (isTabletOrMobile) setCollapsed(true);
+                            }}
+                            onMouseEnter={(e) => handleNavItemMouseEnter('app_marketplace', { label: 'App Marketplace', category: 'Ecosystem Admin', desc: 'Browse and activate modular apps across the suite' }, e)}
+                            onMouseLeave={handleNavItemMouseLeave}
+                            className={`dashboard-nav-item ${activeTab === 'app_marketplace' ? 'active' : ''}`}
+                            title={!isIconMenu ? "App Marketplace" : undefined}
+                          >
+                            <RiGlobalLine size={16} />
+                            <span className="nav-item-text">App Marketplace</span>
+                          </button>
+                        </li>
+                        <li>
+                          <button
+                            onClick={() => {
+                              setActiveTab('domain_mappings');
+                              setHoveredNavItem(null);
+                              if (isTabletOrMobile) setCollapsed(true);
+                            }}
+                            onMouseEnter={(e) => handleNavItemMouseEnter('domain_mappings', { label: 'Domain Mappings', category: 'Ecosystem Admin', desc: 'Manage custom CNAME domains and routing' }, e)}
+                            onMouseLeave={handleNavItemMouseLeave}
+                            className={`dashboard-nav-item ${activeTab === 'domain_mappings' ? 'active' : ''}`}
+                            title={!isIconMenu ? "Domain Mappings" : undefined}
+                          >
+                            <RiGlobalLine size={16} />
+                            <span className="nav-item-text">Domain Mappings</span>
+                          </button>
+                        </li>
+                        <li>
+                          <button
+                            onClick={() => {
+                              setActiveTab('promoted_acts');
+                              setHoveredNavItem(null);
+                              if (isTabletOrMobile) setCollapsed(true);
+                            }}
+                            onMouseEnter={(e) => handleNavItemMouseEnter('promoted_acts', { label: 'Promoted Acts', category: 'Ecosystem Admin', desc: 'Promoted artist placements and campaign analytics' }, e)}
+                            onMouseLeave={handleNavItemMouseLeave}
+                            className={`dashboard-nav-item ${activeTab === 'promoted_acts' ? 'active' : ''}`}
+                            title={!isIconMenu ? "Promoted Acts" : undefined}
+                          >
+                            <RiSparklingLine size={16} />
+                            <span className="nav-item-text">Promoted Acts</span>
+                          </button>
+                        </li>
+                      </ul>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
             <ul className="dashboard-nav-list" style={{ marginTop: '8px', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '8px' }}>
               <li>
@@ -1874,22 +1862,22 @@ function AppContent() {
             </div>
 
             {/* Row 3: Backend Switcher + Log Out + Admin dropdown */}
-            <div className="dashboard-topbar-account-row" ref={accountRef} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div className="dashboard-topbar-account-row" ref={accountRef} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '6px' }}>
               {(() => {
                 const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
                 return (
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '3px' }} title="Switch Backend">
-                    <span style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 700, color: '#10b981', background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.35)', borderRadius: '2px', whiteSpace: 'nowrap' }}>SyncMavens</span>
-                    <a href={isLocal ? 'http://localhost:3000/#/dashboard' : 'https://tunemavens.com/#/dashboard'} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneMavens</a>
-                    <a href={isLocal ? 'http://localhost:3001/#/dashboard' : 'https://tunestream.co/#/dashboard'} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneStream</a>
-                    <a href="https://intermaven.io" style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>Intermaven</a>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', height: '34px', padding: '0 4px', boxSizing: 'border-box', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '3px' }} title="Switch Backend">
+                    <span style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 700, color: '#10b981', background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.35)', borderRadius: '2px', whiteSpace: 'nowrap' }}>SyncMavens</span>
+                    <a href={isLocal ? 'http://localhost:3000/#/dashboard' : 'https://tunemavens.com/#/dashboard'} style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneMavens</a>
+                    <a href={isLocal ? 'http://localhost:3001/#/dashboard' : 'https://tunestream.co/#/dashboard'} style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneStream</a>
+                    <a href="https://intermaven.io" style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>Intermaven</a>
                   </div>
                 );
               })()}
               <button
                 type="button"
                 onClick={handleLogout}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', height: '32px', padding: '0 10px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '3px', color: '#fca5a5', fontSize: '11px', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', height: '34px', boxSizing: 'border-box', padding: '0 10px', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', borderRadius: '3px', color: '#fca5a5', fontSize: '11px', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
                 title="Log Out"
               >
                 <RiLogoutBoxRFill size={13} />

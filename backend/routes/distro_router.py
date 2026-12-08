@@ -297,11 +297,115 @@ def list_supported_outlets():
 
 
 # ============================================================================
-# ISRC & UPC Generator Endpoints
+# ISRC & UPC Generator Endpoints + Smart CRM Waitlist
 # ============================================================================
+class DistroWaitlistRequest(BaseModel):
+    name: str
+    email: str
+    feature: str = "global_distribution"  # 'global_distribution' | 'isrc_issuance' | 'both'
+    role: Optional[str] = "creator"
+    notes: Optional[str] = None
+
+
+@router.post("/waitlist", status_code=status.HTTP_201_CREATED)
+def join_distro_or_isrc_waitlist(
+    payload: DistroWaitlistRequest,
+    current_user: Optional[dict] = Depends(get_optional_user),
+):
+    """Adds a user to the Global Distribution and/or ISRC Issuance waitlist inside Smart CRM."""
+    clean_name = (payload.name or "").strip()
+    clean_email = (payload.email or "").strip().lower()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="Name is required.")
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", clean_email):
+        raise HTTPException(status_code=400, detail="A valid email address is required.")
+
+    feature = (payload.feature or "global_distribution").strip().lower()
+    if feature not in ("global_distribution", "isrc_issuance", "both"):
+        feature = "global_distribution"
+
+    now_utc = datetime.now(timezone.utc)
+    user_id = str(current_user["_id"]) if current_user and current_user.get("_id") else None
+
+    db.distro_waitlist.update_one(
+        {"email": clean_email, "feature": feature},
+        {
+            "$set": {
+                "name": clean_name,
+                "email": clean_email,
+                "feature": feature,
+                "role": payload.role or (current_user.get("role") if current_user else "creator"),
+                "notes": (payload.notes or "").strip() or None,
+                "user_id": user_id,
+                "updated_at": now_utc,
+            },
+            "$setOnInsert": {"created_at": now_utc},
+        },
+        upsert=True,
+    )
+
+    target_keys = (
+        ["waitlist_global_distribution", "waitlist_isrc_issuance"]
+        if feature == "both"
+        else [f"waitlist_{feature}"]
+    )
+    group_meta = {
+        "waitlist_global_distribution": {
+            "name": "Waitlist: Global DSP Distribution",
+            "description": "Artists & labels waiting for global DSP distribution (non-TuneStream outlets)",
+        },
+        "waitlist_isrc_issuance": {
+            "name": "Waitlist: Official ISRC Issuance",
+            "description": "Creators & labels waiting for TuneMavens official ISRC code issuance",
+        },
+    }
+
+    for sys_key in target_keys:
+        meta = group_meta[sys_key]
+        existing_group = db.crm_target_groups.find_one({"system_key": sys_key})
+        member_entry = {
+            "name": clean_name,
+            "email": clean_email,
+            "role": payload.role or "creator",
+            "source": "waitlist",
+            "added_at": now_utc.isoformat(),
+        }
+        if existing_group:
+            members = existing_group.get("members") or []
+            if not any((m.get("email") or "").lower() == clean_email for m in members):
+                members.append(member_entry)
+                db.crm_target_groups.update_one(
+                    {"_id": existing_group["_id"]},
+                    {"$set": {"members": members, "member_count": len(members), "updated_at": now_utc}},
+                )
+        else:
+            db.crm_target_groups.insert_one({
+                "system_key": sys_key,
+                "name": meta["name"],
+                "description": meta["description"],
+                "is_system": True,
+                "members": [member_entry],
+                "member_count": 1,
+                "created_at": now_utc,
+                "updated_at": now_utc,
+            })
+
+    return {
+        "ok": True,
+        "feature": feature,
+        "email": clean_email,
+        "message": "Added to the waitlist in Smart CRM.",
+    }
+
+
 @router.post("/generate-isrc")
 def api_generate_isrc(current_user: Optional[dict] = Depends(get_optional_user)):
-    return {"isrc": _generate_isrc_sequence()}
+    return {
+        "coming_soon": True,
+        "status": "coming_soon",
+        "isrc": None,
+        "message": "Official ISRC code issuance is coming soon. Join the waitlist to be notified when live.",
+    }
 
 
 @router.post("/generate-upc")
@@ -374,16 +478,19 @@ def create_release(
     if not (audio_clean.startswith("http") or audio_clean.startswith("/") or audio_clean.startswith("blob:")):
         raise HTTPException(status_code=400, detail="Invalid audio_url link or path")
 
-    isrc = payload.isrc
+    isrc = (payload.isrc or "").strip()
+    isrc_status = "provided"
     if not isrc:
-        isrc = _generate_isrc_sequence()
+        isrc = "COMING-SOON"
+        isrc_status = "coming_soon"
     else:
         if not re.match(r"^[A-Z]{2}-[A-Z0-9]{3}-\d{2}-\d{5}$", isrc):
             clean_isrc = re.sub(r"[^A-Z0-9]", "", isrc.upper())
             if len(clean_isrc) == 12:
                 isrc = f"{clean_isrc[0:2]}-{clean_isrc[2:5]}-{clean_isrc[5:7]}-{clean_isrc[7:12]}"
             else:
-                isrc = _generate_isrc_sequence()
+                isrc = "COMING-SOON"
+                isrc_status = "coming_soon"
 
     upc = payload.upc or _generate_upc_sequence()
 
@@ -414,10 +521,16 @@ def create_release(
 
     outlet_statuses = {}
     for oid in chosen_outlets:
-        outlet_statuses[oid] = {
-            "status": "Scheduled" if initial_status == "SCHEDULED" else "Live",
-            "time": f"Drops on {target_date}" if initial_status == "SCHEDULED" else "Just now"
-        }
+        if oid == "tunestream":
+            outlet_statuses[oid] = {
+                "status": "Scheduled" if initial_status == "SCHEDULED" else "Live",
+                "time": f"Drops on {target_date}" if initial_status == "SCHEDULED" else "Just now"
+            }
+        else:
+            outlet_statuses[oid] = {
+                "status": "Coming Soon",
+                "time": "Waitlist Open"
+            }
 
     user_id = str(current_user["_id"]) if current_user else "creator_member"
 
@@ -432,6 +545,7 @@ def create_release(
         "release_type": payload.release_type or "Single",
         "upc": upc,
         "isrc": isrc,
+        "isrc_status": isrc_status,
         "release_date": target_date,
         "audio_url": audio_clean,
         "artwork_url": artwork,

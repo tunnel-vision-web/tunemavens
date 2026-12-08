@@ -2436,8 +2436,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  padding: 10px 20px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 16px;
+  width: 100%;
+  max-width: 100%;
   min-height: 54px;
   background: #0b0f1e !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -2453,9 +2456,10 @@
 .dashboard-topbar-row-header {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  max-width: 100%;
 }
 
 .dashboard-topbar-account-type-badge {
@@ -2482,11 +2486,12 @@
 .dashboard-topbar-menu-items-row {
   display: flex;
   align-items: center;
-  gap: 7px;
+  justify-content: flex-end;
+  gap: 6px;
   margin-left: auto;
-  margin-right: 8px;
-  flex-shrink: 0;
-  flex-wrap: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .dashboard-topbar-account-row {
@@ -2538,8 +2543,10 @@
 .dashboard-topbar-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 100%;
   overflow: visible !important;
   padding: 2px 0;
   position: relative;

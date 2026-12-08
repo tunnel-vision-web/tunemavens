@@ -48,8 +48,11 @@ import CatalogueAcquisitionLedger from '../label/CatalogueAcquisitionLedger.jsx'
 import DistributeReleaseModal from '../distribution/DistributeReleaseModal.jsx';
 import DdexSheetModal from '../distribution/DdexSheetModal.jsx';
 import BulkDeliverModal from '../distribution/BulkDeliverModal.jsx';
+import DistroWaitlistModal from '../distribution/DistroWaitlistModal.jsx';
 
 export default function DistributionTrackerApp({ goBack, sessionUser, initialTab = 'pipeline' }) {
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [waitlistFeature, setWaitlistFeature] = useState('both');
   // Outlet Icon Helper
   const renderOutletIcon = (id = '', size = 18) => {
     const lower = String(id).toLowerCase();
@@ -588,6 +591,46 @@ export default function DistributionTrackerApp({ goBack, sessionUser, initialTab
           </button>
         </div>
       </div>
+
+      {/* Global DSP & ISRC Coming Soon + Smart CRM Waitlist Banner */}
+      <div
+        data-testid="distro-coming-soon-banner"
+        style={{
+          background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(245, 158, 11, 0.1) 100%)',
+          border: '1px solid rgba(245, 158, 11, 0.35)',
+          borderRadius: '3px',
+          padding: '12px 16px',
+          marginBottom: '16px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ fontSize: '12.5px', color: '#e2e8f0', lineHeight: 1.45 }}>
+          <strong style={{ color: '#10b981' }}>TuneStream Distribution is Live</strong>
+          <span style={{ color: '#64748b', margin: '0 8px' }}>·</span>
+          <strong style={{ color: '#fbbf24' }}>Global DSP Distribution &amp; Official ISRC Issuance: Coming Soon</strong>
+          <span style={{ display: 'block', fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
+            External DSP delivery (Spotify, Apple Music, Boomplay, Audiomack, etc.) and official ISRC code issuance are opening soon.
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => { setWaitlistFeature('both'); setWaitlistOpen(true); }}
+          className="btn-primary"
+          style={{ padding: '8px 14px', fontSize: '12px', fontWeight: 700, borderRadius: '3px', whiteSpace: 'nowrap' }}
+        >
+          Join Smart CRM Waitlist
+        </button>
+      </div>
+      <DistroWaitlistModal
+        isOpen={waitlistOpen}
+        onClose={() => setWaitlistOpen(false)}
+        feature={waitlistFeature}
+        sessionUser={sessionUser}
+      />
 
       {overrideFeedback && (
         <div
@@ -1863,12 +1906,13 @@ export default function DistributionTrackerApp({ goBack, sessionUser, initialTab
                       fontSize: '10px',
                       padding: '2px 6px',
                       borderRadius: '3px',
-                      background: 'rgba(245, 158, 11, 0.15)',
-                      color: '#f59e0b',
+                      background: o.id === 'tunestream' ? 'rgba(16, 185, 129, 0.16)' : 'rgba(245, 158, 11, 0.15)',
+                      color: o.id === 'tunestream' ? '#10b981' : '#fbbf24',
+                      border: o.id === 'tunestream' ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(245, 158, 11, 0.35)',
                       fontWeight: 700
                     }}
                   >
-                    {o.category_label || o.category}
+                    {o.id === 'tunestream' ? 'Live' : 'Coming Soon'}
                   </span>
                 </div>
                 <div style={{ fontSize: '11.5px', color: 'var(--mu)' }}>
@@ -1880,13 +1924,24 @@ export default function DistributionTrackerApp({ goBack, sessionUser, initialTab
                     color: '#94a3b8',
                     display: 'flex',
                     justifyContent: 'space-between',
+                    alignItems: 'center',
                     marginTop: '4px'
                   }}
                 >
-                  <span>SLA: {o.delivery_sla}</span>
-                  <span style={{ color: '#10b981' }}>
-                    ~${((Number(o.payout_est) || 0.0035) * 1000).toFixed(2)}/1k
-                  </span>
+                  <span>{o.id === 'tunestream' ? `SLA: ${o.delivery_sla}` : 'Waitlist Open'}</span>
+                  {o.id === 'tunestream' ? (
+                    <span style={{ color: '#10b981' }}>
+                      ~${((Number(o.payout_est) || 0.0035) * 1000).toFixed(2)}/1k
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => { setWaitlistFeature('global_distribution'); setWaitlistOpen(true); }}
+                      style={{ background: 'none', border: 'none', color: '#22d3ee', fontSize: '11px', fontWeight: 700, cursor: 'pointer', padding: 0, textDecoration: 'underline' }}
+                    >
+                      Join Waitlist
+                    </button>
+                  )}
                 </div>
               </div>
             ))}

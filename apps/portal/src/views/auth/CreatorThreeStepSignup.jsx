@@ -1,0 +1,938 @@
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  RiUploadCloud2Line,
+  RiImageAddLine,
+  RiCheckLine,
+  RiFileCopyLine,
+  RiWhatsappLine,
+  RiArrowLeftLine,
+  RiSparklingFill,
+  RiArrowDownSLine,
+} from 'react-icons/ri';
+import { authApi, storageApi, syncApi, tokenStore } from '../../lib/api.js';
+import { reconcileUserApps } from '../../lib/activatedApps.js';
+import { useRegion } from '../../RegionContext.jsx';
+import { PERSONA_DASHBOARDS } from './RegisterView.jsx';
+
+const QUICK_PERSONAS = [
+  { key: 'creator', label: 'Artist / Creator', noun: 'artist', freeNote: 'Free during beta. It takes about two minutes.' },
+  { key: 'label', label: 'Record Label', noun: 'label', freeNote: 'Free during beta for labels. Takes about two minutes.' },
+  { key: 'dj', label: 'DJ / Curator', noun: 'DJ', freeNote: 'Free during beta. Takes about two minutes.' },
+  { key: 'studio', label: 'Music Supervisor', noun: 'supervisor', freeNote: 'Search pre-cleared music fast. Takes about two minutes.' },
+  { key: 'podcaster', label: 'Podcaster', noun: 'podcaster', freeNote: 'Launch your show in minutes. Free during beta.' },
+  { key: 'consumer', label: 'Listener / Fan', noun: 'listener', freeNote: 'Stream ad-free & support artists directly.' },
+  { key: 'corporate', label: 'Corporate / Brand', noun: 'brand', freeNote: 'Campaigns & sponsorships. Takes about two minutes.' },
+  { key: 'media', label: 'Media House', noun: 'media house', freeNote: 'Broadcast tracking & licensing. Takes about two minutes.' },
+  { key: 'vc', label: 'VC / Tour Financier', noun: 'partner', freeNote: 'Discover & back artists. Takes about two minutes.' },
+  { key: 'affiliate', label: 'Affiliate Partner', noun: 'affiliate', freeNote: 'Earn commissions referring artists & fans.' },
+];
+
+export default function CreatorThreeStepSignup({
+  onLogin,
+  clearSignupMemory,
+  initialPersona = 'creator',
+  onClose,
+}) {
+  const navigate = useNavigate();
+  const { country } = useRegion();
+  const isWestern = ['US', 'GB', 'EU'].includes(country);
+
+  const [selectedPersona, setSelectedPersona] = useState(
+    QUICK_PERSONAS.some((p) => p.key === initialPersona) ? initialPersona : 'creator'
+  );
+  const [showPersonaPicker, setShowPersonaPicker] = useState(false);
+
+  const [step, setStep] = useState(1);
+  const [authTab, setAuthTab] = useState('email'); // 'email' | 'phone'
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [agreedTerms, setAgreedTerms] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // Step 2: Creator track upload OR quick persona setup
+  const [audioFile, setAudioFile] = useState(null);
+  const [coverFile, setCoverFile] = useState(null);
+  const [artistName, setArtistName] = useState('');
+  const [trackTitle, setTrackTitle] = useState('');
+  const [orgOrStyle, setOrgOrStyle] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploadingStep2, setUploadingStep2] = useState(false);
+
+  // Step 3: Live
+  const [copied, setCopied] = useState(false);
+
+  const personaMeta = QUICK_PERSONAS.find((p) => p.key === selectedPersona) || QUICK_PERSONAS[0];
+  const isCreator = selectedPersona === 'creator';
+  const isEarningPersona = ['creator', 'label', 'dj', 'podcaster', 'affiliate'].includes(selectedPersona);
+
+  const displayName = artistName.trim() || email.split('@')[0] || phone.trim() || 'Member';
+  const artistSlug = displayName
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'artist';
+  const liveArtistUrl = `https://tunestream.co/${artistSlug}`;
+
+  const handleStep1Submit = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    const identifier = authTab === 'email' ? email.trim() : phone.trim();
+    if (!identifier) {
+      setErrorMsg(authTab === 'email' ? 'Please enter your email address.' : 'Please enter your phone number.');
+      return;
+    }
+    if (!password || password.length < 8) {
+      setErrorMsg('Password must be at least 8 characters.');
+      return;
+    }
+    if (!agreedTerms) {
+      setErrorMsg('Please agree to the Terms of Service and Privacy Policy to continue.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const derivedEmail = authTab === 'email'
+        ? email.trim()
+        : `${phone.replace(/[^0-9]/g, '')}@phone.tunemavens.com`;
+      const derivedName = authTab === 'email'
+        ? email.trim().split('@')[0]
+        : phone.trim();
+
+      const regRes = await authApi.register({
+        email: derivedEmail,
+        phone: authTab === 'phone' ? phone.trim() : undefined,
+        password,
+        name: derivedName,
+        persona: selectedPersona,
+        role: selectedPersona,
+        roles: [selectedPersona],
+        portal: 'music',
+        country: country || (isWestern ? 'US' : 'KE'),
+      });
+
+      if (!regRes?.access_token || !regRes?.user) {
+        throw new Error('Could not create your account. Please try again.');
+      }
+
+      tokenStore.set(regRes.access_token);
+      if (!artistName && regRes.user.name) {
+        setArtistName(regRes.user.name);
+      }
+      onLogin(reconcileUserApps(regRes.user));
+      clearSignupMemory();
+      setStep(2);
+    } catch (err) {
+      if (err?.status === 409) {
+        setErrorMsg('An account with this email or phone already exists. Please log in instead.');
+      } else {
+        setErrorMsg(err?.message || 'We could not create your account. Please check your connection and try again.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAudioDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer?.files?.[0];
+    if (file) setAudioFile(file);
+  };
+
+  const handleStep2Submit = async (e) => {
+    e.preventDefault();
+    setErrorMsg('');
+
+    if (isCreator) {
+      if (!audioFile) {
+        setErrorMsg('Please choose a WAV or MP3 audio file, or click "I\'ll do this later".');
+        return;
+      }
+      if (!artistName.trim()) {
+        setErrorMsg('Please enter your artist or stage name.');
+        return;
+      }
+      if (!trackTitle.trim()) {
+        setErrorMsg('Please enter the track title.');
+        return;
+      }
+
+      setUploadingStep2(true);
+      try {
+        const audioRes = await storageApi.uploadFile(audioFile, 'audio');
+        const audioUrl = audioRes?.url || audioRes?.file_url || audioRes?.path || '';
+
+        let coverUrl = '';
+        if (coverFile) {
+          const coverRes = await storageApi.uploadFile(coverFile, 'artwork');
+          coverUrl = coverRes?.url || coverRes?.file_url || coverRes?.path || '';
+        }
+
+        await syncApi.addCatalogTrack({
+          title: trackTitle.trim(),
+          artist: artistName.trim(),
+          audio_url: audioUrl,
+          cover_url: coverUrl || undefined,
+        });
+
+        setStep(3);
+      } catch (err) {
+        setErrorMsg(err?.message || 'Track upload failed. You can retry or click "I\'ll do this later" to finish from your dashboard.');
+      } finally {
+        setUploadingStep2(false);
+      }
+    } else {
+      if (!artistName.trim()) {
+        setErrorMsg('Please enter a name to continue, or click "I\'ll do this later".');
+        return;
+      }
+      setStep(3);
+    }
+  };
+
+  const handleCopyLink = () => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(liveArtistUrl).catch(() => {});
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleWhatsAppShare = () => {
+    const text = encodeURIComponent(`Listen to my music on TuneStream: ${liveArtistUrl}`);
+    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+  };
+
+  const goToDashboardTab = (tab) => {
+    const resolvedTab = tab || PERSONA_DASHBOARDS[selectedPersona] || 'home';
+    sessionStorage.setItem('preferred_dashboard_tab', resolvedTab);
+    navigate(`/dashboard?tab=${resolvedTab}`);
+  };
+
+  const getStep2Copy = () => {
+    switch (selectedPersona) {
+      case 'label':
+        return {
+          title: 'Name your record label',
+          subtitle: 'You can add roster artists and catalog releases after this.',
+          nameLabel: 'Label / Imprint name',
+          namePlaceholder: 'e.g. Horizon Sound Records',
+          extraLabel: 'City / Region (optional)',
+          extraPlaceholder: isWestern ? 'e.g. Atlanta, GA' : 'e.g. Nairobi, Kenya',
+        };
+      case 'dj':
+        return {
+          title: 'Set up your DJ profile',
+          subtitle: 'You can upload mixes and clear stems right after this.',
+          nameLabel: 'DJ / Stage name',
+          namePlaceholder: 'e.g. DJ K-Soul',
+          extraLabel: 'Primary style (optional)',
+          extraPlaceholder: 'e.g. Afro-House, Amapiano, Hip-Hop',
+        };
+      case 'studio':
+        return {
+          title: 'Set up your sync workspace',
+          subtitle: 'Start searching pre-cleared tracks for your projects.',
+          nameLabel: 'Company or project name',
+          namePlaceholder: 'e.g. Apex Cinema Group',
+          extraLabel: 'Focus (optional)',
+          extraPlaceholder: 'e.g. Film, TV, Commercial Ads, Games',
+        };
+      case 'podcaster':
+        return {
+          title: 'Name your podcast',
+          subtitle: 'You can upload episodes and clips after this.',
+          nameLabel: 'Show / Podcast name',
+          namePlaceholder: 'e.g. Sound & Culture Weekly',
+          extraLabel: 'Topic (optional)',
+          extraPlaceholder: 'e.g. Music, Interviews, Storytelling',
+        };
+      case 'consumer':
+        return {
+          title: 'Personalize your profile',
+          subtitle: 'Follow artists and stream ad-free on TuneStream.',
+          nameLabel: 'Display name',
+          namePlaceholder: 'Your name or handle',
+          extraLabel: 'Favorite genres (optional)',
+          extraPlaceholder: 'e.g. Afrobeats, Soul, R&B',
+        };
+      default:
+        return {
+          title: 'Quick workspace setup',
+          subtitle: 'You can update your profile and preferences anytime.',
+          nameLabel: 'Name or organization',
+          namePlaceholder: 'Your name or company',
+          extraLabel: 'Focus (optional)',
+          extraPlaceholder: 'Brief note on what you are looking for',
+        };
+    }
+  };
+
+  const getChecklistItems = () => {
+    if (isCreator) {
+      return [
+        {
+          label: isWestern ? 'Add bank or payout method to withdraw' : 'Add M-Pesa to withdraw',
+          tab: 'payouts',
+          badge: 'Needed to get paid',
+        },
+        { label: 'Add a short bio and photo', tab: 'epk-builder' },
+        { label: 'Add a collaborator and set splits', tab: 'splits' },
+        { label: 'Upload another track', tab: 'catalog' },
+      ];
+    }
+    if (isEarningPersona) {
+      return [
+        {
+          label: isWestern ? 'Add bank or payout method to withdraw' : 'Add M-Pesa to withdraw',
+          tab: 'payouts',
+          badge: 'Needed to get paid',
+        },
+        { label: 'Complete your profile details', tab: PERSONA_DASHBOARDS[selectedPersona] || 'home' },
+        { label: 'Explore your dashboard tools', tab: PERSONA_DASHBOARDS[selectedPersona] || 'home' },
+      ];
+    }
+    return [
+      { label: 'Explore your workspace', tab: PERSONA_DASHBOARDS[selectedPersona] || 'home' },
+      { label: 'Complete your profile preferences', tab: PERSONA_DASHBOARDS[selectedPersona] || 'home' },
+    ];
+  };
+
+  const step2Copy = getStep2Copy();
+  const checklist = getChecklistItems();
+
+  return (
+    <div className="auth-modal-card" style={{ cursor: 'default', textAlign: 'left' }}>
+      {onClose && (
+        <button
+          type="button"
+          className="auth-close"
+          onClick={onClose}
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      )}
+
+      {/* Branded Top Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', paddingRight: onClose ? '24px' : 0 }}>
+        {step === 2 ? (
+          <button
+            type="button"
+            onClick={() => { setErrorMsg(''); setStep(1); }}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--cyan)',
+              fontWeight: 700,
+              fontSize: '13px',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: 0,
+            }}
+          >
+            <RiArrowLeftLine size={15} /> Back
+          </button>
+        ) : (
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <img src="/favicon.png" alt="TuneMavens" style={{ width: '24px', height: '24px', borderRadius: '3px' }} />
+            <span style={{ fontWeight: 800, fontSize: '15px', color: '#fff', fontFamily: 'Sansation, sans-serif' }}>
+              TuneMavens
+            </span>
+          </div>
+        )}
+        <span style={{ fontSize: '12px', color: 'var(--mu)', fontWeight: 600 }}>Step {step} of 3</span>
+      </div>
+
+      {/* 3-Segment Cyber Progress Bar */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px', marginBottom: '20px' }}>
+        {[1, 2, 3].map((s) => (
+          <div
+            key={s}
+            style={{
+              height: '4px',
+              borderRadius: '2px',
+              background: s <= step ? 'linear-gradient(90deg, #22d3ee, #10b981)' : 'rgba(255,255,255,0.1)',
+              transition: 'background 0.25s ease',
+            }}
+          />
+        ))}
+      </div>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          style={{
+            background: 'rgba(239, 68, 68, 0.14)',
+            border: '1px solid rgba(239, 68, 68, 0.45)',
+            color: '#fecaca',
+            borderRadius: '3px',
+            padding: '10px 12px',
+            fontSize: '12.5px',
+            fontWeight: 500,
+            marginBottom: '14px',
+          }}
+        >
+          {errorMsg}
+        </div>
+      )}
+
+      {/* SCREEN 1: Create account + Maven Persona Prompt */}
+      {step === 1 && (
+        <form onSubmit={handleStep1Submit}>
+          <h3 style={{ fontSize: '21px', fontWeight: 800, margin: '0 0 4px', color: '#fff', fontFamily: 'Sansation, sans-serif' }}>
+            Create your {personaMeta.noun} account
+          </h3>
+          <p style={{ fontSize: '12.5px', color: 'var(--mu)', margin: '0 0 14px' }}>
+            {personaMeta.freeNote}
+          </p>
+
+          {/* Maven Persona Switcher Prompt */}
+          <div
+            style={{
+              background: 'rgba(34, 211, 238, 0.08)',
+              border: '1px solid rgba(34, 211, 238, 0.28)',
+              borderRadius: '3px',
+              padding: '10px 12px',
+              marginBottom: '16px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '7px', fontSize: '12px', color: '#e2e8f0', lineHeight: 1.35 }}>
+                <RiSparklingFill size={15} color="#22d3ee" style={{ flexShrink: 0 }} />
+                <span>
+                  <strong style={{ color: '#22d3ee' }}>Maven:</strong>{' '}
+                  {isCreator
+                    ? 'Not an artist? You can onboard just as fast as another persona.'
+                    : `Signing up as ${personaMeta.label}. Need a different role?`}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPersonaPicker((v) => !v)}
+                style={{
+                  background: 'rgba(34, 211, 238, 0.14)',
+                  border: '1px solid rgba(34, 211, 238, 0.35)',
+                  color: '#22d3ee',
+                  borderRadius: '3px',
+                  padding: '4px 8px',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '3px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
+                }}
+              >
+                {showPersonaPicker ? 'Hide' : 'Switch'} <RiArrowDownSLine size={13} />
+              </button>
+            </div>
+
+            {showPersonaPicker && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '10px', paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+                {QUICK_PERSONAS.map((p) => {
+                  const active = p.key === selectedPersona;
+                  return (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => {
+                        setSelectedPersona(p.key);
+                        setShowPersonaPicker(false);
+                        setErrorMsg('');
+                      }}
+                      style={{
+                        padding: '5px 9px',
+                        borderRadius: '3px',
+                        fontSize: '11.5px',
+                        fontWeight: active ? 700 : 500,
+                        cursor: 'pointer',
+                        border: active ? '1px solid #22d3ee' : '1px solid rgba(255,255,255,0.14)',
+                        background: active ? 'rgba(34, 211, 238, 0.2)' : 'rgba(255,255,255,0.04)',
+                        color: active ? '#22d3ee' : '#cbd5e1',
+                      }}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Email / Phone toggle */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', padding: '3px', borderRadius: '3px', marginBottom: '14px' }}>
+            <button
+              type="button"
+              onClick={() => { setAuthTab('email'); setErrorMsg(''); }}
+              style={{
+                padding: '8px 10px',
+                borderRadius: '3px',
+                border: 'none',
+                background: authTab === 'email' ? 'rgba(34, 211, 238, 0.16)' : 'transparent',
+                color: authTab === 'email' ? '#22d3ee' : 'var(--mu)',
+                fontWeight: 700,
+                fontSize: '12.5px',
+                cursor: 'pointer',
+              }}
+            >
+              Email
+            </button>
+            <button
+              type="button"
+              onClick={() => { setAuthTab('phone'); setErrorMsg(''); }}
+              style={{
+                padding: '8px 10px',
+                borderRadius: '3px',
+                border: 'none',
+                background: authTab === 'phone' ? 'rgba(34, 211, 238, 0.16)' : 'transparent',
+                color: authTab === 'phone' ? '#22d3ee' : 'var(--mu)',
+                fontWeight: 700,
+                fontSize: '12.5px',
+                cursor: 'pointer',
+              }}
+            >
+              Phone number
+            </button>
+          </div>
+
+          {authTab === 'email' ? (
+            <div className="form-group" style={{ marginBottom: '12px' }}>
+              <label className="form-label" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#e2e8f0', marginBottom: '5px' }}>
+                Email
+              </label>
+              <input
+                type="email"
+                className="form-control"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                autoComplete="email"
+                style={{ fontSize: '13.5px', padding: '10px 12px', borderRadius: '3px' }}
+              />
+            </div>
+          ) : (
+            <div className="form-group" style={{ marginBottom: '12px' }}>
+              <label className="form-label" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#e2e8f0', marginBottom: '5px' }}>
+                Phone number
+              </label>
+              <input
+                type="tel"
+                className="form-control"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder={isWestern ? '+1 (555) 123-4567' : '+254 712 345 678'}
+                autoComplete="tel"
+                style={{ fontSize: '13.5px', padding: '10px 12px', borderRadius: '3px' }}
+              />
+            </div>
+          )}
+
+          <div className="form-group" style={{ marginBottom: '14px' }}>
+            <label className="form-label" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#e2e8f0', marginBottom: '5px' }}>
+              Password
+            </label>
+            <div style={{ position: 'relative' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                className="form-control"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                autoComplete="new-password"
+                style={{ fontSize: '13.5px', padding: '10px 58px 10px 12px', borderRadius: '3px' }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                style={{
+                  position: 'absolute',
+                  right: '10px',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--cyan)',
+                  fontWeight: 700,
+                  fontSize: '12px',
+                  cursor: 'pointer',
+                }}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
+          </div>
+
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '9px', fontSize: '12px', color: '#cbd5e1', marginBottom: '18px', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={agreedTerms}
+              onChange={(e) => setAgreedTerms(e.target.checked)}
+              style={{ marginTop: '2px', width: '15px', height: '15px', accentColor: '#22d3ee' }}
+            />
+            <span>
+              I agree to the <Link to="/terms" style={{ color: 'var(--cyan)', fontWeight: 600 }}>Terms of Service</Link> and{' '}
+              <Link to="/privacy" style={{ color: 'var(--cyan)', fontWeight: 600 }}>Privacy Policy</Link>
+            </span>
+          </label>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn-primary"
+            style={{
+              width: '100%',
+              padding: '12px 16px',
+              borderRadius: '3px',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: submitting ? 'not-allowed' : 'pointer',
+              opacity: submitting ? 0.7 : 1,
+            }}
+          >
+            {submitting ? 'Creating account...' : 'Continue'}
+          </button>
+
+          <p style={{ textAlign: 'center', fontSize: '12.5px', color: 'var(--mu)', margin: '18px 0 0' }}>
+            Already have an account?{' '}
+            <Link to="/login" style={{ color: 'var(--cyan)', fontWeight: 700, textDecoration: 'underline' }}>Log in</Link>
+          </p>
+        </form>
+      )}
+
+      {/* SCREEN 2: Upload first track (Creator) OR Quick Persona Setup */}
+      {step === 2 && (
+        <form onSubmit={handleStep2Submit}>
+          <h3 style={{ fontSize: '21px', fontWeight: 800, margin: '0 0 4px', color: '#fff', fontFamily: 'Sansation, sans-serif' }}>
+            {isCreator ? 'Upload your first track' : step2Copy.title}
+          </h3>
+          <p style={{ fontSize: '12.5px', color: 'var(--mu)', margin: '0 0 16px' }}>
+            {isCreator ? 'You can add more tracks, artwork and details after this.' : step2Copy.subtitle}
+          </p>
+
+          {isCreator ? (
+            <>
+              <label
+                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleAudioDrop}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '22px 16px',
+                  borderRadius: '3px',
+                  border: `1.5px dashed ${isDragging || audioFile ? '#22d3ee' : 'rgba(255,255,255,0.2)'}`,
+                  background: isDragging ? 'rgba(34, 211, 238, 0.08)' : 'rgba(255,255,255,0.03)',
+                  cursor: 'pointer',
+                  marginBottom: '14px',
+                  textAlign: 'center',
+                }}
+              >
+                <RiUploadCloud2Line size={24} color="#22d3ee" style={{ marginBottom: '6px' }} />
+                <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#fff' }}>
+                  {audioFile ? audioFile.name : 'Choose an audio file'}
+                </span>
+                <span style={{ fontSize: '12px', color: 'var(--mu)', marginTop: '3px' }}>
+                  {audioFile ? `${(audioFile.size / (1024 * 1024)).toFixed(2)} MB` : 'WAV or MP3, or drag and drop'}
+                </span>
+                <input
+                  type="file"
+                  accept=".wav,.mp3,audio/wav,audio/mpeg"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setAudioFile(file);
+                  }}
+                  style={{ display: 'none' }}
+                />
+              </label>
+
+              <div className="form-group" style={{ marginBottom: '12px' }}>
+                <label className="form-label" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#e2e8f0', marginBottom: '5px' }}>
+                  Artist name
+                </label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={artistName}
+                  onChange={(e) => setArtistName(e.target.value)}
+                  placeholder="Your stage name"
+                  style={{ fontSize: '13.5px', padding: '10px 12px', borderRadius: '3px' }}
+                />
+              </div>
+
+              <div className="form-group" style={{ marginBottom: '14px' }}>
+                <label className="form-label" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#e2e8f0', marginBottom: '5px' }}>
+                  Track title
+                </label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={trackTitle}
+                  onChange={(e) => setTrackTitle(e.target.value)}
+                  placeholder="Name of the song"
+                  style={{ fontSize: '13.5px', padding: '10px 12px', borderRadius: '3px' }}
+                />
+              </div>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '18px', cursor: 'pointer' }}>
+                <div style={{
+                  width: '50px',
+                  height: '50px',
+                  borderRadius: '3px',
+                  border: '1.5px dashed rgba(255,255,255,0.2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'rgba(255,255,255,0.03)',
+                  flexShrink: 0,
+                }}>
+                  <RiImageAddLine size={20} color="#94a3b8" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#fff' }}>
+                    {coverFile ? coverFile.name : 'Add cover art'}
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--mu)' }}>
+                    Optional. You can add it later.
+                  </div>
+                </div>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setCoverFile(file);
+                  }}
+                  style={{ display: 'none' }}
+                />
+              </label>
+            </>
+          ) : (
+            <>
+              <div className="form-group" style={{ marginBottom: '12px' }}>
+                <label className="form-label" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#e2e8f0', marginBottom: '5px' }}>
+                  {step2Copy.nameLabel}
+                </label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={artistName}
+                  onChange={(e) => setArtistName(e.target.value)}
+                  placeholder={step2Copy.namePlaceholder}
+                  style={{ fontSize: '13.5px', padding: '10px 12px', borderRadius: '3px' }}
+                />
+              </div>
+              <div className="form-group" style={{ marginBottom: '18px' }}>
+                <label className="form-label" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#e2e8f0', marginBottom: '5px' }}>
+                  {step2Copy.extraLabel}
+                </label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={orgOrStyle}
+                  onChange={(e) => setOrgOrStyle(e.target.value)}
+                  placeholder={step2Copy.extraPlaceholder}
+                  style={{ fontSize: '13.5px', padding: '10px 12px', borderRadius: '3px' }}
+                />
+              </div>
+            </>
+          )}
+
+          <button
+            type="submit"
+            disabled={uploadingStep2}
+            className="btn-primary"
+            style={{
+              width: '100%',
+              padding: '12px 16px',
+              borderRadius: '3px',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: uploadingStep2 ? 'not-allowed' : 'pointer',
+              opacity: uploadingStep2 ? 0.7 : 1,
+            }}
+          >
+            {uploadingStep2 ? 'Publishing...' : (isCreator ? 'Publish my track' : 'Save & continue')}
+          </button>
+
+          <div style={{ textAlign: 'center', marginTop: '12px' }}>
+            <button
+              type="button"
+              onClick={() => { setErrorMsg(''); setStep(3); }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--mu)',
+                fontSize: '12.5px',
+                fontWeight: 600,
+                textDecoration: 'underline',
+                cursor: 'pointer',
+              }}
+            >
+              I&apos;ll do this later
+            </button>
+          </div>
+
+          {isCreator && (
+            <p style={{ textAlign: 'center', fontSize: '11.5px', color: 'var(--mu)', marginTop: '14px', marginBottom: 0 }}>
+              Prefer help? Send your track via WhatsApp and our team will upload it for you.
+            </p>
+          )}
+        </form>
+      )}
+
+      {/* SCREEN 3: You're live */}
+      {step === 3 && (
+        <div>
+          <div style={{
+            width: '40px',
+            height: '40px',
+            borderRadius: '50%',
+            border: '2px solid #10b981',
+            background: 'rgba(16, 185, 129, 0.12)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: '12px',
+          }}>
+            <RiCheckLine size={22} color="#10b981" />
+          </div>
+
+          <h3 style={{ fontSize: '21px', fontWeight: 800, margin: '0 0 4px', color: '#fff', fontFamily: 'Sansation, sans-serif' }}>
+            You&apos;re live, {displayName}
+          </h3>
+          <p style={{ fontSize: '12.5px', color: 'var(--mu)', margin: '0 0 16px' }}>
+            {isCreator
+              ? 'Your artist page is up on TuneStream. Share it with your fans.'
+              : `Your ${personaMeta.label} workspace is ready on TuneMavens.`}
+          </p>
+
+          {isCreator && (
+            <div style={{
+              border: '1px solid rgba(34, 211, 238, 0.25)',
+              borderRadius: '3px',
+              padding: '12px',
+              marginBottom: '18px',
+              background: 'rgba(34, 211, 238, 0.05)',
+            }}>
+              <div style={{ fontSize: '11.5px', color: 'var(--mu)', marginBottom: '4px' }}>Your artist page</div>
+              <div style={{ fontSize: '14px', fontWeight: 800, color: '#22d3ee', marginBottom: '10px', wordBreak: 'break-all' }}>
+                tunestream.co/{artistSlug}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="btn-secondary"
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: '3px',
+                    fontWeight: 700,
+                    fontSize: '12.5px',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <RiFileCopyLine size={13} /> {copied ? 'Copied!' : 'Copy link'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleWhatsAppShare}
+                  className="btn-secondary"
+                  style={{
+                    padding: '8px 10px',
+                    borderRadius: '3px',
+                    fontWeight: 700,
+                    fontSize: '12.5px',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <RiWhatsappLine size={14} color="#10b981" /> Share on WhatsApp
+                </button>
+              </div>
+            </div>
+          )}
+
+          <h4 style={{ fontSize: '13.5px', fontWeight: 800, color: '#fff', margin: '0 0 8px' }}>
+            Finish setting up
+          </h4>
+          <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', marginBottom: '18px' }}>
+            {checklist.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => goToDashboardTab(item.tab)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '8px',
+                  padding: '11px 4px',
+                  background: 'none',
+                  border: 'none',
+                  borderBottom: '1px solid rgba(255,255,255,0.08)',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                }}
+              >
+                <span style={{ display: 'flex', alignItems: 'center', gap: '9px', fontSize: '13px', color: '#e2e8f0', fontWeight: 500 }}>
+                  <span style={{ width: '14px', height: '14px', border: '1.5px solid rgba(255,255,255,0.35)', borderRadius: '3px', display: 'inline-block', flexShrink: 0 }} />
+                  {item.label}
+                </span>
+                {item.badge && (
+                  <span style={{
+                    fontSize: '10.5px',
+                    fontWeight: 700,
+                    color: '#10b981',
+                    background: 'rgba(16, 185, 129, 0.12)',
+                    border: '1px solid rgba(16, 185, 129, 0.4)',
+                    borderRadius: '3px',
+                    padding: '2px 7px',
+                    whiteSpace: 'nowrap',
+                  }}>
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => goToDashboardTab(PERSONA_DASHBOARDS[selectedPersona] || 'home')}
+            className="btn-primary"
+            style={{
+              width: '100%',
+              padding: '12px 16px',
+              borderRadius: '3px',
+              fontSize: '14px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Go to dashboard
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

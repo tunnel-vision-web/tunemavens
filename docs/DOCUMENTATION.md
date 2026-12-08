@@ -1590,6 +1590,7 @@ The system provides turnkey engagement generation for six canonical music indust
    - **Escrow Milestones:** Total acquisition consideration deposited into smart escrow prior to IP assignment; disbursed in milestone tranches upon verified DDEX delivery and metadata audit.
 
 4. **§3.1 Flat-Fee DSP Distribution Agreement (`distro-flat-fee`)**:
+   - **Status:** Direct **TuneStream** distribution is **live**. External global DSP distribution (Spotify, Apple Music, Boomplay, Audiomack, etc.) and official **ISRC code issuance** are **Coming Soon** (waitlist open via `POST /api/distro/waitlist`, synced to Smart CRM `db.crm_target_groups`).
    - **Scope:** Global ingestion, delivery, and automated royalty collection across DSPs (World Standards, Apple Music, Tidal, Boomplay, Audiomack, Amazon Music).
    - **Creator Royalty:** 100% of net DSP royalties retained by creator / label.
    - **Billing:** Modest flat annual fee per release with $0 ongoing revenue percentage retention.

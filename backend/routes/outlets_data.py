@@ -2388,6 +2388,11 @@ ALL_SUPPORTED_OUTLETS = [
     }
 ]
 
+for _outlet in ALL_SUPPORTED_OUTLETS:
+    _is_live = _outlet["id"] == "tunestream"
+    _outlet["coming_soon"] = not _is_live
+    _outlet["status"] = "live" if _is_live else "coming_soon"
+
 # Quick lookup maps
 OUTLETS_BY_ID = {o["id"]: o for o in ALL_SUPPORTED_OUTLETS}
 

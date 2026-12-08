@@ -1064,8 +1064,11 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 10px 20px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 16px;
+  width: 100%;
+  max-width: 100%;
   min-height: 54px;
   background: #0b0f1e !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -1080,15 +1083,18 @@ body {
 .dashboard-topbar-row-header {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-width: 0;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  max-width: 100%;
 }
 .dashboard-topbar-account-type-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 10px;
   border-radius: 3px;
   font-size: 11px;
   font-weight: 700;
@@ -1144,11 +1150,12 @@ body {
 .dashboard-topbar-menu-items-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 6px;
   margin-left: auto;
-  margin-right: 8px;
-  flex-shrink: 0;
-  flex-wrap: nowrap;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 .dashboard-topbar-account-row {
   display: flex;
@@ -1164,7 +1171,10 @@ body {
 .dashboard-topbar-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 
 /* Universal Button Non-Overlapping Alignment Guard (Direct topbar items only) */
@@ -1641,12 +1651,14 @@ button.dropdown-trigger:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 10px 4px 4px;
-  border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.06);
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 10px 0 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(255,255,255,0.1);
   background: rgba(255,255,255,0.03);
   color: #f1f5f9;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1656,9 +1668,9 @@ button.dropdown-trigger:focus-visible {
   background: rgba(0, 242, 254, 0.06);
 }
 .topbar-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
   background: linear-gradient(135deg, #00f2fe 0%, #8b5cf6 100%);
   color: #0a0f1d;
   display: inline-flex;

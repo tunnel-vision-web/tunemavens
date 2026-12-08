@@ -3,6 +3,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { RiRefreshFill } from 'react-icons/ri'
 import { Sparkles } from 'lucide-react'
 import { authApi, tokenStore } from '../../lib/api.js'
+import { useRegion } from '../../RegionContext.jsx'
+import CreatorThreeStepSignup from './CreatorThreeStepSignup.jsx'
 import { ROLE_LOGOS } from '../../components/PerfectForSidebar.jsx'
 import { reconcileUserApps, persistAppActivation } from '../../lib/activatedApps.js'
 import { getToolById } from '../../data/toolsCatalog.js'
@@ -29,6 +31,8 @@ export const PERSONA_DASHBOARDS = {
 export default function RegisterView({ onLogin }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { country } = useRegion();
+  const [inlineError, setInlineError] = useState('');
 
   const roleLabels = {
     consumer: 'Consumer',
@@ -87,7 +91,7 @@ export default function RegisterView({ onLogin }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [name, setName] = useState(() => sessionStorage.getItem('signup_name') || '');
   const [email, setEmail] = useState(() => sessionStorage.getItem('signup_email') || '');
-  const [password, setPassword] = useState(() => sessionStorage.getItem('signup_password') || '');
+  const [password, setPassword] = useState('');
   const [step, setStep] = useState(() => {
     const saved = sessionStorage.getItem('signup_step');
     return saved !== null ? parseInt(saved) : 0;
@@ -226,7 +230,6 @@ export default function RegisterView({ onLogin }) {
   useEffect(() => { sessionStorage.setItem('signup_roles', JSON.stringify(roles)); }, [roles]);
   useEffect(() => { sessionStorage.setItem('signup_name', name); }, [name]);
   useEffect(() => { sessionStorage.setItem('signup_email', email); }, [email]);
-  useEffect(() => { sessionStorage.setItem('signup_password', password); }, [password]);
   useEffect(() => { sessionStorage.setItem('signup_step', step.toString()); }, [step]);
   useEffect(() => { sessionStorage.setItem('signup_is_ai', isAiMode.toString()); }, [isAiMode]);
   useEffect(() => { sessionStorage.setItem('signup_ai_step', aiStep.toString()); }, [aiStep]);
@@ -309,9 +312,10 @@ export default function RegisterView({ onLogin }) {
 
   const handleNextStep = (e) => {
     if (e) e.preventDefault();
+    setInlineError('');
     const validRolesNow = roles.filter((r) => r && r !== 'guide_me');
     if (step === 0 && validRolesNow.length === 0) {
-      alert(
+      setInlineError(
         persona === 'guide_me'
           ? 'Please click "Ask Maven" so Maven AI can recommend your persona, or choose one from the dropdown.'
           : 'Please select at least one primary persona.'
@@ -323,59 +327,59 @@ export default function RegisterView({ onLogin }) {
 
     if (currentStepName === 'Security') {
       if (!name || !email || !password) {
-        alert('Please fill out name, email, and password on the Security credentials step.');
+        setInlineError('Please fill out name, email, and password on the Security credentials step.');
         return;
       }
     }
 
     if (currentStepName === 'Payout Setup') {
       if (payoutMethod === 'direct_deposit' && (!payoutBankName || !payoutAccountNum)) {
-        alert('Please enter your Bank Name and Account Number.');
+        setInlineError('Please enter your Bank Name and Account Number.');
         return;
       }
       if (payoutMethod === 'debit_card' && !payoutCardNum) {
-        alert('Please enter your Debit Card number.');
+        setInlineError('Please enter your Debit Card number.');
         return;
       }
       if (payoutMethod === 'mobile_money' && !payoutMobilePhone) {
-        alert('Please enter your Mobile Money phone number.');
+        setInlineError('Please enter your Mobile Money phone number.');
         return;
       }
       if (payoutMethod === 'paypal' && !payoutPaypalEmail) {
-        alert('Please enter your PayPal email address.');
+        setInlineError('Please enter your PayPal email address.');
         return;
       }
     }
     if (currentStepName === 'Bio & Gallery' && !biography) {
-      alert('Please write a short biography summary.');
+      setInlineError('Please write a short biography summary.');
       return;
     }
     if (currentStepName === 'Compensation & E-Sign' && !contractSigned) {
-      alert('Please sign the cascade compensation agreement.');
+      setInlineError('Please sign the cascade compensation agreement.');
       return;
     }
     if (currentStepName === 'Company Info' && !labelName) {
-      alert('Please enter your Record Label name.');
+      setInlineError('Please enter your Record Label name.');
       return;
     }
     if (currentStepName === 'DJ Profile' && !djStyle) {
-      alert('Please specify your primary DJ mixing style.');
+      setInlineError('Please specify your primary DJ mixing style.');
       return;
     }
     if (currentStepName === 'Supervisor Details' && !name) {
-      alert('Please specify your production or company name.');
+      setInlineError('Please specify your production or company name.');
       return;
     }
     if (currentStepName === 'Brand Campaign' && !corpBrand) {
-      alert('Please specify your brand or organization name.');
+      setInlineError('Please specify your brand or organization name.');
       return;
     }
     if (currentStepName === 'Broadcaster Info' && !mediaNetwork) {
-      alert('Please specify your broadcasting media network name.');
+      setInlineError('Please specify your broadcasting media network name.');
       return;
     }
     if (currentStepName === 'Security' && (!agreedTerms || !agreedPrivacy)) {
-      alert('You must read and agree to the Terms of Service and Privacy Policy to proceed.');
+      setInlineError('You must read and agree to the Terms of Service and Privacy Policy to proceed.');
       return;
     }
 
@@ -392,21 +396,9 @@ export default function RegisterView({ onLogin }) {
     }
   };
 
-  const handleGoogleSignup = () => {
-    setGoogleLoading(false);
-    alert('Google sign-up is not available right now. Please register with your email and password.');
-  };
-
   const handleCatalogSync = (platform) => {
     setSyncPlatform(platform);
-    setSyncStatus('syncing');
-    
-    setTimeout(() => {
-      setSyncStatus('success');
-      const count = platform === 'ASCAP / BMI' ? 18 : 24;
-      setSyncedCount(count);
-      alert(`Successfully synced with ${platform}! Imported ${count} releases and metadata.`);
-    }, 2000);
+    setInlineError(`Direct import from ${platform} is coming soon. You can upload your tracks directly after creating your account.`);
   };
 
   const handleSendAiMessage = (e) => {
@@ -566,12 +558,13 @@ export default function RegisterView({ onLogin }) {
   };
 
   const submitRegister = async () => {
+    setInlineError('');
     if (!name || !email || !password) {
-      alert('Please fill out name, email, and password on the Security credentials step.');
+      setInlineError('Please fill out name, email, and password on the Security credentials step.');
       return;
     }
     if (!agreedTerms || !agreedPrivacy) {
-      alert('You must read and agree to both the Terms of Service and Privacy Policy to complete registration.');
+      setInlineError('You must read and agree to both the Terms of Service and Privacy Policy to complete registration.');
       return;
     }
     const { persona: resolvedPrimaryPersona, roles: resolvedRoles } = sanitizeRolesForSubmit(
@@ -592,9 +585,7 @@ export default function RegisterView({ onLogin }) {
       const targetApp = searchParams.get('app') || toolMeta?.appSlug;
       const targetTab = searchParams.get('tab') || toolMeta?.tab || sessionStorage.getItem('preferred_dashboard_tab');
 
-      let regRes = null;
-      try {
-        regRes = await authApi.register({
+      const regRes = await authApi.register({
         email,
         password,
         name,
@@ -603,35 +594,19 @@ export default function RegisterView({ onLogin }) {
         roles: resolvedRoles,
         portal: portal || 'music',
         brand_name: name + ' Productions',
-        country: 'KE',
+        country: country || 'KE',
         signup_page,
         signup_source,
         utm_medium,
         utm_campaign,
       });
-      } catch (apiErr) {
-        // A real rejection (e.g. email already used) is shown to the user.
-        if (apiErr?.status) throw apiErr;
-        regRes = null; // network problem: continue with a sandbox session below
-      }
 
-      let user = regRes?.user;
+      const user = regRes?.user;
       const access_token = regRes?.access_token;
-      if (access_token) {
-        tokenStore.set(access_token);
-      } else {
-        // The server sent no account data. Start a sandbox session so the user is never blocked.
-        user = {
-          email,
-          name,
-          role: userRole,
-          roles: roles.length ? roles : [userRole],
-          credits: 600,
-          plan: 'starter',
-          brand_name: name + ' Productions',
-          country: 'KE',
-        };
+      if (!access_token || !user) {
+        throw new Error('Could not create your account. Please try again.');
       }
+      tokenStore.set(access_token);
 
       if (targetApp) {
         try {
@@ -650,7 +625,6 @@ export default function RegisterView({ onLogin }) {
       }
 
       onLogin(reconcileUserApps(user));
-      alert(access_token && regRes ? `Welcome, ${name}! We sent a confirmation email to ${email}. Please check your inbox.` : `Welcome, ${name}!`);
       clearSignupMemory();
 
       const defaultTab = (createEpkOptIn && isCreatorOrPodcaster)
@@ -662,16 +636,30 @@ export default function RegisterView({ onLogin }) {
       navigate(`/dashboard?tab=${resolvedTab}${toolId ? `&tool=${toolId}` : ''}`);
     } catch (err) {
       if (err?.status === 409) {
-        alert('This email already has an account. Please log in instead.');
-        navigate('/login');
+        setInlineError('This email already has an account. Please log in instead.');
       } else {
-        alert(err?.message || 'We could not create your account. Please try again.');
+        setInlineError(err?.message || 'We could not create your account. Please try again.');
       }
     }
   };
 
+  if (!isAiMode) {
+    return (
+      <CreatorThreeStepSignup
+        onLogin={onLogin}
+        clearSignupMemory={clearSignupMemory}
+        initialPersona={roles[0] || persona || 'creator'}
+      />
+    );
+  }
+
   return (
     <div className="auth-modal-card" style={{ cursor: 'default' }}>
+      {inlineError && (
+        <div role="alert" style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', color: '#fecaca', borderRadius: '6px', padding: '10px 12px', fontSize: '12.5px', marginBottom: '12px', textAlign: 'left' }}>
+          {inlineError}
+        </div>
+      )}
       <button 
         onClick={handleResetRegistration}
         className="auth-reset-btn"
@@ -763,32 +751,11 @@ export default function RegisterView({ onLogin }) {
       )}
 
       {!isAiMode && step === 0 && (
-        <>
-          <button 
-            onClick={handleGoogleSignup} 
-            className="google-sso-btn" 
-            disabled={googleLoading}
-            style={{ marginBottom: '10px' }}
-          >
-            {googleLoading ? (
-              <>
-                <RiRefreshFill size={14} className="spin-animation" />
-                Connecting to Google...
-              </>
-            ) : (
-              <>
-                <span style={{ fontSize: '14px', fontWeight: 'bold' }}>G</span>
-                Sign up with Google
-              </>
-            )}
-          </button>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-            <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
-            <span style={{ fontSize: '11px', color: 'var(--mu)' }}>register below</span>
-            <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
-          </div>
-        </>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+          <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
+          <span style={{ fontSize: '11px', color: 'var(--mu)' }}>register below</span>
+          <div style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.06)' }} />
+        </div>
       )}
 
       {isAiMode ? (
