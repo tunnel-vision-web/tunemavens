@@ -519,6 +519,7 @@ export default function NativeAppLandingView({
   const [downloadModalPlatform, setDownloadModalPlatform] = useState(null);
   const [waitlistModalOpen, setWaitlistModalOpen] = useState(false);
   const [discoveryTab, setDiscoveryTab] = useState('trending');
+  const [discoveryPage, setDiscoveryPage] = useState(1);
   const [tracks, setTracks] = useState(() => (catalogTracks && catalogTracks.length > 0) ? catalogTracks : AUTHORITATIVE_CATALOG_TRACKS);
   const [artists, setArtists] = useState(AUTHORITATIVE_CATALOG_ARTISTS);
   const [albums, setAlbums] = useState(AUTHORITATIVE_CATALOG_ALBUMS);
@@ -2095,7 +2096,7 @@ export default function NativeAppLandingView({
                         role="tab"
                         aria-selected={active}
                         data-testid={`discovery-tab-${tab.id}`}
-                        onClick={() => setDiscoveryTab(tab.id)}
+                        onClick={() => { setDiscoveryTab(tab.id); setDiscoveryPage(1); }}
                         style={{
                           padding: '9px 15px',
                           borderRadius: '6px',
@@ -2123,9 +2124,25 @@ export default function NativeAppLandingView({
                 </Link>
               </div>
 
-              {discoveryTab === 'trending' && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
-                  {trendingSongs.slice(0, 8).map((song) => (
+              {(() => {
+                const DISCOVERY_PAGE_SIZE = 8;
+                const activeList =
+                  discoveryTab === 'trending' ? trendingSongs
+                  : discoveryTab === 'artists' ? popularCreators
+                  : discoveryTab === 'singles' ? popularSingles
+                  : discoveryTab === 'albums' ? popularAlbums
+                  : homepageDjMixes;
+                const totalItems = activeList.length;
+                const totalPages = Math.max(1, Math.ceil(totalItems / DISCOVERY_PAGE_SIZE));
+                const safePage = Math.min(discoveryPage, totalPages);
+                const startIdx = (safePage - 1) * DISCOVERY_PAGE_SIZE;
+                const visibleItems = activeList.slice(startIdx, startIdx + DISCOVERY_PAGE_SIZE);
+
+                return (
+                  <>
+                    {discoveryTab === 'trending' && (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
+                        {visibleItems.map((song) => (
                     <div
                       key={song.id}
                       className="landing-feature-card"
@@ -2166,7 +2183,7 @@ export default function NativeAppLandingView({
 
               {discoveryTab === 'artists' && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
-                  {popularCreators.slice(0, 8).map((artist) => (
+                  {visibleItems.map((artist) => (
                     <div
                       key={artist.id}
                       className="landing-feature-card"
@@ -2218,7 +2235,7 @@ export default function NativeAppLandingView({
 
               {discoveryTab === 'singles' && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
-                  {popularSingles.slice(0, 8).map((single) => (
+                  {visibleItems.map((single) => (
                     <div
                       key={single.id}
                       className="landing-feature-card"
@@ -2276,7 +2293,7 @@ export default function NativeAppLandingView({
 
               {discoveryTab === 'albums' && (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
-                  {popularAlbums.slice(0, 8).map((album) => (
+                  {visibleItems.map((album) => (
                     <div
                       key={album.id}
                       className="landing-feature-card"
@@ -2331,7 +2348,7 @@ export default function NativeAppLandingView({
 
               {discoveryTab === 'dj-mixes' && (
                 <div data-testid="homepage-dj-mixes-carousel" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
-                  {homepageDjMixes.slice(0, 8).map((mix) => (
+                  {visibleItems.map((mix) => (
                     <div
                       key={mix.id || mix.title}
                       className="landing-feature-card"
@@ -2383,6 +2400,73 @@ export default function NativeAppLandingView({
                   ))}
                 </div>
               )}
+
+              {totalPages > 1 && (
+                <div data-testid="discovery-pagination" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+                  <span style={{ fontSize: '12.5px', color: '#94a3b8' }}>
+                    Showing {startIdx + 1}–{Math.min(startIdx + visibleItems.length, totalItems)} of {totalItems}
+                  </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>
+                    <button
+                      type="button"
+                      disabled={safePage <= 1}
+                      onClick={() => setDiscoveryPage((p) => Math.max(1, p - 1))}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '4px',
+                        border: '1px solid rgba(255,255,255,0.14)',
+                        background: 'rgba(255,255,255,0.04)',
+                        color: safePage <= 1 ? '#475569' : '#e2e8f0',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: safePage <= 1 ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      Previous
+                    </button>
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        onClick={() => setDiscoveryPage(pageNum)}
+                        style={{
+                          minWidth: '32px',
+                          padding: '6px 10px',
+                          borderRadius: '4px',
+                          border: pageNum === safePage ? '1px solid #10b981' : '1px solid rgba(255,255,255,0.12)',
+                          background: pageNum === safePage ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255,255,255,0.03)',
+                          color: pageNum === safePage ? '#10b981' : '#cbd5e1',
+                          fontSize: '12px',
+                          fontWeight: pageNum === safePage ? 800 : 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {pageNum}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      disabled={safePage >= totalPages}
+                      onClick={() => setDiscoveryPage((p) => Math.min(totalPages, p + 1))}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '4px',
+                        border: '1px solid rgba(255,255,255,0.14)',
+                        background: 'rgba(255,255,255,0.04)',
+                        color: safePage >= totalPages ? '#475569' : '#e2e8f0',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: safePage >= totalPages ? 'not-allowed' : 'pointer',
+                      }}
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          );
+        })()}
             </section>
 
             {/* Localized Regional Pain Points & Direct Engagement Section */}
