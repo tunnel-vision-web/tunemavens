@@ -89,6 +89,10 @@ export default function TuneStreamThreeStepSignup({
       setErrorMsg(authTab === 'email' ? 'Please enter your email address.' : 'Please enter your phone number.');
       return;
     }
+    if (authTab === 'phone' && phone.replace(/[^0-9]/g, '').length < 7) {
+      setErrorMsg('Please enter a valid phone number with at least 7 digits.');
+      return;
+    }
     if (!password || password.length < 8) {
       setErrorMsg('Password must be at least 8 characters.');
       return;
@@ -129,6 +133,11 @@ export default function TuneStreamThreeStepSignup({
       }
       onLogin(reconcileUserApps(regRes.user));
       clearSignupMemory();
+      const hasPendingPlay = Boolean(sessionStorage.getItem('tunestream_pending_play'));
+      if (isConsumer && hasPendingPlay) {
+        if (onClose) onClose();
+        return;
+      }
       setStep(2);
     } catch (err) {
       if (err?.status === 409) {
@@ -184,19 +193,66 @@ export default function TuneStreamThreeStepSignup({
         }
 
         const token = tokenStore.get();
+        const headers = {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        };
+        const resolvedArtist = displayNameInput.trim();
+        const resolvedTitle = trackTitle.trim();
+
+        // 1. Register in Sync Marketplace catalog
         await fetch(`${BASE}/api/match/catalog`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
+          headers,
           body: JSON.stringify({
-            title: trackTitle.trim(),
-            artist: displayNameInput.trim(),
+            title: resolvedTitle,
+            artist: resolvedArtist,
             audio_url: audioUrl,
             cover_url: coverUrl || undefined,
           }),
         });
+
+        // 2. Publish directly to live TuneStream public catalog so it appears in real time
+        const catalogRes = await fetch(`${BASE}/api/catalog/tracks?subdomain=${encodeURIComponent(artistSlug)}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            title: resolvedTitle,
+            artist: resolvedArtist,
+            release: resolvedTitle,
+            releaseType: 'Single',
+            genre: selectedGenres[0] || 'Afrobeats',
+            audioUrl,
+            fileUrl: audioUrl,
+            ...(coverUrl ? { coverArt: coverUrl, cover: coverUrl } : {}),
+          }),
+        });
+        if (!catalogRes.ok && catalogRes.status === 403) {
+          // Collision on subdomain name: retry with unique slug suffix
+          const uniqueSub = `${artistSlug}-${Date.now().toString(36).slice(-4)}`;
+          await fetch(`${BASE}/api/catalog/tracks?subdomain=${encodeURIComponent(uniqueSub)}`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              title: resolvedTitle,
+              artist: resolvedArtist,
+              release: resolvedTitle,
+              releaseType: 'Single',
+              genre: selectedGenres[0] || 'Afrobeats',
+              audioUrl,
+              fileUrl: audioUrl,
+              ...(coverUrl ? { coverArt: coverUrl, cover: coverUrl } : {}),
+            }),
+          });
+        }
+        try {
+          window.dispatchEvent(new CustomEvent('tunestreamCatalogUpdated'));
+          if (typeof BroadcastChannel !== 'undefined') {
+            const ch = new BroadcastChannel('tunestream_catalog_sync');
+            ch.postMessage({ type: 'catalog_updated', ts: Date.now() });
+            ch.close();
+          }
+        } catch (_) {}
 
         setStep(3);
       } catch (err) {
@@ -426,11 +482,28 @@ export default function TuneStreamThreeStepSignup({
       {step === 1 && (
         <form onSubmit={handleStep1Submit}>
           <h3 style={{ fontSize: '21px', fontWeight: 800, margin: '0 0 4px', color: '#fff', fontFamily: 'Sansation, sans-serif' }}>
-            Create your {personaMeta.noun} account
+            {isConsumer ? 'Your music journey starts here.' : `Create your ${personaMeta.noun} account`}
           </h3>
-          <p style={{ fontSize: '12.5px', color: 'var(--mu)', margin: '0 0 14px' }}>
-            {personaMeta.freeNote}
+          <p style={{ fontSize: '12.5px', color: 'var(--mu)', margin: '0 0 10px' }}>
+            {isConsumer
+              ? 'Create your free TuneStream account and start discovering music today.'
+              : personaMeta.freeNote}
           </p>
+          {isConsumer && (
+            <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#10b981', marginBottom: '12px' }}>
+              Free forever · No payment details required
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setErrorMsg('Google sign-up is not configured in this environment yet. Please create your free account with email or phone below.')}
+            className="google-sso-btn"
+            style={{ width: '100%', marginBottom: '12px' }}
+          >
+            <span style={{ fontSize: '14px', fontWeight: 'bold' }}>G</span>
+            Continue with Google
+          </button>
 
           {/* Maven Persona Switcher Prompt */}
           <div
@@ -637,7 +710,7 @@ export default function TuneStreamThreeStepSignup({
               opacity: submitting ? 0.7 : 1,
             }}
           >
-            {submitting ? 'Creating account...' : 'Continue'}
+            {submitting ? 'Creating account...' : (isConsumer ? 'Create My Account' : 'Continue')}
           </button>
 
           <p style={{ textAlign: 'center', fontSize: '12.5px', color: 'var(--mu)', margin: '18px 0 0' }}>

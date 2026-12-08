@@ -29,8 +29,8 @@ export const CONSUMER_DOC_ARTICLES = [
     summary: 'A complete overview of navigating TuneStream, setting up your audio preferences, finding signed creators, and playing your first lossless master.',
     steps: [
       {
-        title: 'Step 1: Create Your Account & Claim Bonus Credits',
-        detail: 'Sign up with your email or Google account. Every new registration instantly receives 150 shared Intermaven Network credits deposited into your vault.'
+        title: 'Step 1: Create Your Free Account',
+        detail: 'Sign up in minutes with your email or phone number—no credit card or subscription required. If you clicked Play on a track before signing in, TuneStream remembers your song and starts playback automatically as soon as you join.'
       },
       {
         title: 'Step 2: Choose Your Listening Quality',
@@ -48,11 +48,11 @@ export const CONSUMER_DOC_ARTICLES = [
     faqs: [
       {
         q: 'Do I need a credit card to sign up?',
-        a: 'No. TuneStream Free requires no payment method. You can listen ad-supported with 150 bonus credits immediately upon signup.'
+        a: 'No. TuneStream Free is a permanent, legitimate free tier with ad-supported listening—no credit card or subscription required.'
       },
       {
         q: 'Can I access TuneStream on both computer and smartphone?',
-        a: 'Yes. TuneStream runs natively in modern web browsers and as a progressive native app for iOS and Android with automatic sync.'
+        a: 'Yes! TuneStream runs in your desktop and mobile browser today. Native iOS and Android apps are Coming Soon—you can join the Smart CRM Waitlist from the homepage FAQ or Apps menu to be notified at launch.'
       }
     ]
   },
@@ -139,12 +139,12 @@ export const CONSUMER_DOC_ARTICLES = [
         detail: 'Your credit balance is always visible in the top navigation bar with the gold coin icon. Click it to view recent consumption, bonuses, and tip receipts.'
       },
       {
-        title: 'Step 2: Sending a Mid-Listen Tip',
-        detail: 'While streaming any song, tap the "Tip Creator" button in the HiFi Player. Choose 10, 25, 50, or 100 credits. Optionally attach a short congratulatory message.'
+        title: 'Step 2: Sending a Tip to Any Artist',
+        detail: 'While streaming any song or browsing an artist profile, tap "Tip Creator" and choose 50, 100, 200, 1,000, or a custom credit amount. 95% goes directly to the creator and 5% covers the platform fee.'
       },
       {
-        title: 'Step 3: Reloading Credits with Mobile Money or Card',
-        detail: 'Click "Top Up Credits" to choose a reload pack: Casual Listener Floor ($2.50 / KSh 250 for 250 credits), Fan Pack ($5.00 / KSh 500 for 500 credits), Pro ($10.00 / KSh 1,000 for 1,000 credits), Studio ($50.00 / KSh 5,000 for 5,000 credits), or Household/Teams ($75.00 / KSh 7,500 for 7,500 credits). Pay instantly via M-Pesa STK push, card, or bank transfer.'
+        title: 'Step 3: Reloading Credits with M-Pesa or Card',
+        detail: 'Click "Wallet" or "Load Credits" to pick a non-expiring top-up pack: Quick Top-Up (49 Credits / KES 49 / $0.49), Starter Pack (99 Credits / KES 99 / $0.99), Fan Pack (199 Credits / KES 199 / $1.99), or Superfan Pack (999 Credits / KES 999 / $9.99). Pay instantly via M-Pesa STK push or card (Stripe).'
       }
     ],
     faqs: [
@@ -194,35 +194,35 @@ export const CONSUMER_DOC_ARTICLES = [
   },
   {
     id: 'doc-plans-billing',
-    slug: 'plans-billing-subscriptions-family-sharing',
+    slug: 'free-listening-vs-credit-funded-ad-free',
     categoryId: 'plans-billing',
-    category: 'Plans & Billing',
-    title: 'Plans & Billing: Free vs Individual, Duo & Family Sharing',
-    updatedAt: 'October 2026',
-    readTime: '5 min read',
-    summary: 'Compare features across TuneStream tiers, manage your monthly or annual subscription, and invite family members to shared accounts.',
+    category: 'Listening & Credits',
+    title: 'Free Listening vs. Credit-Funded Ad-Free Listening (No Subscriptions)',
+    updatedAt: 'December 2026',
+    readTime: '4 min read',
+    summary: 'Understand TuneStream\'s two listening experiences: permanent free ad-supported streaming vs. prepaid, non-expiring TuneStream Credits.',
     steps: [
       {
-        title: 'Step 1: Compare Plan Tiers',
-        detail: 'Visit the Plans section on the landing page or in your Account Dashboard to compare Free, HiFi Individual ($4.99/mo), Duo ($7.99/mo), and Family ($9.99/mo).'
+        title: 'Step 1: Start with Free Ad-Supported Listening (KES 0)',
+        detail: 'Every registered listener can stream music with advertisements at KES 0—no trial limits, no recurring subscriptions, and no payment details required.'
       },
       {
-        title: 'Step 2: Upgrading to Premium',
-        detail: 'Select your preferred tier, choose Monthly or Annual billing (saving 20%), and complete checkout. Your account upgrades immediately without restarting playback.'
+        title: 'Step 2: Load Credits When You Want Ad-Free Listening',
+        detail: 'Top up 49, 99, 199, or 999 non-expiring credits via M-Pesa or card whenever you want uninterrupted playback. Credits are deducted per track/stream (or at set download and rental rates).'
       },
       {
-        title: 'Step 3: Inviting Members to Duo or Family',
-        detail: 'In Settings > Family Management, click "Invite Member" and enter their email address. They receive an instant link to activate their standalone profile.'
+        title: 'Step 3: Support Creators from the Same Balance',
+        detail: 'Use your spendable credit balance to tip artists (50, 100, 200, 1,000, or custom credits). 95% goes directly to the artist and 5% covers the platform fee.'
       }
     ],
     faqs: [
       {
-        q: 'Can I cancel or pause my subscription anytime?',
-        a: 'Yes. There are no lock-in contracts. You can cancel with 1 click in your Billing settings and keep premium perks until the end of your billing cycle.'
+        q: 'Is TuneStream a monthly subscription?',
+        a: 'No. TuneStream has zero recurring subscriptions. Free listening is permanent, and TuneStream Credits are prepaid, never expire, and are only topped up when you choose.'
       },
       {
-        q: 'Do Family members share listening history or playlists?',
-        a: 'No. Every member gets their own private account, password, favorites, and recommendations, plus access to the shared Family Mix playlist.'
+        q: 'Do ad-free listening and tipping use the same credit balance?',
+        a: 'Yes. Both ad-free listening (streams, downloads, rentals) and creator tipping draw from your single spendable TuneStream Credits balance.'
       }
     ]
   },

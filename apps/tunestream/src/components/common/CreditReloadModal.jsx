@@ -9,6 +9,7 @@ import {
   CREDIT_EXCHANGE_RATE,
   formatCreditPrice
 } from '../../lib/pricingPlans.js';
+import { getApiBase } from '../../lib/api.js';
 
 export { CREDIT_LOAD_PACKAGES, CREDIT_EXCHANGE_RATE, formatCreditPrice };
 
@@ -63,7 +64,7 @@ export default function CreditReloadModal({
 
     const interval = setInterval(async () => {
       try {
-        const res = await fetch(`/api/payments/mpesa/status/${chkId}`);
+        const res = await fetch(`${getApiBase()}/api/payments/mpesa/status/${chkId}`);
         if (!res.ok) return;
         const data = await res.json();
         if (data.status === 'completed') {
@@ -92,7 +93,7 @@ export default function CreditReloadModal({
   const currentCredits = sessionUser?.credits ?? 0;
 
   // Resolved pricing calculations - strict 1:1 single source of truth
-  const activeCredits = isCustomMode ? Math.max(250, parseInt(customCredits) || 250) : selectedPackage.credits;
+  const activeCredits = isCustomMode ? Math.max(49, parseInt(customCredits) || 49) : selectedPackage.credits;
   const activeUsd = isCustomMode ? (activeCredits * CREDIT_EXCHANGE_RATE.USD_PER_CREDIT) : selectedPackage.priceUsd;
   const activeKes = isCustomMode ? Math.round(activeCredits * CREDIT_EXCHANGE_RATE.KES_PER_CREDIT) : selectedPackage.priceKes;
 
@@ -124,7 +125,7 @@ export default function CreditReloadModal({
       
       if (paymentMethod === 'mpesa') {
         // Step 1: Initiate M-Pesa STK Push
-        const res = await fetch('/api/payments/mpesa/stk-push', {
+        const res = await fetch(`${getApiBase()}/api/payments/mpesa/stk-push`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -149,7 +150,7 @@ export default function CreditReloadModal({
         }
       } else {
         // Card rail settlement - charges card through backend
-        const res = await fetch('/api/payments/reload-credits', {
+        const res = await fetch(`${getApiBase()}/api/payments/reload-credits`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -195,7 +196,7 @@ export default function CreditReloadModal({
       return;
     }
     try {
-      const res = await fetch(`/api/payments/mpesa/status/${chkId}`);
+      const res = await fetch(`${getApiBase()}/api/payments/mpesa/status/${chkId}`);
       if (res.ok) {
         const data = await res.json();
         if (data.status === 'completed') {

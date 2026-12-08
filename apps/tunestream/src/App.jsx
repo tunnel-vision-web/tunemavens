@@ -2,6 +2,7 @@ import OnboardingTasteModal, { AUTHORITATIVE_CREATORS_FOR_TASTE, GENRES_LIST } f
 import MavenAssistantOverlay from './components/common/MavenAssistantOverlay.jsx';
 import BetaBadge from './components/common/BetaBadge.jsx';
 import AppComingSoonModal from './components/common/AppComingSoonModal.jsx';
+import PlaySignupPromptModal from './components/common/PlaySignupPromptModal.jsx';
 import { initPlaybackSync, broadcastPlaybackStart, broadcastPlaybackStop } from './lib/playbackSync.js';
 import ConsumerSupportCommunityView from './components/community/ConsumerSupportCommunityView.jsx';
 import HiFiAudioPlayer from './components/player/HiFiAudioPlayer.jsx';
@@ -63,6 +64,7 @@ import LegalPoliciesView from './views/landing/LegalPoliciesView.jsx';
 import ReachoutLandingView from './views/landing/ReachoutLandingView.jsx';
 import DiscographyView from './views/catalog/DiscographyView.jsx';
 import { authApi, tokenStore, getIntermavenApiBase } from './lib/api.js';
+import AdminPanel from '../../portal/src/components/AdminPanel.jsx';
 import TuneCompanionApp from './components/companion/TuneCompanionApp.jsx';
 import MyContractsPanel from './components/contracts/MyContractsPanel.jsx';
 import { 
@@ -201,7 +203,7 @@ function AppContent() {
 
   const [lastNonAuthPath, setLastNonAuthPath] = useState('/');
 
-  // Global TuneStream Lossless Audio Player States (Ready for gesture-unlocked playback)
+  // Global TuneStream Lossless Audio Player States (Autoplay enabled)
   const [globalTrack, setGlobalTrack] = useState(() => AUTHORITATIVE_CATALOG_TRACKS[0] || null);
   const [globalPlaying, setGlobalPlaying] = useState(true);
   const [globalProgress, setGlobalProgress] = useState(0);
@@ -217,10 +219,25 @@ function AppContent() {
   const [reloadPackageInfo, setReloadPackageInfo] = useState(null);
   const [introTrackIndex, setIntroTrackIndex] = useState(0);
   const [showIntroPill, setShowIntroPill] = useState(false);
+  const [pendingPlayPrompt, setPendingPlayPrompt] = useState(null);
 
-  // Play a track globally and update queue
+  // Play a track globally and update queue (gates unauthenticated visitors with signup prompt)
   const handlePlayGlobalTrack = (track, queue = null) => {
     if (!track) return;
+    if (!sessionUser) {
+      try {
+        sessionStorage.setItem(
+          'tunestream_pending_play',
+          JSON.stringify({
+            track,
+            queue: Array.isArray(queue) ? queue : null,
+            returnTo: `${location.pathname || '/'}${location.search || ''}`,
+          })
+        );
+      } catch (_) {}
+      setPendingPlayPrompt({ track, queue });
+      return;
+    }
     setGlobalTrack(track);
     setGlobalPlaying(true);
     const isBackend = Boolean(
@@ -398,7 +415,7 @@ function AppContent() {
           }
         }
       } else {
-        // First time visitor flow (Non-logged in)
+        // Visitor autoplay flow (Non-logged in)
         if (isFirstVisit) {
           localStorage.setItem('tunestream_visited', 'true');
           const introTrk = config.introductory_track || (config.alternative_intro_tracks && config.alternative_intro_tracks[0]);
@@ -475,6 +492,25 @@ function AppContent() {
     sessionStorage.setItem('tunestream_session', JSON.stringify(user));
     sessionStorage.setItem('tunemavens_session', JSON.stringify(user));
     localStorage.setItem('tunemavens_saved_user', JSON.stringify(user));
+    try {
+      const rawPending = sessionStorage.getItem('tunestream_pending_play');
+      if (rawPending) {
+        sessionStorage.removeItem('tunestream_pending_play');
+        const pending = JSON.parse(rawPending);
+        setPendingPlayPrompt(null);
+        if (pending?.track) {
+          setGlobalTrack(pending.track);
+          setGlobalPlaying(true);
+          setGlobalProgress(0);
+          if (Array.isArray(pending.queue) && pending.queue.length > 0) {
+            setPlaylistQueue(pending.queue);
+          }
+          if (pending.returnTo && pending.returnTo !== `${location.pathname}${location.search}`) {
+            navigate(pending.returnTo);
+          }
+        }
+      }
+    } catch (_) {}
   };
 
   const handleLogout = async () => {
@@ -524,6 +560,18 @@ function AppContent() {
         verifySession();
       }
     };
+
+    // Hydrate sessionUser on mount when a token is present (including cross-app SSO ?token=...)
+    const initToken = tokenStore.get();
+    if (initToken && !sessionUser) {
+      authApi.me(initToken).then((u) => {
+        if (u && (u.email || u.id)) {
+          setSessionUser(u);
+          try { sessionStorage.setItem('tunestream_session', JSON.stringify(u)); } catch (_) {}
+          try { sessionStorage.setItem('tunemavens_session', JSON.stringify(u)); } catch (_) {}
+        }
+      }).catch(() => {});
+    }
 
     window.addEventListener('tunemavens:unauthorized', clearAuthState);
     window.addEventListener('focus', verifySession);
@@ -726,6 +774,20 @@ function AppContent() {
           onSavePreferences={handleSaveOnboardingPreferences}
         />
       )}
+
+      <PlaySignupPromptModal
+        isOpen={Boolean(pendingPlayPrompt)}
+        track={pendingPlayPrompt?.track}
+        onClose={() => setPendingPlayPrompt(null)}
+        onSignup={() => {
+          setPendingPlayPrompt(null);
+          navigate('/register');
+        }}
+        onLogin={() => {
+          setPendingPlayPrompt(null);
+          navigate('/login');
+        }}
+      />
 
 {showIntroPill && globalTrack?.isIntro && (
         <div style={{
@@ -5026,6 +5088,9 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
     streamApi.toggleLike(id, targetTrack).catch(() => {});
   };
 
+  const [adminSubTab, setAdminSubTab] = useState('cms');
+  const [adminSectionOpen, setAdminSectionOpen] = useState(false);
+
   const getCategorizedMenu = () => {
     const categories = {};
     const add = (cat, item) => {
@@ -5033,67 +5098,37 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
       categories[cat].push(item);
     };
 
-    // Persona-specific workspaces
-    if (userRole === 'admin') {
-      add('Admin Operations', { id: 'admin-team', label: 'Admin Team & Seats', icon: RiShieldCheckFill, color: '#38bdf8', badge: 'ADMIN' });
-      add('Admin Operations', { id: 'label-team', label: 'Label Roster & Rights', icon: RiFolderMusicLine, color: '#a855f7' });
-      add('Admin Operations', { id: 'sync-marketplace', label: 'Sync Licensing', icon: RiCompass3Line, color: '#ec4899' });
-      add('Admin Operations', { id: 'affiliates', label: 'Affiliates Desk', icon: RiExchangeDollarLine, color: '#22d3ee' });
-      add('Admin Operations', { id: 'tours-vault', label: 'Tour Capital Vault', icon: RiFundsBoxFill, color: '#00f2fe' });
-      add('Admin Operations', { id: 'podcaster-studio', label: 'Podcaster Studio', icon: RiMicFill, color: '#ec4899' });
-    } else if (userRole === 'vc' || userRole === 'investor') {
-      add('Tour Capital & Underwriting', { id: 'vc-discover', label: 'Discover Creators & Catalog', icon: RiSearchLine, color: '#00f2fe', badge: 'DEALS' });
-      add('Tour Capital & Underwriting', { id: 'tours-vault', label: 'Tour Underwriting Vault', icon: RiFundsBoxFill, color: '#00f2fe', badge: 'IRR 24%' });
-      add('Tour Capital & Underwriting', { id: 'vc-portfolio', label: 'Syndicate Portfolio', icon: RiLineChartFill, color: '#10b981' });
-    } else if (userRole === 'label') {
-      add('Label & Roster Suite', { id: 'label-team', label: 'Label Roster & Rights', icon: RiFolderMusicLine, color: '#a855f7', badge: 'LABEL' });
-      add('Label & Roster Suite', { id: 'my-catalog', label: 'Roster Catalog & IP', icon: RiDiscFill, color: '#00f2fe' });
-      add('Label & Roster Suite', { id: 'upload', label: 'Upload Track / Mix', icon: RiUpload2Line, color: '#10b981' });
-      add('Label & Roster Suite', { id: 'sync-marketplace', label: 'Sync Licensing', icon: RiCompass3Line, color: '#ec4899' });
-    } else if (userRole === 'supervisor') {
-      add('Sync Supervision', { id: 'sync-marketplace', label: 'Sync Briefs & Licensing', icon: RiCompass3Line, color: '#ec4899', badge: 'SYNC' });
-      add('Sync Supervision', { id: 'artists', label: 'Cleared Roster Creators', icon: RiUserLine, color: '#00f2fe' });
-    } else if (userRole === 'affiliate') {
-      add('Affiliate Partner Hub', { id: 'affiliates', label: 'Links, Matrix & Payouts', icon: RiExchangeDollarLine, color: '#22d3ee', badge: 'PARTNER' });
-    } else if (userRole === 'corporate' || userRole === 'media_house') {
-      add('Brand & Media Campaigns', { id: 'corporate', label: 'Audio Ad Flights & Vault', icon: RiBriefcaseLine, color: '#f97316', badge: 'BRAND' });
-      add('Brand & Media Campaigns', { id: 'sync-marketplace', label: 'Sync & Broadcast Rights', icon: RiCompass3Line, color: '#10b981' });
-    } else if (userRole === 'creator' || userRole === 'dj' || userRole === 'producer') {
-      add('Creator & Producer Studio', { id: 'beat-marketplace', label: 'Beat Marketplace', icon: RiDiscFill, color: '#ec4899', badge: 'BEATS' });
-      add('Creator & Producer Studio', { id: 'upload', label: 'Upload Track / DJ Mix', icon: RiUpload2Line, color: '#10b981', badge: 'UPLOAD' });
-      add('Creator & Producer Studio', { id: 'my-catalog', label: 'My Catalog & IP Splits', icon: RiFolderMusicLine, color: '#00f2fe' });
-      if (userRole === 'dj') {
-        add('Creator & Producer Studio', { id: 'dj-mixes', label: 'DJ Mixes & Clearance', icon: RiDiscFill, color: '#f59e0b', badge: 'DJ' });
-      }
-      add('Creator & Producer Studio', { id: 'tips', label: 'Creator Tips & Payouts', icon: RiCoinsFill, color: '#ec4899' });
-    }
-
-    if (userRole === 'podcaster' || activeTab === 'podcaster-studio') {
-      add('Podcaster Studio', { id: 'podcaster-studio', label: 'Podcaster Studio & EPK', icon: RiMicFill, color: '#ec4899', badge: 'STUDIO' });
-    }
+    // 1. Listener-First Streaming Experience (always at the top for all TuneStream users)
     add('Discover & Stream', { id: 'home', label: 'For You & Mixes', icon: RiHomeFill });
     add('Discover & Stream', { id: 'explore', label: 'Explore & Stream', icon: RiCompass3Line });
-    add('Discover & Stream', { id: 'beat-marketplace', label: 'Beat Marketplace', icon: RiDiscFill, color: '#ec4899', badge: 'BEATS' });
     add('Discover & Stream', { id: 'dj-mixes', label: 'DJ Mixes & Sets', icon: RiDiscFill, color: '#00f2fe', badge: 'MIXES' });
     add('Discover & Stream', { id: 'podcasts', label: 'Podcasts & Shows', icon: RiMicFill, color: '#10b981', badge: 'PODCASTS' });
     add('Discover & Stream', { id: 'radio', label: 'Live Radio Node', icon: RiRadioLine });
     add('Discover & Stream', { id: 'singles', label: 'Singles Showcase', icon: RiMusicLine });
     add('Discover & Stream', { id: 'artists', label: 'Roster Creators', icon: RiUserLine });
-    add('Discover & Stream', { id: 'upload', label: 'Upload Track / DJ Mix', icon: RiUpload2Line, color: '#10b981', badge: 'UPLOAD' });
 
-    // My Collection
+    // 2. My Collection
     add('My Collection', { id: 'library', label: 'My Playlist Crates', icon: RiFolderMusicLine, color: '#a855f7', badge: 'CRATES' });
     add('My Collection', { id: 'favorites', label: 'Liked Tracks', icon: RiHeart3Fill, color: '#ec4899' });
     add('My Collection', { id: 'concerts', label: 'Live Shows & Passes', icon: RiTicket2Fill, color: '#f59e0b', badge: 'TICKETS' });
 
-    // Sound & Devices
+    // 3. Sound & Devices
     add('Sound & Devices', { id: 'stream-controls', label: 'Lossless Sound & EQ', icon: RiEqualizerFill, color: '#10b981', badge: '24-BIT' });
+    add('Sound & Devices', { id: 'companion', label: 'Mobile & Device Sync', icon: RiSmartphoneFill, color: '#a855f7', badge: '8GB SYNC' });
 
-    // Superfan Wallet
+    // 4. Superfan Wallet
     add('Superfan Wallet', { id: 'tips', label: 'Creator Tipping', icon: RiCoinsFill, color: '#00f2fe', badge: 'TIPS' });
 
-    // Apps & Support
-    add('Sound & Devices', { id: 'companion', label: 'Mobile & Device Sync', icon: RiSmartphoneFill, color: '#a855f7', badge: '8GB SYNC' });
+    // 5. TuneStream Audio Uploads & Mixes (for audio-publishing personas only, below listener sections)
+    if (['creator', 'dj', 'producer', 'label', 'podcaster'].includes(userRole)) {
+      add('Audio & Mixes', { id: 'upload', label: 'Upload Track / DJ Mix', icon: RiUpload2Line, color: '#10b981' });
+      add('Audio & Mixes', { id: 'my-catalog', label: 'My Audio Catalog', icon: RiFolderMusicLine, color: '#00f2fe' });
+      if (userRole === 'dj') {
+        add('Audio & Mixes', { id: 'dj-mixes', label: 'DJ Mixes & Clearance', icon: RiDiscFill, color: '#f59e0b', badge: 'DJ' });
+      }
+    }
+
+    // 6. Apps & Support
     add('Apps & Support', { id: 'native-app', label: 'TuneStream Mobile App', icon: RiSmartphoneFill, color: '#10b981', badge: 'NATIVE' });
     add('Apps & Support', { id: 'apps', label: 'Listener Apps', icon: RiApps2Fill, color: '#00f2fe', badge: 'APPS' });
     add('Apps & Support', { id: 'support', label: 'Support Desk', icon: RiQuestionLine });
@@ -5573,6 +5608,22 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
       case 'affiliates':
       case 'affiliate':
         return <AffiliateAdminPanel sessionUser={activeUser} setActiveTab={setActiveTab} />;
+      case 'cms':
+      case 'seo':
+      case 'admin-console':
+        return isAdminUser ? (
+          <AdminPanel
+            user={activeUser}
+            onBack={() => setActiveTab('home')}
+            initialTab={adminSubTab}
+            hideSidebar={true}
+          />
+        ) : (
+          <div style={{ padding: 32, textAlign: 'center', color: '#94a3b8' }}>
+            <h2 style={{ color: '#f8fafc', marginBottom: 8 }}>System Admin Access Required</h2>
+            <p style={{ fontSize: 13 }}>Only System Administrators (super_admin / admin) can access this section.</p>
+          </div>
+        );
       case 'admin-team':
       case 'admin':
         return <AdminTeamRosterPanel sessionUser={activeUser} setActiveTab={setActiveTab} onUpdateUser={() => {}} />;
@@ -5737,8 +5788,100 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
           ))}
         </div>
 
-        {/* Back to Home, Backend Switcher & Log Out */}
-        <div style={{ padding: isIconMenu ? '10px 6px' : '14px 16px', borderTop: '1px solid rgba(255, 255, 255, 0.06)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        {/* Bottom-Left Admin & CMS + Navigation Dock */}
+        <div style={{ flexShrink: 0, padding: isIconMenu ? '10px 6px' : '12px 16px', borderTop: '1px solid rgba(255, 255, 255, 0.06)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          {isAdminUser && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '4px', paddingBottom: '6px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+              {!isIconMenu && (
+                <button
+                  type="button"
+                  onClick={() => setAdminSectionOpen((v) => !v)}
+                  data-testid="sidebar-admin-cat-toggle"
+                  style={{
+                    width: '100%',
+                    padding: '4px 4px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    background: 'transparent',
+                    border: 'none',
+                    fontSize: '10px',
+                    color: '#10b981',
+                    fontWeight: 700,
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span>ADMIN &amp; CMS</span>
+                  <span>{adminSectionOpen ? '▾' : '▸'}</span>
+                </button>
+              )}
+              {(isIconMenu || adminSectionOpen) && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="sidebar-cms-btn"
+                    className={`sidebar-nav-item ${activeTab === 'cms' ? 'active' : ''}`}
+                    onClick={() => {
+                      setAdminSubTab('cms');
+                      setActiveTab('cms');
+                      setHoveredNavItem(null);
+                      if (isTabletOrMobile) setCollapsed(true);
+                    }}
+                    style={{ color: activeTab === 'cms' ? '#10b981' : '#34d399', fontWeight: 600, fontSize: '12px', padding: isIconMenu ? '6px 4px' : '6px 10px' }}
+                  >
+                    <RiGlobalFill size={16} style={{ color: '#10b981', flexShrink: 0 }} />
+                    <span className="sidebar-nav-label">Mother-CMS</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="sidebar-seo-btn"
+                    className={`sidebar-nav-item ${activeTab === 'seo' ? 'active' : ''}`}
+                    onClick={() => {
+                      setAdminSubTab('seo');
+                      setActiveTab('seo');
+                      setHoveredNavItem(null);
+                      if (isTabletOrMobile) setCollapsed(true);
+                    }}
+                    style={{ color: activeTab === 'seo' ? '#22d3ee' : undefined, fontWeight: 600, fontSize: '12px', padding: isIconMenu ? '6px 4px' : '6px 10px' }}
+                  >
+                    <RiLineChartFill size={16} style={{ color: '#22d3ee', flexShrink: 0 }} />
+                    <span className="sidebar-nav-label">SEO Manager</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="sidebar-admin-console-btn"
+                    className={`sidebar-nav-item ${activeTab === 'admin-console' ? 'active' : ''}`}
+                    onClick={() => {
+                      setAdminSubTab('overview');
+                      setActiveTab('admin-console');
+                      setHoveredNavItem(null);
+                      if (isTabletOrMobile) setCollapsed(true);
+                    }}
+                    style={{ color: activeTab === 'admin-console' ? '#38bdf8' : undefined, fontWeight: 600, fontSize: '12px', padding: isIconMenu ? '6px 4px' : '6px 10px' }}
+                  >
+                    <RiShieldCheckFill size={16} style={{ color: '#38bdf8', flexShrink: 0 }} />
+                    <span className="sidebar-nav-label">Admin Console</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="sidebar-admin-team-btn"
+                    className={`sidebar-nav-item ${activeTab === 'admin-team' ? 'active' : ''}`}
+                    onClick={() => {
+                      setActiveTab('admin-team');
+                      setHoveredNavItem(null);
+                      if (isTabletOrMobile) setCollapsed(true);
+                    }}
+                    style={{ color: activeTab === 'admin-team' ? '#a855f7' : undefined, fontWeight: 600, fontSize: '12px', padding: isIconMenu ? '6px 4px' : '6px 10px' }}
+                  >
+                    <RiUserLine size={16} style={{ color: '#a855f7', flexShrink: 0 }} />
+                    <span className="sidebar-nav-label">Admin Team</span>
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -5769,50 +5912,6 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
             <RiCompass3Line size={14} />
             <span>{isIconMenu ? 'Explore' : 'TuneStream Explore'}</span>
           </button>
-
-          {(() => {
-            const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
-            const backends = [
-              { id: 'tunemavens', label: 'TuneMavens', shortLabel: 'Mavens', href: isLocal ? 'http://localhost:3000/#/dashboard' : 'https://tunemavens.com/#/dashboard', color: '#a855f7' },
-              { id: 'syncmavens', label: 'SyncMavens', shortLabel: 'Sync', href: isLocal ? 'http://localhost:3002/#/dashboard' : 'https://syncmavens.com/#/dashboard', color: '#10b981' },
-              { id: 'intermaven', label: 'Intermaven', shortLabel: 'Inter', href: 'https://intermaven.io', color: '#38bdf8' },
-            ];
-            return (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '2px' }}>
-                {!isIconMenu && (
-                  <div style={{ fontSize: '9px', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.08em', paddingLeft: '2px' }}>
-                    Switch Backend
-                  </div>
-                )}
-                {backends.map((b) => (
-                  <a
-                    key={b.id}
-                    href={b.href}
-                    style={{
-                      display: 'flex',
-                      flexDirection: isIconMenu ? 'column' : 'row',
-                      alignItems: 'center',
-                      justifyContent: isIconMenu ? 'center' : 'flex-start',
-                      gap: isIconMenu ? '3px' : '8px',
-                      padding: isIconMenu ? '6px 4px' : '6px 10px',
-                      background: 'rgba(255, 255, 255, 0.03)',
-                      border: '1px solid rgba(255, 255, 255, 0.08)',
-                      borderRadius: '3px',
-                      color: '#cbd5e1',
-                      fontSize: isIconMenu ? '9px' : '11px',
-                      fontWeight: 600,
-                      textDecoration: 'none',
-                      textAlign: isIconMenu ? 'center' : 'left',
-                      lineHeight: 1.15
-                    }}
-                  >
-                    <RiApps2Fill size={13} style={{ color: b.color, flexShrink: 0 }} />
-                    <span>{isIconMenu ? b.shortLabel : b.label}</span>
-                  </a>
-                ))}
-              </div>
-            );
-          })()}
 
           <button
             type="button"
@@ -6068,12 +6167,15 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
             {/* Backend Switcher */}
             {(() => {
               const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+              const ssoTok = tokenStore?.get?.();
+              const intermavenBase = isLocal ? `http://${window.location.hostname}:3005/dashboard` : 'https://intermaven.io/dashboard';
+              const intermavenHref = ssoTok ? `${intermavenBase}?token=${encodeURIComponent(ssoTok)}` : intermavenBase;
               return (
                 <div className="topbar-backend-switcher" title="Switch Backend Console">
                   <span className="topbar-backend-pill active">TuneStream</span>
                   <a href={isLocal ? 'http://localhost:3000/#/dashboard' : 'https://tunemavens.com/#/dashboard'} className="topbar-backend-pill">TuneMavens</a>
                   <a href={isLocal ? 'http://localhost:3002/#/dashboard' : 'https://syncmavens.com/#/dashboard'} className="topbar-backend-pill">SyncMavens</a>
-                  <a href="https://intermaven.io" className="topbar-backend-pill">Intermaven</a>
+                  <a href={intermavenHref} className="topbar-backend-pill">Intermaven</a>
                 </div>
               );
             })()}

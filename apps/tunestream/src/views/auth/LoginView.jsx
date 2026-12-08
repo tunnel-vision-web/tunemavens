@@ -35,8 +35,13 @@ export default function LoginView({ onLogin, onClose }) {
       const { user, access_token } = await authApi.login({ email: emailVal, password: passwordVal });
       if (access_token) tokenStore.set(access_token);
       if (user) {
+        const hasPendingPlay = Boolean(sessionStorage.getItem('tunestream_pending_play'));
         onLogin(reconcileUserApps(user));
-        navigate('/dashboard');
+        if (!hasPendingPlay) {
+          navigate('/dashboard');
+        } else if (onClose) {
+          onClose();
+        }
       } else {
         setErrorMsg('Sign in failed. Please check your credentials.');
       }

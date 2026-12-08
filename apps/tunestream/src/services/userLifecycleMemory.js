@@ -1034,6 +1034,31 @@ export function generateAiAssistantResponse(query, user, activeTab, conversation
     };
   }
 
+  if (
+    q.includes('tip') ||
+    q.includes('credit') ||
+    q.includes('ad-free') ||
+    q.includes('ad free') ||
+    q.includes('free listening') ||
+    q.includes('waitlist') ||
+    q.includes('mobile app') ||
+    q.includes('pricing') ||
+    q.includes('expire')
+  ) {
+    return {
+      reply: `Here is how **TuneStream Listening, Credits & Tipping** work:
+* **Free Listening (KES 0):** Create a free account in minutes—no credit card or subscription required. Enjoy full ad-supported music discovery.
+* **TuneStream Credits (No Subscriptions):** Load non-expiring prepaid credits anytime via **M-Pesa** or **Card (Stripe)** using our listener packs: **49 Credits (KES 49 / \$0.49)**, **99 Credits (KES 99 / \$0.99)**, **199 Credits (KES 199 / \$1.99)**, or **999 Credits (KES 999 / \$9.99)**.
+* **Usage & Shared Balance:** Credits are deducted per track/stream (or at set download and rental rates) and share the same spendable balance with creator tipping. **Unused credits never expire.**
+* **Direct Artist Tipping (95% / 5% Split):** Tip artists directly with **50, 100, 200, 1,000, or custom credits**—**95% goes directly to the creator** and **5%** covers the platform fee.
+* **Mobile Apps (Coming Soon):** Stream in your mobile browser today or join the **iOS & Android Waitlist** (synced with Smart CRM) from the FAQ or Apps menu.`,
+      suggestedActions: [
+        { label: 'Load Credits', tab: 'plans' },
+        { label: 'Credits & Tipping Guide', link: '/?view=help' }
+      ]
+    };
+  }
+
   // Contextual intelligence based on lifecycle query & active tool
   if (q.includes('companion') || q.includes('tunecompanion') || activeTab === 'companion' || activeTab === 'tunecompanion') {
     return {
@@ -1041,7 +1066,7 @@ export function generateAiAssistantResponse(query, user, activeTab, conversation
 
 Here is what TuneCompanion coordinates for your catalog:
 1. **Interactive Split Ledger & 7-Tier Waterfall**: Recoups recording advances first, then producer performance bonuses and sample escrow reserves, before perpetual writer/master equity distributes.
-2. **Instant Multi-Rail Payouts**: Automated M-Pesa STK mobile wallet pushes (Kenya & East Africa) and Stripe direct bank deposits (global) with 0% platform extraction on tips.
+2. **Instant Multi-Rail Payouts**: Automated M-Pesa STK mobile wallet pushes (Kenya & East Africa) and Stripe direct bank deposits (global), with **95% of every fan tip going directly to the creator** (5% platform fee).
 3. **Sync Placement Radar**: Live algorithmic matching against active SyncMavens briefs for Hollywood films, Netflix series, gaming, and brand commercials with one-tap stem and cue sheet dispatch.
 4. **MasterLab AI Playbook**: Calibrates your streaming audio (-14 LUFS integrated / -1.0 dBFS true peak ceiling) and schedules your 6-week release timeline.
 5. **Catalog Telemetry & Hotspots**: Real-time cross-platform listener metrics and streaming hotspot heatmaps (Nairobi, London, Lagos, New York).

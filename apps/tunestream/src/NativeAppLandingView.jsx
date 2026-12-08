@@ -23,6 +23,8 @@ import { useRegion } from './RegionContext'
 import './Landing.css'
 import TuneStreamNativeApp from './components/native/TuneStreamNativeApp.jsx';
 import AppDownloadModal from './components/common/AppDownloadModal.jsx';
+import AppComingSoonModal from './components/common/AppComingSoonModal.jsx';
+import { HOMEPAGE_COPY } from './data/homepageCopy.js';
 import BetaBadge from './components/common/BetaBadge.jsx';
 import ExplicitBadge, { isExplicit, isReleaseExplicit } from './components/common/ExplicitBadge.jsx';
 import LiveEventsSection from './components/events/LiveEventsSection.jsx'
@@ -41,7 +43,7 @@ import { RiArrowDownSFill, RiFileList3Line, RiBookOpenFill, RiCustomerService2Fi
 function FaqItem({ q, a, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className={`landing-faq-item ${open ? 'open' : ''}`} style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+    <div className={`landing-faq-item ${open ? 'open' : ''}`} style={{ background: 'transparent', border: 'none', borderBottom: '1px solid rgba(255,255,255,0.06)', borderRadius: 0 }}>
       <button
         type="button"
         className="landing-faq-q"
@@ -515,6 +517,7 @@ export default function NativeAppLandingView({
   const [selectedEpk, setSelectedEpk] = useState(null);
   const [isNativeAppOpen, setIsNativeAppOpen] = useState(false);
   const [downloadModalPlatform, setDownloadModalPlatform] = useState(null);
+  const [waitlistModalOpen, setWaitlistModalOpen] = useState(false);
   const [tracks, setTracks] = useState(() => (catalogTracks && catalogTracks.length > 0) ? catalogTracks : AUTHORITATIVE_CATALOG_TRACKS);
   const [artists, setArtists] = useState(AUTHORITATIVE_CATALOG_ARTISTS);
   const [albums, setAlbums] = useState(AUTHORITATIVE_CATALOG_ALBUMS);
@@ -637,58 +640,80 @@ export default function NativeAppLandingView({
 
   useEffect(() => {
     const apiBase = getApiBase();
-    fetch(`${apiBase}/api/catalog/tracks?all=true`)
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.tracks && Array.isArray(data.tracks) && data.tracks.length > 0) {
-          setTracks(data.tracks);
-        }
-      })
-      .catch(() => {});
-
-    fetch(`${apiBase}/api/catalog/artists?all=true`)
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.artists && Array.isArray(data.artists) && data.artists.length > 0) {
-          const incoming = data.artists.map(a => {
-            const isDj = a.creator_type === 'dj' ||
-              (a.role && (a.role.toLowerCase().includes('dj') || a.role.toLowerCase().includes('turntablist') || a.role.toLowerCase().includes('selector'))) ||
-              (a.subdomain && (a.subdomain.includes('dj') || a.subdomain.includes('khalid') || a.subdomain.includes('selector'))) ||
-              (a.name && (a.name.toLowerCase().startsWith('dj') || a.name.toLowerCase().includes('khalid') || a.name.toLowerCase().includes('selector')));
-            return {
-              ...a,
-              creator_type: isDj ? 'dj' : (a.creator_type || 'artist')
-            };
-          });
-          const merged = [...incoming];
-          for (const authArtist of AUTHORITATIVE_CATALOG_ARTISTS) {
-            if (!merged.some(m => (m.id && m.id === authArtist.id) || (m.subdomain && m.subdomain.toLowerCase() === authArtist.subdomain?.toLowerCase()))) {
-              merged.push(authArtist);
-            }
+    const refreshLiveCatalog = () => {
+      fetch(`${apiBase}/api/catalog/tracks?all=true`)
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.tracks && Array.isArray(data.tracks) && data.tracks.length > 0) {
+            setTracks(data.tracks);
           }
-          setArtists(merged);
-        }
-      })
-      .catch(() => {});
+        })
+        .catch(() => {});
 
-    fetch(`${apiBase}/api/catalog/albums`)
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.albums && Array.isArray(data.albums) && data.albums.length > 0) {
-          setAlbums(data.albums);
-        }
-      })
-      .catch(() => {});
+      fetch(`${apiBase}/api/catalog/artists?all=true`)
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.artists && Array.isArray(data.artists) && data.artists.length > 0) {
+            const incoming = data.artists.map(a => {
+              const isDj = a.creator_type === 'dj' ||
+                (a.role && (a.role.toLowerCase().includes('dj') || a.role.toLowerCase().includes('turntablist') || a.role.toLowerCase().includes('selector'))) ||
+                (a.subdomain && (a.subdomain.includes('dj') || a.subdomain.includes('khalid') || a.subdomain.includes('selector'))) ||
+                (a.name && (a.name.toLowerCase().startsWith('dj') || a.name.toLowerCase().includes('khalid') || a.name.toLowerCase().includes('selector')));
+              return {
+                ...a,
+                creator_type: isDj ? 'dj' : (a.creator_type || 'artist')
+              };
+            });
+            const merged = [...incoming];
+            for (const authArtist of AUTHORITATIVE_CATALOG_ARTISTS) {
+              if (!merged.some(m => (m.id && m.id === authArtist.id) || (m.subdomain && m.subdomain.toLowerCase() === authArtist.subdomain?.toLowerCase()))) {
+                merged.push(authArtist);
+              }
+            }
+            setArtists(merged);
+          }
+        })
+        .catch(() => {});
 
-    fetch(`${apiBase}/api/dj-mixes`)
-      .then(res => res.json())
-      .then(data => {
-        const arr = Array.isArray(data) ? data : data?.data;
-        if (Array.isArray(arr) && arr.length > 0) {
-          setDjMixes(arr);
-        }
-      })
-      .catch(() => {});
+      fetch(`${apiBase}/api/catalog/albums`)
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.albums && Array.isArray(data.albums) && data.albums.length > 0) {
+            setAlbums(data.albums);
+          }
+        })
+        .catch(() => {});
+
+      fetch(`${apiBase}/api/dj-mixes`)
+        .then(res => res.json())
+        .then(data => {
+          const arr = Array.isArray(data) ? data : data?.data;
+          if (Array.isArray(arr) && arr.length > 0) {
+            setDjMixes(arr);
+          }
+        })
+        .catch(() => {});
+    };
+
+    refreshLiveCatalog();
+    const onCatalogEvent = () => refreshLiveCatalog();
+    window.addEventListener('tunestreamCatalogUpdated', onCatalogEvent);
+    window.addEventListener('focus', onCatalogEvent);
+    let bc = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel('tunestream_catalog_sync');
+        bc.onmessage = () => refreshLiveCatalog();
+      }
+    } catch (_) {}
+    const pollTimer = setInterval(refreshLiveCatalog, 30000);
+
+    return () => {
+      window.removeEventListener('tunestreamCatalogUpdated', onCatalogEvent);
+      window.removeEventListener('focus', onCatalogEvent);
+      clearInterval(pollTimer);
+      try { bc?.close(); } catch (_) {}
+    };
   }, []);
 
   const [playlists, setPlaylists] = useState(() => {
@@ -943,228 +968,54 @@ export default function NativeAppLandingView({
                     <span
                       className="bdot"
                       style={{
-                        background: slide.dot || slide.headline2Color || '#10b981',
+                        background: '#10b981',
                         animation: 'pulseGlow 2s infinite',
                       }}
                     />
-                    <span>{slide.badge}</span>
+                    <span>{HOMEPAGE_COPY.hero.badge}</span>
                   </div>
 
-                  <h1 className="ht htitle">
-                    <span className={`ht-line ht-line-1 ${slideState}`}>{slide.headline1}</span>
-                    <span
-                      className={`ht-line ht-line-2 ${slideState}`}
-                      style={{ color: slide.headline2Color }}
-                    >
-                      {slide.headline2}
-                    </span>
+                  <h1 className="ht htitle" data-testid="landing-hero-headline">
+                    <span className={`ht-line ht-line-1 ${slideState}`}>{HOMEPAGE_COPY.hero.headline}</span>
                   </h1>
 
-                  <p className={`hp hsub ${slideState}`}>
-                    {slide.sub}
+                  <p className={`hp hsub ${slideState}`} style={{ maxWidth: '640px' }}>
+                    {HOMEPAGE_COPY.hero.subtext}
                   </p>
 
-                  <div className={`hb hbtns ${slideState}`} style={{ flexWrap: 'wrap', alignItems: 'center', position: 'relative', zIndex: 30 }}>
-                    {currentSlide !== 0 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setIsNativeAppOpen(true)}
-                          className="hbp"
-                          style={{ border: 'none', fontFamily: 'inherit', gap: '8px' }}
-                        >
-                          <RiSmartphoneFill size={16} /> <span>Try Native App</span>
-                        </button>
-                        <a
-                          href="#plans-section"
-                          className="hbg"
-                          onClick={(e) => { e.preventDefault(); scrollToSection('plans-section'); }}
-                        >
-                          View Plans
-                        </a>
-                      </>
-                    )}
-                    {currentSlide === 0 && (
-                      <div
-                        style={{ position: 'relative', flex: '1 1 280px', maxWidth: '400px' }}
-                        onClick={(e) => e.stopPropagation()}
+                  <div className={`hb hbtns ${slideState}`} style={{ flexWrap: 'wrap', alignItems: 'center', gap: '12px', position: 'relative', zIndex: 30 }}>
+                    {sessionUser ? (
+                      <button
+                        type="button"
+                        onClick={() => navigate('?view=explore')}
+                        className="hbp"
+                        data-testid="hero-primary-cta"
+                        style={{ border: 'none', fontFamily: 'inherit', background: '#10b981', color: '#06120e', fontWeight: 800, padding: '14px 26px', borderRadius: '6px', cursor: 'pointer' }}
                       >
-                        <form
-                          onSubmit={handleHeroSearchSubmit}
-                          data-testid="hero-catalogue-search-form"
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            background: 'rgba(6, 8, 19, 0.88)',
-                            border: '1px solid rgba(34, 211, 238, 0.45)',
-                            borderRadius: '4px',
-                            padding: '4px 6px 4px 12px',
-                            gap: '8px',
-                            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.45)',
-                          }}
-                        >
-                          <input
-                            type="search"
-                            value={heroSearchQuery}
-                            onFocus={() => setHeroSearchFocused(true)}
-                            onBlur={() => setTimeout(() => setHeroSearchFocused(false), 180)}
-                            onChange={(e) => setHeroSearchQuery(e.target.value)}
-                            placeholder="I am looking for..."
-                            aria-label="I am looking for"
-                            data-testid="hero-catalogue-search-input"
-                            style={{
-                              flex: 1,
-                              minWidth: 0,
-                              background: 'transparent',
-                              border: 'none',
-                              outline: 'none',
-                              color: '#f8fafc',
-                              fontSize: '13.5px',
-                              fontFamily: 'inherit',
-                            }}
-                          />
-                          <button
-                            type="submit"
-                            data-testid="hero-catalogue-search-btn"
-                            style={{
-                              background: '#22d3ee',
-                              color: '#060813',
-                              border: 'none',
-                              borderRadius: '3px',
-                              padding: '7px 14px',
-                              fontSize: '12.5px',
-                              fontWeight: 800,
-                              cursor: 'pointer',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            Search Catalogue
-                          </button>
-                        </form>
-                        {heroSearchQuery.trim() && (
-                          <div
-                            data-testid="hero-catalogue-search-results"
-                            style={{
-                              position: 'absolute',
-                              top: 'calc(100% + 6px)',
-                              left: 0,
-                              right: 0,
-                              background: '#0c0f20',
-                              border: '1px solid rgba(34, 211, 238, 0.35)',
-                              borderRadius: '4px',
-                              padding: '10px',
-                              zIndex: 80,
-                              maxHeight: '320px',
-                              overflowY: 'auto',
-                              boxShadow: '0 18px 40px rgba(0,0,0,0.75)',
-                              textAlign: 'left',
-                            }}
-                          >
-                            {heroSearchResults.albums.length === 0 &&
-                            heroSearchResults.tracks.length === 0 &&
-                            heroSearchResults.artists.length === 0 &&
-                            heroSearchResults.podcasts.length === 0 &&
-                            (heroSearchResults.djMixes || []).length === 0 ? (
-                              <div style={{ fontSize: '12.5px', color: '#94a3b8', padding: '6px' }}>
-                                No matches in catalogue for &ldquo;{heroSearchQuery}&rdquo;.
-                              </div>
-                            ) : (
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                {heroSearchResults.albums.map((alb) => (
-                                  <button
-                                    key={`alb-${alb.id}`}
-                                    type="button"
-                                    onMouseDown={() => navigate(`/discography/${encodeURIComponent(alb.id || alb.title)}`, { state: { collection: alb } })}
-                                    style={{
-                                      display: 'flex',
-                                      justifyContent: 'space-between',
-                                      alignItems: 'center',
-                                      background: 'rgba(255,255,255,0.04)',
-                                      border: '1px solid rgba(255,255,255,0.08)',
-                                      borderRadius: '3px',
-                                      padding: '7px 10px',
-                                      color: '#f8fafc',
-                                      cursor: 'pointer',
-                                      fontSize: '12.5px',
-                                    }}
-                                  >
-                                    <span><strong>{alb.title}</strong> · {alb.artist || 'Album'}</span>
-                                    <span style={{ color: '#22d3ee', fontSize: '11px', fontWeight: 700 }}>Discography →</span>
-                                  </button>
-                                ))}
-                                {(heroSearchResults.djMixes || []).map((mix) => (
-                                  <button
-                                    key={`mix-${mix.id || mix.title}`}
-                                    type="button"
-                                    onMouseDown={() => navigate(`/discography/${encodeURIComponent(mix.id || mix.title)}`, { state: { collection: { ...mix, type: 'DJ Mix', artist: mix.dj_name || mix.artist, cover: mix.artwork_url || mix.cover, tracks: mix.tracklist || mix.tracks } } })}
-                                    style={{
-                                      display: 'flex',
-                                      justifyContent: 'space-between',
-                                      alignItems: 'center',
-                                      background: 'rgba(255,255,255,0.04)',
-                                      border: '1px solid rgba(255,255,255,0.08)',
-                                      borderRadius: '3px',
-                                      padding: '7px 10px',
-                                      color: '#f8fafc',
-                                      cursor: 'pointer',
-                                      fontSize: '12.5px',
-                                    }}
-                                  >
-                                    <span>🎧 <strong>{mix.title}</strong> · {mix.dj_name || mix.artist}</span>
-                                    <span style={{ color: '#22d3ee', fontSize: '11px', fontWeight: 700 }}>Discography →</span>
-                                  </button>
-                                ))}
-                                {heroSearchResults.tracks.map((tr) => (
-                                  <button
-                                    key={`trk-${tr.id}`}
-                                    type="button"
-                                    onMouseDown={() => handlePlaySong(tr)}
-                                    style={{
-                                      display: 'flex',
-                                      justifyContent: 'space-between',
-                                      alignItems: 'center',
-                                      background: 'rgba(255,255,255,0.03)',
-                                      border: '1px solid rgba(255,255,255,0.06)',
-                                      borderRadius: '3px',
-                                      padding: '7px 10px',
-                                      color: '#cbd5e1',
-                                      cursor: 'pointer',
-                                      fontSize: '12.5px',
-                                    }}
-                                  >
-                                    <span>▶ {tr.title} · {tr.artist}</span>
-                                    <span style={{ color: '#10b981', fontSize: '11px', fontWeight: 700 }}>Play</span>
-                                  </button>
-                                ))}
-                                {heroSearchResults.artists.map((art) => (
-                                  <button
-                                    key={`art-${art.id}`}
-                                    type="button"
-                                    onMouseDown={() => navigate(`/epk/${encodeURIComponent(art.subdomain || art.id)}`)}
-                                    style={{
-                                      display: 'flex',
-                                      justifyContent: 'space-between',
-                                      alignItems: 'center',
-                                      background: 'rgba(255,255,255,0.03)',
-                                      border: '1px solid rgba(255,255,255,0.06)',
-                                      borderRadius: '3px',
-                                      padding: '7px 10px',
-                                      color: '#cbd5e1',
-                                      cursor: 'pointer',
-                                      fontSize: '12.5px',
-                                    }}
-                                  >
-                                    <span>{art.name} · {art.genre}</span>
-                                    <span style={{ color: '#a855f7', fontSize: '11px', fontWeight: 700 }}>EPK →</span>
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
+                        {HOMEPAGE_COPY.hero.primaryCtaLoggedIn}
+                      </button>
+                    ) : (
+                      <Link
+                        to="/register"
+                        className="hbp"
+                        data-testid="hero-primary-cta"
+                        style={{ background: '#10b981', color: '#06120e', fontWeight: 800, padding: '14px 26px', borderRadius: '6px', textDecoration: 'none' }}
+                      >
+                        {HOMEPAGE_COPY.hero.primaryCtaLoggedOut}
+                      </Link>
                     )}
+                    <a
+                      href="#how-it-works"
+                      className="hbg"
+                      data-testid="hero-secondary-cta"
+                      onClick={(e) => { e.preventDefault(); scrollToSection('how-it-works'); }}
+                    >
+                      {HOMEPAGE_COPY.hero.secondaryCta}
+                    </a>
                   </div>
+                  <p style={{ marginTop: '12px', fontSize: '12.5px', color: '#cbd5e1', fontWeight: 600 }}>
+                    {HOMEPAGE_COPY.hero.reassurance}
+                  </p>
                 </div>
               </div>
 
@@ -1456,7 +1307,7 @@ export default function NativeAppLandingView({
           features: [
             '250 Non-Expiring Listener Credits (KSh 250 / $2.50)',
             '100% Ad-Free 24-bit / 96kHz FLAC lossless music & podcasts',
-            'Direct artist & podcaster tipping (100% to creator wallet)',
+            'Direct artist & podcaster tipping (95% to creator · 5% platform fee)',
             'Smart offline cache on mobile and desktop',
             'Seamless fallback to Always-Free tier if credits reach 0'
           ],
@@ -2051,11 +1902,172 @@ export default function NativeAppLandingView({
 
       return (
         <>
-          <div style={{ background: 'rgba(34, 211, 238, 0.08)', borderBottom: '1px solid rgba(34, 211, 238, 0.15)', padding: '12px 24px', borderRadius: '3px', textAlign: 'center', fontSize: '13px', color: '#cbd5e1', marginBottom: '40px' }}>
-            🌐 TuneStream platform resolves natively to: <strong style={{ color: '#fff' }}>streams.tunemavens.com</strong>. Lossless master audio streams synchronized with TuneMavens backend.
-          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '64px' }}>
+            {/* SECTION 2: Two Listening Experiences Clear */}
+            <section id="how-it-works" data-testid="section-two-experiences" style={{ paddingTop: '8px' }}>
+              <div style={{ textAlign: 'center', maxWidth: '680px', margin: '0 auto 28px' }}>
+                <h2 style={{ color: '#fff', fontSize: '28px', fontWeight: 800, margin: '0 0 10px' }}>
+                  {HOMEPAGE_COPY.twoExperiences.heading}
+                </h2>
+                <p style={{ color: '#cbd5e1', fontSize: '15px', margin: 0, lineHeight: 1.55 }}>
+                  {HOMEPAGE_COPY.twoExperiences.subtext}
+                </p>
+              </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '50px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', maxWidth: '920px', margin: '0 auto' }}>
+                {/* Free Listening Card */}
+                <div
+                  data-testid="card-free-listening"
+                  style={{
+                    background: '#0b1022',
+                    border: '1px solid rgba(16, 185, 129, 0.4)',
+                    borderRadius: '8px',
+                    padding: '26px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <div>
+                    <span style={{ display: 'inline-block', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px', color: '#10b981', background: 'rgba(16, 185, 129, 0.14)', padding: '4px 10px', borderRadius: '4px', marginBottom: '12px' }}>
+                      {HOMEPAGE_COPY.twoExperiences.free.badge}
+                    </span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '6px' }}>
+                      <h3 style={{ margin: 0, fontSize: '22px', fontWeight: 800, color: '#fff' }}>
+                        {HOMEPAGE_COPY.twoExperiences.free.title}
+                      </h3>
+                      <span style={{ fontSize: '20px', fontWeight: 900, color: '#10b981' }}>
+                        {HOMEPAGE_COPY.twoExperiences.free.priceLabel}
+                      </span>
+                    </div>
+                    <p style={{ margin: '0 0 16px', fontSize: '13.5px', color: '#94a3b8' }}>
+                      {HOMEPAGE_COPY.twoExperiences.free.subtitle}
+                    </p>
+                    <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 22px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {HOMEPAGE_COPY.twoExperiences.free.bullets.map((b, i) => (
+                        <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#e2e8f0' }}>
+                          <RiCheckFill size={16} color="#10b981" style={{ flexShrink: 0 }} />
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  {!sessionUser ? (
+                    <Link
+                      to="/register"
+                      style={{
+                        display: 'block',
+                        textAlign: 'center',
+                        padding: '12px 16px',
+                        background: 'rgba(16, 185, 129, 0.16)',
+                        border: '1px solid rgba(16, 185, 129, 0.55)',
+                        borderRadius: '6px',
+                        color: '#10b981',
+                        fontWeight: 800,
+                        fontSize: '13.5px',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      {HOMEPAGE_COPY.twoExperiences.free.cta}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigate('?view=explore')}
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        background: 'rgba(16, 185, 129, 0.16)',
+                        border: '1px solid rgba(16, 185, 129, 0.55)',
+                        borderRadius: '6px',
+                        color: '#10b981',
+                        fontWeight: 800,
+                        fontSize: '13.5px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Explore Free Catalogue
+                    </button>
+                  )}
+                </div>
+
+                {/* Credit-funded Ad-free Listening Card */}
+                <div
+                  data-testid="card-credit-listening"
+                  style={{
+                    background: 'linear-gradient(160deg, #0d162c 0%, #091224 100%)',
+                    border: '2px solid rgba(34, 211, 238, 0.65)',
+                    borderRadius: '8px',
+                    padding: '26px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    boxShadow: '0 12px 34px rgba(34, 211, 238, 0.12)',
+                  }}
+                >
+                  <div>
+                    <span style={{ display: 'inline-block', fontSize: '11px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.6px', color: '#22d3ee', background: 'rgba(34, 211, 238, 0.14)', padding: '4px 10px', borderRadius: '4px', marginBottom: '12px' }}>
+                      {HOMEPAGE_COPY.twoExperiences.paid.badge}
+                    </span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '6px' }}>
+                      <h3 style={{ margin: 0, fontSize: '22px', fontWeight: 800, color: '#fff' }}>
+                        {HOMEPAGE_COPY.twoExperiences.paid.title}
+                      </h3>
+                      <span style={{ fontSize: '16px', fontWeight: 800, color: '#22d3ee' }}>
+                        {HOMEPAGE_COPY.twoExperiences.paid.priceLabel}
+                      </span>
+                    </div>
+                    <p style={{ margin: '0 0 16px', fontSize: '13.5px', color: '#94a3b8' }}>
+                      {HOMEPAGE_COPY.twoExperiences.paid.subtitle}
+                    </p>
+                    <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 14px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      {HOMEPAGE_COPY.twoExperiences.paid.bullets.map((b, i) => (
+                        <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: '#e2e8f0' }}>
+                          <RiCheckFill size={16} color="#22d3ee" style={{ flexShrink: 0 }} />
+                          <span>{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p style={{ margin: '0 0 20px', fontSize: '12px', color: '#94a3b8', lineHeight: 1.5, background: 'rgba(255,255,255,0.03)', padding: '8px 10px', borderRadius: '4px' }}>
+                      {HOMEPAGE_COPY.twoExperiences.paid.usageNote}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('credits-explainer')}
+                    style={{
+                      width: '100%',
+                      padding: '12px 16px',
+                      background: '#22d3ee',
+                      border: 'none',
+                      borderRadius: '6px',
+                      color: '#060813',
+                      fontWeight: 800,
+                      fontSize: '13.5px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {HOMEPAGE_COPY.twoExperiences.paid.cta}
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            {/* SECTION 3: Music Discovery Intro */}
+            <section data-testid="section-discovery-intro" style={{ textAlign: 'center', maxWidth: '760px', margin: '0 auto -28px' }}>
+              <h2 style={{ color: '#fff', fontSize: '28px', fontWeight: 800, margin: '0 0 10px' }}>
+                {HOMEPAGE_COPY.discovery.heading}
+              </h2>
+              <p style={{ color: '#cbd5e1', fontSize: '15px', margin: '0 0 14px', lineHeight: 1.55 }}>
+                {HOMEPAGE_COPY.discovery.subtext}
+              </p>
+              {!sessionUser && (
+                <div style={{ display: 'inline-block', background: 'rgba(16, 185, 129, 0.1)', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '6px', padding: '8px 14px', fontSize: '12.5px', color: '#a7f3d0' }}>
+                  {HOMEPAGE_COPY.discovery.authNotice}
+                </div>
+              )}
+            </section>
+
             {/* Trending Songs Section */}
             <section>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
@@ -2619,13 +2631,219 @@ export default function NativeAppLandingView({
               </div>
             </div>
 
+            {/* SECTION 4: Explain Credits in Plain Language */}
+            <section id="credits-explainer" data-testid="section-credits-explainer" style={{ background: '#090e1f', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', padding: '32px 24px' }}>
+              <div style={{ textAlign: 'center', maxWidth: '680px', margin: '0 auto 28px' }}>
+                <h2 style={{ color: '#fff', fontSize: '26px', fontWeight: 800, margin: '0 0 10px' }}>
+                  {HOMEPAGE_COPY.creditsExplainer.heading}
+                </h2>
+                <p style={{ color: '#cbd5e1', fontSize: '14.5px', margin: 0, lineHeight: 1.6 }}>
+                  {HOMEPAGE_COPY.creditsExplainer.subtext}
+                </p>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '28px' }}>
+                {HOMEPAGE_COPY.creditsExplainer.steps.map((st) => (
+                  <div key={st.step} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '6px', padding: '18px' }}>
+                    <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: 'rgba(34, 211, 238, 0.16)', color: '#22d3ee', fontWeight: 900, fontSize: '13px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '10px' }}>
+                      {st.step}
+                    </div>
+                    <h4 style={{ margin: '0 0 6px', fontSize: '15px', fontWeight: 800, color: '#fff' }}>{st.title}</h4>
+                    <p style={{ margin: 0, fontSize: '13px', color: '#94a3b8', lineHeight: 1.5 }}>{st.desc}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px' }}>
+                {HOMEPAGE_COPY.creditsExplainer.packages.map((pkg) => (
+                  <div
+                    key={pkg.id}
+                    style={{
+                      background: pkg.popular ? 'rgba(34, 211, 238, 0.08)' : '#060a17',
+                      border: pkg.popular ? '1px solid rgba(34, 211, 238, 0.6)' : '1px solid rgba(255,255,255,0.08)',
+                      borderRadius: '6px',
+                      padding: '16px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 800, color: '#fff' }}>{pkg.name}</span>
+                        {pkg.popular && (
+                          <span style={{ fontSize: '10px', fontWeight: 800, color: '#060813', background: '#22d3ee', padding: '2px 6px', borderRadius: '3px' }}>
+                            Popular
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '22px', fontWeight: 900, color: '#22d3ee', marginBottom: '2px' }}>
+                        {pkg.credits.toLocaleString()} Credits
+                      </div>
+                      <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#e2e8f0', marginBottom: '8px' }}>
+                        {pkg.priceKes} ({pkg.priceUsd})
+                      </div>
+                      <p style={{ margin: 0, fontSize: '12px', color: '#94a3b8' }}>{pkg.note}</p>
+                    </div>
+                    {sessionUser && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenCreditReload && onOpenCreditReload(pkg.id)}
+                        style={{
+                          marginTop: '12px',
+                          width: '100%',
+                          padding: '8px 10px',
+                          background: 'rgba(34, 211, 238, 0.14)',
+                          border: '1px solid rgba(34, 211, 238, 0.45)',
+                          borderRadius: '4px',
+                          color: '#22d3ee',
+                          fontSize: '12px',
+                          fontWeight: 800,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Top Up {pkg.credits} Credits
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* SECTION 5: Make Supporting Artists Emotionally Compelling */}
+            <section id="tipping-section" data-testid="section-tipping" style={{ background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(11, 16, 34, 0.96) 100%)', border: '1px solid rgba(16, 185, 129, 0.28)', borderRadius: '8px', padding: '32px 24px' }}>
+              <div style={{ textAlign: 'center', maxWidth: '680px', margin: '0 auto 24px' }}>
+                <span style={{ display: 'inline-block', fontSize: '11.5px', fontWeight: 800, color: '#10b981', background: 'rgba(16, 185, 129, 0.14)', padding: '5px 12px', borderRadius: '999px', marginBottom: '10px' }}>
+                  {HOMEPAGE_COPY.tipping.splitBadge}
+                </span>
+                <h2 style={{ color: '#fff', fontSize: '26px', fontWeight: 800, margin: '0 0 10px' }}>
+                  {HOMEPAGE_COPY.tipping.heading}
+                </h2>
+                <p style={{ color: '#cbd5e1', fontSize: '14.5px', margin: 0, lineHeight: 1.6 }}>
+                  {HOMEPAGE_COPY.tipping.subtext}
+                </p>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '14px', marginBottom: '22px' }}>
+                {HOMEPAGE_COPY.tipping.steps.map((st) => (
+                  <div key={st.step} style={{ background: 'rgba(6, 8, 19, 0.65)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '6px', padding: '16px' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 800, color: '#10b981', marginBottom: '6px' }}>STEP {st.step}</div>
+                    <div style={{ fontSize: '14.5px', fontWeight: 800, color: '#fff', marginBottom: '4px' }}>{st.title}</div>
+                    <div style={{ fontSize: '12.5px', color: '#94a3b8', lineHeight: 1.45 }}>{st.desc}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '10px' }}>
+                <span style={{ fontSize: '13px', color: '#cbd5e1', fontWeight: 700, marginRight: '4px' }}>Supported tip amounts:</span>
+                {HOMEPAGE_COPY.tipping.denominations.map((amt) => (
+                  <span
+                    key={amt}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: '4px',
+                      background: 'rgba(16, 185, 129, 0.14)',
+                      border: '1px solid rgba(16, 185, 129, 0.35)',
+                      color: '#6ee7b7',
+                      fontSize: '12.5px',
+                      fontWeight: 800,
+                    }}
+                  >
+                    {amt === 'Custom' ? 'Custom Credits' : `${amt} Credits`}
+                  </span>
+                ))}
+              </div>
+            </section>
+
             {/* Live Concerts, Tours & Masterclasses in Progress */}
-            <div style={{ marginTop: '40px', marginBottom: '40px' }}>
+            <div style={{ marginTop: '10px' }}>
               <LiveEventsSection sessionUser={sessionUser} />
             </div>
 
-            {/* Plans & Membership Access Options */}
-            {renderPlansSection()}
+            {/* SECTION 6: Trust & Frequently Asked Questions + Mobile Waitlist + Final CTA */}
+            <section id="faq-section" data-testid="section-trust-faqs" style={{ background: '#090d1f', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '8px', padding: '32px 24px' }}>
+              <div style={{ maxWidth: '820px', margin: '0 auto' }}>
+                <h2 style={{ fontSize: '24px', fontWeight: 800, color: '#fff', margin: '0 0 20px', textAlign: 'center' }}>
+                  Frequently Asked Questions
+                </h2>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {HOMEPAGE_COPY.faqs.map((faq, idx) => (
+                    <div key={idx}>
+                      <FaqItem q={faq.q} a={faq.a} defaultOpen={idx === 0} />
+                      {faq.hasWaitlistCta && (
+                        <div style={{ padding: '4px 0 14px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+                          <button
+                            type="button"
+                            data-testid="faq-app-waitlist-btn"
+                            onClick={() => setWaitlistModalOpen(true)}
+                            style={{
+                              padding: '8px 14px',
+                              background: 'rgba(0, 240, 255, 0.12)',
+                              border: '1px solid rgba(0, 240, 255, 0.45)',
+                              borderRadius: '4px',
+                              color: '#00f0ff',
+                              fontSize: '12.5px',
+                              fontWeight: 800,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                            }}
+                          >
+                            <RiSmartphoneFill size={15} /> Add to Mobile App Waitlist (iOS &amp; Android)
+                          </button>
+                          <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                            Coming Soon — synced with TuneMavens Smart CRM
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Final CTA */}
+                <div style={{ marginTop: '32px', paddingTop: '28px', borderTop: '1px solid rgba(255,255,255,0.08)', textAlign: 'center' }}>
+                  <h3 style={{ margin: '0 0 14px', fontSize: '24px', fontWeight: 800, color: '#fff' }}>
+                    {HOMEPAGE_COPY.finalCta.heading}
+                  </h3>
+                  {!sessionUser ? (
+                    <Link
+                      to="/register"
+                      data-testid="homepage-final-cta"
+                      style={{
+                        display: 'inline-block',
+                        padding: '14px 28px',
+                        background: '#10b981',
+                        color: '#06120e',
+                        borderRadius: '6px',
+                        fontWeight: 900,
+                        fontSize: '14px',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      {HOMEPAGE_COPY.finalCta.button}
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => navigate('/stream')}
+                      style={{
+                        padding: '14px 28px',
+                        background: '#10b981',
+                        color: '#06120e',
+                        border: 'none',
+                        borderRadius: '6px',
+                        fontWeight: 900,
+                        fontSize: '14px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Open Web Player
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
           </div>
         </>
       );
@@ -4697,7 +4915,7 @@ export default function NativeAppLandingView({
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', position: 'relative', background: '#060813' }}>
-      <LandingNavbar view={view} setView={(v) => navigate(`?view=${v}`)} sessionUser={sessionUser} onLogout={onLogout} />
+      <LandingNavbar view={view} setView={(v) => navigate(`?view=${v}`)} sessionUser={sessionUser} onLogout={onLogout} userCredits={userCredits} onOpenCreditReload={onOpenCreditReload} />
       <div style={{ flex: 1 }}>
         {pageContent}
       </div>
@@ -4736,12 +4954,18 @@ export default function NativeAppLandingView({
         onClose={() => setDownloadModalPlatform(null)}
         onLaunchSimulator={() => setIsNativeAppOpen(true)}
       />
+      <AppComingSoonModal
+        isOpen={waitlistModalOpen}
+        onClose={() => setWaitlistModalOpen(false)}
+        appName="TuneStream Mobile (iOS & Android)"
+        initialPlatform="both"
+      />
       <LandingFooter view={view} />
     </div>
   );
 }
 
-export function LandingNavbar({ view, setView, sessionUser, onLogout }) {
+export function LandingNavbar({ view, setView, sessionUser, onLogout, userCredits = null, onOpenCreditReload = null }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState(null); // 'discover' | 'suite' | 'apps' | 'support' | null
   const [scrolled, setScrolled] = useState(false);
@@ -4797,182 +5021,98 @@ export function LandingNavbar({ view, setView, sessionUser, onLogout }) {
           {mobileOpen ? <RiCloseFill size={24} /> : <RiMenuFill size={24} />}
         </button>
 
-        {/* Grouped Dropdown Nav Links */}
+        {/* Navigation Links tailored to Listener Journey */}
         <ul className={`nav-links ${mobileOpen ? 'mobile-open' : ''}`}>
-          {/* 1. Discover & Stream Dropdown (Listen, Explore, DJ Mixes, Creators, Singles/Albums, Podcasts, Web Player) */}
-          <li
-            className="dropdown-container"
-            onMouseEnter={() => setOpenMenu('discover')}
-            onMouseLeave={() => setOpenMenu(prev => (prev === 'discover' ? null : prev))}
-          >
-            <button
-              type="button"
-              data-testid="nav-discover-dropdown-trigger"
-              className={`nav-link dropdown-trigger ${['listen', 'explore', 'browse-podcasts'].includes(view) ? 'active' : ''}`}
-              onClick={() => toggleDropdown('discover')}
-            >
-              Discover &amp; Stream
-              <RiArrowDownSFill size={14} style={{ transform: openMenu === 'discover' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-            </button>
-            <ul className={`dropdown-menu ${openMenu === 'discover' ? 'open' : ''}`} style={{ minWidth: '240px' }}>
-              <li>
-                <Link to="?view=listen" className="dropdown-link" onClick={() => { setView('listen'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiHeadphoneFill size={16} /> Listen Home
-                </Link>
-              </li>
-              <li>
-                <Link to="?view=explore&filter=all" className="dropdown-link" onClick={() => { setView('explore'); setExploreFilter('all'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiDiscFill size={16} /> Explore Music &amp; Creators
-                </Link>
-              </li>
-              <li>
-                <Link to="?view=explore&filter=dj-mixes" className="dropdown-link" onClick={() => { setView('explore'); setExploreFilter('dj-mixes'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiEqualizerFill size={16} /> DJ Mixes &amp; Sets
-                </Link>
-              </li>
-              <li>
-                <Link to="?view=browse-podcasts" className="dropdown-link" onClick={() => { setView('browse-podcasts'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiMicFill size={16} /> Podcasts &amp; Shows
-                </Link>
-              </li>
-              <li>
-                <Link to="/stream" className="dropdown-link" onClick={() => { setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiPlayFill size={16} /> Hi-Fi Web Player
-                </Link>
-              </li>
-            </ul>
-          </li>
-
-          {/* 2. My Suite & Live Dropdown (Playlists, Create Playlist, Tours & Events, Tour Capital) */}
-          <li
-            className="dropdown-container"
-            onMouseEnter={() => setOpenMenu('suite')}
-            onMouseLeave={() => setOpenMenu(prev => (prev === 'suite' ? null : prev))}
-          >
-            <button
-              type="button"
-              data-testid="nav-suite-dropdown-trigger"
-              className={`nav-link dropdown-trigger ${['playlists', 'create-playlist', 'tours', 'tour-capital'].includes(view) ? 'active' : ''}`}
-              onClick={() => toggleDropdown('suite')}
-            >
-              My Suite &amp; Live
-              <RiArrowDownSFill size={14} style={{ transform: openMenu === 'suite' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-            </button>
-            <ul className={`dropdown-menu ${openMenu === 'suite' ? 'open' : ''}`} style={{ minWidth: '230px' }}>
-              <li>
-                <Link to="?view=playlists" className="dropdown-link" onClick={() => { setView('playlists'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiMusicFill size={16} /> My Playlists
-                </Link>
-              </li>
-              <li>
-                <Link to="?view=create-playlist" className="dropdown-link" onClick={() => { setView('create-playlist'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiFolderAddFill size={16} /> Create Playlist
-                </Link>
-              </li>
-              <li>
-                <Link to="?view=tours" className="dropdown-link" onClick={() => { setView('tours'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiTicket2Fill size={16} /> Tours, Concerts &amp; Events
-                </Link>
-              </li>
-              <li>
-                <Link to="?view=tour-capital" className="dropdown-link" onClick={() => { setView('tour-capital'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiCoinsFill size={16} /> Tour Venture Capital Vault
-                </Link>
-              </li>
-            </ul>
-          </li>
-
-          {/* 3. Apps & Plans Dropdown (Device Apps, Credit Plans, Always-Free Tier) */}
-          <li
-            className="dropdown-container"
-            onMouseEnter={() => setOpenMenu('apps')}
-            onMouseLeave={() => setOpenMenu(prev => (prev === 'apps' ? null : prev))}
-          >
-            <button
-              type="button"
-              data-testid="nav-apps-plans-dropdown-trigger"
-              className={`nav-link dropdown-trigger ${['apps', 'plans', 'free', 'premium'].includes(view) ? 'active' : ''}`}
-              onClick={() => toggleDropdown('apps')}
-            >
-              Apps &amp; Plans
-              <RiArrowDownSFill size={14} style={{ transform: openMenu === 'apps' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-            </button>
-            <ul className={`dropdown-menu ${openMenu === 'apps' ? 'open' : ''}`} style={{ minWidth: '230px' }}>
-              <li>
-                <Link to="?view=apps" className="dropdown-link" onClick={() => { setView('apps'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiSmartphoneFill size={16} /> TuneStream Device Apps
-                </Link>
-              </li>
-              <li>
-                <Link to="?view=plans" className="dropdown-link" onClick={() => { setView('plans'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiCoinsFill size={16} /> Listener Credit Plans
-                </Link>
-              </li>
-              <li>
-                <Link to="?view=free" className="dropdown-link" onClick={() => { setView('free'); setOpenMenu(null); setMobileOpen(false); }}>
-                  <RiHeadphoneFill size={16} /> Always-Free Listener Tier
-                </Link>
-              </li>
-            </ul>
-          </li>
-
-          {/* 4. Support & Community Dropdown */}
-          <li
-            className="dropdown-container"
-            onMouseEnter={() => setOpenMenu('support')}
-            onMouseLeave={() => setOpenMenu(prev => (prev === 'support' ? null : prev))}
-          >
-            <button
-              type="button"
-              data-testid="nav-support-dropdown-trigger"
-              className={`nav-link dropdown-trigger ${['help', 'docs', 'blog', 'forum', 'support', 'tickets'].includes(view) ? 'active' : ''}`}
-              onClick={() => toggleDropdown('support')}
-            >
-              Support &amp; Community
-              <RiArrowDownSFill size={14} style={{ transform: openMenu === 'support' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
-            </button>
-            <ul className={`dropdown-menu ${openMenu === 'support' ? 'open' : ''}`} style={{ minWidth: '220px' }}>
+          {!sessionUser ? (
+            <>
               <li>
                 <Link
-                  to="?view=blog"
-                  className="dropdown-link"
-                  onClick={() => {
-                    setView('blog');
+                  to="?view=explore"
+                  className={`nav-link ${view === 'explore' ? 'active' : ''}`}
+                  onClick={() => { setView('explore'); setOpenMenu(null); setMobileOpen(false); }}
+                >
+                  Explore Music
+                </Link>
+              </li>
+              <li>
+                <a
+                  href="#how-it-works"
+                  className="nav-link"
+                  onClick={(e) => {
+                    e.preventDefault();
                     setOpenMenu(null);
                     setMobileOpen(false);
+                    if (view !== 'listen') {
+                      navigate('/?view=listen');
+                      setTimeout(() => document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' }), 180);
+                    } else {
+                      document.getElementById('how-it-works')?.scrollIntoView({ behavior: 'smooth' });
+                    }
                   }}
                 >
-                  <RiFileList3Line size={16} /> Blog &amp; Sound Forum
+                  How It Works
+                </a>
+              </li>
+              <li>
+                <Link
+                  to="/register?persona=creator"
+                  className="nav-link"
+                  onClick={() => { setOpenMenu(null); setMobileOpen(false); }}
+                >
+                  For Artists
+                </Link>
+              </li>
+            </>
+          ) : (
+            <>
+              <li>
+                <Link
+                  to="?view=listen"
+                  className={`nav-link ${view === 'listen' ? 'active' : ''}`}
+                  onClick={() => { setView('listen'); setOpenMenu(null); setMobileOpen(false); }}
+                >
+                  Home
                 </Link>
               </li>
               <li>
                 <Link
-                  to="?view=help"
-                  className="dropdown-link"
-                  onClick={() => {
-                    setView('help');
-                    setOpenMenu(null);
-                    setMobileOpen(false);
-                  }}
+                  to="?view=explore"
+                  className={`nav-link ${view === 'explore' ? 'active' : ''}`}
+                  onClick={() => { setView('explore'); setOpenMenu(null); setMobileOpen(false); }}
                 >
-                  <RiBookOpenFill size={16} /> Help &amp; Documentation
+                  Explore
                 </Link>
               </li>
               <li>
                 <Link
-                  to="?view=support"
-                  className="dropdown-link"
-                  onClick={() => {
-                    setView('support');
-                    setOpenMenu(null);
-                    setMobileOpen(false);
-                  }}
+                  to="?view=playlists"
+                  className={`nav-link ${view === 'playlists' ? 'active' : ''}`}
+                  onClick={() => { setView('playlists'); setOpenMenu(null); setMobileOpen(false); }}
                 >
-                  <RiCustomerService2Fill size={16} /> Support Desk
+                  My Library
                 </Link>
               </li>
-            </ul>
-          </li>
+              <li>
+                <button
+                  type="button"
+                  className={`nav-link ${view === 'plans' ? 'active' : ''}`}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  onClick={() => {
+                    setOpenMenu(null);
+                    setMobileOpen(false);
+                    if (onOpenCreditReload) {
+                      onOpenCreditReload();
+                    } else {
+                      setView('plans');
+                    }
+                  }}
+                >
+                  <RiCoinsFill size={15} color="#22d3ee" />
+                  <span>Wallet{typeof userCredits === 'number' ? ` (${userCredits})` : ''}</span>
+                </button>
+              </li>
+            </>
+          )}
 
           {/* Mobile: Region Switcher + CTAs */}
           {mobileOpen && (
@@ -4982,11 +5122,14 @@ export function LandingNavbar({ view, setView, sessionUser, onLogout }) {
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '16px' }}>
                 {sessionUser ? (
-                  <Link to="/dashboard" className="btn-primary" style={{ width: '100%', textAlign: 'center', display: 'block' }} onClick={() => setMobileOpen(false)}>Dashboard</Link>
+                  <>
+                    <Link to="/dashboard" className="btn-primary" style={{ width: '100%', textAlign: 'center', display: 'block' }} onClick={() => setMobileOpen(false)}>Profile</Link>
+                    <button type="button" onClick={() => { setMobileOpen(false); onLogout?.(); }} className="btn-secondary" style={{ width: '100%', cursor: 'pointer' }}>Log Out</button>
+                  </>
                 ) : (
                   <>
-                    <Link to="/login" className="btn-secondary" style={{ width: '100%', textAlign: 'center', display: 'block' }} onClick={() => setMobileOpen(false)}>Log In</Link>
-                    <Link to="/register" className="btn-primary" style={{ width: '100%', textAlign: 'center', display: 'block' }} onClick={() => setMobileOpen(false)}>Start Free</Link>
+                    <Link to="/login" className="btn-secondary" style={{ width: '100%', textAlign: 'center', display: 'block' }} onClick={() => setMobileOpen(false)}>Sign In</Link>
+                    <Link to="/register" className="btn-primary" style={{ width: '100%', textAlign: 'center', display: 'block' }} onClick={() => setMobileOpen(false)}>Join Free</Link>
                   </>
                 )}
               </div>
@@ -5003,7 +5146,7 @@ export function LandingNavbar({ view, setView, sessionUser, onLogout }) {
             {sessionUser ? (
               <>
                 <Link to="/dashboard" className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  Dashboard
+                  Profile
                 </Link>
                 <button onClick={onLogout} className="btn-secondary" style={{ cursor: 'pointer' }}>
                   Log Out
@@ -5011,8 +5154,8 @@ export function LandingNavbar({ view, setView, sessionUser, onLogout }) {
               </>
             ) : (
               <>
-                <Link to="/login" className="btn-secondary">Log In</Link>
-                <Link to="/register" className="btn-primary">Start Free</Link>
+                <Link to="/login" className="btn-secondary">Sign In</Link>
+                <Link to="/register" className="btn-primary" style={{ background: '#10b981', color: '#06120e', fontWeight: 800 }}>Join Free</Link>
               </>
             )}
           </div>

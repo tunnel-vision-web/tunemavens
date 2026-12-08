@@ -1491,7 +1491,7 @@ Every communication logged in your **Communications Vault** includes an embedded
     category: 'services',
     title: 'TuneStream Listener Guide: 1-Tap Sovereign Creator Tipping & 8GB Offline Crate Caching',
     readingTime: '5 min read',
-    excerpt: 'How to use TuneStream as an audiophile listener. Sovereign 95%-100% direct artist tipping, Split Cascade routing, 8GB smart offline crate caching, and device synchronization.',
+    excerpt: 'How to use TuneStream as an audiophile listener. 95% direct artist tipping (5% platform fee), free ad-supported & non-expiring credit-funded listening, and mobile waitlist.',
     tags: ['TuneStream', 'Direct Tipping', 'Offline Caching', 'Lossless Audio', 'Library'],
     popular: true,
     recommendedReading: true,

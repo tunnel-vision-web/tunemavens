@@ -1139,12 +1139,15 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
       <div className="dashboard-topbar-account-row" ref={accountRef} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         {(() => {
           const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+          const ssoTok = tokenStore?.get?.();
+          const intermavenBase = isLocal ? `http://${window.location.hostname}:3005/dashboard` : 'https://intermaven.io/dashboard';
+          const intermavenHref = ssoTok ? `${intermavenBase}?token=${encodeURIComponent(ssoTok)}` : intermavenBase;
           return (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '3px' }} title="Switch Backend">
               <span style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 700, color: '#a855f7', background: 'rgba(168,85,247,0.14)', border: '1px solid rgba(168,85,247,0.35)', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneMavens</span>
               <a href={isLocal ? 'http://localhost:3001/#/dashboard' : 'https://tunestream.co/#/dashboard'} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneStream</a>
               <a href={isLocal ? 'http://localhost:3002/#/dashboard' : 'https://syncmavens.com/#/dashboard'} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>SyncMavens</a>
-              <a href="https://intermaven.io" style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>Intermaven</a>
+              <a href={intermavenHref} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>Intermaven</a>
             </div>
           );
         })()}

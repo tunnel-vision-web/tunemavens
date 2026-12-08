@@ -318,23 +318,34 @@ export const HOW_TO_GUIDES = {
 
   tunestream: {
     appKey: 'tunestream',
-    appTitle: 'TuneStream Hi-Res Player, Discography & Guest Tipping',
+    appTitle: 'TuneStream Free & Credit-Funded Listening, Real-Time Uploads & Tipping',
     category: 'Streaming & Fans',
     accent: '#10b981',
-    intelligenceSummary: 'Delivers 24-bit/96kHz lossless playback, official Discography pages, no-sign-up guest tipping, and full-catalogue Hero search.',
+    intelligenceSummary: 'Delivers free ad-supported listening, non-expiring 99-ending credit top-ups, 95%/5% creator tipping, real-time catalog uploads, and Smart CRM mobile app waitlists.',
     guides: [
       {
-        title: 'Stream Lossless Audio, Cache Crates & Tip Artists Without Sign-Up',
+        title: 'Listener Funnel: Free Ad-Supported Listening, Credits & 95% Creator Tipping',
         badge: 'Listener Hub',
         steps: [
-          'Use the "I am looking for..." search bar on Hero Slide 1 to search all collections, tracks, and artists across the catalogue.',
-          'Open any collection\'s Discography Page (/discography/:albumId) to view artwork, tracklist, main artist, collaborators, record label, publishing splits, Contact Creator form, and registered-user comments.',
-          'Click Tip on the player or Discography page to send direct tips via M-Pesa STK or card—no sign-up required, with 95% routed to the creator.'
+          'Register for free (no credit card or subscription required). If you click Play on a track while logged out, TuneStream preserves your track and starts playback automatically right after signup.',
+          'Load non-expiring TuneStream Credits anytime via M-Pesa or Stripe (49, 99, 199, or 999 Credits) to listen ad-free—credits are deducted per stream, download, or rental from one shared balance.',
+          'Tip artists directly with 50, 100, 200, 1,000, or custom credits (95% goes to the creator, 5% platform fee), or join the iOS & Android Mobile App Waitlist via Smart CRM.'
         ],
         prompts: [
-          'How do Official Discography Pages work on TuneStream?',
-          'How do I tip artists without signing up?',
-          'How does the Hero Slide 1 catalogue search work?'
+          'How do free listening and TuneStream Credits work?',
+          'How are credits deducted and do they expire?',
+          'How does the 95% / 5% creator tipping split work?'
+        ]
+      },
+      {
+        title: 'Publish Tracks to TuneStream in Real Time',
+        badge: 'Real-Time Sync',
+        steps: [
+          'Upload your track during onboarding or from Catalogue Machine / DJ Pool / Podcaster Studio.',
+          'Tracks are written directly to the live catalog and broadcast across open TuneStream tabs in real time—no manual refresh required.'
+        ],
+        prompts: [
+          'How do newly uploaded tracks appear on TuneStream in real time?'
         ]
       }
     ]

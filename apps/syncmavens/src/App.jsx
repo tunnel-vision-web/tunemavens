@@ -1865,12 +1865,15 @@ function AppContent() {
             <div className="dashboard-topbar-account-row" ref={accountRef} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '6px' }}>
               {(() => {
                 const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+                const ssoTok = tokenStore?.get?.();
+                const intermavenBase = isLocal ? `http://${window.location.hostname}:3005/dashboard` : 'https://intermaven.io/dashboard';
+                const intermavenHref = ssoTok ? `${intermavenBase}?token=${encodeURIComponent(ssoTok)}` : intermavenBase;
                 return (
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', height: '34px', padding: '0 4px', boxSizing: 'border-box', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '3px' }} title="Switch Backend">
                     <span style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 700, color: '#10b981', background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.35)', borderRadius: '2px', whiteSpace: 'nowrap' }}>SyncMavens</span>
                     <a href={isLocal ? 'http://localhost:3000/#/dashboard' : 'https://tunemavens.com/#/dashboard'} style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneMavens</a>
                     <a href={isLocal ? 'http://localhost:3001/#/dashboard' : 'https://tunestream.co/#/dashboard'} style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneStream</a>
-                    <a href="https://intermaven.io" style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>Intermaven</a>
+                    <a href={intermavenHref} style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>Intermaven</a>
                   </div>
                 );
               })()}

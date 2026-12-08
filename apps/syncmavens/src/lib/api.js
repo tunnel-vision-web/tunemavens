@@ -68,12 +68,30 @@ export const getIntermavenApiBase = () => {
 // Token persistence helpers (for the Bearer-token fallback path when the
 // cross-subdomain cookie isn't reachable, e.g. local dev across ports).
 const TOKEN_KEY = 'tunemavens_token';
+const _extractUrlSsoToken = () => {
+  if (typeof window === 'undefined') return '';
+  try {
+    const path = `${window.location.pathname}${window.location.hash}`;
+    if (path.includes('set-password') || path.includes('verify-email')) return '';
+    const qs = window.location.search || (window.location.hash.includes('?') ? '?' + window.location.hash.split('?')[1] : '');
+    const sp = new URLSearchParams(qs);
+    if (sp.get('mode') === 'reset') return '';
+    const tok = sp.get('token');
+    if (tok && tok.split('.').length === 3) {
+      sessionStorage.setItem(TOKEN_KEY, tok);
+      localStorage.setItem(TOKEN_KEY, tok);
+      return tok;
+    }
+  } catch (_) {}
+  return '';
+};
 export const tokenStore = {
   get: () => 
     sessionStorage.getItem(TOKEN_KEY) || 
     localStorage.getItem(TOKEN_KEY) || 
     localStorage.getItem('token') || 
-    sessionStorage.getItem('token') || '',
+    sessionStorage.getItem('token') ||
+    _extractUrlSsoToken() || '',
   set: (t) => {
     if (!t) return;
     sessionStorage.setItem(TOKEN_KEY, t);

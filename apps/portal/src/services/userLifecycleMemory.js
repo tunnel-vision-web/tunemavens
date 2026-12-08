@@ -1121,6 +1121,30 @@ export function generateAiAssistantResponse(query, user, activeTab, conversation
     };
   }
 
+  if (
+    q.includes('tip') ||
+    q.includes('credit') ||
+    q.includes('ad-free') ||
+    q.includes('ad free') ||
+    q.includes('free listening') ||
+    q.includes('waitlist') ||
+    q.includes('mobile app') ||
+    q.includes('pricing') ||
+    q.includes('expire')
+  ) {
+    return {
+      reply: `Hey ${firstName}! Here is how **TuneStream & TuneMavens Credits & Tipping** work:
+* **Free Listening (KES 0):** Listeners can register for free with zero payment info or subscriptions and stream ad-supported music. Play intent is preserved across signup.
+* **99-Ending Listener Credit Packs:** Load non-expiring credits via **M-Pesa** or **Card (Stripe)**: **49 Credits (KES 49 / \$0.49)**, **99 Credits (KES 99 / \$0.99)**, **199 Credits (KES 199 / \$1.99)**, or **999 Credits (KES 999 / \$9.99)**.
+* **Usage & Shared Balance:** Credits are deducted per stream (or at set download/rental rates) and share the same spendable balance with tipping. **Unused credits never expire.**
+* **Creator Tipping (95% / 5% Split):** Fans can tip **50, 100, 200, 1,000, or custom credits**—**95% goes directly to the creator** and **5%** covers the platform fee.
+* **Real-Time Uploads & Mobile Waitlist:** Creator uploads sync live to TuneStream, and native iOS/Android apps are **Coming Soon** with a **Smart CRM Waitlist**.`,
+      suggestedActions: [
+        { label: 'TuneStream How-To Guide', link: '/#/help?article=universal-credits-system-guide' }
+      ]
+    };
+  }
+
   if (q.includes('companion') || q.includes('tunecompanion') || activeTab === 'companion' || activeTab === 'tunecompanion') {
     return {
       reply: `Hey ${firstName}! **TuneCompanion** keeps your music business in one place:

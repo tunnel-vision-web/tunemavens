@@ -532,6 +532,15 @@ export default function HiFiAudioPlayer({
             }
             return;
           }
+          if (audio && audio.dataset.retryStage === '1' && !isRegistered) {
+            audio.dataset.retryStage = '2';
+            audio.src = `${getApiBase()}/api/stream/track/KE-TM1-24-INTRO`;
+            audio.load();
+            if (isPlaying) {
+              audio.play().catch(() => {});
+            }
+            return;
+          }
           console.warn('Audio master file unavailable:', currentTrack?.title, mediaErr ? `(Code ${mediaErr.code})` : '');
           // Diagnose the REAL cause instead of always blaming storage (404/409 = missing master; 401 = login; 403 = rights; 5xx = server)
           const failedSrc = audio?.currentSrc || audio?.src || '';

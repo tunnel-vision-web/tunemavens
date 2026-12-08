@@ -18,6 +18,40 @@ export const CONSUMER_BLOG_CATEGORIES = [
 
 export const CONSUMER_BLOG_ARTICLES = [
   {
+    slug: 'discover-music-listen-your-way-free-and-credits',
+    title: 'Discover Music. Listen Your Way: Free Ad-Supported Streaming & Non-Expiring Credits',
+    category: 'Direct Artist Support',
+    categoryId: 'tipping',
+    reading_time: '4 min read',
+    published_at: 'Dec 8, 2026',
+    featured: true,
+    views: 1240,
+    claps: 184,
+    cover_image: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=1200&q=80',
+    author: {
+      name: 'TuneStream Editorial',
+      role: 'Listener Experience',
+      bio: 'Sharing updates on music discovery, credit-funded listening, and direct creator support.',
+      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80'
+    },
+    excerpt: 'Join TuneStream for free, load non-expiring credits whenever you want ad-free listening, and tip the artists you love with 95% going straight to the creator.',
+    tags: ['TuneStream', 'Free Listening', 'Credits', 'Artist Tipping', 'M-Pesa', 'Mobile Waitlist'],
+    sections: [
+      {
+        heading: 'Two Ways to Listen—Zero Subscriptions',
+        content: `TuneStream gives every listener two clear choices: **Free Listening (KES 0)** with ad-supported playback and zero payment details required, or **Credit-Funded Ad-Free Listening** using prepaid **TuneStream Credits** that never expire.`
+      },
+      {
+        heading: 'Simple 99-Ending Credit Packs & Usage-Based Clarity',
+        content: `Top up anytime via **M-Pesa** or **Card (Stripe)** with **49, 99, 199, or 999 Credits**. Credits are deducted per track/stream (with clear rates for downloads and rentals), and your unused balance never expires.`
+      },
+      {
+        heading: '95% Direct to Creators + Real-Time Releases',
+        content: `Send **50, 100, 200, 1,000, or custom credit tips** to any artist—**95% goes directly to the creator** and 5% covers platform costs. Creators can also publish tracks that appear on TuneStream in real time, and fans can join our **iOS & Android Mobile App Waitlist** via Smart CRM.`
+      }
+    ]
+  },
+  {
     slug: 'multi-persona-role-switcher-and-ai-onboarding',
     title: 'One Account, Multiple Music Hats: How Multi-Persona Role Switching & AI Discovery Work',
     category: 'Curation & Crates',

@@ -44,6 +44,54 @@ except ImportError:
 # Canonical Server-Authoritative Credit Packages (Spec §5.2)
 # Unified single source of truth: 1 Credit = 1 KES = $0.01 USD
 CREDIT_PACKAGES: Dict[str, Dict[str, Any]] = {
+    "listener-mini": {
+        "id": "listener-mini",
+        "name": "Quick Listener Top-Up",
+        "credits": 49,
+        "price_usd": 0.49,
+        "price_kes": 49,
+        "target_role": "consumer",
+        "badge": "Quick Top-Up",
+        "badge_color": "#10b981",
+        "description": "Quick entry top-up for ad-free listening and tipping your favourite creators.",
+        "deliverables": ["49 Non-Expiring Credits", "Ad-Free Listening", "Direct Artist Tipping (95% to Creator)"]
+    },
+    "listener-starter": {
+        "id": "listener-starter",
+        "name": "Listener Starter Pack",
+        "credits": 99,
+        "price_usd": 0.99,
+        "price_kes": 99,
+        "target_role": "consumer",
+        "badge": "Starter",
+        "badge_color": "#06b6d4",
+        "description": "Everyday ad-free music streams, track rentals, and direct artist tips.",
+        "deliverables": ["99 Non-Expiring Credits", "Ad-Free Hi-Fi Streaming", "Direct Artist Tipping (95% to Creator)"]
+    },
+    "listener-fan": {
+        "id": "listener-fan",
+        "name": "Listener Fan Pack",
+        "credits": 199,
+        "price_usd": 1.99,
+        "price_kes": 199,
+        "target_role": "consumer",
+        "badge": "Popular",
+        "badge_color": "#22d3ee",
+        "description": "Most popular listener top-up for uninterrupted streaming, downloads, and creator tips.",
+        "deliverables": ["199 Non-Expiring Credits", "Ad-Free Hi-Fi Streaming", "Downloads & Rentals", "Direct Artist Tipping"]
+    },
+    "listener-superfan": {
+        "id": "listener-superfan",
+        "name": "Listener Superfan Pack",
+        "credits": 999,
+        "price_usd": 9.99,
+        "price_kes": 999,
+        "target_role": "consumer",
+        "badge": "Best Value",
+        "badge_color": "#f59e0b",
+        "description": "High-volume credits for dedicated listeners, lossless downloads, and generous artist tipping.",
+        "deliverables": ["999 Non-Expiring Credits", "Ad-Free Hi-Fi Streaming", "Lossless Downloads & Rentals", "Generous Artist Tipping"]
+    },
     "starter-floor": {
         "id": "starter-floor",
         "name": "Starter Floor",
