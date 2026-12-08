@@ -988,8 +988,33 @@ def _format_mix_response(doc: dict) -> dict:
         doc["audio_url"] = f"/api/stream/track/{doc.get('id') or 'KE-TM1-DJ-001'}"
     else:
         doc["audio_url"] = audio_url
-    art = doc.get("artwork_url", "")
-    doc["artwork_url"] = "" if is_unplayable_media_url(art) else normalize_media_url(art)
+    art = doc.get("artwork_url") or doc.get("coverArt") or doc.get("cover") or doc.get("cover_url") or ""
+    norm_art = "" if is_unplayable_media_url(art) else normalize_media_url(art)
+    # Verify local /uploads/artwork/ file actually exists on disk; if missing, fall back cleanly
+    if norm_art and "/uploads/" in norm_art:
+        rel_art = norm_art.split("/uploads/", 1)[-1].split("?")[0].replace("\\", "/")
+        art_candidates = [
+            os.path.join(os.environ.get("LOCAL_UPLOADS_DIR", "uploads"), rel_art),
+            os.path.join(os.path.dirname(os.path.dirname(__file__)), "uploads", rel_art),
+            os.path.join("uploads", rel_art),
+            os.path.join("backend", "uploads", rel_art),
+        ]
+        if not any(os.path.exists(p) and os.path.isfile(p) for p in art_candidates):
+            norm_art = ""
+    if not norm_art:
+        fallback_arts = [
+            "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80",
+            "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&auto=format&fit=crop&q=80",
+            "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=800&auto=format&fit=crop&q=80",
+            "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80",
+            "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&auto=format&fit=crop&q=80",
+            "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&auto=format&fit=crop&q=80",
+        ]
+        seed_key = str(doc.get("title") or doc.get("id") or "djmix")
+        norm_art = fallback_arts[sum(ord(c) for c in seed_key) % len(fallback_arts)]
+    doc["artwork_url"] = norm_art
+    doc["cover"] = norm_art
+    doc["coverArt"] = norm_art
 
     # Pricing: creators set their own price; platform recommendation is advisory
     rec = recommend_mix_price(doc.get("duration_seconds"), doc.get("creation_type"), total_tracks)

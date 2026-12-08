@@ -2270,7 +2270,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
                         }}
                       />
                       <img
-                        src={normalizeMediaUrl(mix.artwork_url) || DEFAULT_MIX_ARTWORK}
+                        src={normalizeMediaUrl(mix.artwork_url || mix.coverArt || mix.cover) || DEFAULT_MIX_ARTWORK}
                         alt={mix.title}
                         className="mix-card-art"
                         onError={(e) => {
@@ -2588,7 +2588,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
           {/* Hero Mix Player Panel */}
           <div className="detail-hero-player">
             <img
-              src={normalizeMediaUrl(selectedMix.artwork_url) || DEFAULT_MIX_ARTWORK}
+              src={normalizeMediaUrl(selectedMix.artwork_url || selectedMix.coverArt || selectedMix.cover) || DEFAULT_MIX_ARTWORK}
               alt={selectedMix.title}
               className="detail-hero-art"
             />
@@ -3344,7 +3344,7 @@ export default function DJMixesManager({ sessionUser, initialView = 'catalog', o
               {/* Mix Product Summary Card */}
               <div className="checkout-product-card">
                 <img
-                  src={normalizeMediaUrl(checkoutModal.artwork_url) || DEFAULT_MIX_ARTWORK}
+                  src={normalizeMediaUrl(checkoutModal.artwork_url || checkoutModal.coverArt || checkoutModal.cover) || DEFAULT_MIX_ARTWORK}
                   alt={checkoutModal.title}
                   className="checkout-thumb"
                 />

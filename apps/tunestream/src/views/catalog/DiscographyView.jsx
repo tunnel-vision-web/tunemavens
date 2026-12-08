@@ -377,7 +377,7 @@ export default function DiscographyView({
     );
   }
 
-  const coverSrc = normalizeMediaUrl(collection?.cover || collection?.coverArt) || '/heroes/ndufo_hero_slide1_retina.jpg';
+  const coverSrc = normalizeMediaUrl(collection?.cover || collection?.coverArt || collection?.artwork_url || collection?.cover_url) || '/heroes/ndufo_hero_slide1_retina.jpg';
   const mainArtist = collection?.main_artist || {};
   const collaborators = collection?.collaborators || { writers: [], producers: [], featured_artists: [] };
   const publishing = collection?.publishing || {};

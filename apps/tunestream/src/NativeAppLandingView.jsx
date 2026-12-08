@@ -1886,7 +1886,14 @@ export default function NativeAppLandingView({
         bpm: m.bpm_avg || 122,
         duration: m.duration || `${Math.round((m.duration_seconds || 2400) / 60)}:00`,
         streams: `${(m.plays_count || 0).toLocaleString()} plays`,
-        cover: normalizeMediaUrl(m.artwork_url) || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&auto=format&fit=crop&q=80',
+        cover: normalizeMediaUrl(m.artwork_url || m.coverArt || m.cover || m.cover_url) || [
+          'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80',
+          'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&auto=format&fit=crop&q=80',
+          'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=800&auto=format&fit=crop&q=80',
+          'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80',
+          'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&auto=format&fit=crop&q=80',
+          'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&auto=format&fit=crop&q=80',
+        ][idx % 6],
         audioUrl: resolveAudioStreamUrl(m.audio_url || m.id || m.title),
         is_dj_mix: true,
         sale_locked: m.sale_locked,
@@ -2876,7 +2883,7 @@ export default function NativeAppLandingView({
         }))
       );
 
-      const dynamicDjMixes = (djMixes || []).map(m => ({
+      const dynamicDjMixes = (djMixes || []).map((m, idx) => ({
         id: m.id || m._id || `mix_${m.title}`,
         title: m.title,
         artist: m.dj_name || 'Verified DJ',
@@ -2884,7 +2891,14 @@ export default function NativeAppLandingView({
         bpm: m.bpm_avg || 120,
         duration: m.duration || `${Math.round((m.duration_seconds || 2400) / 60)}:00`,
         streams: `${(m.plays_count || 0).toLocaleString()} plays`,
-        cover: normalizeMediaUrl(m.artwork_url) || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&auto=format&fit=crop&q=80',
+        cover: normalizeMediaUrl(m.artwork_url || m.coverArt || m.cover || m.cover_url) || [
+          'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=800&auto=format&fit=crop&q=80',
+          'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=800&auto=format&fit=crop&q=80',
+          'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=800&auto=format&fit=crop&q=80',
+          'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&auto=format&fit=crop&q=80',
+          'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&auto=format&fit=crop&q=80',
+          'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=800&auto=format&fit=crop&q=80',
+        ][idx % 6],
         audioUrl: resolveAudioStreamUrl(m.audio_url || m.id || m.title),
         is_dj_mix: true,
         year: 2026,

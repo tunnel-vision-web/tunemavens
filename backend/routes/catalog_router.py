@@ -748,6 +748,8 @@ def get_catalog_tracks(
             price_usd = float(m.get("commercial_price") or 4.99)
             price_credits = int(round(price_usd * 100))
             sale_locked = bool(m.get("sale_locked"))
+            raw_mix_art = m.get("artwork_url") or m.get("coverArt") or m.get("cover") or m.get("cover_url") or ""
+            resolved_mix_art = raw_mix_art or get_authoritative_cover(m.get("title") or mix_id)
             mix_entry = {
                 "id": mix_id,
                 "mix_id": mix_id,
@@ -763,7 +765,9 @@ def get_catalog_tracks(
                 "streams": str(m.get("play_count") or 0),
                 "priceCredits": price_credits,
                 "priceUsd": round(price_usd, 2),
-                "coverArt": m.get("artwork_url") or get_authoritative_cover(m.get("title") or mix_id),
+                "artwork_url": resolved_mix_art,
+                "cover": resolved_mix_art,
+                "coverArt": resolved_mix_art,
                 "audioUrl": m.get("audio_url") or f"/api/dj-mixes/{mix_id}/stream",
                 "fileUrl": m.get("audio_url") or f"/api/dj-mixes/{mix_id}/stream",
                 "split": f"DJ ({m.get('dj_split_percentage', 40)}%) / IP Owners ({m.get('track_owners_split_percentage', 50)}%) / Platform ({m.get('platform_fee_percentage', 10)}%)",
@@ -773,6 +777,7 @@ def get_catalog_tracks(
                 "tracklist": m.get("tracklist") or [],
                 "status": "valid",
             }
+            _normalize_catalog_track_media(mix_entry)
             all_tracks.append(mix_entry)
 
         if not all_tracks and acct_scope is None:
