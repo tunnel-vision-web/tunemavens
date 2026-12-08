@@ -2079,56 +2079,79 @@ export default function NativeAppLandingView({
 
             {/* Tabbed Music Discovery Grid (replaces stacked carousels; prevents button overlap) */}
             <section data-testid="homepage-tabbed-discovery">
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '14px' }}>
-                <div role="tablist" aria-label="Music discovery categories" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                  {[
-                    { id: 'trending', label: `Trending Releases (${trendingSongs.length})`, filter: 'all' },
-                    { id: 'artists', label: `Artists (${popularCreators.length})`, filter: 'creators' },
-                    { id: 'singles', label: `Singles (${popularSingles.length})`, filter: 'singles' },
-                    { id: 'albums', label: `Albums & EPs (${popularAlbums.length})`, filter: 'albums' },
-                    { id: 'dj-mixes', label: `DJ Mixes & Sets (${homepageDjMixes.length})`, filter: 'dj-mixes' },
-                  ].map((tab) => {
-                    const active = discoveryTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        data-testid={`discovery-tab-${tab.id}`}
-                        onClick={() => { setDiscoveryTab(tab.id); setDiscoveryPage(1); }}
-                        style={{
-                          padding: '9px 15px',
-                          borderRadius: '6px',
-                          border: active ? '1px solid #10b981' : '1px solid rgba(255,255,255,0.1)',
-                          background: active ? 'rgba(16, 185, 129, 0.16)' : 'rgba(255,255,255,0.03)',
-                          color: active ? '#10b981' : '#cbd5e1',
-                          fontSize: '13px',
-                          fontWeight: active ? 800 : 600,
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap',
-                          transition: 'all 0.15s ease',
-                        }}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <Link
-                  to={discoveryTab === 'trending' ? '?view=explore' : `?view=explore&filter=${discoveryTab === 'artists' ? 'creators' : discoveryTab}`}
-                  onClick={() => setExploreFilter(discoveryTab === 'trending' ? 'all' : discoveryTab === 'artists' ? 'creators' : discoveryTab)}
-                  style={{ color: 'var(--cyan)', fontSize: '12.5px', fontWeight: 700, whiteSpace: 'nowrap' }}
-                >
-                  See all &rarr;
-                </Link>
-              </div>
-
               {(() => {
+                const djCreators = popularCreators.filter((a) => a.creator_type === 'dj');
+                const djFromMixes = [];
+                const seenDjNames = new Set(djCreators.map((d) => String(d.name || '').toLowerCase()));
+                for (const mix of homepageDjMixes) {
+                  const djName = String(mix.artist || '').trim();
+                  if (djName && !seenDjNames.has(djName.toLowerCase())) {
+                    seenDjNames.add(djName.toLowerCase());
+                    djFromMixes.push({
+                      id: `dj_${mix.id || djName}`,
+                      name: djName,
+                      genre: mix.genre || 'Afro-Tech / Amapiano',
+                      listeners: mix.streams || 'Featured DJ',
+                      avatar: mix.cover,
+                      creator_type: 'dj',
+                      subdomain: djName.toLowerCase().replace(/[^a-z0-9]/g, ''),
+                      latestMix: mix,
+                    });
+                  }
+                }
+                const popularDjs = [...djCreators, ...djFromMixes];
+
+                const labelMap = new Map();
+                for (const c of popularCreators) {
+                  if (c.creator_type === 'label' || String(c.role || '').toLowerCase().includes('label')) {
+                    const key = String(c.name || '').toLowerCase();
+                    if (key && !labelMap.has(key)) {
+                      labelMap.set(key, {
+                        id: c.id || key,
+                        name: c.name,
+                        genre: c.genre || 'Independent Label',
+                        releasesCount: 1,
+                        cover: c.avatar,
+                        subdomain: c.subdomain,
+                      });
+                    }
+                  }
+                }
+                for (const item of [...popularAlbums, ...trendingSongs]) {
+                  const lbl = String(item.label || item.record_label || item.imprint || '').trim();
+                  if (lbl && lbl.toLowerCase() !== 'independent') {
+                    const key = lbl.toLowerCase();
+                    const existing = labelMap.get(key);
+                    if (existing) {
+                      existing.releasesCount += 1;
+                    } else {
+                      labelMap.set(key, {
+                        id: `lbl_${key.replace(/[^a-z0-9]/g, '_')}`,
+                        name: lbl,
+                        genre: item.genre || 'Multi-Genre',
+                        releasesCount: 1,
+                        cover: item.cover,
+                      });
+                    }
+                  }
+                }
+                if (labelMap.size === 0) {
+                  [
+                    { id: 'lbl_tunemavens', name: 'TuneMavens Collective', genre: 'Afrobeats & Amapiano', releasesCount: popularAlbums.length || 4, cover: popularAlbums[0]?.cover || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80' },
+                    { id: 'lbl_ndufo', name: 'Ndufo Sound Imprint', genre: 'Afro-Fusion & Soul', releasesCount: 3, cover: popularCreators[0]?.avatar || 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&q=80' },
+                    { id: 'lbl_ea_indie', name: 'East Africa Indie', genre: 'Bongo, Gengetone & Afro-House', releasesCount: 5, cover: homepageDjMixes[0]?.cover || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&q=80' },
+                  ].forEach((d) => labelMap.set(d.name.toLowerCase(), d));
+                }
+                const popularLabels = Array.from(labelMap.values());
+                const popularPodcasters = Array.isArray(podcastsList) ? podcastsList : [];
+
                 const DISCOVERY_PAGE_SIZE = 8;
                 const activeList =
                   discoveryTab === 'trending' ? trendingSongs
                   : discoveryTab === 'artists' ? popularCreators
+                  : discoveryTab === 'djs' ? popularDjs
+                  : discoveryTab === 'labels' ? popularLabels
+                  : discoveryTab === 'podcasters' ? popularPodcasters
                   : discoveryTab === 'singles' ? popularSingles
                   : discoveryTab === 'albums' ? popularAlbums
                   : homepageDjMixes;
@@ -2138,8 +2161,69 @@ export default function NativeAppLandingView({
                 const startIdx = (safePage - 1) * DISCOVERY_PAGE_SIZE;
                 const visibleItems = activeList.slice(startIdx, startIdx + DISCOVERY_PAGE_SIZE);
 
+                const seeAllTarget =
+                  discoveryTab === 'trending' ? '?view=explore'
+                  : discoveryTab === 'podcasters' ? '?view=browse-podcasts'
+                  : discoveryTab === 'artists' || discoveryTab === 'djs' || discoveryTab === 'labels' ? '?view=explore&filter=creators'
+                  : `?view=explore&filter=${discoveryTab}`;
+
                 return (
                   <>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '14px' }}>
+                      <div role="tablist" aria-label="Music discovery categories" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {[
+                          { id: 'trending', label: `Trending Releases (${trendingSongs.length})` },
+                          { id: 'artists', label: `Artists (${popularCreators.length})` },
+                          { id: 'djs', label: `DJs (${popularDjs.length})` },
+                          { id: 'labels', label: `Labels (${popularLabels.length})` },
+                          { id: 'podcasters', label: `Podcasters (${popularPodcasters.length})` },
+                          { id: 'singles', label: `Singles (${popularSingles.length})` },
+                          { id: 'albums', label: `Albums & EPs (${popularAlbums.length})` },
+                          { id: 'dj-mixes', label: `DJ Mixes & Sets (${homepageDjMixes.length})` },
+                        ].map((tab) => {
+                          const active = discoveryTab === tab.id;
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              role="tab"
+                              aria-selected={active}
+                              data-testid={`discovery-tab-${tab.id}`}
+                              onClick={() => { setDiscoveryTab(tab.id); setDiscoveryPage(1); }}
+                              style={{
+                                padding: '9px 15px',
+                                borderRadius: '6px',
+                                border: active ? '1px solid #10b981' : '1px solid rgba(255,255,255,0.1)',
+                                background: active ? 'rgba(16, 185, 129, 0.16)' : 'rgba(255,255,255,0.03)',
+                                color: active ? '#10b981' : '#cbd5e1',
+                                fontSize: '13px',
+                                fontWeight: active ? 800 : 600,
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                                transition: 'all 0.15s ease',
+                              }}
+                            >
+                              {tab.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <Link
+                        to={seeAllTarget}
+                        onClick={() => {
+                          if (discoveryTab !== 'podcasters') {
+                            setExploreFilter(
+                              discoveryTab === 'trending' ? 'all'
+                              : (discoveryTab === 'artists' || discoveryTab === 'djs' || discoveryTab === 'labels') ? 'creators'
+                              : discoveryTab
+                            );
+                          }
+                        }}
+                        style={{ color: 'var(--cyan)', fontSize: '12.5px', fontWeight: 700, whiteSpace: 'nowrap' }}
+                      >
+                        See all &rarr;
+                      </Link>
+                    </div>
                     {discoveryTab === 'trending' && (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
                         {visibleItems.map((song) => (
@@ -2228,6 +2312,158 @@ export default function NativeAppLandingView({
                       >
                         {artist.creator_type === 'dj' ? '🌐 DJ EPK & Book' : '🌐 Open EPK'}
                       </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {discoveryTab === 'djs' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
+                  {visibleItems.map((dj) => (
+                    <div
+                      key={dj.id}
+                      className="landing-feature-card"
+                      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(168,85,247,0.35)', padding: '16px', borderRadius: '6px', textAlign: 'center', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}
+                      onClick={() => dj.latestMix ? handlePlaySong(dj.latestMix) : handleArtistClick(dj)}
+                    >
+                      <div style={{ width: '96px', height: '96px', borderRadius: '6px', margin: '0 auto 12px', overflow: 'hidden', background: '#0e1424', border: '1.5px solid #a855f7', position: 'relative' }}>
+                        <img
+                          src={dj.avatar || 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400'}
+                          alt={dj.name}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=400'; }}
+                        />
+                        <span style={{ position: 'absolute', bottom: '4px', left: '4px', right: '4px', background: 'rgba(124,58,237,0.92)', color: '#fff', fontSize: '8px', fontWeight: 900, padding: '2px 4px', borderRadius: '2px', textTransform: 'uppercase' }}>
+                          🎧 DJ
+                        </span>
+                      </div>
+                      <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{dj.name}</h3>
+                      <span style={{ fontSize: '11px', color: '#c084fc', display: 'block', marginBottom: '4px' }}>{dj.genre}</span>
+                      <span style={{ fontSize: '11px', color: 'var(--mu)', marginBottom: '12px', display: 'block' }}>{dj.listeners}</span>
+                      <div style={{ marginTop: 'auto', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (dj.latestMix) handlePlaySong(dj.latestMix);
+                            else navigate(`/epk/${dj.subdomain}?persona=dj`);
+                          }}
+                          style={{ flex: '1 1 80px', padding: '7px 8px', borderRadius: '4px', border: 'none', background: '#00f2fe', color: '#050914', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}
+                        >
+                          {dj.latestMix ? '▶ Play Mix' : '🌐 DJ EPK'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/epk/${dj.subdomain}?persona=dj`);
+                          }}
+                          style={{ flex: '1 1 80px', padding: '7px 8px', borderRadius: '4px', border: '1px solid rgba(168,85,247,0.5)', background: 'rgba(168,85,247,0.15)', color: '#c084fc', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                        >
+                          DJ EPK
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {discoveryTab === 'labels' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
+                  {visibleItems.map((lbl) => (
+                    <div
+                      key={lbl.id}
+                      className="landing-feature-card"
+                      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(34,211,238,0.22)', padding: '16px', borderRadius: '6px', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}
+                      onClick={() => navigate(`?view=explore&q=${encodeURIComponent(lbl.name)}`)}
+                    >
+                      <div style={{ width: '100%', paddingBottom: '72%', borderRadius: '4px', position: 'relative', marginBottom: '12px', overflow: 'hidden', background: '#0e1424' }}>
+                        <img
+                          src={lbl.cover || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80'}
+                          alt={lbl.name}
+                          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                          onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&q=80'; }}
+                        />
+                        <span style={{ position: 'absolute', bottom: '6px', right: '6px', background: 'rgba(34,211,238,0.9)', color: '#050914', fontSize: '9px', fontWeight: 900, padding: '2px 7px', borderRadius: '3px', textTransform: 'uppercase' }}>
+                          Record Label
+                        </span>
+                      </div>
+                      <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lbl.name}</h3>
+                      <p style={{ fontSize: '12px', color: 'var(--cyan)', margin: '0 0 4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lbl.genre}</p>
+                      <div style={{ fontSize: '11px', color: 'var(--mu)', marginBottom: '12px' }}>{lbl.releasesCount} release{lbl.releasesCount === 1 ? '' : 's'}</div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`?view=explore&q=${encodeURIComponent(lbl.name)}`);
+                        }}
+                        style={{ marginTop: 'auto', width: '100%', padding: '8px 10px', borderRadius: '4px', border: '1px solid rgba(34,211,238,0.45)', background: 'rgba(34,211,238,0.12)', color: '#22d3ee', fontSize: '12px', fontWeight: 800, cursor: 'pointer' }}
+                      >
+                        Explore Roster &rarr;
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {discoveryTab === 'podcasters' && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '16px' }}>
+                  {visibleItems.map((pod) => (
+                    <div
+                      key={pod.id || pod.slug}
+                      className="landing-feature-card"
+                      style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(236,72,153,0.28)', padding: '16px', borderRadius: '6px', transition: 'all 0.2s ease', cursor: 'pointer', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}
+                      onClick={() => navigate('?view=browse-podcasts')}
+                    >
+                      <div style={{ width: '100%', paddingBottom: '100%', borderRadius: '4px', position: 'relative', marginBottom: '12px', overflow: 'hidden', background: '#0e1424' }}>
+                        <img
+                          src={normalizeMediaUrl(pod.cover || pod.cover_url) || 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&q=80'}
+                          alt={pod.title}
+                          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                          onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?w=600&q=80'; }}
+                        />
+                        <span style={{ position: 'absolute', bottom: '6px', right: '6px', background: 'rgba(236,72,153,0.9)', color: '#fff', fontSize: '9px', fontWeight: 900, padding: '2px 7px', borderRadius: '3px', textTransform: 'uppercase' }}>
+                          🎙 Podcast
+                        </span>
+                      </div>
+                      <h3 data-no-i18n="true" style={{ fontSize: '15px', color: '#fff', margin: '0 0 4px', fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pod.title}</h3>
+                      <p data-no-i18n="true" style={{ fontSize: '12px', color: '#f472b6', margin: '0 0 4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pod.host || 'TuneStream Host'}</p>
+                      <div style={{ fontSize: '11px', color: 'var(--mu)', marginBottom: '12px' }}>{(pod.episodes || []).length} episode{(pod.episodes || []).length === 1 ? '' : 's'}</div>
+                      <div style={{ marginTop: 'auto', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const ep = pod.episodes?.[0];
+                            if (ep) {
+                              handlePlaySong({
+                                id: ep.id || `${pod.id}_ep1`,
+                                title: ep.title || pod.title,
+                                artist: pod.host || pod.title,
+                                cover: pod.cover || pod.cover_url,
+                                audioUrl: ep.audioUrl || ep.audio_url,
+                              });
+                            } else {
+                              navigate('?view=browse-podcasts');
+                            }
+                          }}
+                          style={{ flex: '1 1 80px', padding: '7px 8px', borderRadius: '4px', border: 'none', background: '#00f2fe', color: '#050914', fontSize: '11px', fontWeight: 900, cursor: 'pointer' }}
+                        >
+                          ▶ Listen
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/discography/${encodeURIComponent(pod.id || pod.slug || pod.title)}`, {
+                              state: { collection: { ...pod, type: 'Podcast Show', artist: pod.host, tracks: pod.episodes } },
+                            });
+                          }}
+                          style={{ flex: '1 1 80px', padding: '7px 8px', borderRadius: '4px', border: '1px solid rgba(236,72,153,0.45)', background: 'rgba(236,72,153,0.12)', color: '#f9a8d4', fontSize: '11px', fontWeight: 800, cursor: 'pointer' }}
+                        >
+                          Episodes
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
