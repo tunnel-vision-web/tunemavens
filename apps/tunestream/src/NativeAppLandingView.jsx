@@ -1060,8 +1060,8 @@ export default function NativeAppLandingView({
               }}
             >
               <span>Are you an artist?</span>
-              <a
-                href={`${portalOrigin}/register?role=creator`}
+              <Link
+                to="/register?persona=creator"
                 style={{
                   color: '#22d3ee',
                   fontWeight: 700,
@@ -1070,14 +1070,14 @@ export default function NativeAppLandingView({
                 }}
               >
                 Upload free
-              </a>
+              </Link>
               <span style={{ color: '#64748b' }}>·</span>
-              <a
-                href={`${portalOrigin}/for/creator`}
+              <Link
+                to="?view=explore&filter=creators"
                 style={{ color: '#94a3b8', fontSize: '12.5px', textDecoration: 'none' }}
               >
                 For Creators
-              </a>
+              </Link>
             </div>
           </>
         );
