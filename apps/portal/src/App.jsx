@@ -1964,8 +1964,17 @@ function DashboardView({
     setToasts((prev) => [...prev.slice(-4), { id, title, msg, type }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3800);
+    }, 4500);
   }, []);
+
+  useEffect(() => {
+    const onGlobalToast = (e) => {
+      if (!e?.detail?.title) return;
+      addToast(e.detail.title, e.detail.msg || '', e.detail.type || 'info');
+    };
+    window.addEventListener('tunemavensToast', onGlobalToast);
+    return () => window.removeEventListener('tunemavensToast', onGlobalToast);
+  }, [addToast]);
 
   const [openCategories, setOpenCategories] = useState({ admin: false });
   const toggleCategory = useCallback((cat, defaultOpen = false) => {
@@ -2546,6 +2555,7 @@ function DashboardView({
             onPlayTrack={handlePlayGlobalTrack}
             activeArtist={activeArtist}
             onSelectArtist={handleSwitchArtist}
+            addToast={addToast}
           />
         );
       case 'splits':
@@ -2601,6 +2611,7 @@ function DashboardView({
             setActiveTab={setActiveTab}
             activeArtist={activeArtist}
             onSelectArtist={handleSwitchArtist}
+            addToast={addToast}
           />
         );
       case 'admin-team':
@@ -2835,6 +2846,7 @@ function DashboardView({
             setActiveTab={setActiveTab}
             activeArtist={activeArtist}
             onSelectArtist={handleSwitchArtist}
+            addToast={addToast}
           />
         );
       case 'app-marketplace':
@@ -7392,7 +7404,8 @@ function CataloguePanel({
   onToggleSidebar, 
   onPlayTrack,
   activeArtist,
-  onSelectArtist
+  onSelectArtist,
+  addToast
 }) {
   const catLocation = useLocation();
   const catSearchParams = new URLSearchParams(catLocation.search);
@@ -7458,6 +7471,7 @@ function CataloguePanel({
       .filter(Boolean);
 
     const sub = activeArtist?.subdomain || sessionUser?.username || 'ndufo';
+    const scopeAll = Boolean(viewAllCatalogue || activeArtist?.subdomain === 'all' || isAdminUser);
     const tok = tokenStore?.get?.();
     if (targetIsrcs.length > 0) {
       const res = await fetch(`${BASE}/api/catalog/tracks/bulk-delete`, {
@@ -7466,18 +7480,28 @@ function CataloguePanel({
           'Content-Type': 'application/json',
           ...(tok ? { Authorization: `Bearer ${tok}` } : {})
         },
-        body: JSON.stringify({ subdomain: sub, isrcs: targetIsrcs })
+        body: JSON.stringify({ subdomain: sub, isrcs: targetIsrcs, all: scopeAll })
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || `Failed to delete release (${res.status})`);
       }
       const data = await res.json();
-      const remaining = Array.isArray(data.tracks)
+      const targetSet = new Set(targetIsrcs.map(String));
+      const remaining = (!scopeAll && Array.isArray(data.tracks))
         ? data.tracks
-        : tracks.filter(t => !targetIsrcs.includes(t.isrc || t.id));
+        : tracks.filter(t => !targetSet.has(String(t.isrc || t.id)));
       setTracks(remaining);
       try { localStorage.setItem('catalog_tracks', JSON.stringify(remaining)); } catch (_) {}
+      try {
+        window.dispatchEvent(new CustomEvent('tunestreamCatalogUpdated'));
+        if (typeof BroadcastChannel !== 'undefined') {
+          const ch = new BroadcastChannel('tunestream_catalog_sync');
+          ch.postMessage({ type: 'catalog_updated', ts: Date.now() });
+          ch.close();
+        }
+      } catch (_) {}
+      addToast?.('Releases Deleted', data.message || `Deleted ${targetIsrcs.length} track(s).`, 'success');
     }
     setSelectedReleaseTitles(prev => prev.filter(t => !titleSet.has(t.toLowerCase())));
     setSelectedTrackIsrcs(prev => prev.filter(id => !targetIsrcs.includes(id)));
@@ -7490,7 +7514,7 @@ function CataloguePanel({
     try {
       await deleteReleasesByTitles(selectedReleaseTitles);
     } catch (err) {
-      alert(err.message || 'Failed to delete selected releases.');
+      addToast?.('Delete Failed', err.message || 'Failed to delete selected releases.', 'error');
     } finally {
       setBulkDeletingReleases(false);
     }
@@ -7501,7 +7525,7 @@ function CataloguePanel({
     try {
       await deleteReleasesByTitles([rel.title]);
     } catch (err) {
-      alert(err.message || 'Failed to delete release.');
+      addToast?.('Delete Failed', err.message || 'Failed to delete release.', 'error');
     }
   };
 
@@ -7517,6 +7541,7 @@ function CataloguePanel({
     setBulkDeletingTracks(true);
     try {
       const sub = activeArtist?.subdomain || sessionUser?.username || 'ndufo';
+      const scopeAll = Boolean(viewAllCatalogue || activeArtist?.subdomain === 'all' || isAdminUser);
       const tok = tokenStore?.get?.();
       const res = await fetch(`${BASE}/api/catalog/tracks/bulk-delete`, {
         method: 'POST',
@@ -7524,25 +7549,35 @@ function CataloguePanel({
           'Content-Type': 'application/json',
           ...(tok ? { Authorization: `Bearer ${tok}` } : {})
         },
-        body: JSON.stringify({ subdomain: sub, isrcs: selectedTrackIsrcs })
+        body: JSON.stringify({ subdomain: sub, isrcs: selectedTrackIsrcs, all: scopeAll })
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        const data = await res.json();
-        const remaining = Array.isArray(data.tracks)
+        const selectedSet = new Set(selectedTrackIsrcs.map(String));
+        const remaining = (!scopeAll && Array.isArray(data.tracks))
           ? data.tracks
-          : tracks.filter(t => !selectedTrackIsrcs.includes(t.isrc || t.id));
+          : tracks.filter(t => !selectedSet.has(String(t.isrc || t.id)));
         setTracks(remaining);
         try { localStorage.setItem('catalog_tracks', JSON.stringify(remaining)); } catch (_) {}
         setSelectedTrackIsrcs([]);
+        try {
+          window.dispatchEvent(new CustomEvent('tunestreamCatalogUpdated'));
+          if (typeof BroadcastChannel !== 'undefined') {
+            const ch = new BroadcastChannel('tunestream_catalog_sync');
+            ch.postMessage({ type: 'catalog_updated', ts: Date.now() });
+            ch.close();
+          }
+        } catch (_) {}
+        addToast?.(
+          'Tracks Deleted',
+          data.message || `Permanently deleted ${selectedTrackIsrcs.length} selected track(s).`,
+          'success'
+        );
       } else {
-        const remaining = tracks.filter(t => !selectedTrackIsrcs.includes(t.isrc || t.id));
-        setTracks(remaining);
-        setSelectedTrackIsrcs([]);
+        addToast?.('Delete Failed', data.detail || 'Could not delete the selected tracks.', 'error');
       }
-    } catch (_) {
-      const remaining = tracks.filter(t => !selectedTrackIsrcs.includes(t.isrc || t.id));
-      setTracks(remaining);
-      setSelectedTrackIsrcs([]);
+    } catch (err) {
+      addToast?.('Delete Failed', err?.message || 'Network error while deleting tracks.', 'error');
     } finally {
       setBulkDeletingTracks(false);
     }

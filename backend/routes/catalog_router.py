@@ -1444,29 +1444,90 @@ def delete_catalog_track(isrc: str, subdomain: str = Query("ndufo"), current_use
 class BulkDeleteTracksPayload(BaseModel):
     subdomain: Optional[str] = "ndufo"
     isrcs: List[str]
+    all: Optional[bool] = False
 
 
 @router.post("/tracks/bulk-delete", response_model=Dict[str, Any])
 def bulk_delete_catalog_tracks(payload: BulkDeleteTracksPayload, current_user: Optional[dict] = Depends(get_optional_user)):
-    """Bulk delete multiple tracks from the catalogue across all collections."""
+    """Bulk delete ONLY the selected tracks from the catalogue across all collections."""
     clean = (payload.subdomain or "ndufo").lower().strip().replace(" ", "")
-    _assert_catalog_subdomain_ownership(clean, current_user)
     if not payload.isrcs:
         raise HTTPException(status_code=400, detail="No track ISRCs provided.")
 
-    target_set = {str(x).strip() for x in payload.isrcs if x}
+    target_set = {
+        str(x).strip()
+        for x in payload.isrcs
+        if x is not None and str(x).strip() and str(x).strip().lower() not in ("none", "null", "undefined")
+    }
+    if not target_set:
+        raise HTTPException(status_code=400, detail="No valid track identifiers provided.")
+
+    def _track_matches(t: Dict[str, Any]) -> bool:
+        t_isrc = str(t.get("isrc") or "").strip()
+        t_id = str(t.get("id") or "").strip()
+        return (bool(t_isrc) and t_isrc in target_set) or (bool(t_id) and t_id in target_set)
+
+    if payload.all or clean == "all":
+        if not current_user:
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        scope = _get_catalog_account_scope(current_user)
+        sub_filter = (
+            {"subdomain": {"$in": scope["subdomains"]}}
+            if (scope is not None and scope["subdomains"])
+            else ({"_id": None} if scope is not None else {})
+        )
+        total_deleted = 0
+        for doc in list(db.catalog_tracks.find(sub_filter)):
+            doc_sub = (doc.get("subdomain") or "").lower().strip()
+            if not doc_sub or doc_sub == "all":
+                continue
+            doc_tracks = doc.get("tracks", [])
+            filtered = [t for t in doc_tracks if not _track_matches(t)]
+            removed_here = len(doc_tracks) - len(filtered)
+            if removed_here > 0:
+                total_deleted += removed_here
+                _sync_tracks_to_all_collections(doc_sub, filtered)
+
+        # Also delete any selected DJ mixes if included in target_set
+        dj_candidates = [x for x in target_set if x.startswith("DJMIX-") or len(x) == 24]
+        if dj_candidates:
+            from bson import ObjectId
+            oid_list = []
+            for x in dj_candidates:
+                if len(x) == 24:
+                    try:
+                        oid_list.append(ObjectId(x))
+                    except Exception:
+                        pass
+            if oid_list:
+                dj_query: Dict[str, Any] = {"_id": {"$in": oid_list}}
+                if scope is not None:
+                    dj_query["user_id"] = {"$in": scope["user_ids"]}
+                dj_res = db.dj_mixes.delete_many(dj_query)
+                total_deleted += dj_res.deleted_count
+
+        return {
+            "status": "success",
+            "all": True,
+            "deletedCount": total_deleted,
+            "message": f"Permanently deleted {total_deleted} selected track(s).",
+        }
+
+    _assert_catalog_subdomain_ownership(clean, current_user)
     existing_res = get_catalog_tracks(subdomain=clean)
     existing_tracks = existing_res.get("tracks", [])
-    filtered = [t for t in existing_tracks if str(t.get("isrc")) not in target_set and str(t.get("id")) not in target_set]
+    filtered = [t for t in existing_tracks if not _track_matches(t)]
     deleted_count = len(existing_tracks) - len(filtered)
 
-    _sync_tracks_to_all_collections(clean, filtered)
+    if deleted_count > 0:
+        _sync_tracks_to_all_collections(clean, filtered)
     return {
         "status": "success",
+        "all": False,
         "deletedCount": deleted_count,
         "remainingCount": len(filtered),
         "tracks": filtered,
-        "message": f"Permanently deleted {deleted_count} track(s)."
+        "message": f"Permanently deleted {deleted_count} selected track(s)."
     }
 
 
