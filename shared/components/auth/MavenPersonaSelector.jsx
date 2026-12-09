@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import {
+  PERSONAS,
   TUNEMAVENS_PERSONAS,
   getPersonaMeta,
   normalizeClientRole,
@@ -15,10 +16,10 @@ export function resolvePendingPersona(search = '', defaultPersona = 'creator') {
         localStorage.getItem('tunemavens_pending_persona'))) ||
     defaultPersona;
   const normalized = normalizeClientRole(raw);
-  if (TUNEMAVENS_PERSONAS.some((p) => p.key === normalized)) {
+  if (PERSONAS.some((p) => p.key === normalized)) {
     return normalized;
   }
-  return TUNEMAVENS_PERSONAS.some((p) => p.key === defaultPersona) ? defaultPersona : 'creator';
+  return PERSONAS.some((p) => p.key === defaultPersona) ? defaultPersona : 'creator';
 }
 
 export function sanitizeRolesForSubmit(selectedRoles, currentPersona, fallback = 'creator') {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { RiArrowLeftLine, RiArrowRightLine, RiCheckFill } from 'react-icons/ri';
 import { authApi, tokenStore } from '../../lib/api.js';
@@ -17,6 +17,20 @@ const QUICK_PERSONAS = [
   { key: 'consumer', label: 'Listener', noun: 'listener', promise: 'Stream music and tip the artists you love.' },
 ];
 
+const normalizeQuickPersona = (raw) => {
+  const cleaned = String(raw || '').trim().toLowerCase();
+  if (!cleaned) return 'creator';
+  if (cleaned === 'supervisor' || cleaned === 'supervisors' || cleaned === 'exec' || cleaned === 'sync') return 'studio';
+  if (cleaned === 'media-house' || cleaned === 'media_house' || cleaned === 'media house' || cleaned === 'media houses') return 'media';
+  if (cleaned === 'brand' || cleaned === 'brands' || cleaned === 'corporates' || cleaned === 'enterprise') return 'corporate';
+  if (cleaned === 'listener' || cleaned === 'listeners' || cleaned === 'fan' || cleaned === 'fans') return 'consumer';
+  if (cleaned === 'artist' || cleaned === 'artists' || cleaned === 'producer' || cleaned === 'producers' || cleaned === 'songwriter' || cleaned === 'songwriters') return 'creator';
+  if (cleaned === 'labels' || cleaned === 'record label' || cleaned === 'record labels') return 'label';
+  if (cleaned === 'djs' || cleaned === 'curator') return 'dj';
+  if (cleaned === 'podcasts' || cleaned === 'podcasters' || cleaned === 'podcast') return 'podcaster';
+  return QUICK_PERSONAS.some((p) => p.key === cleaned) ? cleaned : 'creator';
+};
+
 export default function CreatorThreeStepSignup({
   onLogin,
   clearSignupMemory,
@@ -28,18 +42,20 @@ export default function CreatorThreeStepSignup({
   const { country } = useRegion();
   const isWestern = ['US', 'GB', 'EU'].includes(country);
 
-  const normalizedInitial =
-    initialPersona === 'supervisor' ? 'studio' :
-    (initialPersona === 'media-house' || initialPersona === 'media_house') ? 'media' :
-    initialPersona;
+  const normalizedInitial = normalizeQuickPersona(initialPersona);
 
-  const [selectedPersona, setSelectedPersona] = useState(
-    QUICK_PERSONAS.some((p) => p.key === normalizedInitial) ? normalizedInitial : 'creator'
-  );
+  const [selectedPersona, setSelectedPersona] = useState(normalizedInitial);
 
   // If ?role= is in the URL, skip the Role step and go straight to Create Account.
   // Otherwise: Step 1 = Choose role, Step 2 = Create account.
   const [step, setStep] = useState(hasExplicitUrlRole ? 2 : 1);
+
+  useEffect(() => {
+    setSelectedPersona(normalizeQuickPersona(initialPersona));
+    if (hasExplicitUrlRole) {
+      setStep(2);
+    }
+  }, [initialPersona, hasExplicitUrlRole]);
   const totalSteps = hasExplicitUrlRole ? 1 : 2;
   const displayStep = hasExplicitUrlRole ? 1 : step;
 

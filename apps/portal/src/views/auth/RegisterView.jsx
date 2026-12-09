@@ -8,7 +8,7 @@ import CreatorThreeStepSignup from './CreatorThreeStepSignup.jsx'
 import { ROLE_LOGOS } from '../../components/PerfectForSidebar.jsx'
 import { reconcileUserApps, persistAppActivation } from '../../lib/activatedApps.js'
 import { getToolById } from '../../data/toolsCatalog.js'
-import { TUNEMAVENS_PERSONAS, getPersonaMeta, normalizeClientRole } from '../../data/personasCatalog.js'
+import { PERSONAS, TUNEMAVENS_PERSONAS, getPersonaMeta, normalizeClientRole } from '../../data/personasCatalog.js'
 import MavenPersonaSelector, { resolvePendingPersona, sanitizeRolesForSubmit } from '../../../../../shared/components/auth/MavenPersonaSelector.jsx'
 
 export const PERSONA_DASHBOARDS = {
@@ -60,25 +60,20 @@ export default function RegisterView({ onLogin }) {
   const searchParams = new URLSearchParams(location.search);
   const toolParam = searchParams.get('tool') || sessionStorage.getItem('signup_interest_tool');
   const activeTool = getToolById(toolParam);
-  const hasExplicitUrlRole = Boolean(
-    searchParams.get('persona') ||
-    searchParams.get('role') ||
-    activeTool?.role
-  );
+  const paramRole = searchParams.get('persona') || searchParams.get('role');
+  const rawUrlRole = paramRole || activeTool?.role;
+  const explicitUrlPersona = rawUrlRole ? normalizeClientRole(rawUrlRole) : '';
+  const hasExplicitUrlRole = Boolean(explicitUrlPersona && (PERSONAS.some((p) => p.key === explicitUrlPersona) || PERSONA_DASHBOARDS[explicitUrlPersona]));
 
-  const initialPendingPersona = resolvePendingPersona(location.search, 'creator');
+  const initialPendingPersona = hasExplicitUrlRole
+    ? explicitUrlPersona
+    : resolvePendingPersona(location.search, 'creator');
   const [persona, setPersona] = useState(initialPendingPersona);
   const [portal, setPortal] = useState(getPersonaMeta(initialPendingPersona).portal || 'music');
 
   const [roles, setRoles] = useState(() => {
-    const sp = new URLSearchParams(location.search);
-    const paramRole = sp.get('persona') || sp.get('role');
-    const tp = sp.get('tool') || sessionStorage.getItem('signup_interest_tool');
-    const toolMeta = getToolById(tp);
-    const rawResolved = paramRole || toolMeta?.role;
-    if (rawResolved) {
-      const norm = normalizeClientRole(rawResolved);
-      if (TUNEMAVENS_PERSONAS.some((p) => p.key === norm)) return [norm];
+    if (hasExplicitUrlRole) {
+      return [explicitUrlPersona];
     }
 
     const saved = sessionStorage.getItem('signup_roles');
@@ -87,7 +82,7 @@ export default function RegisterView({ onLogin }) {
       if (parsed && parsed.length > 0) {
         const valid = parsed
           .map((r) => normalizeClientRole(r))
-          .filter((r) => r && r !== 'guide_me' && TUNEMAVENS_PERSONAS.some((p) => p.key === r));
+          .filter((r) => r && r !== 'guide_me' && PERSONAS.some((p) => p.key === r));
         if (valid.length > 0) return valid;
       }
     }
@@ -623,7 +618,7 @@ export default function RegisterView({ onLogin }) {
       <CreatorThreeStepSignup
         onLogin={onLogin}
         clearSignupMemory={clearSignupMemory}
-        initialPersona={roles[0] || persona || 'creator'}
+        initialPersona={hasExplicitUrlRole ? explicitUrlPersona : (roles[0] || persona || 'creator')}
         hasExplicitUrlRole={hasExplicitUrlRole}
       />
     );
