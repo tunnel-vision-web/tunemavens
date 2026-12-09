@@ -146,6 +146,7 @@ import PageHeader from './components/common/PageHeader.jsx'
 import Footer from './components/common/Footer.jsx'
 import LocaleWelcomeBanner from './components/common/LocaleWelcomeBanner.jsx'
 import DashboardTourModal from './components/common/DashboardTourModal.jsx'
+import OnboardingChecklistCard from './components/common/OnboardingChecklistCard.jsx'
 
 import HomeView from './views/landing/HomeView.jsx'
 import ToolsView from './views/landing/ToolsView.jsx'
@@ -3555,6 +3556,9 @@ function DashboardView({
           </header>
 
           <div className="dashboard-main-scroll" data-testid="dashboard-main-scroll" data-tour="main-content" style={activeTab === 'events' ? { padding: 0 } : undefined}>
+            {activeTab !== 'events' && (
+              <OnboardingChecklistCard persona="consumer" setActiveTab={setActiveTab} />
+            )}
             <PanelErrorBoundary key={activeTab} appName={activeTab} onResetHome={() => setActiveTab('home')}>
               {renderActivePanel()}
             </PanelErrorBoundary>
@@ -4088,6 +4092,12 @@ function DashboardView({
           isSidebarCollapsed={isIconMenu}
         />
         <div className="dashboard-main-scroll" data-testid="dashboard-main-scroll" data-tour="main-content" style={activeTab === 'events' ? { padding: 0 } : undefined}>
+          {activeTab !== 'events' && (
+            <OnboardingChecklistCard
+              persona={activeUser?.role || activeUser?.persona || sessionUser?.role || sessionUser?.persona || 'creator'}
+              setActiveTab={setActiveTab}
+            />
+          )}
           {/* Low unified credits prompt banner - Excludes admins, affiliates, and VCs since administrators and institutional accounts are credit-exempt */}
           {(sessionUser?.credits ?? userCredits) < 50 && 
             sessionUser?.role !== 'affiliate' && 

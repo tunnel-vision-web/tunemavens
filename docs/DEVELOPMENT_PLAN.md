@@ -120,8 +120,9 @@ Ships alongside Phase 2. Turns the current single-role `users.role` field
 into a first-class identity layer.
 
 **Deliverables**
-- Role picker on signup — full canonical 9 personas + affiliate (`creator`, `podcaster`, `label`, `dj`, `supervisor`, `media_house`, `corporate`, `consumer`, `vc`, `affiliate`) with interactive AI onboarding assistant (`Ayo`).
-- Role-specific landing pages for all 9 personas (`/for/creator`, `/for/label`, `/for/dj`, `/for/media-house`, `/for/supervisor`, `/for/consumer`, `/for/corporate`, `/for/podcaster`, `/for/vc`, `/affiliates`).
+- Grouped `/for` tile picker ("Join TuneMavens as…") across 9 canonical roles (`creator`, `podcaster`, `label`, `dj`, `supervisor`, `media-house`, `corporate`, `consumer`, `vc`) with direct `/register?role=X` sign-up buttons (`vc` uses request-an-invite via `POST /api/crm/investor-inquiry`).
+- One-screen persona landing pages for all 9 roles (`/for/creator`, `/for/podcaster`, `/for/label`, `/for/dj`, `/for/supervisor`, `/for/media-house`, `/for/corporate`, `/for/consumer`, `/for/vc`) using `PageHeader` hero images and the `"I am a…"` persona switcher.
+- Streamlined `/register` flow: 1-step account creation (name, email/phone, password) when `?role=` is in the URL (2 steps when no role is selected), followed by the post-signup dashboard `OnboardingChecklistCard` (deferring payout details until first withdrawal).
 - Verified pro badge system (admin-verified toggle on the user record).
 - Role-based nav / feature gating in the dashboard with `roleAllowed` matrix.
 - Single-use cryptographic email verification (`/#/verify-email?token=...`) with SHA-256 tokens and MongoDB `email_verified` tracking.

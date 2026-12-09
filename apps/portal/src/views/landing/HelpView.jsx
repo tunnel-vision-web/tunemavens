@@ -68,7 +68,7 @@ export default function HelpView({ sessionUser }) {
   const [aiChatMessages, setAiChatMessages] = useState([
     {
       sender: 'ai',
-      text: "Hello! I am TuneSupport AI. 🤖 How can I assist you today? Ask me about how the support ticketing system works, Split Cascade dispute holds, DDEX distribution re-dispatch, or Unified Credits compensation."
+      text: "Hello! I am TuneSupport AI. How can I assist you today? Ask me about joining TuneMavens via /for, your dashboard setup checklist, automatic royalty splits, dispute holds, or credits."
     }
   ]);
   const [aiChatSending, setAiChatSending] = useState(false);
@@ -85,7 +85,9 @@ export default function HelpView({ sessionUser }) {
     setTimeout(() => {
       const q = text.toLowerCase();
       let reply = '';
-      if (q.includes('dispute') || q.includes('split') || q.includes('freeze') || q.includes('hold') || q.includes('escrow')) {
+      if (q.includes('sign up') || q.includes('signup') || q.includes('register') || q.includes('onboard') || q.includes('/for') || q.includes('role') || q.includes('persona')) {
+        reply = "Pick your role on the 'Join TuneMavens as…' page (/for) to go straight to /register?role=X—sign-up only asks for your name, email or phone, and password. After your account is created, you land in your dashboard with a setup checklist for your profile, tracks, and free EPK. Payout details are only needed at your first withdrawal.";
+      } else if (q.includes('dispute') || q.includes('split') || q.includes('freeze') || q.includes('hold') || q.includes('escrow')) {
         reply = "When a claim is submitted with a Catalog Track ISRC or Split Cascade TxID under a royalty dispute, TuneLedger automatically engages an Escrow Dispute Lock. All payout disbursements on the disputed cascade are frozen instantly to safeguard against improper distributions. Crucially, TuneMavens enforces Zero Cross-Collateralization, so the rest of your catalog continues earning normally!";
       } else if (q.includes('ticket') || q.includes('claim') || q.includes('how it works') || q.includes('file')) {
         reply = "Filing a ticket at the Support & Claims Desk takes less than a minute. Enter your contact details, your ISRC or Split Cascade TxID (auto-matched by the platform), choose your category, describe the issue, and attach up to 3 evidence files (split sheets, cue sheets, error logs). TuneSupport AI immediately analyzes the root cause and provides a live communication thread.";
@@ -746,10 +748,10 @@ export default function HelpView({ sessionUser }) {
                 </p>
               </div>
               <Link 
-                to="/for/corporate#business-ad-rates" 
+                to="/for/corporate" 
                 style={{ fontSize: '13px', fontWeight: 700, color: 'var(--purple)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
               >
-                Review Business Ad Rates <RiArrowRightLine size={14} />
+                Join as a Brand <RiArrowRightLine size={14} />
               </Link>
             </div>
 

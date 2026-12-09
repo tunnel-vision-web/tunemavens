@@ -32,17 +32,18 @@ persistent **"Perfect for" sidebar** (§9.5.2) on desktop.
 | `/tools` | AI Tools catalogue | All | ✅ Shipped |
 | `/apps` | Dashboard apps catalogue | All | ✅ Shipped |
 | `/pricing`, `/about`, `/help` | Supporting pages | All | ✅ Shipped |
-| `/for/creator` | Role landing — Creators (Artists / Podcasters / DJs) | Creators | 🟠 Stub (Phase 2.5 = full page) |
-| `/for/exec` | Role landing — Execs (Label / A&R / Industry) | Execs | 🟠 Stub |
-| `/for/supervisor` | Role landing — Music Supervisors (sync) | Supervisors | 🟠 Stub |
-| `/for/consumer` | Redirects to `/native-apps/tunemavens` | Consumers | 🟠 Planned redirect |
-| `/for/booking-agent` | Role landing — Booking Agents | Agents | 🟠 Stub |
-| `/for/manager` | Role landing — Managers | Managers | 🟠 Stub |
+| `/for` | **"Join TuneMavens as…" grouped tile picker** (Make music, Use music, Listen, Invest) with direct `/register?role=X` buttons | All | ✅ Shipped |
+| `/for/creator` | One-screen role page — Artists & Producers | Artists & Producers | ✅ Shipped |
+| `/for/podcaster` | One-screen role page — Podcasters | Podcasters | ✅ Shipped |
+| `/for/label` | One-screen role page — Labels | Labels | ✅ Shipped |
+| `/for/dj` | One-screen role page — DJs | DJs | ✅ Shipped |
+| `/for/supervisor` | One-screen role page — Music Supervisors | Music Supervisors | ✅ Shipped |
+| `/for/media-house` | One-screen role page — Media Houses | Media Houses | ✅ Shipped |
+| `/for/corporate` | One-screen role page — Brands | Brands | ✅ Shipped |
+| `/for/consumer` | One-screen role page — Listeners | Listeners | ✅ Shipped |
+| `/for/vc` | One-screen role page — Investors (`Request an invite` -> `POST /api/crm/investor-inquiry`) | Investors | ✅ Shipped |
 
-**Rule of thumb:** every `/for/{role}` route eventually gets a hand-crafted
-marketing page in **Phase 2.5 · Identity & Roles**. Until then, the
-`RoleLandingView` component in `App.jsx` renders a minimal role-tuned
-hero so links from the sidebar and CRM invites don't 404.
+**Architecture:** `/for` renders `PerfectForPageView` and each `/for/{role}` route renders `RoleLandingView` with the `"I am a…"` `PersonaSwitcherToolbar` and a shared `OneScreenPersonaPage` (featuring `PageHeader` hero images, 3 benefits, 3 steps, credit pricing line, and top/bottom CTAs directly to `/register?role=X`). Signing up via `/register?role=X` skips the Role step (1 step: name, email/phone, password) and lands in the dashboard with `OnboardingChecklistCard`, while payout details wait until first withdrawal.
 
 ### 9.5.2 "Perfect for" sidebar — persistent left rail
 

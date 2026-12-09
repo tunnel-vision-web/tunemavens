@@ -60,6 +60,11 @@ export default function RegisterView({ onLogin }) {
   const searchParams = new URLSearchParams(location.search);
   const toolParam = searchParams.get('tool') || sessionStorage.getItem('signup_interest_tool');
   const activeTool = getToolById(toolParam);
+  const hasExplicitUrlRole = Boolean(
+    searchParams.get('persona') ||
+    searchParams.get('role') ||
+    activeTool?.role
+  );
 
   const initialPendingPersona = resolvePendingPersona(location.search, 'creator');
   const [persona, setPersona] = useState(initialPendingPersona);
@@ -267,54 +272,24 @@ export default function RegisterView({ onLogin }) {
     }
   }, [chatLog]);
 
-  const stepsMap = {
-    consumer: ['Genre Prefs', 'Creator Discovery', 'Device Detection', 'Pricing & Payout'],
-    creator: ['Creative Style', 'Bio & Gallery', 'Discography Ingest', 'Compensation & E-Sign'],
-    label: ['Company Info', 'Roster Ingest', 'Default Splits'],
-    dj: ['DJ Profile', 'HQ Music Pool', 'IP Clearance Engine'],
-    studio: ['Supervisor Details', 'Sync Brief AI Search'],
-    supervisor: ['Supervisor Details', 'Sync Brief AI Search'],
-    corporate: ['Brand Campaign', 'Budget Options'],
-    media: ['Broadcaster Info', 'Playlist Compliance'],
-    'media-house': ['Broadcaster Info', 'Playlist Compliance'],
-    media_house: ['Broadcaster Info', 'Playlist Compliance'],
-    podcaster: [],
-    vc: [],
-  };
-
   const getStepsForRoles = (selectedRoles) => {
     const isDedicatedAffiliateSignup =
       Array.isArray(selectedRoles) &&
       selectedRoles.length === 1 &&
       selectedRoles[0] === 'affiliate';
-    const list = isDedicatedAffiliateSignup ? [] : ['Role'];
-    if (Array.isArray(selectedRoles)) {
-      selectedRoles.forEach(r => {
-        if (stepsMap[r]) {
-          list.push(...stepsMap[r]);
-        }
-      });
-      const isPayee = selectedRoles.some(r => ['creator', 'label', 'dj'].includes(r));
-      if (isPayee) {
-        list.push('Payout Setup');
-      }
-    }
-    list.push('Security');
-    const isEpkEligible = selectedRoles.some(r => ['creator', 'podcaster'].includes(r));
-    if (isEpkEligible) {
-      list.push('Free EPK');
-    }
-    return list;
+    const skipRoleStep = hasExplicitUrlRole || isDedicatedAffiliateSignup;
+    return skipRoleStep ? ['Create Account'] : ['Role', 'Create Account'];
   };
 
   const steps = getStepsForRoles(roles);
-  const currentStepName = steps[step];
+  const safeStep = Math.min(step, Math.max(0, steps.length - 1));
+  const currentStepName = steps[safeStep];
 
   const handleNextStep = (e) => {
     if (e) e.preventDefault();
     setInlineError('');
     const validRolesNow = roles.filter((r) => r && r !== 'guide_me');
-    if (step === 0 && validRolesNow.length === 0) {
+    if (currentStepName === 'Role' && validRolesNow.length === 0) {
       setInlineError(
         persona === 'guide_me'
           ? 'Please click "Ask Maven" so Maven AI can recommend your persona, or choose one from the dropdown.'
@@ -323,11 +298,11 @@ export default function RegisterView({ onLogin }) {
       return;
     }
 
-    const currentStepName = steps[step];
+    const currentStepName = steps[safeStep];
 
-    if (currentStepName === 'Security') {
+    if (currentStepName === 'Create Account') {
       if (!name || !email || !password) {
-        setInlineError('Please fill out name, email, and password on the Security credentials step.');
+        setInlineError('Please enter your name, email, and password.');
         return;
       }
     }
@@ -378,21 +353,21 @@ export default function RegisterView({ onLogin }) {
       setInlineError('Please specify your broadcasting media network name.');
       return;
     }
-    if (currentStepName === 'Security' && (!agreedTerms || !agreedPrivacy)) {
+    if (currentStepName === 'Create Account' && (!agreedTerms || !agreedPrivacy)) {
       setInlineError('You must read and agree to the Terms of Service and Privacy Policy to proceed.');
       return;
     }
 
-    if (step < steps.length - 1) {
-      setStep(step + 1);
+    if (safeStep < steps.length - 1) {
+      setStep(safeStep + 1);
     } else {
       submitRegister();
     }
   };
 
   const handlePrevStep = () => {
-    if (step > 0) {
-      setStep(step - 1);
+    if (safeStep > 0) {
+      setStep(safeStep - 1);
     }
   };
 
@@ -649,6 +624,7 @@ export default function RegisterView({ onLogin }) {
         onLogin={onLogin}
         clearSignupMemory={clearSignupMemory}
         initialPersona={roles[0] || persona || 'creator'}
+        hasExplicitUrlRole={hasExplicitUrlRole}
       />
     );
   }
@@ -686,7 +662,7 @@ export default function RegisterView({ onLogin }) {
           {isAiMode ? 'AI Assisted Setup' : 'Register Account'}
         </h3>
         <p style={{ fontSize: '12px', color: 'var(--mu)', textAlign: 'left', margin: 0 }}>
-          {isAiMode ? 'Talk with Maven to onboard' : `Step ${step + 1} of ${steps.length}: ${steps[step] || ''}`}
+          {isAiMode ? 'Talk with Maven to onboard' : `Step ${safeStep + 1} of ${steps.length}: ${steps[safeStep] || ''}`}
         </p>
       </div>
 
@@ -1365,9 +1341,9 @@ export default function RegisterView({ onLogin }) {
             </div>
           )}
 
-          {currentStepName === 'Security' && (
+          {currentStepName === 'Create Account' && (
             <div style={{ animation: 'fadeIn 0.3s ease', textAlign: 'left' }}>
-              <p style={{ fontSize: '12px', color: 'var(--mu)', marginBottom: '14px' }}>Configure your account access credentials:</p>
+              <p style={{ fontSize: '12px', color: 'var(--mu)', marginBottom: '14px' }}>Enter your name, email, and password:</p>
               <div className="form-group" style={{ marginBottom: '10px' }}>
                 <label className="form-label" style={{ fontSize: '11px', marginBottom: '4px', display: 'block', color: 'var(--mu)' }}>Full Name</label>
                 <input type="text" placeholder="Jane Doe" value={name} onChange={(e) => setName(e.target.value)} className="form-control" style={{ fontSize: '13px', padding: '8px 12px' }} required />
@@ -1391,7 +1367,7 @@ export default function RegisterView({ onLogin }) {
                     required 
                   />
                   <span style={{ fontSize: '11.5px', color: '#cbd5e1', lineHeight: 1.4 }}>
-                    I have read and agree to the <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cyan)', textDecoration: 'underline' }}>Terms of Service</a> (including 100% creator ownership and binding split cascades).
+                    I have read and agree to the <a href="/terms" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--cyan)', textDecoration: 'underline' }}>Terms of Service</a> (including 100% creator ownership and automatic payouts to everyone who owns the song).
                   </span>
                 </label>
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer' }}>
@@ -1457,7 +1433,7 @@ export default function RegisterView({ onLogin }) {
           )}
 
           <div style={{ display: 'flex', gap: '10px', marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-            {step > 0 && (
+            {safeStep > 0 && (
               <button 
                 onClick={handlePrevStep} 
                 className="plan-btn outline"
@@ -1471,9 +1447,7 @@ export default function RegisterView({ onLogin }) {
               className="btn-primary" 
               style={{ flex: 2, padding: '10px', fontSize: '13px', fontWeight: '700', borderRadius: '4px', cursor: 'pointer' }}
             >
-              {step === steps.length - 1 ? (createEpkOptIn ? 'Activate Free EPK & Complete' : 'Complete Register') 
-                : (currentStepName === 'Discography Ingest' ? 'Skip Catalogue Ingest' 
-                : (currentStepName === 'Roster Ingest' ? 'Skip Roster Ingest' : 'Next Step'))}
+              {safeStep === steps.length - 1 ? 'Create account' : 'Next Step'}
             </button>
           </div>
         </div>

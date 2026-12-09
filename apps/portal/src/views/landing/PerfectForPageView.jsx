@@ -1,226 +1,296 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { Link } from 'react-router-dom'
-import { ROLE_LOGOS, getServiceUrl } from '../../components/PerfectForSidebar.jsx'
-import PageHeader from '../../components/common/PageHeader.jsx'
+import {
+  RiMusic2Fill,
+  RiMicFill,
+  RiAlbumFill,
+  RiDiscFill,
+  RiFilmFill,
+  RiRadio2Fill,
+  RiMegaphoneFill,
+  RiHeadphoneFill,
+  RiFundsBoxFill,
+  RiArrowRightLine,
+} from 'react-icons/ri'
 import { useRegion } from '../../RegionContext.jsx'
-
-// Localized System Dashboard Screenshots (English)
-import creatorDashActualEn from '../../assets/images/creator_dashboard_actual_en.png'
-import labelDashActualEn from '../../assets/images/label_dashboard_actual_en.png'
-import djDashActualEn from '../../assets/images/dj_dashboard_actual_en.png'
-import mediahouseDashActualEn from '../../assets/images/mediahouse_dashboard_actual_en.png'
-import supervisorDashActualEn from '../../assets/images/supervisor_dashboard_actual_en.png'
-import consumerDashActualEn from '../../assets/images/consumer_dashboard_actual_en.png'
-import corporateDashActualEn from '../../assets/images/corporate_dashboard_actual_en.png'
-import vcDashActualEn from '../../assets/images/vc_dashboard_actual_en.png'
-
-// Localized System Dashboard Screenshots (Swahili)
-import creatorDashActualSw from '../../assets/images/creator_dashboard_actual_sw.png'
-import labelDashActualSw from '../../assets/images/label_dashboard_actual_sw.png'
-import djDashActualSw from '../../assets/images/dj_dashboard_actual_sw.png'
-import mediahouseDashActualSw from '../../assets/images/mediahouse_dashboard_actual_sw.png'
-import supervisorDashActualSw from '../../assets/images/supervisor_dashboard_actual_sw.png'
-import consumerDashActualSw from '../../assets/images/consumer_dashboard_actual_sw.png'
-import corporateDashActualSw from '../../assets/images/corporate_dashboard_actual_sw.png'
-import vcDashActualSw from '../../assets/images/vc_dashboard_actual_sw.png'
-
-// Localized Headers
+import PageHeader from '../../components/common/PageHeader.jsx'
+import SEO from '../../components/common/SEO.jsx'
 import perfectForHeaderImg from '../../assets/images/perfect_for_header.png'
 import perfectForHeaderWesternImg from '../../assets/images/perfect_for_header_western.png'
 
 export default function PerfectForPageView() {
-  const { language } = useRegion();
-  const isSw = language === 'sw' || language === 'ki';
-  const [previewModal, setPreviewModal] = useState(null);
+  const { language } = useRegion()
+  const isSw = language === 'sw' || language === 'ki'
 
-  const metaRoles = [
+  const groups = [
     {
-      key: 'creator',
-      label: isSw ? 'Waundaji & Wasanii' : 'Creators',
-      sub: isSw ? 'Wasanii & Watayarishaji' : 'Artists & Producers',
-      href: '/for/creator',
-      logo: ROLE_LOGOS['creator'],
-      accent: 'var(--cyan)',
-      desc: isSw 
-        ? 'Imeundwa kwa wasanii na watayarishaji wa muziki. Kokotoa migawanyo ya mapato (splits), dhibiti maktaba yako ya nyimbo, na uwasilishe nyimbo zako kwenye dashibodi moja.'
-        : 'Designed for artists and producers. Calculate split sheets, manage your music library, and pitch your tracks under a single console.',
-      preview: isSw ? creatorDashActualSw : creatorDashActualEn,
-      previewTitle: isSw ? 'Dashibodi ya Studio ya Muundaji & Mgawanyo wa Mapato' : 'Creator Studio Dashboard & Split Sheets'
+      id: 'make-music',
+      title: isSw ? 'Tengeneza muziki' : 'Make music',
+      personas: [
+        {
+          key: 'creator',
+          title: isSw ? 'Wasanii na watayarishaji' : 'Artists and producers',
+          promise: isSw
+            ? 'Pakia muziki wako na ulipwe, ukiwa na migawanyo iliyopangwa.'
+            : 'Upload your music and get paid, with splits sorted.',
+          cta: isSw ? 'Jiunge kama msanii' : 'Join as an artist',
+          registerTo: '/register?role=creator',
+          learnTo: '/for/creator',
+          accent: '#22d3ee',
+          Icon: RiMusic2Fill,
+        },
+        {
+          key: 'podcaster',
+          title: isSw ? 'Watangazaji wa podikasti' : 'Podcasters',
+          promise: isSw
+            ? 'Chapisha kipindi chako na upate wafadhili.'
+            : 'Publish your show and find sponsors.',
+          cta: isSw ? 'Anzisha kipindi chako' : 'Start your show',
+          registerTo: '/register?role=podcaster',
+          learnTo: '/for/podcaster',
+          accent: '#00f2fe',
+          Icon: RiMicFill,
+        },
+        {
+          key: 'label',
+          title: isSw ? 'Lebo za rekodi' : 'Labels',
+          promise: isSw
+            ? 'Simamia wasanii wako na katalogi yako mahali pamoja.'
+            : 'Manage your artists and catalog in one place.',
+          cta: isSw ? 'Jiunge kama lebo' : 'Join as a label',
+          registerTo: '/register?role=label',
+          learnTo: '/for/label',
+          accent: '#a855f7',
+          Icon: RiAlbumFill,
+        },
+        {
+          key: 'dj',
+          title: 'DJs',
+          promise: isSw
+            ? 'Pata muziki wa seti zako ukiwa na vibali vilivyopangwa.'
+            : 'Get music for your sets with clearances sorted.',
+          cta: isSw ? 'Jiunge kama DJ' : 'Join as a DJ',
+          registerTo: '/register?role=dj',
+          learnTo: '/for/dj',
+          accent: '#14b8a6',
+          Icon: RiDiscFill,
+        },
+      ],
     },
     {
-      key: 'podcaster',
-      label: isSw ? 'Waundaji wa Podikasti' : 'Podcasters',
-      sub: isSw ? 'Vipindi & Ufadhili wa Tunepod' : 'Tunepod Shows & Sponsorships',
-      href: '/for/podcaster',
-      logo: ROLE_LOGOS['podcaster'],
-      accent: '#00f2fe',
-      desc: isSw
-        ? 'Kwa watayarishaji na wenyeji wa podikasti. Chapisha vipindi na sura maalum, pata ufadhili wa matangazo ya ushirika, na dhibiti EPK ya sauti na Split Cascade.'
-        : 'For podcast creators, narrative audio hosts, and media producers. Publish broadcast-mastered episodes, monetize corporate ad flights, host verified EPKs, and split host/producer royalties automatically.',
-      preview: isSw ? creatorDashActualSw : creatorDashActualEn,
-      previewTitle: isSw ? 'Studio ya Podikasti & Usimamizi wa EPK' : 'Podcaster Studio & Ad Monetization Console'
+      id: 'use-music',
+      title: isSw ? 'Tumia muziki' : 'Use music',
+      personas: [
+        {
+          key: 'supervisor',
+          title: isSw ? 'Wasimamizi wa muziki' : 'Music supervisors',
+          promise: isSw
+            ? 'Tuma ombi la muziki na upate nyimbo za kutoa leseni.'
+            : 'Post a music request and get tracks to license.',
+          cta: isSw ? 'Jiunge kama msimamizi' : 'Join as a supervisor',
+          registerTo: '/register?role=supervisor',
+          learnTo: '/for/supervisor',
+          accent: '#f59e0b',
+          Icon: RiFilmFill,
+        },
+        {
+          key: 'media_house',
+          title: isSw ? 'Vyombo vya habari' : 'Media houses',
+          promise: isSw
+            ? 'Pata muziki ulioidhinishwa kwa matangazo yako.'
+            : 'Get cleared music for your broadcasts.',
+          cta: isSw ? 'Jiunge kama chombo cha habari' : 'Join as a media house',
+          registerTo: '/register?role=media-house',
+          learnTo: '/for/media-house',
+          accent: '#0ea5e9',
+          Icon: RiRadio2Fill,
+        },
+        {
+          key: 'corporate',
+          title: isSw ? 'Chapa na biashara' : 'Brands',
+          promise: isSw
+            ? 'Fadhili muziki na uwafikie wasikilizaji kupitia sauti.'
+            : 'Sponsor music and reach listeners in audio.',
+          cta: isSw ? 'Jiunge kama chapa' : 'Join as a brand',
+          registerTo: '/register?role=corporate',
+          learnTo: '/for/corporate',
+          accent: '#ef4444',
+          Icon: RiMegaphoneFill,
+        },
+      ],
     },
     {
-      key: 'label',
-      label: isSw ? 'Lebo za Rekodi' : 'Record Labels',
-      sub: isSw ? 'Usimamizi wa Tunelabel' : 'Tunelabel Catalog & Rights',
-      href: '/for/label',
-      logo: ROLE_LOGOS['label'],
-      accent: 'var(--purple)',
-      desc: isSw
-        ? 'Kwa lebo za rekodi, mameneja wa A&R, na viongozi wa tasnia. Dhibiti katalogi nzima ya wasanii, fuatilia migawanyo, na uratibu uzinduzi wa nyimbo.'
-        : 'For record labels, A&R managers, and industry leaders. Manage your entire artist catalog, track splits, and coordinate roster-wide releases.',
-      preview: isSw ? labelDashActualSw : labelDashActualEn,
-      previewTitle: isSw ? 'Katalogi ya Lebo ya Rekodi & Dashibodi ya Uingizaji' : 'Record Label Catalog & Ingestion Console'
+      id: 'listen',
+      title: isSw ? 'Sikiliza' : 'Listen',
+      personas: [
+        {
+          key: 'consumer',
+          title: isSw ? 'Wasikilizaji' : 'Listeners',
+          promise: isSw
+            ? 'Sikiliza muziki na uwatuze wasanii unaowapenda.'
+            : 'Stream music and tip the artists you love.',
+          cta: isSw ? 'Jiunge bure' : 'Join free',
+          registerTo: '/register?role=consumer',
+          learnTo: '/for/consumer',
+          accent: '#10b981',
+          Icon: RiHeadphoneFill,
+        },
+      ],
     },
     {
-      key: 'dj',
-      label: 'DJs',
-      sub: isSw ? 'Mfumo wa tunedj Pool' : 'tunedj Record Pool Engine',
-      href: '/for/dj',
-      logo: ROLE_LOGOS['dj'],
-      accent: '#14b8a6',
-      desc: isSw
-        ? 'Mfumo wa DJ Pool wa kizazi kijacho. Pata faili za sauti za kiwango cha juu (lossless), foleni za nyimbo, na uidhinishaji wa vibao kwa maonyesho ya moja kwa moja.'
-        : 'The next-generation pool engine. Access lossless audio files, queue pools, and secure stem clearances for live sets.',
-      preview: isSw ? djDashActualSw : djDashActualEn,
-      previewTitle: isSw ? 'Kituo cha DJ Pool & Uidhinishaji wa Miondoko ya Ngoma' : 'DJ Pool & Dancefloor Drop Clearances Hub'
+      id: 'invest',
+      title: isSw ? 'Wekeza' : 'Invest',
+      personas: [
+        {
+          key: 'vc',
+          title: isSw ? 'Wawekezaji' : 'Investors',
+          promise: isSw
+            ? 'Gharamia ziara na miradi ya wasanii.'
+            : 'Fund tours and artist projects.',
+          cta: isSw ? 'Omba mwaliko' : 'Request an invite',
+          registerTo: '/for/vc#inquiry',
+          learnTo: '/for/vc',
+          accent: '#10b981',
+          Icon: RiFundsBoxFill,
+        },
+      ],
     },
-    {
-      key: 'media_house',
-      label: isSw ? 'Mashirika ya Vyombo vya Habari' : 'Media Houses',
-      sub: isSw ? 'Utangazaji wa Tunemedia' : 'Tunemedia Broadcast & Ads',
-      href: '/for/media-house',
-      logo: ROLE_LOGOS['media_house'],
-      accent: 'var(--blue)',
-      desc: isSw
-        ? 'Zana za utangazaji na uratibu wa foleni za muziki. Fikia orodha zilizoidhinishwa za kufuata sheria na dhibiti ratiba za muziki kwa vituo vya utangazaji.'
-        : 'Broadcasting and queue routing tools. Access authorized compliance directories and manage music scheduling for broadcast channels.',
-      preview: isSw ? mediahouseDashActualSw : mediahouseDashActualEn,
-      previewTitle: isSw ? 'Foleni ya Utangazaji & Uzingatiaji wa Shirika la Habari' : 'Media House Broadcast & Compliance Queue'
-    },
-    {
-      key: 'supervisor',
-      label: isSw ? 'Wasimamizi wa Muziki' : 'Music Supervisors',
-      sub: isSw ? 'Utoaji Leseni wa SyncMavens' : 'SyncMavens Licensing',
-      href: '/for/supervisor',
-      externalUrl: getServiceUrl('syncmavens'),
-      externalLabel: isSw ? 'Zindua SyncMavens' : 'Launch SyncMavens',
-      logo: ROLE_LOGOS['supervisor'],
-      accent: 'var(--am)',
-      desc: isSw
-        ? 'Utoaji leseni za usawazishaji (sync) na utambulishaji wa matukio kwa AI umerahisishwa. Tafuta katalogi yetu maalum ya nyimbo zenye alama fiche na upate mdundo kamili wa filamu au kipindi cha TV.'
-        : 'Sync licensing and AI scene-tagging made simple. Search our curated catalog of watermarked tracks and find the perfect vibe for your film or TV project.',
-      preview: isSw ? supervisorDashActualSw : supervisorDashActualEn,
-      previewTitle: isSw ? 'Utoaji Leseni za SyncMavens & Utafutaji wa Matukio kwa AI' : 'SyncMavens Sync Licensing & AI Scene Search'
-    },
-    {
-      key: 'consumer',
-      label: 'tunestream',
-      sub: isSw ? 'Wasikilizaji wa Kila Siku' : 'Everyday Listeners',
-      href: '/for/consumer',
-      externalUrl: getServiceUrl('tunestream'),
-      externalLabel: isSw ? 'Zindua TuneStream' : 'Launch TuneStream',
-      logo: ROLE_LOGOS['consumer'],
-      accent: '#10b981',
-      desc: isSw
-        ? 'Programu yetu ya watumiaji ya utiririshaji wa muziki. Sikiliza nyimbo unazopenda, wasaidie wasanii moja kwa moja kwa zawadi (tips), na usawazishe muziki wako nje ya mtandao.'
-        : 'Our consumer streaming app. Listen to your favorite tracks, support creators directly with direct-tipping, and sync your music offline.',
-      preview: isSw ? consumerDashActualSw : consumerDashActualEn,
-      previewTitle: isSw ? 'Programu ya Utiririshaji wa Muziki ya Kiwango cha Juu ya TuneStream' : 'TuneStream Hi-Fi Music Streaming Application'
-    },
-    {
-      key: 'corporate',
-      label: isSw ? 'Mashirika & Biashara' : 'Corporate',
-      sub: isSw ? 'Ufadhili wa Tunecorp' : 'Tunecorp Sponsorships & Ads',
-      href: '/for/corporate',
-      logo: ROLE_LOGOS['corporate'],
-      accent: '#ef4444',
-      desc: isSw
-        ? 'Unganisha chapa na hadhira lengwa. Endesha kampeni, fadhili wasimamizi wa maudhui, na dhibiti matangazo asilia ya sauti.'
-        : 'Connect brands with target audiences. Run campaigns, sponsor curators, and manage native audio ad placements.',
-      preview: isSw ? corporateDashActualSw : corporateDashActualEn,
-      previewTitle: isSw ? 'Dashibodi ya Matangazo ya Biashara & Ufadhili' : 'Corporate Advertising & Sponsorships Console'
-    },
-    {
-      key: 'vc',
-      label: isSw ? 'Wawekezaji wa Mitaji (VCs)' : 'Venture Capitalists',
-      sub: isSw ? 'Ufadhili wa Tune Capital' : 'Tune Capital Tour Financing',
-      href: '/for/vc',
-      logo: ROLE_LOGOS['vc'],
-      accent: '#10b981',
-      desc: isSw
-        ? 'Wekeza kwenye ziara za moja kwa moja na ugharamie moja kwa moja huduma za wasanii ukiwa na urejeshaji wa fedha uliolindwa kupitia Split Cascade.'
-        : 'Underwrite live tours and directly facilitate creator product and service costs with senior-secured Split Cascade recoupment.',
-      preview: isSw ? vcDashActualSw : vcDashActualEn,
-      previewTitle: isSw ? 'Kituo Kikuu cha Usimamizi wa Mitaji ya Ziara & Wasanii cha VC' : 'Tour & Creator Venture Capital Command Center'
-    }
-  ];
+  ]
 
   return (
-    <>
-      <PageHeader 
-        title={isSw ? "Mfumo Bora kwa Kila Mshirika Katika Sekta ya Muziki" : "Perfect For Every Seat in the Industry"} 
-        bgImage={perfectForHeaderImg} 
-        bgImageWestern={perfectForHeaderWesternImg} 
-        breadcrumb={isSw ? "Inafaa Kwa" : "Perfect For"} 
+    <div style={{ minHeight: '85vh', background: 'var(--bg, #060813)', color: 'var(--tx, #f8fafc)' }}>
+      <SEO
+        title={isSw ? 'Jiunge na TuneMavens kama…' : 'Join TuneMavens as…'}
+        description="Choose your role on TuneMavens and create your account in minutes."
       />
-      <div className="container" style={{ padding: '60px 20px 80px' }}>
-        <p className="section-desc" style={{ textAlign: 'center', marginBottom: '60px', maxWidth: '700px', margin: '0 auto 60px', fontSize: '16px', color: 'var(--mu)', lineHeight: 1.6 }}>
-          {isSw 
-            ? "TuneMavens inaratibu mfumo mzima wa sekta ya muziki. Chagua nafasi yako hapa chini ili uchunguze dashibodi maalum na zana zilizobuniwa mahususi kwa ajili ya kazi yako."
-            : "TuneMavens coordinates the entire music ecosystem. Choose your role below to explore the custom dashboard and tools we build for your seat."
-          }
-        </p>
+      <PageHeader
+        title={isSw ? 'Jiunge na TuneMavens kama…' : 'Join TuneMavens as…'}
+        subtitle={
+          isSw
+            ? 'Chagua jukumu lako hapa chini ili ufungue akaunti yako.'
+            : 'Pick your role below to create your account, or read how it works first.'
+        }
+        bgImage={perfectForHeaderImg}
+        bgImageWestern={perfectForHeaderWesternImg}
+        breadcrumb={isSw ? 'Jiunge' : 'Join'}
+      />
 
-        <div className="pf-grid-page">
-          {metaRoles.map((role) => (
-            <div key={role.key} className="pf-card-page glass-panel" style={{ '--pf-accent': role.accent }}>
-              <div className="pf-card-logo-container">
-                <img src={role.logo} alt={role.label} className="pf-card-logo-img" />
-              </div>
-              <h3 className="pf-card-title">{role.label}</h3>
-              <p className="pf-card-sub" style={{ color: role.accent }}>{role.sub}</p>
-              <p className="pf-card-desc">{role.desc}</p>
-              
-              <div className="pf-card-preview-wrap" style={{ cursor: 'pointer', margin: '16px 0', overflow: 'hidden', borderRadius: '4px', border: '1px solid rgba(255,255,255,0.1)' }} onClick={() => setPreviewModal(role)}>
-                <img src={role.preview} alt={`${role.label} preview`} style={{ width: '100%', height: '140px', objectFit: 'cover', display: 'block', transition: 'transform 0.3s ease' }} onMouseOver={e => e.currentTarget.style.transform = 'scale(1.03)'} onMouseOut={e => e.currentTarget.style.transform = 'scale(1)'} />
-                <div style={{ background: 'rgba(0,0,0,0.6)', padding: '6px 10px', fontSize: '11px', color: '#fff', textAlign: 'center' }}>
-                  {isSw ? `Bofya ili kutazama mfumo kamili wa ${role.label}` : `Click to view full ${role.label} interface`}
-                </div>
-              </div>
+      <div className="container" style={{ paddingTop: '12px', paddingBottom: '80px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '40px' }}>
+          {groups.map((group) => (
+            <section key={group.id} aria-labelledby={`group-${group.id}`}>
+              <h2
+                id={`group-${group.id}`}
+                style={{
+                  fontFamily: "'Space Grotesk', sans-serif",
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                  color: 'var(--mu, #94a3b8)',
+                  margin: '0 0 14px 0',
+                }}
+              >
+                {group.title}
+              </h2>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
+                  gap: '16px',
+                }}
+              >
+                {group.personas.map(({ key, title, promise, cta, registerTo, learnTo, accent, Icon }) => (
+                  <div
+                    key={key}
+                    data-testid={`for-tile-${key}`}
+                    className="glass-panel glass-panel-hover"
+                    style={{
+                      borderRadius: 'var(--r, 4px)',
+                      padding: '22px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      gap: '18px',
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          width: '38px',
+                          height: '38px',
+                          borderRadius: 'var(--r, 4px)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: `${accent}18`,
+                          border: `1px solid ${accent}40`,
+                          color: accent,
+                          marginBottom: '12px',
+                        }}
+                      >
+                        <Icon size={20} />
+                      </div>
+                      <h3
+                        style={{
+                          fontFamily: "'Outfit', sans-serif",
+                          margin: '0 0 6px 0',
+                          fontSize: '18px',
+                          fontWeight: 800,
+                          color: '#ffffff',
+                        }}
+                      >
+                        {title}
+                      </h3>
+                      <p style={{ margin: 0, fontSize: '14px', color: 'var(--mu, #94a3b8)', lineHeight: 1.5 }}>
+                        {promise}
+                      </p>
+                    </div>
 
-              {role.externalUrl ? (
-                <a href={role.externalUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline-cyan pf-card-btn" style={{ borderColor: role.accent, color: role.accent }}>
-                  {role.externalLabel || (isSw ? `Gundua ${role.label}` : `Explore ${role.label}`)}
-                </a>
-              ) : (
-                <Link to={role.href} className="btn btn-outline-cyan pf-card-btn" style={{ borderColor: role.accent, color: role.accent }}>
-                  {isSw ? `Gundua ${role.label}` : `Explore ${role.label}`}
-                </Link>
-              )}
-            </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                      <Link
+                        to={registerTo}
+                        data-testid={`for-cta-${key}`}
+                        className="btn"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '6px',
+                          padding: '10px 16px',
+                          borderRadius: 'var(--r, 4px)',
+                          background: accent,
+                          color: '#060813',
+                          fontFamily: "'Outfit', sans-serif",
+                          fontWeight: 700,
+                          fontSize: '13px',
+                          textDecoration: 'none',
+                        }}
+                      >
+                        <span>{cta}</span>
+                        <RiArrowRightLine size={15} />
+                      </Link>
+                      <Link
+                        to={learnTo}
+                        data-testid={`for-learn-${key}`}
+                        style={{
+                          fontSize: '13px',
+                          color: 'var(--mu, #94a3b8)',
+                          textDecoration: 'underline',
+                          textUnderlineOffset: '3px',
+                          alignSelf: 'flex-start',
+                        }}
+                      >
+                        {isSw ? 'Jifunze zaidi' : 'Learn more'}
+                      </Link>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       </div>
-
-      {/* Full Size Preview Modal with 40% Larger Size and Vertical Scrolling */}
-      {previewModal && (
-        <div className="preview-modal-backdrop" onClick={() => setPreviewModal(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div className="preview-modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '90vw', width: '1350px', maxHeight: '92vh', overflowY: 'auto', background: '#0a0d1d', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '8px', padding: '24px', position: 'relative' }}>
-            <button className="preview-modal-close" onClick={() => setPreviewModal(null)} style={{ position: 'absolute', top: '16px', right: '16px', background: 'rgba(255,255,255,0.1)', border: 'none', color: '#fff', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', zIndex: 10 }}>
-              &times;
-            </button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-              <span style={{ width: '12px', height: '12px', borderRadius: '50%', background: previewModal.accent }}></span>
-              <h3 style={{ margin: 0, fontSize: '18px', color: '#fff' }}>{previewModal.previewTitle || `${previewModal.label} Workspace`}</h3>
-            </div>
-            <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <img src={previewModal.preview} alt={previewModal.label} style={{ width: '100%', height: 'auto', display: 'block' }} />
-            </div>
-          </div>
-        </div>
-      )}
-    </>
-  );
+    </div>
+  )
 }

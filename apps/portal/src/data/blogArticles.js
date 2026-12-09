@@ -99,7 +99,7 @@ TuneMavens Smart CRM solves both with **Email-Only Target Groups** built strictl
         content: `Every reachout tracks the initiating affiliate account end-to-end while enforcing strict data privacy:
 - **Admin vs. Affiliate RBAC**: Admins can inspect and support any registered affiliate's Target Groups, whereas Affiliate Partners only see and manage their own private lists and telemetry.
 - **Full-Funnel Spend Attribution & Dual Alerts**: When a recipient clicks a link, RSVPs, onboards (saving their genre and city preferences for faster access next time), or later buys tickets or reloads credits, the initiating affiliate earns 3%–12% commission and receives instant notifications in **both** their **In-App Inbox** and **registered email on file**.
-- **Self-Learning 10-Persona Playbooks**: Choosing **Persona Introductory & Onboarding Email** tailors copy across all 10 ecosystem roles—embedding direct **Launch Official EPK** and **Ingest Catalogue & Stems** CTAs where relevant—and continuously learns which subject hooks and CTAs drive the highest onboarding, EPK activation, and revenue.`
+- **Role-Specific Onboarding Playbooks**: Choosing **Persona Introductory & Onboarding Email** tailors copy across all ecosystem roles—linking recipients directly to \`/for\` or \`/register?role=X\` for 1-step account creation, followed by their dashboard setup checklist, **Launch Official EPK**, and **Upload Tracks** CTAs.`
       }
     ]
   },

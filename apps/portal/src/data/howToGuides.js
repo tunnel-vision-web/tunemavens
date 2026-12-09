@@ -18,14 +18,14 @@ export const HOW_TO_GUIDES = {
         title: 'Launch Your Release & Rights Workflow in 3 Steps',
         badge: 'Quickstart',
         steps: [
-          'Verify your artist/creator profile and connected payout rail (M-Pesa STK or Stripe) in Settings.',
-          'Register your track metadata (ISRC, ISWC, splits) inside Catalogue / TuneLedger before distributing to DSPs.',
-          'Publish your interactive EPK and submit cleared stems to SyncMavens to unlock licensing briefs.'
+          'Sign up in one step from /for (name, email or phone, and password), then work through your dashboard setup checklist at your own pace.',
+          'Upload your tracks, cover art, and collaborator split percentages inside Catalogue / TuneLedger (payout details are only needed at your first withdrawal).',
+          'Publish your free EPK and make tracks searchable by mood, genre, and tempo for music supervisors and DJs.'
         ],
         prompts: [
           'Summarize my lifecycle history and recommend my next high-impact step',
           'How do master vs composition rights work for my catalog?',
-          'How does the 7-tier split waterfall pay out?'
+          'How does the automatic royalty split payout work?'
         ]
       },
       {
@@ -327,7 +327,7 @@ export const HOW_TO_GUIDES = {
         title: 'Listener Funnel: Free Ad-Supported Listening, Credits & 95% Creator Tipping',
         badge: 'Listener Hub',
         steps: [
-          'Register for free (no credit card or subscription required). If you click Play on a track while logged out, TuneStream preserves your track and starts playback automatically right after signup.',
+          'Join free at /for/consumer or /register?role=consumer with just your name, email, and password, then pick your favorite genres and artists in your dashboard checklist.',
           'Load non-expiring TuneStream Credits anytime via M-Pesa or Stripe (49, 99, 199, or 999 Credits) to listen ad-free—credits are deducted per stream, download, or rental from one shared balance.',
           'Tip artists directly with 50, 100, 200, 1,000, or custom credits (95% goes to the creator, 5% platform fee), or join the iOS & Android Mobile App Waitlist via Smart CRM.'
         ],

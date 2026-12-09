@@ -1097,6 +1097,28 @@ export function generateAiAssistantResponse(query, user, activeTab, conversation
   const currentApp = APP_DOC_MAPPINGS[activeTab] || { appTitle: activeTab || 'Workspace' };
 
   if (
+    q.includes('sign up') ||
+    q.includes('signup') ||
+    q.includes('register') ||
+    q.includes('/for') ||
+    q.includes('checklist') ||
+    q.includes('join tunemavens') ||
+    q.includes('how to start') ||
+    q.includes('getting started')
+  ) {
+    return {
+      reply: `Hey ${firstName}! Here is how **Joining & Onboarding on TuneMavens** works:
+* **Join TuneMavens as… (/for):** Pick any of our 9 roles (Artists & Producers, Podcasters, Labels, DJs, Music Supervisors, Media Houses, Brands, Listeners, or Investors via invite request).
+* **1-Step Sign-Up (/register?role=X):** Choosing a role takes you straight to account creation with just your **name, email or phone, and password** (no long forms upfront).
+* **Dashboard Setup Checklist:** Once your account exists, your dashboard shows a checklist for your profile, tracks or show setup, and free EPK. **Payout details are only needed at your first withdrawal.**`,
+      suggestedActions: [
+        { label: 'Browse Roles (/for)', link: '/#/for' },
+        { label: 'Account Settings', tab: 'profile' }
+      ]
+    };
+  }
+
+  if (
     q.includes('role switch') ||
     q.includes('switch role') ||
     q.includes('switch persona') ||

@@ -119,10 +119,9 @@ When you onboard a user directly from your backend:
 * **Automated Split Cascade**: Creators can set percentage splits with collaborators, beatmakers, and feature vocalists. Collaborators are paid directly via M-Pesa STK or Stripe with zero manual accounting overhead.
 
 **Affiliate Onboarding Checklist for Artists:**
-1. Collect their official artist name, primary genre, and contact email.
-2. Enter their details in your **Linked Network** modal under the **Creator** role.
-3. Share the generated invitation link.
-4. Guide them through uploading their first track or porting an existing catalog CSV into the Catalogue Wizard.`
+1. Share your referral link or direct invitation link to \`/for\` or \`/register?role=creator\` (1-step sign-up: name, email, and password).
+2. Once inside their dashboard, they can complete their artist profile, bio, and free EPK from the setup checklist.
+3. Guide them through uploading their first track and setting collaborator splits (payout details are only required when they make their first withdrawal).`
       },
       {
         heading: 'Onboarding Independent Record Labels',
@@ -939,7 +938,7 @@ If you upload a track mastered too loudly (e.g. -6 LUFS), the streaming platform
     popular: false,
     recommendedReading: true,
     assignedRoles: ['corporate', 'media', 'media_house'],
-    toolLink: { label: 'Review Ad Rates', path: '/for/corporate#business-ad-rates' },
+    toolLink: { label: 'Join as a Brand', path: '/for/corporate' },
     sections: [
       {
         heading: 'The TuneMavens Advertising & Flight Network',

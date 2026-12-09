@@ -2387,3 +2387,43 @@ def join_app_launch_waitlist(payload: AppWaitlistRequest):
         "platform": plat_label,
         "message": f"You're on the Smart CRM launch list for {app_label}! We'll notify you as soon as it's live on Google Play and the Apple App Store.",
     }
+
+
+class InvestorInquiryRequest(BaseModel):
+    full_name: str
+    email: str
+    organization: Optional[str] = ""
+    ticket_size: Optional[str] = "$10k - $50k"
+
+
+@router.post("/api/crm/investor-inquiry", status_code=status.HTTP_201_CREATED)
+def submit_investor_inquiry(payload: InvestorInquiryRequest):
+    """Capture an investor invite request from /for/vc into Smart CRM."""
+    clean_email = (payload.email or "").strip().lower()
+    clean_name = (payload.full_name or "").strip()
+    if not clean_name:
+        raise HTTPException(status_code=400, detail="Full name is required.")
+    if not clean_email or "@" not in clean_email:
+        raise HTTPException(status_code=400, detail="A valid email address is required.")
+
+    org = (payload.organization or "").strip() or "Independent"
+    ticket = (payload.ticket_size or "$10k - $50k").strip()
+
+    from services.crm_ingest import sync_lead_to_smart_crm
+    sync_lead_to_smart_crm(
+        email=clean_email,
+        name=clean_name,
+        source="Investor Invite Request (/for/vc)",
+        system_key="investor_invites",
+        group_name="Investor Invite Requests",
+        group_description="Tour and project financing invite requests submitted from /for/vc.",
+        list_type="investor_invite",
+        notes=f"Organization: {org} | Ticket size: {ticket}",
+    )
+
+    return {
+        "status": "success",
+        "email": clean_email,
+        "full_name": clean_name,
+        "message": "Invite request received. Our team will review your request and follow up by email.",
+    }

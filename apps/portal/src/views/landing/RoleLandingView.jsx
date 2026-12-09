@@ -15,10 +15,10 @@ import { CANONICAL_ROLES } from '../../data/landingPageRegistry.js'
 
 function PersonaSwitcherToolbar({ activeRole, search, isScrolled }) {
   return (
-    <nav 
-      className="role-switcher-bar" 
-      aria-label="Audience persona switcher" 
-      data-testid="role-switcher-toolbar" 
+    <nav
+      className="role-switcher-bar"
+      aria-label="Audience persona switcher"
+      data-testid="role-switcher-toolbar"
       style={{
         position: 'sticky',
         top: isScrolled ? '70px' : '80px',
@@ -27,65 +27,71 @@ function PersonaSwitcherToolbar({ activeRole, search, isScrolled }) {
         backdropFilter: 'blur(16px)',
         WebkitBackdropFilter: 'blur(16px)',
         borderBottom: '1px solid rgba(255, 255, 255, 0.1)',
-        padding: '10px 24px',
-        overflowX: 'auto',
-        whiteSpace: 'nowrap',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
+        padding: '10px 0',
         fontSize: '12px',
-        scrollbarWidth: 'none',
         transition: 'top 0.25s ease',
       }}
     >
-      <span style={{ color: 'var(--mu, #8b949e)', fontWeight: 600, marginRight: '4px', textTransform: 'uppercase', fontSize: '10px', letterSpacing: '0.05em' }}>
-        Seat:
-      </span>
-      {CANONICAL_ROLES.map((r) => {
-        const isActive = activeRole === r.key;
-        return (
-          <Link
-            key={r.key}
-            to={`${r.href}${search || ''}`}
-            data-testid={`role-switch-${r.key}`}
-            style={{
-              padding: '6px 12px',
-              borderRadius: '3px',
-              textDecoration: 'none',
-              fontWeight: isActive ? 700 : 500,
-              color: isActive ? '#060813' : '#e6edf3',
-              background: isActive ? (r.color || 'var(--cyan, #00f0ff)') : 'rgba(255, 255, 255, 0.05)',
-              border: isActive ? `1px solid ${r.color || 'var(--cyan, #00f0ff)'}` : '1px solid rgba(255, 255, 255, 0.12)',
-              transition: 'all 0.15s ease',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              cursor: 'pointer'
-            }}
-          >
-            <span>{r.label}</span>
-          </Link>
-        );
-      })}
-      <Link
-        to={`/for${search || ''}`}
+      <div
+        className="container"
         style={{
-          marginLeft: 'auto',
-          padding: '5px 12px',
-          borderRadius: '3px',
-          color: 'var(--cyan, #00f0ff)',
-          border: '1px solid rgba(34, 211, 238, 0.25)',
-          background: 'rgba(34, 211, 238, 0.06)',
-          textDecoration: 'none',
-          fontWeight: 600,
-          display: 'inline-flex',
+          display: 'flex',
           alignItems: 'center',
-          gap: '4px',
-          transition: 'all 0.15s ease'
+          gap: '8px',
+          overflowX: 'auto',
+          whiteSpace: 'nowrap',
+          scrollbarWidth: 'none',
         }}
       >
-        All Seats →
-      </Link>
+        <span style={{ color: 'var(--mu, #94a3b8)', fontWeight: 600, marginRight: '4px', fontSize: '12px' }}>
+          I am a…
+        </span>
+        {CANONICAL_ROLES.map((r) => {
+          const isActive = activeRole === r.key;
+          return (
+            <Link
+              key={r.key}
+              to={`${r.href}${search || ''}`}
+              data-testid={`role-switch-${r.key}`}
+              style={{
+                padding: '6px 12px',
+                borderRadius: 'var(--r, 4px)',
+                textDecoration: 'none',
+                fontWeight: isActive ? 700 : 500,
+                color: isActive ? '#060813' : '#e6edf3',
+                background: isActive ? (r.color || 'var(--cyan, #22d3ee)') : 'rgba(255, 255, 255, 0.05)',
+                border: isActive ? `1px solid ${r.color || 'var(--cyan, #22d3ee)'}` : '1px solid rgba(255, 255, 255, 0.12)',
+                transition: 'all 0.15s ease',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                cursor: 'pointer'
+              }}
+            >
+              <span>{r.label}</span>
+            </Link>
+          );
+        })}
+        <Link
+          to={`/for${search || ''}`}
+          style={{
+            marginLeft: 'auto',
+            padding: '5px 12px',
+            borderRadius: 'var(--r, 4px)',
+            color: 'var(--cyan, #22d3ee)',
+            border: '1px solid rgba(34, 211, 238, 0.25)',
+            background: 'rgba(34, 211, 238, 0.06)',
+            textDecoration: 'none',
+            fontWeight: 600,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            transition: 'all 0.15s ease'
+          }}
+        >
+          All roles →
+        </Link>
+      </div>
     </nav>
   );
 }
@@ -135,7 +141,6 @@ export default function RoleLandingView() {
       case 'podcaster':
         return <PodcasterLandingPage switcher={switcher} />;
 
-
       case 'label':
         return <LabelLandingPage switcher={switcher} />;
 
@@ -160,21 +165,21 @@ export default function RoleLandingView() {
       default:
         return (
           <div className="landing-section landing-section-alt" data-testid="role-landing-not-found" style={{ minHeight: '80vh', display: 'flex', alignItems: 'center' }}>
-            <div className="container" style={{ textAlign: 'center', padding: '80px 24px', maxWidth: '640px', margin: '0 auto' }}>
-              <span className="landing-section-eyebrow" style={{ color: 'var(--cyan)', fontFamily: 'Space Grotesk', fontSize: '12px', fontWeight: 700, textTransform: 'uppercase' }}>
-                Persona Not Found
+            <div className="container" style={{ textAlign: 'center', padding: '80px 24px' }}>
+              <span className="landing-section-eyebrow" style={{ color: 'var(--cyan)', fontFamily: "'Space Grotesk', sans-serif", fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>
+                Role Not Found
               </span>
-              <h1 className="landing-section-title" style={{ fontFamily: 'Sansation', fontSize: '32px', marginTop: 12, color: '#fff' }}>
-                We don't have a dedicated landing page for "{role}".
+              <h1 className="landing-section-title" style={{ fontFamily: "'Sansation', sans-serif", fontSize: '32px', marginTop: 12, color: '#fff' }}>
+                We don't have a dedicated page for "{role}".
               </h1>
-              <p className="landing-lede" style={{ margin: '16px auto 32px', color: 'var(--mu)', fontSize: '16px', lineHeight: 1.6 }}>
-                Explore our complete suite of 7 specialized industry seats to discover the tools built for your specific role.
+              <p className="landing-lede" style={{ margin: '16px auto 32px', color: 'var(--mu)', fontSize: '16px', lineHeight: 1.6, maxWidth: '560px' }}>
+                Explore our 9 roles to find the tools built for you.
               </p>
               <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-                <Link to={`/for${location.search}`} className="btn btn-primary" style={{ padding: '10px 24px', background: 'var(--cyan)', color: '#060813', borderRadius: '4px', textDecoration: 'none', fontWeight: 700 }}>
-                  Browse All Seats
+                <Link to={`/for${location.search}`} className="btn btn-primary" style={{ padding: '10px 24px', background: 'var(--cyan)', color: '#060813', borderRadius: 'var(--r, 4px)', textDecoration: 'none', fontWeight: 700 }}>
+                  Browse All Roles
                 </Link>
-                <Link to={`/${location.search}`} className="btn btn-secondary" style={{ padding: '10px 24px', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', borderRadius: '4px', textDecoration: 'none', fontWeight: 600 }}>
+                <Link to={`/${location.search}`} className="btn btn-secondary" style={{ padding: '10px 24px', border: '1px solid rgba(255,255,255,0.15)', color: '#fff', borderRadius: 'var(--r, 4px)', textDecoration: 'none', fontWeight: 600 }}>
                   Back to Home
                 </Link>
               </div>
