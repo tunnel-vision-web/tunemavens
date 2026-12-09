@@ -11,6 +11,79 @@ const CHAT_HISTORY_STORAGE_KEY_PREFIX = 'tunemavens_ai_chat_';
 
 // Map workspace tabs/apps to contextual Help Knowledge Base article IDs
 export const APP_DOC_MAPPINGS = {
+  // Public Landing & Role Pages
+  'for-hub': {
+    articleId: 'onboarding-creators-and-labels',
+    fallbackArticleId: 'universal-credits-system-guide',
+    label: 'Join TuneMavens Roles Guide',
+    appTitle: 'Join TuneMavens (/for)'
+  },
+  'for-creator': {
+    articleId: 'onboarding-creators-and-labels',
+    fallbackArticleId: 'tuneledger-and-split-cascade',
+    label: 'Artists & Producers Guide',
+    appTitle: 'Artists & Producers (/for/creator)'
+  },
+  'for-podcaster': {
+    articleId: 'podcast-monetization-and-sponsorships',
+    fallbackArticleId: 'onboarding-creators-and-labels',
+    label: 'Podcasters & Sponsors Guide',
+    appTitle: 'Podcasters (/for/podcaster)'
+  },
+  'for-label': {
+    articleId: 'onboarding-creators-and-labels',
+    fallbackArticleId: 'tuneledger-and-split-cascade',
+    label: 'Record Labels & Roster Guide',
+    appTitle: 'Labels (/for/label)'
+  },
+  'for-dj': {
+    articleId: 'dj-pool-and-mix-clearances',
+    fallbackArticleId: 'onboarding-creators-and-labels',
+    label: 'DJs & Pool Clearances Guide',
+    appTitle: 'DJs (/for/dj)'
+  },
+  'for-supervisor': {
+    articleId: 'sync-licensing-and-briefs-guide',
+    fallbackArticleId: 'master-vs-composition-copyright',
+    label: 'Music Supervisors & Licensing Guide',
+    appTitle: 'Music Supervisors (/for/supervisor)'
+  },
+  'for-media-house': {
+    articleId: 'media-house-broadcast-and-ads',
+    fallbackArticleId: 'corporate-ads-and-brand-flights',
+    label: 'Media Houses & Broadcast Guide',
+    appTitle: 'Media Houses (/for/media-house)'
+  },
+  'for-corporate': {
+    articleId: 'corporate-ads-and-brand-flights',
+    fallbackArticleId: 'podcast-monetization-and-sponsorships',
+    label: 'Brands & Audio Sponsorships Guide',
+    appTitle: 'Brands (/for/corporate)'
+  },
+  'for-consumer': {
+    articleId: 'tunestream-audiophile-streaming',
+    fallbackArticleId: 'universal-credits-system-guide',
+    label: 'Listeners & TuneStream Guide',
+    appTitle: 'Listeners (/for/consumer)'
+  },
+  'for-vc': {
+    articleId: 'tour-vc-underwriting-career-sponsorship',
+    fallbackArticleId: 'global-tours-live-concerts-ticketing',
+    label: 'Investors & Tour Financing Guide',
+    appTitle: 'Investors (/for/vc)'
+  },
+  'register': {
+    articleId: 'onboarding-creators-and-labels',
+    fallbackArticleId: 'universal-credits-system-guide',
+    label: 'Account Sign-Up Guide',
+    appTitle: 'Create Account (/register)'
+  },
+  'pricing': {
+    articleId: 'universal-credits-system-guide',
+    fallbackArticleId: 'onboarding-creators-and-labels',
+    label: 'Credits & Pricing Guide',
+    appTitle: 'Pricing (/pricing)'
+  },
   // Overview Dashboard
   'home': {
     articleId: 'master-vs-composition-copyright',
@@ -1435,6 +1508,95 @@ Want to check your ISRC/ISWC links next?`,
       suggestedActions: [
         { label: 'View Knowledge Base', link: '/#/help' }
       ]
+    };
+  }
+
+  // Public-page context-aware response (when browsing /for/*, /register, /pricing, etc.)
+  const PUBLIC_PAGE_AI_CONTEXTS = {
+    'for-corporate': {
+      reply: `Hi ${firstName}! You're on the **Brands** page (\`/for/corporate\`). Here brands can sponsor artists, podcasts, and curated playlists with native audio placements and clear campaign reporting.\n\nClick **Join as a brand** to create your account in one step (name, email, password), then set your campaign and budget from your dashboard checklist.`,
+      actions: [
+        { label: 'Join as a brand', link: '/#/register?role=corporate' },
+        { label: 'Brands & Sponsorships Docs', link: '/#/help?article=corporate-ads-and-brand-flights' }
+      ]
+    },
+    'for-label': {
+      reply: `Hi ${firstName}! You're on the **Labels** page (\`/for/label\`). Labels manage their artist roster, automatic royalty splits, and licensing pitches from one dashboard.\n\nClick **Join as a label** to create your account in one step, then add your company and roster in your dashboard checklist.`,
+      actions: [
+        { label: 'Join as a label', link: '/#/register?role=label' },
+        { label: 'Labels Onboarding Guide', link: '/#/help?article=onboarding-creators-and-labels' }
+      ]
+    },
+    'for-creator': {
+      reply: `Hi ${firstName}! You're on the **Artists & Producers** page (\`/for/creator\`). Upload your music, collect listener tips, and split payouts automatically with collaborators.\n\nClick **Join as an artist** to sign up in one step, and add your payout details only when you make your first withdrawal.`,
+      actions: [
+        { label: 'Join as an artist', link: '/#/register?role=creator' },
+        { label: 'Artists Guide', link: '/#/help?article=onboarding-creators-and-labels' }
+      ]
+    },
+    'for-podcaster': {
+      reply: `Hi ${firstName}! You're on the **Podcasters** page (\`/for/podcaster\`). Publish episodes, match with audio sponsors, and split revenue with co-hosts.\n\nClick **Start your show** to create your account in one step.`,
+      actions: [
+        { label: 'Start your show', link: '/#/register?role=podcaster' }
+      ]
+    },
+    'for-dj': {
+      reply: `Hi ${firstName}! You're on the **DJs** page (\`/for/dj\`). Download tracks and stems from the DJ pool with clearances sorted for live sets and mixes.\n\nClick **Join as a DJ** to create your account in one step.`,
+      actions: [
+        { label: 'Join as a DJ', link: '/#/register?role=dj' }
+      ]
+    },
+    'for-supervisor': {
+      reply: `Hi ${firstName}! You're on the **Music Supervisors** page (\`/for/supervisor\`). Search by mood, genre, and tempo or post a music request to license tracks in days.\n\nClick **Join as a supervisor** to get started.`,
+      actions: [
+        { label: 'Join as a supervisor', link: '/#/register?role=supervisor' }
+      ]
+    },
+    'for-media-house': {
+      reply: `Hi ${firstName}! You're on the **Media Houses** page (\`/for/media-house\`). Access broadcast-cleared playlists and manage compliance logs for TV, radio, and digital channels.`,
+      actions: [
+        { label: 'Join as a media house', link: '/#/register?role=media-house' }
+      ]
+    },
+    'for-consumer': {
+      reply: `Hi ${firstName}! You're on the **Listeners** page (\`/for/consumer\`). Stream music and podcasts free, save offline, and tip artists directly (95% goes to the artist).`,
+      actions: [
+        { label: 'Join free', link: '/#/register?role=consumer' }
+      ]
+    },
+    'for-vc': {
+      reply: `Hi ${firstName}! You're on the **Investors** page (\`/for/vc\`). Investors can request an invite to review vetted tour and artist financing projects with automated recoupment.`,
+      actions: [
+        { label: 'Request an invite', link: '/#/for/vc#inquiry' }
+      ]
+    },
+    'for-hub': {
+      reply: `Hi ${firstName}! You're on **Join TuneMavens as…** (\`/for\`). Pick your role (Artists & Producers, Podcasters, Labels, DJs, Music Supervisors, Media Houses, Brands, Listeners, or Investors) to go straight to sign-up or learn more.`,
+      actions: [
+        { label: 'Create account', link: '/#/register' },
+        { label: 'Credits & Pricing', link: '/#/pricing' }
+      ]
+    },
+    'register': {
+      reply: `Hi ${firstName}! You're on **Create Account** (\`/register\`). When you come from a role button on \`/for\`, sign-up is a single step (just your name, email or phone, and password). Profile and payout details live in your dashboard checklist.`,
+      actions: [
+        { label: 'Browse Roles (/for)', link: '/#/for' }
+      ]
+    },
+    'pricing': {
+      reply: `Hi ${firstName}! You're on **Pricing** (\`/pricing\`). TuneMavens uses **Universal Credits** with no monthly subscription fees—ask me about starter credits, tipping, or role pricing.`,
+      actions: [
+        { label: 'Browse Roles (/for)', link: '/#/for' },
+        { label: 'Credits Guide', link: '/#/help?article=universal-credits-system-guide' }
+      ]
+    }
+  };
+
+  if (PUBLIC_PAGE_AI_CONTEXTS[activeTab]) {
+    const pageCtx = PUBLIC_PAGE_AI_CONTEXTS[activeTab];
+    return {
+      reply: pageCtx.reply,
+      suggestedActions: pageCtx.actions
     };
   }
 

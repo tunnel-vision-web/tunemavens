@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import {
   RiBookOpenLine,
   RiSparklingLine,
@@ -43,6 +43,25 @@ import {
 
 import './AppHelpAiControls.css'
 
+function resolveRouteContext(pathname = '') {
+  const path = String(pathname || '').toLowerCase().replace(/\/+$/, '') || '/';
+  if (path === '/for') return 'for-hub';
+  if (path.startsWith('/for/corporate') || path.startsWith('/for/brands')) return 'for-corporate';
+  if (path.startsWith('/for/label')) return 'for-label';
+  if (path.startsWith('/for/creator') || path.startsWith('/for/artists')) return 'for-creator';
+  if (path.startsWith('/for/podcaster')) return 'for-podcaster';
+  if (path.startsWith('/for/dj')) return 'for-dj';
+  if (path.startsWith('/for/supervisor')) return 'for-supervisor';
+  if (path.startsWith('/for/media-house')) return 'for-media-house';
+  if (path.startsWith('/for/consumer')) return 'for-consumer';
+  if (path.startsWith('/for/vc')) return 'for-vc';
+  if (path === '/register') return 'register';
+  if (path === '/pricing') return 'pricing';
+  if (path === '/tours') return 'tours';
+  if (path === '/sync') return 'sync-placement';
+  return null;
+}
+
 export default function AppHelpAiControls({
   activeContext,
   context,
@@ -51,7 +70,12 @@ export default function AppHelpAiControls({
   onNavigateTab,
   floating = false
 }) {
-  const currentContext = activeTab || activeContext || context || 'home';
+  const location = useLocation();
+  const routeContext = resolveRouteContext(location?.pathname);
+  const explicitPropContext = activeTab && activeTab !== 'home' ? activeTab : (activeContext || context);
+  const currentContext = (!location?.pathname?.startsWith('/dashboard') && routeContext)
+    ? routeContext
+    : (explicitPropContext || activeTab || 'home');
 
   // Modal states: modals render via createPortal into document.body to remain strictly within viewport
   const [aiOverlayOpen, setAiOverlayOpen] = useState(false);
@@ -106,7 +130,24 @@ export default function AppHelpAiControls({
   // Current lifecycle memory snapshot
   const [userMemory, setUserMemory] = useState(() => loadUserLifecycleMemory(sessionUser));
 
-  // Sync lifecycle memory when overlay opens or user changes
+  // Sync lifecycle memory and refresh initial page greeting when navigating between pages
+  useEffect(() => {
+    setChatMessages((prev) => {
+      const hasUserMessages = prev.some((m) => m.sender === 'user');
+      if (hasUserMessages) return prev;
+      const initial = generateAiAssistantResponse('hello', sessionUser, currentContext, []);
+      return [
+        {
+          id: 'msg-init',
+          sender: 'assistant',
+          text: initial.reply,
+          suggestedActions: initial.suggestedActions,
+          timestamp: new Date().toISOString()
+        }
+      ];
+    });
+  }, [currentContext, sessionUser]);
+
   useEffect(() => {
     if (aiOverlayOpen) {
       const mem = loadUserLifecycleMemory(sessionUser);
