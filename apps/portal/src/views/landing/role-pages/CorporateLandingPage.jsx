@@ -1,6 +1,6 @@
 import React from 'react'
 import OneScreenPersonaPage from './OneScreenPersonaPage.jsx'
-import bgImage from '../../../assets/images/header_vc_corporate.png'
+import bgImage from '../../../assets/images/brands_header_hero.jpg'
 
 export default function CorporateLandingPage({ switcher }) {
   return (

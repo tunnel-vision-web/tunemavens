@@ -1,6 +1,6 @@
 import React from 'react'
 import OneScreenPersonaPage from './OneScreenPersonaPage.jsx'
-import bgImage from '../../../assets/images/label_hero_1.png'
+import bgImage from '../../../assets/images/label_header_hero.jpg'
 
 export default function LabelLandingPage({ switcher }) {
   return (
