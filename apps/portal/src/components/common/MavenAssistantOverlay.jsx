@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Sparkles, X, Send, Minimize2, MessageSquare, Bug } from 'lucide-react';
 import {
+  APP_DOC_MAPPINGS,
   generateAiAssistantResponse,
   loadUserLifecycleMemory
 } from '../../services/userLifecycleMemory';
@@ -27,21 +29,32 @@ function extractFirstName(user) {
   return 'there';
 }
 
-function resolveRouteLabel() {
-  if (typeof window === 'undefined') return 'TuneMavens Portal';
+function resolveRouteContextKey(pathname = '') {
+  if (typeof window === 'undefined') return 'home';
   const hash = window.location.hash.replace(/^#\/?/, '');
-  const path = window.location.pathname.replace(/^\//, '');
-  const raw = hash || path || 'home';
-  if (raw.startsWith('events')) return 'Events & RSVP';
-  if (raw.startsWith('for/')) return `Audience Landing (${raw.replace('for/', '')})`;
-  if (raw.startsWith('help')) return 'Help & Knowledge Base';
-  if (raw.startsWith('blog')) return 'Ecosystem Blog';
-  if (raw.startsWith('epk')) return 'Creator EPK';
-  if (raw.startsWith('dashboard')) return 'Creator Dashboard';
-  return raw === 'home' ? 'TuneMavens Home' : raw;
+  const path = String(pathname || window.location.pathname || '').replace(/^\//, '');
+  const raw = (hash || path || 'home').toLowerCase().replace(/\/+$/, '');
+  if (raw === 'for') return 'for-hub';
+  if (raw.startsWith('for/corporate') || raw.startsWith('for/brands')) return 'for-corporate';
+  if (raw.startsWith('for/label')) return 'for-label';
+  if (raw.startsWith('for/creator') || raw.startsWith('for/artists')) return 'for-creator';
+  if (raw.startsWith('for/podcaster')) return 'for-podcaster';
+  if (raw.startsWith('for/dj')) return 'for-dj';
+  if (raw.startsWith('for/supervisor')) return 'for-supervisor';
+  if (raw.startsWith('for/media-house')) return 'for-media-house';
+  if (raw.startsWith('for/consumer')) return 'for-consumer';
+  if (raw.startsWith('for/vc')) return 'for-vc';
+  if (raw.startsWith('register')) return 'register';
+  if (raw.startsWith('pricing')) return 'pricing';
+  if (raw.startsWith('tours') || raw.startsWith('events')) return 'tours';
+  if (raw.startsWith('sync')) return 'sync-placement';
+  if (raw.startsWith('help')) return 'help';
+  if (raw.startsWith('dashboard')) return 'home';
+  return 'home';
 }
 
 export default function MavenAssistantOverlay({ sessionUser, appName = 'TuneMavens Portal' }) {
+  const location = useLocation();
   const effectiveUser = sessionUser || (() => {
     try {
       const saved = sessionStorage.getItem('tunemavens_session') || localStorage.getItem('tunemavens_saved_user');
@@ -70,18 +83,11 @@ export default function MavenAssistantOverlay({ sessionUser, appName = 'TuneMave
       return false;
     }
   });
-  const [routeLabel, setRouteLabel] = useState(resolveRouteLabel);
+  const [routeContext, setRouteContext] = useState(() => resolveRouteContextKey(location?.pathname));
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [messages, setMessages] = useState(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch (_) {}
-    const initial = generateAiAssistantResponse('hello', effectiveUser, resolveRouteLabel(), []);
+    const initial = generateAiAssistantResponse('hello', effectiveUser, resolveRouteContextKey(location?.pathname), []);
     return [
       {
         id: 'maven-welcome',
@@ -97,7 +103,11 @@ export default function MavenAssistantOverlay({ sessionUser, appName = 'TuneMave
 
   // Track route/hash changes so Maven always has live context
   useEffect(() => {
-    const updateRoute = () => setRouteLabel(resolveRouteLabel());
+    setRouteContext(resolveRouteContextKey(location?.pathname));
+  }, [location?.pathname, location?.hash]);
+
+  useEffect(() => {
+    const updateRoute = () => setRouteContext(resolveRouteContextKey(window.location.pathname));
     window.addEventListener('hashchange', updateRoute);
     window.addEventListener('popstate', updateRoute);
     return () => {
@@ -106,16 +116,17 @@ export default function MavenAssistantOverlay({ sessionUser, appName = 'TuneMave
     };
   }, []);
 
-  // Re-personalize welcome message when user signs in or switches profile
+  // Re-personalize welcome message when route, user, or profile changes
   useEffect(() => {
     setMessages((prev) => {
-      if (prev.length === 1 && prev[0].id === 'maven-welcome') {
-        const refreshed = generateAiAssistantResponse('hello', effectiveUser, routeLabel, []);
-        return [{ ...prev[0], text: refreshed.reply, suggestedActions: refreshed.suggestedActions }];
+      const hasUserMessages = prev.some((m) => m.sender === 'user');
+      if (!hasUserMessages) {
+        const refreshed = generateAiAssistantResponse('hello', effectiveUser, routeContext, []);
+        return [{ id: 'maven-welcome', sender: 'assistant', text: refreshed.reply, suggestedActions: refreshed.suggestedActions, timestamp: new Date().toISOString() }];
       }
       return prev;
     });
-  }, [userId, firstName]);
+  }, [userId, firstName, routeContext]);
 
   // Persist messages across routes and reloads
   useEffect(() => {
@@ -169,8 +180,7 @@ export default function MavenAssistantOverlay({ sessionUser, appName = 'TuneMave
     setIsTyping(true);
 
     setTimeout(() => {
-      const ctx = `${appName} — ${routeLabel}`;
-      const response = generateAiAssistantResponse(query, effectiveUser, ctx, nextHistory);
+      const response = generateAiAssistantResponse(query, effectiveUser, routeContext, nextHistory);
       const aiMsg = {
         id: `m-${Date.now()}`,
         sender: 'assistant',
@@ -285,7 +295,7 @@ export default function MavenAssistantOverlay({ sessionUser, appName = 'TuneMave
               Maven
             </div>
             <div style={{ fontSize: '10.5px', color: '#22d3ee', fontWeight: 600 }}>
-              Live in {routeLabel} • {memory.primaryRole}
+              {APP_DOC_MAPPINGS[routeContext]?.appTitle || 'TuneMavens'}
             </div>
           </div>
         </div>
@@ -294,7 +304,7 @@ export default function MavenAssistantOverlay({ sessionUser, appName = 'TuneMave
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('tunemavens:report-bug', {
               detail: {
-                context: routeLabel || 'maven-assistant',
+                context: routeContext || 'maven-assistant',
                 component: 'Maven Assistant Overlay',
                 userInput: messages.filter((m) => m.sender === 'user').slice(-1)[0]?.text || '',
                 actualOutput: messages.filter((m) => m.sender === 'maven').slice(-1)[0]?.text || ''

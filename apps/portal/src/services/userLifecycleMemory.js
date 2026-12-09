@@ -1602,7 +1602,7 @@ Want to check your ISRC/ISWC links next?`,
 
   // Default context-aware response
   return {
-    reply: `Hi ${firstName}! You're in **${currentApp.appTitle}** (${memory.creditsBalance} credits). Tell me what you're trying to get done here — whether it's splits, sync, mastering, events, or CRM — and I'll point you right to it.`,
+    reply: `Hi ${firstName}! Tell me what you're trying to get done — whether it's setting up your role, uploading music, splits, licensing, or payouts — and I'll point you right to it.`,
     suggestedActions: [
       { label: `Read ${currentApp.appTitle} Docs`, link: getRelevantDocLink(activeTab).url },
       { label: 'Explore Knowledge Base', link: '/#/help' }
