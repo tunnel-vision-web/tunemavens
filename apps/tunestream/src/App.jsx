@@ -6191,14 +6191,17 @@ function PlayerDashboard({ sessionUser, initialTab, onLogout, onPlayGlobalTrack 
             {/* Backend Switcher */}
             {(() => {
               const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+              const host = isLocal ? window.location.hostname : '';
               const ssoTok = tokenStore?.get?.();
-              const intermavenBase = isLocal ? `http://${window.location.hostname}:3005/dashboard` : 'https://intermaven.io/dashboard';
-              const intermavenHref = ssoTok ? `${intermavenBase}?token=${encodeURIComponent(ssoTok)}` : intermavenBase;
+              const withTok = (url) => (ssoTok ? `${url}?token=${encodeURIComponent(ssoTok)}` : url);
+              const tunemavensHref = withTok(isLocal ? `http://${host}:3000/#/dashboard` : 'https://tunemavens.com/#/dashboard');
+              const syncmavensHref = withTok(isLocal ? `http://${host}:3002/#/dashboard` : 'https://syncmavens.com/#/dashboard');
+              const intermavenHref = withTok(isLocal ? `http://${host}:3005/dashboard` : 'https://intermaven.io/dashboard');
               return (
                 <div className="topbar-backend-switcher" title="Switch Backend Console">
                   <span className="topbar-backend-pill active">TuneStream</span>
-                  <a href={isLocal ? 'http://localhost:3000/#/dashboard' : 'https://tunemavens.com/#/dashboard'} className="topbar-backend-pill">TuneMavens</a>
-                  <a href={isLocal ? 'http://localhost:3002/#/dashboard' : 'https://syncmavens.com/#/dashboard'} className="topbar-backend-pill">SyncMavens</a>
+                  <a href={tunemavensHref} className="topbar-backend-pill">TuneMavens</a>
+                  <a href={syncmavensHref} className="topbar-backend-pill">SyncMavens</a>
                   <a href={intermavenHref} className="topbar-backend-pill">Intermaven</a>
                 </div>
               );

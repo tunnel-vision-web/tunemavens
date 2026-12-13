@@ -137,18 +137,36 @@ export function OnboardingStripe({ sessionUser, setActiveTab, onOpenWizard, wiza
 
   if (userRole === 'affiliate') {
     const affiliateReadingDone = readDocs.includes('affiliate-program-guide');
+    const hasSocialProfile = Boolean(sessionUser?.handle || sessionUser?.website_or_social);
+    const hasCustomCode = Boolean(sessionUser?.custom_ref);
     steps = [
       {
         id: 'profile',
-        label: 'Complete partner payout rails & mobile STK settings',
+        label: 'Confirm your M-Pesa or bank transfer payout details',
         done: payoutRailConfigured,
         tab: 'profile',
-        cta: payoutRailConfigured ? 'Review Rails' : 'Settings',
+        cta: payoutRailConfigured ? 'Review details' : 'Set up payout',
         onClick: () => setShowPayoutModal(true)
       },
       {
+        id: 'social',
+        label: 'Add your social handle, channel, website, or playlist link',
+        done: hasSocialProfile,
+        tab: 'profile',
+        cta: hasSocialProfile ? 'Edit links' : 'Add links',
+        onClick: () => setActiveTab && setActiveTab('profile')
+      },
+      {
+        id: 'custom-code',
+        label: 'Customize your referral code (optional)',
+        done: hasCustomCode,
+        tab: 'affiliates',
+        cta: hasCustomCode ? 'View code' : 'Customize code',
+        onClick: () => setShowReferralModal(true)
+      },
+      {
         id: 'reading',
-        label: 'Recommended Reading: Affiliate Playbook & 3%–12% Matrix (Optional)',
+        label: 'Recommended Reading: Affiliate Guide & Earnings Breakdown (Optional)',
         done: affiliateReadingDone,
         cta: affiliateReadingDone ? 'Review Guide' : 'Read Guide (Optional)',
         onClick: () => {
@@ -158,7 +176,7 @@ export function OnboardingStripe({ sessionUser, setActiveTab, onOpenWizard, wiza
       },
       {
         id: 'link',
-        label: 'Generate & share your 90-day referral link',
+        label: 'Copy & share your 90-day referral link',
         done: linkShared,
         tab: 'affiliates',
         cta: linkShared ? 'View Link' : 'Get Link',
@@ -166,7 +184,7 @@ export function OnboardingStripe({ sessionUser, setActiveTab, onOpenWizard, wiza
       },
       {
         id: 'network',
-        label: 'Directly onboard your first creator or record label',
+        label: 'Directly onboard your first artist or record label',
         done: talentOnboarded,
         tab: 'affiliates',
         cta: talentOnboarded ? 'Add More Talent' : 'Add Talent',

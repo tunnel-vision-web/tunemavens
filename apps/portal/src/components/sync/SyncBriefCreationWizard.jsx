@@ -46,8 +46,6 @@ export default function SyncBriefCreationWizard({
   sessionUser,
   onBriefCreated
 }) {
-  if (!isOpen) return null;
-
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     title: '',
@@ -69,6 +67,14 @@ export default function SyncBriefCreationWizard({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createdBrief, setCreatedBrief] = useState(null);
+
+  if (!isOpen) return null;
+
+  const handleCloseReset = () => {
+    setStep(1);
+    setCreatedBrief(null);
+    if (onClose) onClose();
+  };
 
   const toggleGenre = (genre) => {
     setFormData(prev => {
@@ -164,7 +170,7 @@ export default function SyncBriefCreationWizard({
   };
 
   return (
-    <div className="sync-wizard-backdrop sync-wizard-overlay" onClick={onClose}>
+    <div className="sync-wizard-backdrop sync-wizard-overlay" onClick={handleCloseReset}>
       <div
         className="sync-wizard-card sync-wizard-modal"
         style={{ maxWidth: '820px' }}
@@ -181,7 +187,7 @@ export default function SyncBriefCreationWizard({
               Publish directly to verified Kenyan & East African creators with guaranteed 100% one-stop master clearance.
             </p>
           </div>
-          <button className="sync-wizard-close-btn" onClick={onClose} aria-label="Close">
+          <button className="sync-wizard-close-btn" onClick={handleCloseReset} aria-label="Close">
             <RiCloseLine />
           </button>
         </div>
@@ -570,7 +576,7 @@ export default function SyncBriefCreationWizard({
                 type="button"
                 className="sync-primary-btn"
                 style={{ padding: '12px 28px', fontSize: '14px' }}
-                onClick={onClose}
+                onClick={handleCloseReset}
               >
                 Done / Return to Marketplace
               </button>
@@ -595,7 +601,7 @@ export default function SyncBriefCreationWizard({
               <button
                 type="button"
                 className="sync-secondary-btn"
-                onClick={onClose}
+                onClick={handleCloseReset}
               >
                 Cancel
               </button>

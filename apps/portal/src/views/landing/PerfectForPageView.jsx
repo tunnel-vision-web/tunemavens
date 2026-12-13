@@ -10,6 +10,7 @@ import {
   RiMegaphoneFill,
   RiHeadphoneFill,
   RiFundsBoxFill,
+  RiShareLine,
   RiArrowRightLine,
 } from 'react-icons/ri'
 import { useRegion } from '../../RegionContext.jsx'
@@ -152,6 +153,24 @@ export default function PerfectForPageView() {
           learnTo: '/for/vc',
           accent: '#10b981',
           Icon: RiFundsBoxFill,
+        },
+      ],
+    },
+    {
+      id: 'earn',
+      title: isSw ? 'Pata mapato' : 'Earn',
+      personas: [
+        {
+          key: 'affiliate',
+          title: isSw ? 'Pata kwa kupendekeza' : 'Earn by referring',
+          promise: isSw
+            ? 'Shiriki TuneMavens na ulipwe watu wanapojiunga au kununua.'
+            : 'Share TuneMavens and get paid when people join or buy.',
+          cta: isSw ? 'Pata kiungo changu' : 'Get my link',
+          registerTo: '/affiliates?action=apply',
+          learnTo: '/affiliates',
+          accent: '#22d3ee',
+          Icon: RiShareLine,
         },
       ],
     },

@@ -236,6 +236,7 @@ import {
   AffiliateDirectTalentModal
 } from './components/affiliates/AffiliateActionModals.jsx'
 import SyncMarketplacePanel from './components/sync/SyncMarketplacePanel.jsx'
+import SyncBriefCreationWizard from './components/sync/SyncBriefCreationWizard.jsx'
 import DJPoolPanel from './components/dj/DJPoolPanel.jsx'
 import DJMixesManager from './components/dj/DJMixesManager.jsx'
 import BeatMarketplace from './components/producer/BeatMarketplace.jsx'
@@ -1154,14 +1155,17 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
       <div className="dashboard-topbar-account-row" ref={accountRef} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         {(() => {
           const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+          const host = isLocal ? window.location.hostname : '';
           const ssoTok = tokenStore?.get?.();
-          const intermavenBase = isLocal ? `http://${window.location.hostname}:3005/dashboard` : 'https://intermaven.io/dashboard';
-          const intermavenHref = ssoTok ? `${intermavenBase}?token=${encodeURIComponent(ssoTok)}` : intermavenBase;
+          const withTok = (url) => (ssoTok ? `${url}?token=${encodeURIComponent(ssoTok)}` : url);
+          const tunestreamHref = withTok(isLocal ? `http://${host}:3001/#/dashboard` : 'https://tunestream.co/#/dashboard');
+          const syncmavensHref = withTok(isLocal ? `http://${host}:3002/#/dashboard` : 'https://syncmavens.com/#/dashboard');
+          const intermavenHref = withTok(isLocal ? `http://${host}:3005/dashboard` : 'https://intermaven.io/dashboard');
           return (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '3px' }} title="Switch Backend">
               <span style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 700, color: '#a855f7', background: 'rgba(168,85,247,0.14)', border: '1px solid rgba(168,85,247,0.35)', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneMavens</span>
-              <a href={isLocal ? 'http://localhost:3001/#/dashboard' : 'https://tunestream.co/#/dashboard'} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneStream</a>
-              <a href={isLocal ? 'http://localhost:3002/#/dashboard' : 'https://syncmavens.com/#/dashboard'} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>SyncMavens</a>
+              <a href={tunestreamHref} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneStream</a>
+              <a href={syncmavensHref} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>SyncMavens</a>
               <a href={intermavenHref} style={{ padding: '4px 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>Intermaven</a>
             </div>
           );
@@ -6866,6 +6870,8 @@ function DashboardHome({ sessionUser, tracks = [], userCredits, payoutBalance, s
 
   const [recentActivities, setRecentActivities] = useState(buildFallbackActivities);
   const [liveRoleCard, setLiveRoleCard] = useState(null);
+  const [isCreateBriefOpen, setIsCreateBriefOpen] = useState(false);
+  const [briefToast, setBriefToast] = useState(null);
 
   useEffect(() => {
     const role = sessionUser?.role || 'creator';
@@ -7148,36 +7154,131 @@ function DashboardHome({ sessionUser, tracks = [], userCredits, payoutBalance, s
               Welcome back, {sessionUser.name || 'Creator'}! Managing {data.title}.
             </p>
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {(sessionUser?.role === 'supervisor' || sessionUser?.role === 'studio') ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsCreateBriefOpen(true)}
+                  className="btn-primary"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '8px 16px',
+                    borderRadius: '4px',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    cursor: 'pointer'
+                  }}
+                  data-testid="dashboard-header-post-brief-btn"
+                >
+                  <RiAddLine size={16} />
+                  <span>Post Sync Brief</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof setActiveTab === 'function') setActiveTab('sync');
+                  }}
+                  className="plan-btn outline"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '7px 14px',
+                    borderRadius: '4px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    background: 'rgba(34, 211, 238, 0.12)',
+                    border: '1px solid rgba(34, 211, 238, 0.4)',
+                    color: '#22d3ee',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
+                  }}
+                  data-testid="dashboard-header-browse-sync-btn"
+                >
+                  <RiMusic2Line size={15} />
+                  <span>Browse Sync Catalog</span>
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof setDjMixInitialView === 'function') setDjMixInitialView('upload');
+                  if (typeof setActiveTab === 'function') setActiveTab('dj-mixes');
+                }}
+                className="plan-btn outline"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '7px 14px',
+                  borderRadius: '4px',
+                  fontSize: '12px',
+                  fontWeight: 700,
+                  background: 'rgba(34, 211, 238, 0.12)',
+                  border: '1px solid rgba(34, 211, 238, 0.4)',
+                  color: '#22d3ee',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease'
+                }}
+                data-testid="dashboard-header-upload-mix-btn"
+              >
+                <RiDiscFill size={15} />
+                <span>Upload Mix &amp; Clearance</span>
+              </button>
+            )}
+          </div>
+        </div>
+        {briefToast && (
+          <div style={{
+            marginTop: '12px',
+            padding: '10px 14px',
+            background: 'rgba(16, 185, 129, 0.12)',
+            border: '1px solid rgba(16, 185, 129, 0.35)',
+            borderRadius: '4px',
+            color: '#6ee7b7',
+            fontSize: '12px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px'
+          }}>
+            <span>✓ {briefToast}</span>
             <button
               type="button"
               onClick={() => {
-                if (typeof setDjMixInitialView === 'function') setDjMixInitialView('upload');
-                if (typeof setActiveTab === 'function') setActiveTab('dj-mixes');
+                setBriefToast(null);
+                if (typeof setActiveTab === 'function') setActiveTab('sync');
               }}
-              className="plan-btn outline"
               style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '7px 14px',
-                borderRadius: '4px',
-                fontSize: '12px',
+                background: 'rgba(16, 185, 129, 0.2)',
+                border: '1px solid rgba(16, 185, 129, 0.4)',
+                color: '#10b981',
+                padding: '4px 10px',
+                borderRadius: '3px',
+                fontSize: '11px',
                 fontWeight: 700,
-                background: 'rgba(34, 211, 238, 0.12)',
-                border: '1px solid rgba(34, 211, 238, 0.4)',
-                color: '#22d3ee',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease'
+                cursor: 'pointer'
               }}
-              data-testid="dashboard-header-upload-mix-btn"
             >
-              <RiDiscFill size={15} />
-              <span>Upload Mix &amp; Clearance</span>
+              View in Sync Marketplace →
             </button>
           </div>
-        </div>
+        )}
       </div>
+
+      <SyncBriefCreationWizard
+        isOpen={isCreateBriefOpen}
+        onClose={() => setIsCreateBriefOpen(false)}
+        sessionUser={sessionUser}
+        onBriefCreated={(newBrief) => {
+          setBriefToast(`New sync brief "${newBrief.title}" published to creators!`);
+          setTimeout(() => setBriefToast(null), 6000);
+        }}
+      />
 
       <div className="dashboard-grid-3" data-tour="admin-overview-stats">
         <div className="dashboard-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderRadius: '3px' }}>

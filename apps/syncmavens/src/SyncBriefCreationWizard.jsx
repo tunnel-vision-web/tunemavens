@@ -56,8 +56,6 @@ export default function SyncBriefCreationWizard({
   isLoggedIn = true,
   onRequireAuth
 }) {
-  if (!isOpen) return null;
-
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     title: '',
@@ -74,6 +72,8 @@ export default function SyncBriefCreationWizard({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [createdBrief, setCreatedBrief] = useState(null);
+
+  if (!isOpen) return null;
 
   const toggleGenre = (genre) => {
     setFormData((prev) => {

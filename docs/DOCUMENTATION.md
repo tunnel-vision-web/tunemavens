@@ -3998,3 +3998,18 @@ esend_response metadata fields, enabling real-time inspection of delivery attemp
   - Fixed `cms_bulk_lookup` in `backend/routes/cms_router.py` (which shadowed `cms.py`'s `/api/cms/bulk/lookup` and read `overrides`/`value` instead of `portals`/`regions`/`default`) to delegate resolution to `_resolve()` from `backend/routes/cms.py`.
 - **Admin Layout Defaults (`apps/portal/src/views/admin/CmsAdminView.jsx`)**:
   - Updated fallback `layoutData` defaults from `'Intermaven Network'` to `'TuneMavens'`.
+
+
+### 9.44.59 Phase 19: Music Supervisor Brief CTA, Sync Console Audit & Cross-App Backend Switcher SSO
+
+- **Music Supervisor Direct Brief Creation CTA (`apps/portal/src/App.jsx`, `apps/syncmavens/src/App.jsx`)**:
+  - Updated `DashboardOverview` in `apps/portal/src/App.jsx` so `supervisor` and `studio` roles see a primary **Post Sync Brief** CTA (`data-testid="dashboard-header-post-brief-btn"`) launching `SyncBriefCreationWizard` directly from the overview header, plus **Browse Sync Catalog** (`setActiveTab('sync')`) and an inline post-publish confirmation banner.
+  - Added a **+ Post Sync Brief** CTA (`data-testid="syncmavens-topbar-post-brief-btn"`) in the `supervisor` topbar of `apps/syncmavens/src/App.jsx`, wired the `briefs_mgmt` quick-create form to `syncApi.createBrief(...)` with inline confirmation, added a **Launch 4-Step Brief Wizard** button, and added per-brief **View Pitches** actions.
+- **Sync Marketplace & Wizard Fixes (`SyncMarketplacePanel.jsx`, `SyncBriefCreationWizard.jsx`, `apps/syncmavens/src/App.jsx`)**:
+  - Removed the duplicate `activeTab === 'pitches'` block in both `apps/portal/src/components/sync/SyncMarketplacePanel.jsx` and `apps/syncmavens/src/SyncMarketplacePanel.jsx`, and updated the supervisor/admin header CTA to **+ Post Sync Brief** / **Active Briefs**.
+  - Fixed React hooks ordering in `SyncBriefCreationWizard.jsx` (both `portal` and `syncmavens`) by moving `if (!isOpen) return null;` below all `useState` calls and resetting step state on close.
+  - Fixed the SyncMavens notification footer link (`'marketplace'` → `'briefs_mgmt'`/`'briefs'`), wired the topbar search input (`topbarSearch`), aligned `briefForm.genre` (`'Synthwave / Phonk'`), and aligned `handleSwitchRole` for `'supervisor'` to land on `briefs_mgmt`.
+- **Cross-App Backend Switcher SSO (`apps/*/src/App.jsx`, `apps/*/src/lib/api.js`)**:
+  - Updated the Backend Switcher in `apps/portal/src/App.jsx`, `apps/tunestream/src/App.jsx`, and `apps/syncmavens/src/App.jsx` to append `?token=<jwt>` on all cross-origin links (`TuneMavens`, `TuneStream`, `SyncMavens`, `Intermaven`) while preserving `window.location.hostname` on localhost/`127.0.0.1`.
+  - Prioritized `_extractUrlSsoToken()` first in `tokenStore.get()` across `apps/portal/src/lib/api.js`, `apps/tunestream/src/lib/api.js`, and `apps/syncmavens/src/lib/api.js` so incoming SSO tokens override stale origin-local tokens.
+  - Added mount-time `authApi.me(tokenStore.get())` hydration and a `/dashboard` route in `apps/syncmavens/src/App.jsx` so switching to SyncMavens from another app authenticates seamlessly.

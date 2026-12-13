@@ -317,7 +317,10 @@ function AppContent() {
   const [accruedRoyalties, setAccruedRoyalties] = useState(15800);
   const [activeContractPitch, setActiveContractPitch] = useState(null);
   const [supervisorSignature, setSupervisorSignature] = useState('');
-  const [briefForm, setBriefForm] = useState({ project: '', client: '', budget: '$10,000', genre: 'Synthwave', mood: 'Action', deadline: '5 days left', description: '' });
+  const [briefForm, setBriefForm] = useState({ project: '', client: '', budget: '$10,000', genre: 'Synthwave / Phonk', mood: 'Action', deadline: '5 days left', description: '' });
+  const [topbarSearch, setTopbarSearch] = useState('');
+  const [briefPublishNotice, setBriefPublishNotice] = useState('');
+  const [isPostBriefModalOpen, setIsPostBriefModalOpen] = useState(false);
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -414,6 +417,7 @@ function AppContent() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
   const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem('syncmavens_logged_in') === 'true' || !!sessionStorage.getItem('syncmavens_session'));
+  const [hydratingSso, setHydratingSso] = useState(() => !localStorage.getItem('syncmavens_logged_in') && !sessionStorage.getItem('syncmavens_session') && Boolean(tokenStore.get()));
   const [userRole, setUserRole] = useState(() => localStorage.getItem('syncmavens_user_role') || 'creator');
   const [userName, setUserName] = useState(() => localStorage.getItem('syncmavens_user_name') || 'Creator Pro');
   const [userEmail, setUserEmail] = useState(() => localStorage.getItem('syncmavens_user_email') || 'creator@tunemavens.com');
@@ -453,7 +457,7 @@ function AppContent() {
     }
   };
 
-  // Restore authenticated session from TuneMavens / Intermaven storage
+  // Restore authenticated session from TuneMavens / Intermaven storage or cross-app SSO ?token=
   useEffect(() => {
     const saved = sessionStorage.getItem('syncmavens_session') || sessionStorage.getItem('tunemavens_session') || localStorage.getItem('tunemavens_saved_user');
     if (saved) {
@@ -468,6 +472,24 @@ function AppContent() {
         }
       } catch (_) {}
     }
+
+    let cancelled = false;
+    const initToken = tokenStore.get();
+    if (initToken) {
+      authApi.me(initToken).then((user) => {
+        if (cancelled) return;
+        if (user && (user.email || user.id)) {
+          handleLogin(user);
+        }
+      }).catch(() => {
+        if (!cancelled) setHydratingSso(false);
+      }).finally(() => {
+        if (!cancelled) setHydratingSso(false);
+      });
+    } else {
+      setHydratingSso(false);
+    }
+    return () => { cancelled = true; };
   }, []);
 
   const handleLogin = (user) => {
@@ -629,7 +651,7 @@ function AppContent() {
       } else if (low === 'label') {
         setActiveTab('label-team');
       } else if (low === 'supervisor') {
-        setActiveTab('sync_ready_vault');
+        setActiveTab('briefs_mgmt');
       } else {
         setActiveTab('sync_ready_vault');
       }
@@ -1583,26 +1605,47 @@ function AppContent() {
 
                 if (userRole === 'supervisor') {
                   return (
-                    <div
-                      className="topbar-credits-btn"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        background: 'rgba(236, 72, 153, 0.12)',
-                        border: '1px solid rgba(236, 72, 153, 0.35)',
-                        color: '#ec4899',
-                        padding: '4px 10px',
-                        borderRadius: '3px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        cursor: 'default'
-                      }}
-                      title="Music Supervisors enjoy 100% free Sovereign Access during Beta (Zero credit charges)."
-                      data-tooltip="Music Supervisor · Beta Free Access"
-                    >
-                      <RiShieldCheckFill size={15} style={{ color: '#ec4899' }} />
-                      <span>Supervisor · Free Beta</span>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        onClick={() => setIsPostBriefModalOpen(true)}
+                        className="btn-get-signed"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '5px',
+                          padding: '5px 12px',
+                          borderRadius: '3px',
+                          fontSize: '11.5px',
+                          fontWeight: 800,
+                          cursor: 'pointer'
+                        }}
+                        data-testid="syncmavens-topbar-post-brief-btn"
+                      >
+                        <RiBriefcaseLine size={14} />
+                        <span>+ Post Sync Brief</span>
+                      </button>
+                      <div
+                        className="topbar-credits-btn"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          background: 'rgba(236, 72, 153, 0.12)',
+                          border: '1px solid rgba(236, 72, 153, 0.35)',
+                          color: '#ec4899',
+                          padding: '4px 10px',
+                          borderRadius: '3px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'default'
+                        }}
+                        title="Music Supervisors enjoy 100% free Sovereign Access during Beta (Zero credit charges)."
+                        data-tooltip="Music Supervisor · Beta Free Access"
+                      >
+                        <RiShieldCheckFill size={15} style={{ color: '#ec4899' }} />
+                        <span>Supervisor · Free Beta</span>
+                      </div>
                     </div>
                   );
                 }
@@ -1827,7 +1870,7 @@ function AppContent() {
                         style={{ color: '#00f2fe', fontWeight: 700, fontSize: '11px', textDecoration: 'none' }}
                         onClick={() => {
                           setNotifOpen(false);
-                          setActiveTab('marketplace');
+                          setActiveTab(userRole === 'supervisor' ? 'briefs_mgmt' : 'briefs');
                         }}
                       >
                         • Sync Briefs
@@ -1851,7 +1894,18 @@ function AppContent() {
               {/* Search Bar (responsive toolbar item) */}
               <div className="search-bar" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                 <RiSearchLine />
-                <input type="text" placeholder="Search briefs, deals, metadata..." style={{ fontSize: '13px' }} />
+                <input
+                  type="text"
+                  placeholder="Search briefs, deals, metadata..."
+                  value={topbarSearch}
+                  onChange={(e) => setTopbarSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !['briefs', 'briefs_mgmt', 'sync_ready_vault'].includes(activeTab)) {
+                      setActiveTab(userRole === 'supervisor' ? 'briefs_mgmt' : 'briefs');
+                    }
+                  }}
+                  style={{ fontSize: '13px' }}
+                />
               </div>
             </div>
 
@@ -1859,14 +1913,17 @@ function AppContent() {
             <div className="dashboard-topbar-account-row" ref={accountRef} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '6px' }}>
               {(() => {
                 const isLocal = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname);
+                const host = isLocal ? window.location.hostname : '';
                 const ssoTok = tokenStore?.get?.();
-                const intermavenBase = isLocal ? `http://${window.location.hostname}:3005/dashboard` : 'https://intermaven.io/dashboard';
-                const intermavenHref = ssoTok ? `${intermavenBase}?token=${encodeURIComponent(ssoTok)}` : intermavenBase;
+                const withTok = (url) => (ssoTok ? `${url}?token=${encodeURIComponent(ssoTok)}` : url);
+                const tunemavensHref = withTok(isLocal ? `http://${host}:3000/#/dashboard` : 'https://tunemavens.com/#/dashboard');
+                const tunestreamHref = withTok(isLocal ? `http://${host}:3001/#/dashboard` : 'https://tunestream.co/#/dashboard');
+                const intermavenHref = withTok(isLocal ? `http://${host}:3005/dashboard` : 'https://intermaven.io/dashboard');
                 return (
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', height: '34px', padding: '0 4px', boxSizing: 'border-box', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '3px' }} title="Switch Backend">
                     <span style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 700, color: '#10b981', background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.35)', borderRadius: '2px', whiteSpace: 'nowrap' }}>SyncMavens</span>
-                    <a href={isLocal ? 'http://localhost:3000/#/dashboard' : 'https://tunemavens.com/#/dashboard'} style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneMavens</a>
-                    <a href={isLocal ? 'http://localhost:3001/#/dashboard' : 'https://tunestream.co/#/dashboard'} style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneStream</a>
+                    <a href={tunemavensHref} style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneMavens</a>
+                    <a href={tunestreamHref} style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>TuneStream</a>
                     <a href={intermavenHref} style={{ display: 'inline-flex', alignItems: 'center', height: '24px', padding: '0 8px', fontSize: '10.5px', fontWeight: 600, color: '#94a3b8', textDecoration: 'none', borderRadius: '2px', whiteSpace: 'nowrap' }}>Intermaven</a>
                   </div>
                 );
@@ -2255,25 +2312,60 @@ function AppContent() {
 
             {activeTab === 'briefs_mgmt' && (
               <div style={{ background: 'var(--bg-panel)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '3px', padding: '24px' }}>
-                <h3 style={{ fontSize: '16px', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}><RiBriefcaseLine style={{ color: '#8b5cf6' }} /> Create Sync Licensing Brief</h3>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+                  <h3 style={{ fontSize: '16px', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}><RiBriefcaseLine style={{ color: '#8b5cf6' }} /> Create Sync Licensing Brief</h3>
+                  <button
+                    type="button"
+                    onClick={() => setIsPostBriefModalOpen(true)}
+                    className="btn-secondary"
+                    style={{ padding: '7px 14px', fontSize: '12px', border: '1px solid rgba(34, 211, 238, 0.4)', color: '#22d3ee', background: 'rgba(34, 211, 238, 0.08)', borderRadius: '3px', cursor: 'pointer', fontWeight: 700 }}
+                  >
+                    Launch 4-Step Brief Wizard
+                  </button>
+                </div>
+
+                {briefPublishNotice && (
+                  <div style={{ marginBottom: '16px', padding: '10px 14px', background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: '4px', color: '#6ee7b7', fontSize: '12.5px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                    <span>✓ {briefPublishNotice}</span>
+                    <button type="button" onClick={() => setBriefPublishNotice('')} style={{ background: 'transparent', border: 'none', color: '#6ee7b7', cursor: 'pointer', fontWeight: 'bold' }}>✕</button>
+                  </div>
+                )}
                 
-                <form onSubmit={(e) => {
+                <form onSubmit={async (e) => {
                   e.preventDefault();
                   if (!briefForm.project.trim() || !briefForm.client.trim()) return;
-                  const newBrief = {
-                    id: briefs.length + 1,
-                    project: briefForm.project,
-                    client: briefForm.client,
+                  const numericBudget = Number(String(briefForm.budget).replace(/[^0-9.]/g, '')) || 10000;
+                  let newBrief = {
+                    id: Date.now(),
+                    project: briefForm.project.trim(),
+                    client: briefForm.client.trim(),
                     budget: briefForm.budget,
                     genre: briefForm.genre,
                     mood: briefForm.mood,
                     deadline: briefForm.deadline,
-                    description: briefForm.description,
+                    description: briefForm.description.trim(),
                     status: 'Active'
                   };
-                  setBriefs([newBrief, ...briefs]);
-                  setBriefForm({ project: '', client: '', budget: '$10,000', genre: 'Synthwave', mood: 'Action', deadline: '5 days left', description: '' });
-                  alert("Brief published successfully! Creators on the network are notified immediately.");
+                  try {
+                    const { syncApi } = await import('./lib/api.js');
+                    const res = await syncApi.createBrief({
+                      title: newBrief.project,
+                      client: newBrief.client,
+                      budget: numericBudget,
+                      genres: [newBrief.genre],
+                      moods: [newBrief.mood],
+                      synopsis: newBrief.description,
+                      deadline: newBrief.deadline
+                    });
+                    if (res && (res.id || res._id)) {
+                      newBrief.id = res.id || res._id;
+                    }
+                  } catch (err) {
+                    console.warn('Backend brief creation fallback:', err);
+                  }
+                  setBriefs(prev => [newBrief, ...prev]);
+                  setBriefForm({ project: '', client: '', budget: '$10,000', genre: 'Synthwave / Phonk', mood: 'Action', deadline: '5 days left', description: '' });
+                  setBriefPublishNotice(`Brief "${newBrief.project}" published! Creators on the network are notified immediately.`);
                 }} className="sm-brief-create-form">
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <label style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 'bold' }}>Project Title</label>
@@ -2326,16 +2418,33 @@ function AppContent() {
                         <th style={{ padding: '10px' }}>Budget</th>
                         <th style={{ padding: '10px' }}>Deadline</th>
                         <th style={{ padding: '10px' }}>Status</th>
+                        <th style={{ padding: '10px', textAlign: 'right' }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {briefs.map(brief => (
+                      {briefs
+                        .filter(b => {
+                          const q = topbarSearch.trim().toLowerCase();
+                          if (!q) return true;
+                          return (b.project || '').toLowerCase().includes(q) || (b.client || '').toLowerCase().includes(q) || (b.genre || '').toLowerCase().includes(q);
+                        })
+                        .map(brief => (
                         <tr key={brief.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
                           <td style={{ padding: '10px', fontWeight: 'bold' }}>{brief.project}</td>
                           <td style={{ padding: '10px' }}>{brief.client}</td>
                           <td style={{ padding: '10px', color: '#00f2fe' }}>{brief.budget}</td>
                           <td style={{ padding: '10px' }}>{brief.deadline}</td>
                           <td style={{ padding: '10px', color: '#10b981' }}>{brief.status}</td>
+                          <td style={{ padding: '10px', textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab('pitches_received')}
+                              className="btn-secondary"
+                              style={{ padding: '4px 10px', fontSize: '11px', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '3px', cursor: 'pointer' }}
+                            >
+                              View Pitches
+                            </button>
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -2703,6 +2812,28 @@ function AppContent() {
           </div>
         </main>
 
+        <SyncBriefCreationWizard
+          isOpen={isPostBriefModalOpen}
+          onClose={() => setIsPostBriefModalOpen(false)}
+          sessionUser={sessionUser}
+          isLoggedIn={isLoggedIn}
+          onCreated={(newBrief) => {
+            setBriefs((prev) => [{
+              id: newBrief.id || Date.now(),
+              project: newBrief.title,
+              client: newBrief.client || newBrief.project_type || 'Music Supervisor',
+              budget: newBrief.budget_label || `$${Number(newBrief.budget_fee || 0).toLocaleString()}`,
+              duration: newBrief.usage || 'Full Sync',
+              status: 'Active',
+              genre: (newBrief.required_genres || []).join(' / '),
+              mood: (newBrief.required_moods || []).join(' / '),
+              deadline: newBrief.deadline_date || 'Open',
+              description: newBrief.synopsis || newBrief.notes || ''
+            }, ...prev]);
+            setBriefPublishNotice(`Brief "${newBrief.title}" published! Creators on the network are notified immediately.`);
+            setActiveTab('briefs_mgmt');
+          }}
+        />
         <CreditReloadModal
           isOpen={isCreditReloadOpen}
           onClose={() => setIsCreditReloadOpen(false)}
@@ -3268,6 +3399,11 @@ function AppContent() {
         <Route path="/refund-policy" element={<Navigate to="/refund" replace />} />
         <Route path="/refunds" element={<Navigate to="/refund" replace />} />
         <Route path="/legal" element={<LegalPoliciesView defaultPolicy="privacy" />} />
+        <Route path="/dashboard" element={hydratingSso ? (
+          <div style={{ minHeight: '70vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '14px' }}>
+            Authenticating SyncMavens session...
+          </div>
+        ) : <Navigate to="/login" replace />} />
         <Route path="/login" element={<div style={{ minHeight: '80vh' }} />} />
         <Route path="/register" element={<div style={{ minHeight: '80vh' }} />} />
       </Routes>

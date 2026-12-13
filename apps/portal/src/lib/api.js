@@ -87,11 +87,11 @@ const _extractUrlSsoToken = () => {
 };
 export const tokenStore = {
   get: () => 
+    _extractUrlSsoToken() ||
     sessionStorage.getItem(TOKEN_KEY) || 
     localStorage.getItem(TOKEN_KEY) || 
     localStorage.getItem('token') || 
-    sessionStorage.getItem('token') ||
-    _extractUrlSsoToken() || '',
+    sessionStorage.getItem('token') || '',
   set: (t) => {
     if (!t) return;
     sessionStorage.setItem(TOKEN_KEY, t);
