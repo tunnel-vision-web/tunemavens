@@ -132,6 +132,12 @@ fi
 if [ -z "${RESEND_FROM:-}" ] && [ -f "$SHARED_DIR/backend.env" ]; then
   RESEND_FROM=$(grep -E '^RESEND_FROM=' "$SHARED_DIR/backend.env" | head -n1 | cut -d= -f2- || true)
 fi
+for _k in PUBLIC_API_URL FRONTEND_URL META_GRAPH_VERSION META_APP_ID META_APP_SECRET THREADS_APP_ID THREADS_APP_SECRET OAUTH_TOKEN_ENCRYPTION_KEY; do
+  if [ -z "${!_k:-}" ] && [ -f "$SHARED_DIR/backend.env" ]; then
+    _val=$(grep -E "^${_k}=" "$SHARED_DIR/backend.env" | head -n1 | cut -d= -f2- || true)
+    printf -v "$_k" '%s' "$_val"
+  fi
+done
 cat > "$SHARED_DIR/backend.env" <<ENV
 MONGO_URL=${MONGO_URL:-}
 MONGO_USER=${MONGO_USER:-}
@@ -151,6 +157,14 @@ COOKIE_SECURE=true
 COOKIE_SAMESITE=lax
 JWT_ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=10080
+PUBLIC_API_URL=${PUBLIC_API_URL:-https://api.${APP_DOMAIN}}
+FRONTEND_URL=${FRONTEND_URL:-https://${APP_DOMAIN}}
+META_GRAPH_VERSION=${META_GRAPH_VERSION:-v21.0}
+META_APP_ID=${META_APP_ID:-}
+META_APP_SECRET=${META_APP_SECRET:-}
+THREADS_APP_ID=${THREADS_APP_ID:-}
+THREADS_APP_SECRET=${THREADS_APP_SECRET:-}
+OAUTH_TOKEN_ENCRYPTION_KEY=${OAUTH_TOKEN_ENCRYPTION_KEY:-}
 ENV
 if id "$APP_USER" >/dev/null 2>&1; then
   chown "$APP_USER:$APP_USER" "$SHARED_DIR/backend.env"
