@@ -77,9 +77,32 @@ jobs:
           echo "SSH_AGENT_PID=$SSH_AGENT_PID" >> "$GITHUB_ENV"
 
       - name: Add VPS host key
+        env:
+          VPS_HOST: ${{ vars.VPS_HOST || secrets.VPS_HOST }}
+          VPS_PORT: ${{ vars.VPS_PORT || secrets.VPS_PORT || '22' }}
         run: |
           mkdir -p ~/.ssh
-          ssh-keyscan -H "${{ vars.VPS_HOST || secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+          chmod 700 ~/.ssh
+          HOST="$(printf '%s' "$VPS_HOST" | tr -d '[:space:]')"
+          PORT="$(printf '%s' "$VPS_PORT" | tr -d '[:space:]')"
+          PORT="${PORT:-22}"
+          if [ -z "$HOST" ]; then
+            echo "::error::VPS_HOST is empty in 'Hostinger Direct Deploy' environment vars/secrets."
+            exit 1
+          fi
+          {
+            echo "Host $HOST"
+            echo "  Port $PORT"
+          } >> ~/.ssh/config
+          chmod 600 ~/.ssh/config
+          if ! ssh-keyscan -T 15 -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts 2>/tmp/keyscan.err; then
+            echo "::warning::ssh-keyscan failed on port $PORT: $(cat /tmp/keyscan.err)"
+            getent hosts "$HOST" >/dev/null 2>&1 || echo "::error::DNS lookup failed for VPS_HOST"
+            if command -v nc >/dev/null 2>&1; then
+              nc -zv -w 5 "$HOST" "$PORT" || echo "::error::TCP port $PORT on VPS_HOST is unreachable from GitHub Actions"
+            fi
+            exit 1
+          fi
 
       - name: Bootstrap VPS (idempotent)
         env:
