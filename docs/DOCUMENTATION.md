@@ -4013,3 +4013,14 @@ esend_response metadata fields, enabling real-time inspection of delivery attemp
   - Updated the Backend Switcher in `apps/portal/src/App.jsx`, `apps/tunestream/src/App.jsx`, and `apps/syncmavens/src/App.jsx` to append `?token=<jwt>` on all cross-origin links (`TuneMavens`, `TuneStream`, `SyncMavens`, `Intermaven`) while preserving `window.location.hostname` on localhost/`127.0.0.1`.
   - Prioritized `_extractUrlSsoToken()` first in `tokenStore.get()` across `apps/portal/src/lib/api.js`, `apps/tunestream/src/lib/api.js`, and `apps/syncmavens/src/lib/api.js` so incoming SSO tokens override stale origin-local tokens.
   - Added mount-time `authApi.me(tokenStore.get())` hydration and a `/dashboard` route in `apps/syncmavens/src/App.jsx` so switching to SyncMavens from another app authenticates seamlessly.
+
+
+### 9.44.60 Phase 20: SyncMavens Maven Overlay Fix, Intermaven Auth Compatibility & Media House Completion
+
+- **SyncMavens Maven Assistant Overlay (`apps/syncmavens/src/components/MavenAssistantOverlay.jsx`)**:
+  - Defaulted `isOpen` to `false` and removed the 25-second auto-open timer so Maven stays minimized on the SyncMavens backend until explicitly opened by the user.
+- **Intermaven Login & Shared DB Compatibility (`backend/routes/auth_router.py`)**:
+  - Updated `POST /api/auth/login` to verify against `user.get("password_hash") or user.get("password")`, supporting accounts created on Intermaven in the shared `intermaven` MongoDB `users` collection.
+- **Media House Notification Area & Broadcast Operations App (`apps/portal/src/App.jsx`, `apps/portal/src/components/MediaHousePanel.jsx`)**:
+  - Added role-specific `media_house` / `media` and `supervisor` / `studio` notifications, header quick-action buttons (`• Open Broadcast Hub`, `• Open Sync Hub`), `tunemavens:media-house-tab` sub-tab routing, and an in-dashboard `setActiveTab('inbox')` handler for **Open Full Inbox →**.
+  - Completed `MediaHousePanel.jsx` with **+ Add Station** modal (`mediaHouseApi.createChannel`), search filtering and **Export Logs CSV** in **Verified Airplay Logs**, **Download CSV** per row in **Statutory PRO Cue Sheets**, search filtering and 1-click **+ Queue to Station** (`mediaHouseApi.enqueueTrack`) in **Stem & Radio Edits Clearance Library**, and empty-state messaging across all tabs.

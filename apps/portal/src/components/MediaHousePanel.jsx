@@ -70,6 +70,31 @@ export default function MediaHousePanel({ sessionUser }) {
   const [newTrackDaypart, setNewTrackDaypart] = useState('morning_drive');
   const [newTrackStem, setNewTrackStem] = useState('clean_radio_edit');
 
+  // Add Station Modal / Form
+  const [showAddStationModal, setShowAddStationModal] = useState(false);
+  const [newStationName, setNewStationName] = useState('');
+  const [newStationCallSign, setNewStationCallSign] = useState('');
+  const [newStationFreq, setNewStationFreq] = useState('');
+  const [newStationType, setNewStationType] = useState('fm_radio');
+  const [newStationPro, setNewStationPro] = useState('MCSK');
+  const [creatingStation, setCreatingStation] = useState(false);
+
+  // Search filters for Logs & Stems
+  const [logSearch, setLogSearch] = useState('');
+  const [stemSearch, setStemSearch] = useState('');
+
+  // Listen for notification / external sub-tab navigation
+  useEffect(() => {
+    const onSubTab = (ev) => {
+      const sub = ev?.detail?.subTab;
+      if (sub && ['queue', 'logs', 'cue_sheets', 'stems'].includes(sub)) {
+        setActiveTab(sub);
+      }
+    };
+    window.addEventListener('tunemavens:media-house-tab', onSubTab);
+    return () => window.removeEventListener('tunemavens:media-house-tab', onSubTab);
+  }, []);
+
   // Load Channels & Overview Data
   useEffect(() => {
     async function loadInitialData() {
@@ -193,7 +218,127 @@ export default function MediaHousePanel({ sessionUser }) {
       showToast('Item removed from broadcast queue.');
     } catch (err) {
       console.error('Dequeue error:', err);
+      showToast('Could not remove item from queue. Please retry.');
     }
+  };
+
+  // Add New Station / Channel
+  const handleCreateStation = async (e) => {
+    e.preventDefault();
+    if (!newStationName.trim() || !newStationCallSign.trim()) return;
+    setCreatingStation(true);
+    try {
+      const payload = {
+        name: newStationName.trim(),
+        call_sign: newStationCallSign.trim().toUpperCase(),
+        frequency: newStationFreq.trim() || (newStationType === 'linear_tv' ? 'CH 104' : '101.5 MHz'),
+        media_type: newStationType,
+        pro_affiliation: newStationPro
+      };
+      const created = await mediaHouseApi.createChannel(payload);
+      const stationObj = created?.id ? created : { id: `ch_${Date.now()}`, ...payload, active_listeners: 120000 };
+      setChannels(prev => [...prev, stationObj]);
+      setSelectedChannelId(stationObj.id);
+      setShowAddStationModal(false);
+      setNewStationName('');
+      setNewStationCallSign('');
+      setNewStationFreq('');
+      showToast(`Station "${stationObj.name}" (${stationObj.call_sign}) is now online!`);
+    } catch (err) {
+      console.error('Create station error:', err);
+      showToast('Failed to add station. Please check your details.');
+    } finally {
+      setCreatingStation(false);
+    }
+  };
+
+  // Queue directly from Stems Library
+  const handleQueueStemTrack = async (stemItem) => {
+    if (!selectedChannelId) {
+      showToast('Select a broadcast station first.');
+      return;
+    }
+    try {
+      await mediaHouseApi.enqueueTrack({
+        channel_id: selectedChannelId,
+        title: stemItem.title,
+        artist: stemItem.artist,
+        isrc: stemItem.isrc || `QM4TX260${Math.floor(1000 + Math.random() * 9000)}`,
+        duration_seconds: 210,
+        rotation_tier: 'heavy',
+        daypart: 'morning_drive',
+        stem_preference: activeStem || 'clean_radio_edit'
+      });
+      const qRes = await mediaHouseApi.getQueue(selectedChannelId);
+      setQueue(qRes?.queue || []);
+      showToast(`Queued "${stemItem.title}" to ${currentStation.name || 'station'}!`);
+    } catch (err) {
+      console.error('Queue stem error:', err);
+      showToast('Could not queue track. Please retry.');
+    }
+  };
+
+  // Export CSV helper
+  const downloadCsv = (filename, headers, rows) => {
+    const escape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [headers.map(escape).join(','), ...rows.map(r => r.map(escape).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportLogsCsv = () => {
+    if (!logs.length) {
+      showToast('No verified airplay logs to export.');
+      return;
+    }
+    downloadCsv(
+      `airplay-logs-${currentStation.call_sign || 'station'}.csv`,
+      ['Certificate', 'Title', 'Artist', 'ISRC', 'PRO', 'Played At', 'Est. Royalty (USD)'],
+      logs.map(l => [
+        l.airplay_certificate,
+        l.title,
+        l.artist,
+        l.isrc,
+        l.pro_affiliation,
+        l.played_at || 'Just Now',
+        (l.estimated_royalty || 14.80).toFixed(2)
+      ])
+    );
+    showToast(`Exported ${logs.length} verified airplay logs.`);
+  };
+
+  const handleDownloadCueSheetCsv = (cs) => {
+    const stationLogs = logs.length > 0 ? logs : [{
+      airplay_certificate: 'CERT-DEMO-001',
+      title: currentStation.current_track_title || 'Nairobi Sunset Drive',
+      artist: currentStation.current_artist || 'Sauti Sol',
+      isrc: currentStation.current_isrc || 'QM4TX2600101',
+      pro_affiliation: cs.pro_target,
+      played_at: cs.period,
+      estimated_royalty: 14.80
+    }];
+    downloadCsv(
+      `cue-sheet-${cs.pro_target}-${cs.period}.csv`,
+      ['Period', 'Target PRO', 'Station', 'Certificate', 'Track Title', 'Artist', 'ISRC', 'Compliance Score'],
+      stationLogs.map(l => [
+        cs.period,
+        cs.pro_target,
+        currentStation.call_sign || currentStation.name || 'Station',
+        l.airplay_certificate,
+        l.title,
+        l.artist,
+        l.isrc,
+        `${cs.compliance_score || 99.85}%`
+      ])
+    );
+    showToast(`Downloaded ${cs.pro_target} Cue Sheet (${cs.period}) CSV.`);
   };
 
   // Generate & Certify Cue Sheet
@@ -362,6 +507,26 @@ export default function MediaHousePanel({ sessionUser }) {
             </div>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setShowAddStationModal(true)}
+          className="media-station-tab"
+          style={{
+            border: '1px dashed rgba(59, 130, 246, 0.45)',
+            background: 'rgba(59, 130, 246, 0.06)',
+            color: '#60a5fa',
+            justifyContent: 'center',
+            minWidth: '150px',
+            cursor: 'pointer',
+            fontWeight: 700,
+            fontSize: '12.5px',
+            gap: '6px'
+          }}
+          data-testid="media-house-add-station-btn"
+        >
+          <RiAddLine size={16} />
+          <span>Add Station</span>
+        </button>
       </div>
 
       {/* Live On-Air Transmission Console */}
@@ -498,7 +663,13 @@ export default function MediaHousePanel({ sessionUser }) {
                 </tr>
               </thead>
               <tbody>
-                {queue.map((item, idx) => (
+                {queue.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} style={{ textAlign: 'center', padding: '32px 16px', color: '#94a3b8' }}>
+                      No tracks or commercial spots in rotation for this station yet. Click <strong>+ Queue Track / Ad Spot</strong> to add one.
+                    </td>
+                  </tr>
+                ) : queue.map((item, idx) => (
                   <tr key={item.id || idx}>
                     <td style={{ fontWeight: 800, color: '#64748b' }}>#{idx + 1}</td>
                     <td style={{ fontWeight: 700, color: '#ffffff' }}>{item.title}</td>
@@ -535,22 +706,68 @@ export default function MediaHousePanel({ sessionUser }) {
 
       {/* Tab 2: Verified Airplay Logs */}
       {activeTab === 'logs' && (
-        <div className="media-table-container">
-          <table className="media-table">
-            <thead>
-              <tr>
-                <th>Airplay Certificate</th>
-                <th>Track Title</th>
-                <th>Artist</th>
-                <th>ISRC</th>
-                <th>PRO Affiliate</th>
-                <th>Timestamp</th>
-                <th>Tamper Seal (SHA-256)</th>
-                <th>Est. Royalty</th>
-              </tr>
-            </thead>
-            <tbody>
-              {logs.map((log, idx) => (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+            <input
+              type="text"
+              placeholder="Search certificate, track, artist, or ISRC..."
+              value={logSearch}
+              onChange={(e) => setLogSearch(e.target.value)}
+              style={{
+                padding: '7px 12px',
+                background: 'rgba(255, 255, 255, 0.04)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                borderRadius: '4px',
+                color: '#fff',
+                fontSize: '12.5px',
+                minWidth: '260px',
+                outline: 'none'
+              }}
+            />
+            <button
+              type="button"
+              onClick={handleExportLogsCsv}
+              className="topbar-help-btn btn-get-help"
+              style={{ background: 'rgba(16, 185, 129, 0.14)', borderColor: '#10b981', color: '#10b981' }}
+              data-testid="media-house-export-logs-btn"
+            >
+              <RiFileLine size={14} />
+              <span>Export Logs CSV</span>
+            </button>
+          </div>
+          <div className="media-table-container">
+            <table className="media-table">
+              <thead>
+                <tr>
+                  <th>Airplay Certificate</th>
+                  <th>Track Title</th>
+                  <th>Artist</th>
+                  <th>ISRC</th>
+                  <th>PRO Affiliate</th>
+                  <th>Timestamp</th>
+                  <th>Tamper Seal (SHA-256)</th>
+                  <th>Est. Royalty</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(() => {
+                  const q = logSearch.trim().toLowerCase();
+                  const filtered = logs.filter(l => !q ||
+                    (l.airplay_certificate || '').toLowerCase().includes(q) ||
+                    (l.title || '').toLowerCase().includes(q) ||
+                    (l.artist || '').toLowerCase().includes(q) ||
+                    (l.isrc || '').toLowerCase().includes(q)
+                  );
+                  if (filtered.length === 0) {
+                    return (
+                      <tr>
+                        <td colSpan={8} style={{ textAlign: 'center', padding: '32px 16px', color: '#94a3b8' }}>
+                          {logs.length === 0 ? 'No airplay logs recorded yet. Click "Advance Playout (Next Cue)" to log a verified spin.' : 'No logs match your search.'}
+                        </td>
+                      </tr>
+                    );
+                  }
+                  return filtered.map((log, idx) => (
                 <tr key={log.id || idx}>
                   <td>
                     <button
@@ -592,9 +809,11 @@ export default function MediaHousePanel({ sessionUser }) {
                     ${(log.estimated_royalty || 14.80).toFixed(2)}
                   </td>
                 </tr>
-              ))}
+                ));
+                })()}
             </tbody>
           </table>
+        </div>
         </div>
       )}
 
@@ -657,10 +876,17 @@ export default function MediaHousePanel({ sessionUser }) {
                   <th>Compliance Score</th>
                   <th>Export Format</th>
                   <th>Status</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
-                {cueSheets.map((cs, idx) => (
+                {cueSheets.length === 0 ? (
+                  <tr>
+                    <td colSpan={9} style={{ textAlign: 'center', padding: '32px 16px', color: '#94a3b8' }}>
+                      No cue sheets generated yet. Select a Target PRO and Period above to certify one.
+                    </td>
+                  </tr>
+                ) : cueSheets.map((cs, idx) => (
                   <tr key={cs.id || idx}>
                     <td style={{ fontWeight: 800, color: '#ffffff' }}>{cs.period}</td>
                     <td>
@@ -690,6 +916,24 @@ export default function MediaHousePanel({ sessionUser }) {
                         <span>Certified</span>
                       </span>
                     </td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadCueSheetCsv(cs)}
+                        style={{
+                          background: 'rgba(59, 130, 246, 0.14)',
+                          border: '1px solid rgba(59, 130, 246, 0.35)',
+                          color: '#60a5fa',
+                          padding: '4px 10px',
+                          borderRadius: '4px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Download CSV
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -700,53 +944,221 @@ export default function MediaHousePanel({ sessionUser }) {
 
       {/* Tab 4: Stems & Radio Edits Clearance Library */}
       {activeTab === 'stems' && (
-        <div className="media-table-container">
-          <table className="media-table">
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Artist</th>
-                <th>BPM / Key</th>
-                <th>Duration</th>
-                <th>ISRC</th>
-                <th>Available Stem Mixes</th>
-                <th>Clearance Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stems.map((s, idx) => (
-                <tr key={s.id || idx}>
-                  <td style={{ fontWeight: 700, color: '#ffffff' }}>{s.title}</td>
-                  <td>{s.artist}</td>
-                  <td style={{ color: '#38bdf8' }}>{s.bpm} BPM · {s.key}</td>
-                  <td>{s.duration}</td>
-                  <td style={{ fontFamily: 'monospace', fontSize: '11.5px', color: '#94a3b8' }}>{s.isrc}</td>
-                  <td>
-                    <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-                      {s.available_stems?.map((stemName, sIdx) => (
-                        <span
-                          key={sIdx}
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+            <input
+              type="text"
+              placeholder="Filter cleared stems by title, artist, or ISRC..."
+              value={stemSearch}
+              onChange={(e) => setStemSearch(e.target.value)}
+              style={{
+                padding: '7px 12px',
+                background: 'rgba(255, 255, 255, 0.04)',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
+                borderRadius: '4px',
+                color: '#fff',
+                fontSize: '12.5px',
+                minWidth: '260px',
+                outline: 'none'
+              }}
+            />
+            <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+              Active station: <strong style={{ color: '#fff' }}>{currentStation.name || 'Station'}</strong>
+            </span>
+          </div>
+          <div className="media-table-container">
+            <table className="media-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Artist</th>
+                  <th>BPM / Key</th>
+                  <th>Duration</th>
+                  <th>ISRC</th>
+                  <th>Available Stem Mixes</th>
+                  <th>Clearance Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(() => {
+                  const q = stemSearch.trim().toLowerCase();
+                  const filtered = stems.filter(s => !q ||
+                    (s.title || '').toLowerCase().includes(q) ||
+                    (s.artist || '').toLowerCase().includes(q) ||
+                    (s.isrc || '').toLowerCase().includes(q)
+                  );
+                  if (filtered.length === 0) {
+                    return (
+                      <tr>
+                        <td colSpan={8} style={{ textAlign: 'center', padding: '32px 16px', color: '#94a3b8' }}>
+                          No cleared stems match your filter.
+                        </td>
+                      </tr>
+                    );
+                  }
+                  return filtered.map((s, idx) => (
+                    <tr key={s.id || idx}>
+                      <td style={{ fontWeight: 700, color: '#ffffff' }}>{s.title}</td>
+                      <td>{s.artist}</td>
+                      <td style={{ color: '#38bdf8' }}>{s.bpm} BPM · {s.key}</td>
+                      <td>{s.duration}</td>
+                      <td style={{ fontFamily: 'monospace', fontSize: '11.5px', color: '#94a3b8' }}>{s.isrc}</td>
+                      <td>
+                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                          {s.available_stems?.map((stemName, sIdx) => (
+                            <span
+                              key={sIdx}
+                              style={{
+                                background: 'rgba(255, 255, 255, 0.05)',
+                                border: '1px solid rgba(255, 255, 255, 0.1)',
+                                borderRadius: '3px',
+                                padding: '2px 6px',
+                                fontSize: '10.5px',
+                                color: '#e2e8f0'
+                              }}
+                            >
+                              {stemName}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td style={{ color: '#10b981', fontWeight: 700 }}>
+                        {s.license_status}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => handleQueueStemTrack(s)}
                           style={{
-                            background: 'rgba(255, 255, 255, 0.05)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            borderRadius: '3px',
-                            padding: '2px 6px',
-                            fontSize: '10.5px',
-                            color: '#e2e8f0'
+                            background: 'rgba(59, 130, 246, 0.14)',
+                            border: '1px solid rgba(59, 130, 246, 0.35)',
+                            color: '#60a5fa',
+                            padding: '4px 10px',
+                            borderRadius: '4px',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            whiteSpace: 'nowrap'
                           }}
                         >
-                          {stemName}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td style={{ color: '#10b981', fontWeight: 700 }}>
-                    {s.license_status}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                          + Queue to Station
+                        </button>
+                      </td>
+                    </tr>
+                  ));
+                })()}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Add Broadcast Station */}
+      {showAddStationModal && (
+        <div style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'rgba(5, 7, 18, 0.85)',
+          backdropFilter: 'blur(8px)',
+          zIndex: 99999,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '20px'
+        }}>
+          <div style={{
+            background: '#090e24',
+            border: '1px solid rgba(59, 130, 246, 0.4)',
+            borderRadius: '8px',
+            width: '100%',
+            maxWidth: '460px',
+            padding: '24px',
+            color: '#ffffff'
+          }}>
+            <h3 style={{ margin: '0 0 16px', fontSize: '18px', fontWeight: 800 }}>
+              Add Broadcast Station / Channel
+            </h3>
+            <form onSubmit={handleCreateStation} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <label style={{ fontSize: '12px', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>
+                  Station / Channel Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Nairobi Beats FM"
+                  value={newStationName}
+                  onChange={(e) => setNewStationName(e.target.value)}
+                  style={{ width: '100%', padding: '8px 12px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.15)', borderRadius: '4px', color: '#fff', outline: 'none', boxSizing: 'border-box' }}
+                />
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ fontSize: '12px', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>
+                    Call Sign
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. NBFM"
+                    value={newStationCallSign}
+                    onChange={(e) => setNewStationCallSign(e.target.value)}
+                    style={{ width: '100%', padding: '8px 12px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.15)', borderRadius: '4px', color: '#fff', outline: 'none', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>
+                    Frequency / Channel
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 101.5 MHz"
+                    value={newStationFreq}
+                    onChange={(e) => setNewStationFreq(e.target.value)}
+                    style={{ width: '100%', padding: '8px 12px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.15)', borderRadius: '4px', color: '#fff', outline: 'none', boxSizing: 'border-box' }}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ fontSize: '12px', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>
+                    Media Type
+                  </label>
+                  <select
+                    value={newStationType}
+                    onChange={(e) => setNewStationType(e.target.value)}
+                    style={{ width: '100%', padding: '8px 10px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.15)', borderRadius: '4px', color: '#fff', outline: 'none' }}
+                  >
+                    <option value="fm_radio">FM Radio</option>
+                    <option value="linear_tv">Linear TV</option>
+                    <option value="satellite">Satellite / Digital</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', color: '#94a3b8', display: 'block', marginBottom: '4px' }}>
+                    PRO Affiliation
+                  </label>
+                  <select
+                    value={newStationPro}
+                    onChange={(e) => setNewStationPro(e.target.value)}
+                    style={{ width: '100%', padding: '8px 10px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.15)', borderRadius: '4px', color: '#fff', outline: 'none' }}
+                  >
+                    <option value="MCSK">MCSK</option>
+                    <option value="SAMRO">SAMRO</option>
+                    <option value="ASCAP">ASCAP</option>
+                    <option value="BMI">BMI</option>
+                  </select>
+                </div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '12px' }}>
+                <button type="button" onClick={() => setShowAddStationModal(false)} style={{ background: 'transparent', border: '1px solid rgba(255, 255, 255, 0.2)', color: '#94a3b8', padding: '8px 16px', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+                <button type="submit" disabled={creatingStation} style={{ background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)', border: 'none', color: '#ffffff', padding: '8px 18px', borderRadius: '4px', fontWeight: 700, cursor: 'pointer' }}>
+                  {creatingStation ? 'Adding...' : 'Launch Station'}
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 

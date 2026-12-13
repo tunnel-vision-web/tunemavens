@@ -65,20 +65,8 @@ export default function MavenAssistantOverlay({ sessionUser, appName = 'SyncMave
     typeof window !== 'undefined' ? window.location.pathname + window.location.hash : '/';
 
   const [route, setRoute] = useState(getRoute);
-  const [isOpen, setIsOpen] = useState(() => {
-    try {
-      return sessionStorage.getItem('maven_overlay_open') === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const [hasAutoOpened, setHasAutoOpened] = useState(() => {
-    try {
-      return sessionStorage.getItem(dismissKey) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const [isOpen, setIsOpen] = useState(false);
+  const [hasAutoOpened, setHasAutoOpened] = useState(true);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [messages, setMessages] = useState(() => {
@@ -119,17 +107,7 @@ export default function MavenAssistantOverlay({ sessionUser, appName = 'SyncMave
     } catch (_) {}
   }, [messages, storageKey]);
 
-  useEffect(() => {
-    if (hasAutoOpened || isOpen) return;
-    const timer = setTimeout(() => {
-      setIsOpen(true);
-      setHasAutoOpened(true);
-      try {
-        sessionStorage.setItem('maven_overlay_open', 'true');
-      } catch (_) {}
-    }, 25000);
-    return () => clearTimeout(timer);
-  }, [hasAutoOpened, isOpen]);
+  // Kept minimized by default on SyncMavens so it never obscures the workspace until clicked.
 
   useEffect(() => {
     if (isOpen && endRef.current) {

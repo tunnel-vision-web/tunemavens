@@ -484,7 +484,77 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
   // Notification feed with role-tailored actionable tasks
   const [notifications, setNotifications] = useState(() => {
     if (sessionUser?.role === 'vc' || sessionUser?.role === 'investor') {
+      if (sessionUser?.role === 'media_house' || sessionUser?.role === 'media') {
       return [
+        {
+          id: 'mh_notif_playout',
+          title: 'Broadcast Playout & Rotation Queue Active',
+          body: 'Manage live FM/TV rotation tiers, dayparting slots, and SHA-256 airplay certificates.',
+          actionText: 'Open Playout',
+          actionType: 'navigate',
+          targetTab: 'media-house',
+          targetSubTab: 'queue',
+          read: false,
+          at: 'Just now'
+        },
+        {
+          id: 'mh_notif_cues',
+          title: 'Statutory PRO Cue Sheets Ready',
+          body: 'Generate and export certified MCSK, SAMRO, ASCAP, and BMI broadcast cue sheets.',
+          actionText: 'Cue Sheets',
+          actionType: 'navigate',
+          targetTab: 'media-house',
+          targetSubTab: 'cue_sheets',
+          read: false,
+          at: '5m ago'
+        },
+        {
+          id: 'mh_notif_ads',
+          title: 'Commercial Ad Flights & Sponsorships',
+          body: 'Schedule brand audio flights and monitor broadcast ad pacing across channels.',
+          actionText: 'Manage Ads',
+          actionType: 'navigate',
+          targetTab: 'corporate-ads',
+          read: false,
+          at: '20m ago'
+        },
+        {
+          id: 'mh_notif_sync',
+          title: 'Pre-Cleared Sync & Stems Vault',
+          body: 'Browse 100% cleared broadcast stems and radio edits for immediate rotation.',
+          actionText: 'Browse Sync',
+          actionType: 'navigate',
+          targetTab: 'sync',
+          read: false,
+          at: '1h ago'
+        }
+      ];
+    }
+    if (sessionUser?.role === 'supervisor' || sessionUser?.role === 'studio') {
+      return [
+        {
+          id: 'sup_notif_brief',
+          title: 'Post a Sync Brief (0 Credits)',
+          body: 'Publish film, TV, or commercial briefs directly to pre-cleared creators.',
+          actionText: 'Open Sync Hub',
+          actionType: 'navigate',
+          targetTab: 'sync',
+          read: false,
+          at: 'Just now'
+        },
+        {
+          id: 'sup_notif_escrow',
+          title: 'Escrow & 1-Stop License Vault',
+          body: 'Review executed sync agreements and 90/10 TuneLedger split waterfalls.',
+          actionText: 'View Contracts',
+          actionType: 'navigate',
+          targetTab: 'escrow',
+          read: false,
+          at: '15m ago'
+        }
+      ];
+    }
+    return [
         {
           id: 'vc_notif_1',
           title: 'Tour Telemetry Update · 24% Target IRR',
@@ -527,7 +597,77 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
       ];
     }
     if (sessionUser?.role === 'affiliate') {
+      if (sessionUser?.role === 'media_house' || sessionUser?.role === 'media') {
       return [
+        {
+          id: 'mh_notif_playout',
+          title: 'Broadcast Playout & Rotation Queue Active',
+          body: 'Manage live FM/TV rotation tiers, dayparting slots, and SHA-256 airplay certificates.',
+          actionText: 'Open Playout',
+          actionType: 'navigate',
+          targetTab: 'media-house',
+          targetSubTab: 'queue',
+          read: false,
+          at: 'Just now'
+        },
+        {
+          id: 'mh_notif_cues',
+          title: 'Statutory PRO Cue Sheets Ready',
+          body: 'Generate and export certified MCSK, SAMRO, ASCAP, and BMI broadcast cue sheets.',
+          actionText: 'Cue Sheets',
+          actionType: 'navigate',
+          targetTab: 'media-house',
+          targetSubTab: 'cue_sheets',
+          read: false,
+          at: '5m ago'
+        },
+        {
+          id: 'mh_notif_ads',
+          title: 'Commercial Ad Flights & Sponsorships',
+          body: 'Schedule brand audio flights and monitor broadcast ad pacing across channels.',
+          actionText: 'Manage Ads',
+          actionType: 'navigate',
+          targetTab: 'corporate-ads',
+          read: false,
+          at: '20m ago'
+        },
+        {
+          id: 'mh_notif_sync',
+          title: 'Pre-Cleared Sync & Stems Vault',
+          body: 'Browse 100% cleared broadcast stems and radio edits for immediate rotation.',
+          actionText: 'Browse Sync',
+          actionType: 'navigate',
+          targetTab: 'sync',
+          read: false,
+          at: '1h ago'
+        }
+      ];
+    }
+    if (sessionUser?.role === 'supervisor' || sessionUser?.role === 'studio') {
+      return [
+        {
+          id: 'sup_notif_brief',
+          title: 'Post a Sync Brief (0 Credits)',
+          body: 'Publish film, TV, or commercial briefs directly to pre-cleared creators.',
+          actionText: 'Open Sync Hub',
+          actionType: 'navigate',
+          targetTab: 'sync',
+          read: false,
+          at: 'Just now'
+        },
+        {
+          id: 'sup_notif_escrow',
+          title: 'Escrow & 1-Stop License Vault',
+          body: 'Review executed sync agreements and 90/10 TuneLedger split waterfalls.',
+          actionText: 'View Contracts',
+          actionType: 'navigate',
+          targetTab: 'escrow',
+          read: false,
+          at: '15m ago'
+        }
+      ];
+    }
+    return [
         {
           id: 'aff_payout',
           title: 'Partner Payout Rails & Mobile STK',
@@ -563,6 +703,76 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
           actionType: 'guide',
           read: false,
           at: '30m ago'
+        }
+      ];
+    }
+    if (sessionUser?.role === 'media_house' || sessionUser?.role === 'media') {
+      return [
+        {
+          id: 'mh_notif_playout',
+          title: 'Broadcast Playout & Rotation Queue Active',
+          body: 'Manage live FM/TV rotation tiers, dayparting slots, and SHA-256 airplay certificates.',
+          actionText: 'Open Playout',
+          actionType: 'navigate',
+          targetTab: 'media-house',
+          targetSubTab: 'queue',
+          read: false,
+          at: 'Just now'
+        },
+        {
+          id: 'mh_notif_cues',
+          title: 'Statutory PRO Cue Sheets Ready',
+          body: 'Generate and export certified MCSK, SAMRO, ASCAP, and BMI broadcast cue sheets.',
+          actionText: 'Cue Sheets',
+          actionType: 'navigate',
+          targetTab: 'media-house',
+          targetSubTab: 'cue_sheets',
+          read: false,
+          at: '5m ago'
+        },
+        {
+          id: 'mh_notif_ads',
+          title: 'Commercial Ad Flights & Sponsorships',
+          body: 'Schedule brand audio flights and monitor broadcast ad pacing across channels.',
+          actionText: 'Manage Ads',
+          actionType: 'navigate',
+          targetTab: 'corporate-ads',
+          read: false,
+          at: '20m ago'
+        },
+        {
+          id: 'mh_notif_sync',
+          title: 'Pre-Cleared Sync & Stems Vault',
+          body: 'Browse 100% cleared broadcast stems and radio edits for immediate rotation.',
+          actionText: 'Browse Sync',
+          actionType: 'navigate',
+          targetTab: 'sync',
+          read: false,
+          at: '1h ago'
+        }
+      ];
+    }
+    if (sessionUser?.role === 'supervisor' || sessionUser?.role === 'studio') {
+      return [
+        {
+          id: 'sup_notif_brief',
+          title: 'Post a Sync Brief (0 Credits)',
+          body: 'Publish film, TV, or commercial briefs directly to pre-cleared creators.',
+          actionText: 'Open Sync Hub',
+          actionType: 'navigate',
+          targetTab: 'sync',
+          read: false,
+          at: 'Just now'
+        },
+        {
+          id: 'sup_notif_escrow',
+          title: 'Escrow & 1-Stop License Vault',
+          body: 'Review executed sync agreements and 90/10 TuneLedger split waterfalls.',
+          actionText: 'View Contracts',
+          actionType: 'navigate',
+          targetTab: 'escrow',
+          read: false,
+          at: '15m ago'
         }
       ];
     }
@@ -657,6 +867,74 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
           targetTab: 'dj-mixes',
           read: false,
           at: '1h ago'
+        }
+      ]);
+    } else if (sessionUser?.role === 'media_house' || sessionUser?.role === 'media') {
+      setNotifications([
+        {
+          id: 'mh_notif_playout',
+          title: 'Broadcast Playout & Rotation Queue Active',
+          body: 'Manage live FM/TV rotation tiers, dayparting slots, and SHA-256 airplay certificates.',
+          actionText: 'Open Playout',
+          actionType: 'navigate',
+          targetTab: 'media-house',
+          targetSubTab: 'queue',
+          read: false,
+          at: 'Just now'
+        },
+        {
+          id: 'mh_notif_cues',
+          title: 'Statutory PRO Cue Sheets Ready',
+          body: 'Generate and export certified MCSK, SAMRO, ASCAP, and BMI broadcast cue sheets.',
+          actionText: 'Cue Sheets',
+          actionType: 'navigate',
+          targetTab: 'media-house',
+          targetSubTab: 'cue_sheets',
+          read: false,
+          at: '5m ago'
+        },
+        {
+          id: 'mh_notif_ads',
+          title: 'Commercial Ad Flights & Sponsorships',
+          body: 'Schedule brand audio flights and monitor broadcast ad pacing across channels.',
+          actionText: 'Manage Ads',
+          actionType: 'navigate',
+          targetTab: 'corporate-ads',
+          read: false,
+          at: '20m ago'
+        },
+        {
+          id: 'mh_notif_sync',
+          title: 'Pre-Cleared Sync & Stems Vault',
+          body: 'Browse 100% cleared broadcast stems and radio edits for immediate rotation.',
+          actionText: 'Browse Sync',
+          actionType: 'navigate',
+          targetTab: 'sync',
+          read: false,
+          at: '1h ago'
+        }
+      ]);
+    } else if (sessionUser?.role === 'supervisor' || sessionUser?.role === 'studio') {
+      setNotifications([
+        {
+          id: 'sup_notif_brief',
+          title: 'Post a Sync Brief (0 Credits)',
+          body: 'Publish film, TV, or commercial briefs directly to pre-cleared creators.',
+          actionText: 'Open Sync Hub',
+          actionType: 'navigate',
+          targetTab: 'sync',
+          read: false,
+          at: 'Just now'
+        },
+        {
+          id: 'sup_notif_escrow',
+          title: 'Escrow & 1-Stop License Vault',
+          body: 'Review executed sync agreements and 90/10 TuneLedger split waterfalls.',
+          actionText: 'View Contracts',
+          actionType: 'navigate',
+          targetTab: 'escrow',
+          read: false,
+          at: '15m ago'
         }
       ]);
     } else if (sessionUser?.role === 'affiliate') {
@@ -1030,6 +1308,34 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
             <div className="topbar-dropdown" data-testid="topbar-notifications-dropdown">
               <div className="topbar-dropdown-header">
                 <strong>Notifications</strong>
+                  {(sessionUser?.role === 'media_house' || sessionUser?.role === 'media') && (
+                    <button
+                      type="button"
+                      className="topbar-link-btn"
+                      style={{ color: '#10b981', fontWeight: 700, fontSize: '11px', textDecoration: 'none' }}
+                      onClick={() => {
+                        setNotifOpen(false);
+                        if (typeof setActiveTab === 'function') setActiveTab('media-house');
+                      }}
+                      data-testid="notif-dropdown-header-media-house-btn"
+                    >
+                      • Open Broadcast Hub
+                    </button>
+                  )}
+                  {(sessionUser?.role === 'supervisor' || sessionUser?.role === 'studio') && (
+                    <button
+                      type="button"
+                      className="topbar-link-btn"
+                      style={{ color: '#ec4899', fontWeight: 700, fontSize: '11px', textDecoration: 'none' }}
+                      onClick={() => {
+                        setNotifOpen(false);
+                        if (typeof setActiveTab === 'function') setActiveTab('sync');
+                      }}
+                      data-testid="notif-dropdown-header-sync-btn"
+                    >
+                      • Open Sync Hub
+                    </button>
+                  )}
                   {(sessionUser?.role === 'dj' || sessionUser?.role === 'creator' || sessionUser?.role === 'admin' || sessionUser?.role === 'label' || !sessionUser?.role) && (
                     <button
                       type="button"
@@ -1081,6 +1387,11 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
                                 navigate(n.targetRoute);
                               } else if (n.actionType === 'navigate' && n.targetTab && typeof setActiveTab === 'function') {
                                 setActiveTab(n.targetTab);
+                                if (n.targetSubTab) {
+                                  setTimeout(() => {
+                                    window.dispatchEvent(new CustomEvent('tunemavens:media-house-tab', { detail: { subTab: n.targetSubTab } }));
+                                  }, 40);
+                                }
                               } else if (n.actionType === 'vc-guide') {
                                 if (typeof setActiveTab === 'function') setActiveTab('tours-vault');
                               }
@@ -1137,13 +1448,21 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
                       DJ Mixes & Clearance
                     </button>
                   )}</div>
-                <Link
-                  to="/inbox"
-                  onClick={() => setNotifOpen(false)}
-                  style={{ fontSize: '11px', color: '#22d3ee', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen(false);
+                    if (typeof setActiveTab === 'function') {
+                      setActiveTab('inbox');
+                    } else {
+                      navigate('/inbox');
+                    }
+                  }}
+                  style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', fontSize: '11px', color: '#22d3ee', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                  data-testid="notif-dropdown-open-inbox-btn"
                 >
                   Open Full Inbox &rarr;
-                </Link>
+                </button>
               </div>
             </div>
           )}
@@ -5640,7 +5959,77 @@ function ConsumerPreferencesPanel({ sessionUser }) {
       const saved = JSON.parse(localStorage.getItem('tunestream_listener_onboarding') || 'null');
       return saved?.genres?.length ? saved.genres : ['Afrobeats', 'Amapiano', 'Afro-House', 'Alté & R&B'];
     } catch {
-      return ['Afrobeats', 'Amapiano', 'Afro-House', 'Alté & R&B'];
+      if (sessionUser?.role === 'media_house' || sessionUser?.role === 'media') {
+      return [
+        {
+          id: 'mh_notif_playout',
+          title: 'Broadcast Playout & Rotation Queue Active',
+          body: 'Manage live FM/TV rotation tiers, dayparting slots, and SHA-256 airplay certificates.',
+          actionText: 'Open Playout',
+          actionType: 'navigate',
+          targetTab: 'media-house',
+          targetSubTab: 'queue',
+          read: false,
+          at: 'Just now'
+        },
+        {
+          id: 'mh_notif_cues',
+          title: 'Statutory PRO Cue Sheets Ready',
+          body: 'Generate and export certified MCSK, SAMRO, ASCAP, and BMI broadcast cue sheets.',
+          actionText: 'Cue Sheets',
+          actionType: 'navigate',
+          targetTab: 'media-house',
+          targetSubTab: 'cue_sheets',
+          read: false,
+          at: '5m ago'
+        },
+        {
+          id: 'mh_notif_ads',
+          title: 'Commercial Ad Flights & Sponsorships',
+          body: 'Schedule brand audio flights and monitor broadcast ad pacing across channels.',
+          actionText: 'Manage Ads',
+          actionType: 'navigate',
+          targetTab: 'corporate-ads',
+          read: false,
+          at: '20m ago'
+        },
+        {
+          id: 'mh_notif_sync',
+          title: 'Pre-Cleared Sync & Stems Vault',
+          body: 'Browse 100% cleared broadcast stems and radio edits for immediate rotation.',
+          actionText: 'Browse Sync',
+          actionType: 'navigate',
+          targetTab: 'sync',
+          read: false,
+          at: '1h ago'
+        }
+      ];
+    }
+    if (sessionUser?.role === 'supervisor' || sessionUser?.role === 'studio') {
+      return [
+        {
+          id: 'sup_notif_brief',
+          title: 'Post a Sync Brief (0 Credits)',
+          body: 'Publish film, TV, or commercial briefs directly to pre-cleared creators.',
+          actionText: 'Open Sync Hub',
+          actionType: 'navigate',
+          targetTab: 'sync',
+          read: false,
+          at: 'Just now'
+        },
+        {
+          id: 'sup_notif_escrow',
+          title: 'Escrow & 1-Stop License Vault',
+          body: 'Review executed sync agreements and 90/10 TuneLedger split waterfalls.',
+          actionText: 'View Contracts',
+          actionType: 'navigate',
+          targetTab: 'escrow',
+          read: false,
+          at: '15m ago'
+        }
+      ];
+    }
+    return ['Afrobeats', 'Amapiano', 'Afro-House', 'Alté & R&B'];
     }
   });
   const [savedBanner, setSavedBanner] = useState('');
@@ -11210,7 +11599,77 @@ function GlobalAudioPlayer({
     try {
       return JSON.parse(localStorage.getItem('tm_unlocked_tracks') || '[]');
     } catch {
-      return [];
+      if (sessionUser?.role === 'media_house' || sessionUser?.role === 'media') {
+      return [
+        {
+          id: 'mh_notif_playout',
+          title: 'Broadcast Playout & Rotation Queue Active',
+          body: 'Manage live FM/TV rotation tiers, dayparting slots, and SHA-256 airplay certificates.',
+          actionText: 'Open Playout',
+          actionType: 'navigate',
+          targetTab: 'media-house',
+          targetSubTab: 'queue',
+          read: false,
+          at: 'Just now'
+        },
+        {
+          id: 'mh_notif_cues',
+          title: 'Statutory PRO Cue Sheets Ready',
+          body: 'Generate and export certified MCSK, SAMRO, ASCAP, and BMI broadcast cue sheets.',
+          actionText: 'Cue Sheets',
+          actionType: 'navigate',
+          targetTab: 'media-house',
+          targetSubTab: 'cue_sheets',
+          read: false,
+          at: '5m ago'
+        },
+        {
+          id: 'mh_notif_ads',
+          title: 'Commercial Ad Flights & Sponsorships',
+          body: 'Schedule brand audio flights and monitor broadcast ad pacing across channels.',
+          actionText: 'Manage Ads',
+          actionType: 'navigate',
+          targetTab: 'corporate-ads',
+          read: false,
+          at: '20m ago'
+        },
+        {
+          id: 'mh_notif_sync',
+          title: 'Pre-Cleared Sync & Stems Vault',
+          body: 'Browse 100% cleared broadcast stems and radio edits for immediate rotation.',
+          actionText: 'Browse Sync',
+          actionType: 'navigate',
+          targetTab: 'sync',
+          read: false,
+          at: '1h ago'
+        }
+      ];
+    }
+    if (sessionUser?.role === 'supervisor' || sessionUser?.role === 'studio') {
+      return [
+        {
+          id: 'sup_notif_brief',
+          title: 'Post a Sync Brief (0 Credits)',
+          body: 'Publish film, TV, or commercial briefs directly to pre-cleared creators.',
+          actionText: 'Open Sync Hub',
+          actionType: 'navigate',
+          targetTab: 'sync',
+          read: false,
+          at: 'Just now'
+        },
+        {
+          id: 'sup_notif_escrow',
+          title: 'Escrow & 1-Stop License Vault',
+          body: 'Review executed sync agreements and 90/10 TuneLedger split waterfalls.',
+          actionText: 'View Contracts',
+          actionType: 'navigate',
+          targetTab: 'escrow',
+          read: false,
+          at: '15m ago'
+        }
+      ];
+    }
+    return [];
     }
   });
 

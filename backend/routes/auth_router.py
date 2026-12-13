@@ -256,9 +256,10 @@ def login(payload: LoginRequest, response: Response):
             {"previous_emails": clean_email},
         ]
     })
-    if not user or not user.get("password_hash"):
+    stored_hash = user.get("password_hash") or user.get("password") if user else None
+    if not user or not stored_hash:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
-    if not verify_password(payload.password, user["password_hash"]):
+    if not verify_password(payload.password, stored_hash):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
     db.users.update_one({"_id": user["_id"]}, {"$unset": {"logged_out_at": ""}})
