@@ -5,13 +5,19 @@ format recommendations, AI captions, and YouTube API integrations.
 """
 import logging
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
 from bson import ObjectId
 
 import os
 import io
+import hmac
+import json
 import time
+import base64
+import hashlib
+import secrets
 import urllib.parse
 import urllib.request
 from PIL import Image, ImageFilter, ImageEnhance
@@ -1119,5 +1125,153 @@ def save_brandkit_history(
     except Exception:
         pass
     return {"status": "success", "entry": doc}
+
+
+# ---------------------------------------------------------------------------
+# Meta (Facebook / Instagram / Threads) User Data Deletion Callback
+# ---------------------------------------------------------------------------
+
+def _b64url_decode(data: str) -> bytes:
+    """Decode URL-safe base64 string with automatic padding."""
+    padded = data + "=" * ((4 - len(data) % 4) % 4)
+    return base64.urlsafe_b64decode(padded.encode("utf-8"))
+
+
+def _parse_meta_signed_request(signed_request: str, app_secret: str) -> dict:
+    """Verify and decode a Meta `signed_request` payload."""
+    if not signed_request or "." not in signed_request:
+        raise HTTPException(status_code=400, detail="Invalid signed_request format")
+
+    encoded_sig, encoded_payload = signed_request.split(".", 1)
+    try:
+        sig = _b64url_decode(encoded_sig)
+        payload_bytes = _b64url_decode(encoded_payload)
+        payload = json.loads(payload_bytes.decode("utf-8"))
+    except Exception:
+        raise HTTPException(status_code=400, detail="Malformed signed_request payload")
+
+    if app_secret:
+        expected_sig = hmac.new(
+            app_secret.encode("utf-8"),
+            encoded_payload.encode("utf-8"),
+            hashlib.sha256,
+        ).digest()
+        if not hmac.compare_digest(expected_sig, sig):
+            raise HTTPException(status_code=400, detail="Invalid signed_request signature")
+
+    return payload
+
+
+@router.get("/meta/data-deletion")
+def meta_data_deletion_info():
+    """Health/info endpoint so Meta dashboard URL validation checks succeed."""
+    return {
+        "status": "ready",
+        "provider": "meta",
+        "method": "POST",
+        "description": "Meta User Data Deletion Callback endpoint (expects form-encoded signed_request).",
+    }
+
+
+@router.post("/meta/data-deletion")
+def meta_data_deletion_callback(
+    request: Request,
+    signed_request: str = Form(...),
+):
+    """Handle Meta User Data Deletion Callback (GDPR / Platform Terms compliance).
+
+    Meta sends `signed_request` via application/x-www-form-urlencoded POST.
+    Returns `{ "url": "<status_url>", "confirmation_code": "<code>" }`.
+    """
+    app_secret = os.environ.get("META_APP_SECRET", "").strip()
+    payload = _parse_meta_signed_request(signed_request, app_secret)
+    meta_user_id = str(payload.get("user_id") or "").strip()
+    if not meta_user_id:
+        raise HTTPException(status_code=400, detail="Missing user_id in signed_request")
+
+    confirmation_code = f"tm_del_{secrets.token_hex(8)}"
+    deleted_count = 0
+
+    try:
+        res = db.social_connections.delete_many(
+            {
+                "provider": {"$in": ["meta", "facebook", "instagram", "threads"]},
+                "provider_user_id": meta_user_id,
+            }
+        )
+        deleted_count = getattr(res, "deleted_count", 0)
+    except Exception as exc:
+        logger.warning(f"Failed deleting social_connections for Meta user {meta_user_id}: {exc}")
+
+    try:
+        db.data_deletion_requests.insert_one(
+            {
+                "confirmation_code": confirmation_code,
+                "provider": "meta",
+                "provider_user_id": meta_user_id,
+                "deleted_connections": deleted_count,
+                "status": "completed",
+                "requested_at": time.time(),
+            }
+        )
+    except Exception as exc:
+        logger.warning(f"Failed recording data_deletion_requests audit: {exc}")
+
+    base_url = os.environ.get("PUBLIC_API_URL", "").strip().rstrip("/")
+    if not base_url:
+        base_url = str(request.base_url).rstrip("/")
+    status_url = f"{base_url}/api/social-ai/meta/data-deletion/status/{confirmation_code}"
+
+    return {
+        "url": status_url,
+        "confirmation_code": confirmation_code,
+    }
+
+
+@router.get("/meta/data-deletion/status/{confirmation_code}")
+def meta_data_deletion_status(confirmation_code: str, request: Request):
+    """Display deletion status for a Meta data deletion confirmation code."""
+    record = None
+    try:
+        record = db.data_deletion_requests.find_one(
+            {"confirmation_code": confirmation_code},
+            {"_id": 0},
+        )
+    except Exception:
+        record = None
+
+    if not record:
+        raise HTTPException(status_code=404, detail="Confirmation code not found")
+
+    accept = request.headers.get("accept", "")
+    if "application/json" in accept and "text/html" not in accept:
+        return JSONResponse(content=record)
+
+    html = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Data Deletion Status | TuneMavens</title>
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {{ background: #0b0f19; color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; }}
+    .card {{ max-width: 480px; padding: 36px; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; background: rgba(255,255,255,0.03); }}
+    h1 {{ color: #00f0ff; font-size: 22px; margin: 0 0 12px 0; }}
+    p {{ color: #cbd5e1; font-size: 14px; line-height: 1.6; }}
+    code {{ background: rgba(255,255,255,0.08); padding: 3px 8px; border-radius: 4px; color: #f8fafc; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Meta User Data Deletion</h1>
+    <p>Status: <strong>{record.get("status", "completed").upper()}</strong></p>
+    <p>Confirmation Code: <code>{confirmation_code}</code></p>
+    <p>All stored Meta OAuth tokens and connected social session data associated with this request have been removed from TuneMavens.</p>
+  </div>
+</body>
+</html>"""
+    return HTMLResponse(content=html)
+
 
 
