@@ -51,3 +51,4 @@ def test_onboarding_checklist_tabs_all_exist_in_app_switch():
 
     broken_tabs = sorted(checklist_tabs - switch_tabs)
     assert broken_tabs == [], f"Broken tabs in OnboardingChecklistCard.jsx: {broken_tabs}"
+    assert "<OnboardingStripe" not in app_jsx, "Legacy OnboardingStripe must not render alongside OnboardingChecklistCard"

@@ -219,7 +219,7 @@ import { loadAuthoritativeGenres, DEFAULT_CANONICAL_GENRES } from './lib/genres.
 import AppHelpAiControls, { GetHelpAskAiButtons } from './components/common/AppHelpAiControls.jsx'
 import { getRelevantDocLink } from './services/userLifecycleMemory.js'
 import {
-  OnboardingStripe, OnboardingWizardModal, RecommendationHero,
+  OnboardingWizardModal, RecommendationHero,
   PublishingElectionPanel, DistributionElectionPanel, ContractDrawer,
   PanelHeader,
 } from './components/phase3.jsx'
@@ -4173,7 +4173,6 @@ function DashboardView({
               </button>
             </div>
           )}
-          {activeUser?.role !== 'consumer' && <OnboardingStripe sessionUser={activeUser} setActiveTab={setActiveTab} onOpenWizard={() => setWizardOpen(true)} wizardAnswers={wizardAnswers} />}
           <div className="admin-app-wrapper" style={{ position: 'relative' }}>
             <div className="admin-app-header-bar" data-testid="admin-app-header-bar">
               <div className="admin-app-header-left">
