@@ -169,3 +169,42 @@ def require_admin(request: Request) -> dict:
     """Dependency: allow users with RBAC admin privileges."""
     user = get_current_user(request)
     return get_admin_user(user)
+
+
+def get_user_onboarded_personas(user: dict) -> list[str]:
+    """Return deduplicated, normalized onboarded personas from the persisted user record."""
+    raw = list(user.get("roles") or [user.get("role") or "creator"])
+    out: list[str] = []
+    for r in raw:
+        nr = str(r or "").strip().lower()
+        if nr and nr not in out:
+            out.append(nr)
+    return out
+
+
+def require_persona(*allowed_personas: str):
+    """Dependency factory enforcing strict active-persona & onboarded-persona access control."""
+    allowed_set = {str(p).strip().lower() for p in allowed_personas if p}
+
+    def _checker(current_user: dict = Depends(get_current_user)) -> dict:
+        is_admin_flag = bool(current_user.get("is_admin"))
+        admin_role = (current_user.get("admin_role") or "").lower()
+        user_role = (current_user.get("role") or "").lower()
+        roles_arr = [str(r).lower() for r in (current_user.get("roles") or [])]
+        if (
+            is_admin_flag
+            or admin_role in SYSTEM_ADMIN_ROLES
+            or user_role in SYSTEM_ADMIN_ROLES
+            or any(r in SYSTEM_ADMIN_ROLES for r in roles_arr)
+        ):
+            return current_user
+
+        onboarded = get_user_onboarded_personas(current_user)
+        if user_role not in allowed_set or user_role not in onboarded:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Access restricted to active onboarded persona(s): {', '.join(sorted(allowed_set))}",
+            )
+        return current_user
+
+    return _checker

@@ -206,6 +206,74 @@ class TestRoleSwitcherAndAiPersonas(unittest.TestCase):
         finally:
             db.users.delete_many({"email": {"$in": [email1, email2]}})
 
+    def test_07_single_persona_and_unonboarded_blocked_from_switcher(self):
+        # Single-persona user cannot use /api/sso/switch-role even for their own single role
+        single_only_id = ObjectId()
+        db.users.insert_one({
+            "_id": single_only_id,
+            "email": "test_rs_single_only@tunemavens.com",
+            "name": "Single Only",
+            "role": "dj",
+            "roles": ["dj"],
+            "is_admin": False,
+        })
+        try:
+            single_token = create_access_token(sub=str(single_only_id))
+            res = self.client.post(
+                "/api/sso/switch-role",
+                json={"role": "dj"},
+                headers={"Authorization": f"Bearer {single_token}"},
+            )
+            self.assertEqual(res.status_code, 403)
+        finally:
+            db.users.delete_one({"_id": single_only_id})
+
+        # Multi-persona user with onboarding_completed=False cannot switch roles
+        unonboarded_id = ObjectId()
+        db.users.insert_one({
+            "_id": unonboarded_id,
+            "email": "test_rs_unonboarded@tunemavens.com",
+            "name": "Unonboarded Multi",
+            "role": "dj",
+            "roles": ["dj", "label"],
+            "onboarding_completed": False,
+            "is_admin": False,
+        })
+        try:
+            tok = create_access_token(sub=str(unonboarded_id))
+            res2 = self.client.post(
+                "/api/sso/switch-role",
+                json={"role": "label"},
+                headers={"Authorization": f"Bearer {tok}"},
+            )
+            self.assertEqual(res2.status_code, 403)
+        finally:
+            db.users.delete_one({"_id": unonboarded_id})
+
+    def test_08_require_persona_strict_access_control(self):
+        from fastapi import HTTPException
+        from auth import require_persona
+
+        label_guard = require_persona("label")
+        # Multi-persona user currently active as 'dj' must be denied 'label' function access
+        db.users.update_one({"_id": self.multi_id}, {"$set": {"role": "dj"}})
+        multi_doc = db.users.find_one({"_id": self.multi_id})
+        with self.assertRaises(HTTPException) as ctx:
+            label_guard(multi_doc)
+        self.assertEqual(ctx.exception.status_code, 403)
+
+        # After switching to onboarded 'label', access is granted
+        db.users.update_one({"_id": self.multi_id}, {"$set": {"role": "label"}})
+        multi_doc_label = db.users.find_one({"_id": self.multi_id})
+        self.assertEqual(label_guard(multi_doc_label)["_id"], self.multi_id)
+
+        # Forged active 'role' not in persisted 'roles' is denied
+        forged = {**multi_doc_label, "role": "vc"}
+        vc_guard = require_persona("vc")
+        with self.assertRaises(HTTPException) as ctx2:
+            vc_guard(forged)
+        self.assertEqual(ctx2.exception.status_code, 403)
+
 
 if __name__ == "__main__":
     unittest.main()

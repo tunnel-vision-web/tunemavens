@@ -359,7 +359,9 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
     return PERSONA_ROLES.filter((r) => r.id !== 'admin' && onboardedRoles.includes(r.id));
   }, [isAdminUser, onboardedRoles]);
 
-  const canShowRoleSwitcher = isAdminUser || visibleSwitchRoles.length > 1;
+  const isOnboardedForSwitcher = sessionUser?.onboarding_completed !== false;
+  const canShowRoleSwitcher =
+    isAdminUser || (isOnboardedForSwitcher && onboardedRoles.length > 1 && visibleSwitchRoles.length > 1);
 
   // Sync localStorage admin flag when sessionUser is genuinely verified as System Admin
   useEffect(() => {
@@ -384,41 +386,53 @@ function DashboardTopbar({ sessionUser, onLogout, setActiveTab, onUpdateUser, ac
     try {
       const normalizedTarget = normalizeClientRole(targetRole);
       if (!isAdminUser) {
+        if (!isOnboardedForSwitcher || onboardedRoles.length <= 1) {
+          console.warn('Role switch denied: multi-persona onboarding required.');
+          return;
+        }
         if (normalizedTarget === 'admin' || !onboardedRoles.includes(normalizedTarget)) {
           console.warn(`Role switch denied: '${normalizedTarget}' is not in onboarded roles.`);
           return;
         }
       }
 
+      let verifiedRole = normalizedTarget;
+      let verifiedRoles = isAdminUser
+        ? (Array.isArray(sessionUser?.roles) ? sessionUser.roles : ['admin'])
+        : onboardedRoles;
       try {
         const res = await authApi.switchRole(normalizedTarget);
+        if (!res?.ok) {
+          console.warn('Role switch rejected by server.');
+          return;
+        }
         if (res?.access_token) {
           tokenStore.set(res.access_token);
         }
-      } catch (e) {
-        if (e?.status === 403) {
-          console.warn('Backend rejected role switch:', e.message);
-          return;
+        if (res?.active_role) verifiedRole = normalizeClientRole(res.active_role);
+        if (Array.isArray(res?.roles) && res.roles.length > 0 && !isAdminUser) {
+          verifiedRoles = res.roles.map(normalizeClientRole);
         }
-        console.warn('Switch role API warning:', e);
+      } catch (e) {
+        console.warn('Backend rejected role switch:', e?.message || e);
+        return;
       }
 
-      const targetApps = DEFAULT_ACTIVE_APPS_BY_ROLE[normalizedTarget] || DEFAULT_ACTIVE_APPS_BY_ROLE.creator;
+      const targetApps = DEFAULT_ACTIVE_APPS_BY_ROLE[verifiedRole] || DEFAULT_ACTIVE_APPS_BY_ROLE.creator;
 
       const updatedUser = {
         ...sessionUser,
-        role: normalizedTarget,
-        roles: isAdminUser
-          ? (Array.isArray(sessionUser?.roles) ? sessionUser.roles : ['admin'])
-          : onboardedRoles,
+        role: verifiedRole,
+        roles: verifiedRoles,
         apps: [...targetApps],
         is_admin: isAdminUser,
         ...(isAdminUser ? {
           original_role: sessionUser?.original_role || 'admin',
           admin_sandbox: true,
-          simulated_role: normalizedTarget !== 'admin' ? normalizedTarget : null,
+          simulated_role: verifiedRole !== 'admin' ? verifiedRole : null,
         } : {}),
       };
+      setActiveTab('home');
 
       if (normalizedTarget === 'affiliate') {
         updatedUser.ref_code = updatedUser.ref_code || 'TM-KENYA-254';

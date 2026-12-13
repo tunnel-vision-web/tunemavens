@@ -215,7 +215,7 @@ def switch_active_role(payload: SwitchRoleRequest, current_user: dict = Depends(
     valid_canonical = {
         "creator", "label", "dj", "media_house", "supervisor",
         "consumer", "corporate", "admin", "podcaster", "vc",
-        "investor", "affiliate",
+        "investor", "affiliate", "producer", "studio", "manager", "exec",
     }
     if target_role not in valid_canonical:
         raise HTTPException(status_code=400, detail=f"Invalid persona role '{payload.role}'")
@@ -241,6 +241,16 @@ def switch_active_role(payload: SwitchRoleRequest, current_user: dict = Depends(
             allowed_roles.append("admin")
         update_fields = {"role": target_role, "roles": allowed_roles, "is_admin": True}
     else:
+        if current_user.get("onboarding_completed") is False:
+            raise HTTPException(
+                status_code=403,
+                detail="Complete onboarding before switching personas.",
+            )
+        if len(allowed_roles) <= 1:
+            raise HTTPException(
+                status_code=403,
+                detail="Role switching is only available once you have onboarded to more than one persona.",
+            )
         if target_role == "admin":
             raise HTTPException(
                 status_code=403,
@@ -266,5 +276,6 @@ def switch_active_role(payload: SwitchRoleRequest, current_user: dict = Depends(
         "active_role": target_role,
         "roles": allowed_roles,
         "is_admin": is_admin,
+        "role_switcher_enabled": is_admin or len(allowed_roles) > 1,
         "access_token": refreshed_token,
     }
