@@ -79,17 +79,17 @@ const CHECKLIST_BY_PERSONA = {
   ],
   media: [
     { id: 'broadcaster-info', label: 'Broadcaster profile', hint: 'Add your station, TV or network details', tab: 'media-house', autoKey: 'hasProfile' },
-    { id: 'playlist-compliance', label: 'Broadcast compliance', hint: 'Configure broadcast cue logging & cleared feeds', tab: 'stream-controls' },
+    { id: 'playlist-compliance', label: 'Broadcast compliance', hint: 'Configure broadcast cue logging & cleared feeds', tab: 'media-house', subTab: 'cue_sheets' },
     { id: 'ad-flights', label: 'Ad & syndication', hint: 'Manage broadcast ad flights & inventory', tab: 'corporate-ads' },
   ],
   media_house: [
     { id: 'broadcaster-info', label: 'Broadcaster profile', hint: 'Add your station, TV or network details', tab: 'media-house', autoKey: 'hasProfile' },
-    { id: 'playlist-compliance', label: 'Broadcast compliance', hint: 'Configure broadcast cue logging & cleared feeds', tab: 'stream-controls' },
+    { id: 'playlist-compliance', label: 'Broadcast compliance', hint: 'Configure broadcast cue logging & cleared feeds', tab: 'media-house', subTab: 'cue_sheets' },
     { id: 'ad-flights', label: 'Ad & syndication', hint: 'Manage broadcast ad flights & inventory', tab: 'corporate-ads' },
   ],
   'media-house': [
     { id: 'broadcaster-info', label: 'Broadcaster profile', hint: 'Add your station, TV or network details', tab: 'media-house', autoKey: 'hasProfile' },
-    { id: 'playlist-compliance', label: 'Broadcast compliance', hint: 'Configure broadcast cue logging & cleared feeds', tab: 'stream-controls' },
+    { id: 'playlist-compliance', label: 'Broadcast compliance', hint: 'Configure broadcast cue logging & cleared feeds', tab: 'media-house', subTab: 'cue_sheets' },
     { id: 'ad-flights', label: 'Ad & syndication', hint: 'Manage broadcast ad flights & inventory', tab: 'corporate-ads' },
   ],
   consumer: [
@@ -359,7 +359,14 @@ export default function OnboardingChecklistCard({ persona = 'creator', setActive
               {setActiveTab && item.tab && (
                 <button
                   type="button"
-                  onClick={() => setActiveTab(item.tab)}
+                  onClick={() => {
+                    setActiveTab(item.tab);
+                    if (item.subTab) {
+                      setTimeout(() => {
+                        window.dispatchEvent(new CustomEvent('tunemavens:media-house-tab', { detail: { subTab: item.subTab } }));
+                      }, 40);
+                    }
+                  }}
                   aria-label={`Go to ${item.label}`}
                   style={{
                     background: 'rgba(34, 211, 238, 0.1)',
