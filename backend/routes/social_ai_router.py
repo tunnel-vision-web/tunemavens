@@ -1137,8 +1137,8 @@ def _b64url_decode(data: str) -> bytes:
     return base64.urlsafe_b64decode(padded.encode("utf-8"))
 
 
-def _parse_meta_signed_request(signed_request: str, app_secret: str) -> dict:
-    """Verify and decode a Meta `signed_request` payload."""
+def _parse_meta_signed_request(signed_request: str, app_secret: str = "") -> dict:
+    """Verify and decode a Meta/Threads `signed_request` payload."""
     if not signed_request or "." not in signed_request:
         raise HTTPException(status_code=400, detail="Invalid signed_request format")
 
@@ -1150,13 +1150,23 @@ def _parse_meta_signed_request(signed_request: str, app_secret: str) -> dict:
     except Exception:
         raise HTTPException(status_code=400, detail="Malformed signed_request payload")
 
-    if app_secret:
-        expected_sig = hmac.new(
-            app_secret.encode("utf-8"),
-            encoded_payload.encode("utf-8"),
-            hashlib.sha256,
-        ).digest()
-        if not hmac.compare_digest(expected_sig, sig):
+    candidate_secrets = [
+        s for s in [
+            app_secret.strip(),
+            os.environ.get("META_APP_SECRET", "").strip(),
+            os.environ.get("THREADS_APP_SECRET", "").strip(),
+        ]
+        if s
+    ]
+    if candidate_secrets:
+        valid = any(
+            hmac.compare_digest(
+                hmac.new(sec.encode("utf-8"), encoded_payload.encode("utf-8"), hashlib.sha256).digest(),
+                sig,
+            )
+            for sec in candidate_secrets
+        )
+        if not valid:
             raise HTTPException(status_code=400, detail="Invalid signed_request signature")
 
     return payload

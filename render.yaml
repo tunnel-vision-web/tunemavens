@@ -38,6 +38,22 @@ services:
         value: "1487430954445292"
       - key: WHATSAPP_VERIFY_TOKEN
         value: "tunemavens_whatsapp_verify_token_2026"
+      - key: PUBLIC_API_URL
+        value: "https://api.tunemavens.com"
+      - key: FRONTEND_URL
+        value: "https://tunemavens.com"
+      - key: META_GRAPH_VERSION
+        value: "v21.0"
+      - key: OAUTH_TOKEN_ENCRYPTION_KEY
+        sync: false
+      - key: META_APP_ID
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: THREADS_APP_ID
+        sync: false
+      - key: THREADS_APP_SECRET
+        sync: false
 
   - type: static
     name: tunestream

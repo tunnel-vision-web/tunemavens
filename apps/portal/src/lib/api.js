@@ -303,6 +303,18 @@ export const socialAiApi = {
     request('/api/social-ai/recommendations', { method: 'POST', body: payload }),
   getYoutubeStats: (urlOrId) =>
     request(`/api/social-ai/youtube/stats?url=${encodeURIComponent(urlOrId)}`),
+  getOAuthStatus: () =>
+    request('/api/social-oauth/status'),
+  listOAuthConnections: () =>
+    request('/api/social-oauth/connections'),
+  connectOAuth: (platform, returnUrl) =>
+    request(`/api/social-oauth/${encodeURIComponent(platform)}/connect${returnUrl ? `?return_url=${encodeURIComponent(returnUrl)}` : ''}`),
+  disconnectOAuth: (platform) =>
+    request(`/api/social-oauth/${encodeURIComponent(platform)}`, { method: 'DELETE' }),
+  publishToMeta: (payload) =>
+    request('/api/social-oauth/meta/publish', { method: 'POST', body: payload }),
+  getMetaInsights: (pageId) =>
+    request(`/api/social-oauth/meta/insights${pageId ? `?page_id=${encodeURIComponent(pageId)}` : ''}`),
 };
 
 // --- CRM (admins only) ---

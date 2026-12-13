@@ -102,7 +102,8 @@ If you have questions regarding this Privacy Policy or our data protection pract
 - **Active User Accounts:** Retained for the duration of your active account plus 90 days following account closure to allow for data export.
 - **Master Audio Files & Stems:** Retained in your storage vault until deleted by you or upon verified account termination.
 - **TuneLedger Financial Records:** Transaction receipts, payout logs, and split cascade disbursements are retained for a minimum of seven (7) years to comply with statutory accounting and anti-money laundering requirements.
-- **Right to Erasure (Right to be Forgotten):** You may request full account and data erasure by navigating to your Account Settings or emailing **privacy@intermaven.io**. We will process verified requests within 30 days, subject to mandatory legal record retention.`
+- **Right to Erasure (Right to be Forgotten):** You may request full account and data erasure by navigating to your Account Settings or emailing **privacy@intermaven.io**. We will process verified requests within 30 days, subject to mandatory legal record retention.
+- **Meta (Facebook, Instagram & Threads) Platform Data & Deletion Instructions:** When you connect a Facebook Page, Instagram Business/Creator account, or Threads profile to TuneMavens Social AI, we store only your encrypted OAuth access token and basic Page/account identifiers solely to publish user-initiated posts and display engagement metrics. We never sell or share Meta Platform Data with third-party data brokers. You may disconnect your account at any time inside **Social AI → Connected Accounts**, or revoke access from your Facebook/Instagram **Apps and Websites** settings, which triggers our automated Meta Data Deletion Callback (\`https://api.tunemavens.com/api/social-ai/meta/data-deletion\`) to purge all stored Meta tokens and session records immediately and issue a verifiable confirmation code.`
       },
       {
         id: 'user-rights',

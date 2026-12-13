@@ -18,6 +18,10 @@ import {
   RiTimeLine,
   RiHashtag,
   RiMegaphoneLine,
+  RiLinksLine,
+  RiSendPlaneLine,
+  RiFacebookCircleFill,
+  RiInstagramLine,
 } from 'react-icons/ri';
 import WizardShell from './wizard/WizardShell.jsx';
 import { useWizard } from './wizard/WizardContext.jsx';
@@ -389,6 +393,22 @@ export default function SocialAI({ sessionUser, setActiveTab, onNavigateTab }) {
   const [suggestedCalendar, setSuggestedCalendar] = useState([]);
   const [suggestingCalendar, setSuggestingCalendar] = useState(false);
 
+  // Connected Social OAuth Accounts & Live Publishing State
+  const [oauthConnections, setOauthConnections] = useState([]);
+  const [oauthStatus, setOauthStatus] = useState(null);
+  const [oauthLoading, setOauthLoading] = useState(false);
+  const [oauthNotice, setOauthNotice] = useState('');
+  const [selectedFbPageId, setSelectedFbPageId] = useState('');
+  const [selectedIgAccountId, setSelectedIgAccountId] = useState('');
+  const [metaInsights, setMetaInsights] = useState(null);
+  const [loadingInsights, setLoadingInsights] = useState(false);
+  const [publishingId, setPublishingId] = useState('');
+  const [directPublishForm, setDirectPublishForm] = useState({
+    platform: 'facebook',
+    caption: '',
+    media_url: '',
+  });
+
   // Hydrate from WizardContext on mount
   useEffect(() => {
     if (wizard?.appliedFromWizard && wizard?.state) {
@@ -427,11 +447,125 @@ export default function SocialAI({ sessionUser, setActiveTab, onNavigateTab }) {
     }
   };
 
+  const loadOAuthConnections = async () => {
+    setOauthLoading(true);
+    try {
+      const [statusData, connData] = await Promise.all([
+        socialAiApi.getOAuthStatus().catch(() => null),
+        socialAiApi.listOAuthConnections().catch(() => ({ connections: [] })),
+      ]);
+      if (statusData) setOauthStatus(statusData);
+      const list = Array.isArray(connData?.connections) ? connData.connections : [];
+      setOauthConnections(list);
+      const metaConn = list.find((c) => c.provider === 'meta');
+      if (metaConn?.pages?.length && !selectedFbPageId) {
+        setSelectedFbPageId(metaConn.pages[0].id);
+      }
+      if (metaConn?.ig_accounts?.length && !selectedIgAccountId) {
+        setSelectedIgAccountId(metaConn.ig_accounts[0].id);
+      }
+    } finally {
+      setOauthLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadAssets();
     loadStyles();
     loadScheduled();
+    loadOAuthConnections();
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const connected = params.get('oauth_connected');
+      const oauthErr = params.get('oauth_error');
+      if (connected) {
+        setOauthNotice(`Successfully connected ${connected.toUpperCase()} account.`);
+        setStudioTab('connections');
+        params.delete('oauth_connected');
+        const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+        window.history.replaceState({}, '', nextUrl);
+      } else if (oauthErr) {
+        setOauthNotice(`OAuth error: ${oauthErr}`);
+        setStudioTab('connections');
+        params.delete('oauth_error');
+        params.delete('provider');
+        const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // ignore URL parsing errors
+    }
   }, []);
+
+  const handleConnectProvider = async (provider) => {
+    setOauthNotice('');
+    try {
+      const data = await socialAiApi.connectOAuth(provider, window.location.href);
+      if (data?.auth_url) {
+        window.location.href = data.auth_url;
+      }
+    } catch (err) {
+      setOauthNotice(err?.data?.detail || err?.message || `Failed to start ${provider} OAuth.`);
+    }
+  };
+
+  const handleDisconnectProvider = async (provider) => {
+    try {
+      await socialAiApi.disconnectOAuth(provider);
+      setOauthNotice(`Disconnected ${provider.toUpperCase()} account.`);
+      if (provider === 'meta') {
+        setSelectedFbPageId('');
+        setSelectedIgAccountId('');
+        setMetaInsights(null);
+      }
+      await loadOAuthConnections();
+    } catch (err) {
+      setOauthNotice(err?.data?.detail || err?.message || `Failed to disconnect ${provider}.`);
+    }
+  };
+
+  const handleLoadMetaInsights = async (pageId) => {
+    setLoadingInsights(true);
+    try {
+      const data = await socialAiApi.getMetaInsights(pageId || selectedFbPageId);
+      setMetaInsights(data);
+    } catch (err) {
+      setOauthNotice(err?.data?.detail || err?.message || 'Failed to fetch Meta insights.');
+    } finally {
+      setLoadingInsights(false);
+    }
+  };
+
+  const handlePublishPostNow = async ({ platform, caption, media_url, scheduled_post_id }) => {
+    const key = scheduled_post_id || 'direct';
+    setPublishingId(key);
+    setOauthNotice('');
+    try {
+      const target_id =
+        platform === 'facebook'
+          ? selectedFbPageId || undefined
+          : platform === 'instagram'
+          ? selectedIgAccountId || undefined
+          : undefined;
+      const res = await socialAiApi.publishToMeta({
+        platform,
+        caption,
+        media_url: media_url || undefined,
+        target_id,
+        scheduled_post_id: scheduled_post_id || undefined,
+      });
+      setOauthNotice(`Published to ${platform.toUpperCase()} (Post ID: ${res?.external_post_id || 'ok'}).`);
+      if (scheduled_post_id) {
+        await loadScheduled();
+      }
+    } catch (err) {
+      setOauthNotice(err?.data?.detail || err?.message || `Failed to publish to ${platform}.`);
+      alert(err?.data?.detail || err?.message || `Failed to publish to ${platform}.`);
+    } finally {
+      setPublishingId('');
+    }
+  };
 
   const selectedPairsCount = useMemo(
     () => Object.values(selectedFormats).reduce((sum, arr) => sum + (arr?.length || 0), 0),
@@ -877,6 +1011,7 @@ export default function SocialAI({ sessionUser, setActiveTab, onNavigateTab }) {
     { id: 'calendar', label: 'Content Calendar', icon: RiCalendarLine, badge: scheduledPosts.length },
     { id: 'assets', label: 'Assets & Styles', icon: RiFolder3Line, badge: assets.length },
     { id: 'insights', label: 'AI Recommendations', icon: RiBarChartBoxLine },
+    { id: 'connections', label: 'Connected Accounts', icon: RiLinksLine, badge: oauthConnections.length },
   ];
 
   return (
@@ -1530,7 +1665,25 @@ export default function SocialAI({ sessionUser, setActiveTab, onNavigateTab }) {
                       </div>
                       <div style={{ fontSize: '12px', color: '#cbd5e1', whiteSpace: 'pre-wrap' }}>{post.caption}</div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      {['facebook', 'instagram', 'threads'].includes((post.platform || '').toLowerCase()) &&
+                        post.status !== 'published' && (
+                          <button
+                            type="button"
+                            disabled={publishingId === post.id}
+                            onClick={() =>
+                              handlePublishPostNow({
+                                platform: post.platform.toLowerCase(),
+                                caption: post.caption,
+                                scheduled_post_id: post.id,
+                              })
+                            }
+                            style={primaryBtnStyle}
+                          >
+                            <RiSendPlaneLine size={14} />
+                            <span>{publishingId === post.id ? 'Publishing...' : 'Publish Now'}</span>
+                          </button>
+                        )}
                       <button
                         type="button"
                         onClick={() => handleTogglePostStatus(post)}
@@ -1859,6 +2012,217 @@ export default function SocialAI({ sessionUser, setActiveTab, onNavigateTab }) {
               </pre>
             )}
           </div>
+        </div>
+      )}
+
+      {/* ── TAB 6: CONNECTED ACCOUNTS & LIVE META PUBLISHING ────────────────── */}
+      {studioTab === 'connections' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {oauthNotice && (
+            <div
+              style={{
+                padding: '10px 14px',
+                borderRadius: '3px',
+                background: 'rgba(16, 185, 129, 0.14)',
+                border: '1px solid rgba(16, 185, 129, 0.35)',
+                color: '#a7f3d0',
+                fontSize: '13px',
+                fontWeight: 600,
+              }}
+            >
+              {oauthNotice}
+            </div>
+          )}
+
+          <div style={cardStyle}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
+              <div>
+                <div style={{ fontSize: '15px', fontWeight: 800, color: '#f8fafc' }}>
+                  Meta Social Connections (Facebook Pages, Instagram & Threads)
+                </div>
+                <div style={{ fontSize: '12px', color: '#94a3b8' }}>
+                  Authorize TuneMavens Social AI via official OAuth 2.0 to list Pages, publish content, and view engagement insights.
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button type="button" onClick={() => handleConnectProvider('meta')} style={{ ...primaryBtnStyle, background: '#1877F2' }}>
+                  <RiFacebookCircleFill size={16} />
+                  <span>Connect Facebook & Instagram</span>
+                </button>
+                <button type="button" onClick={() => handleConnectProvider('threads')} style={{ ...primaryBtnStyle, background: '#7c3aed' }}>
+                  <RiInstagramLine size={16} />
+                  <span>Connect Threads</span>
+                </button>
+              </div>
+            </div>
+
+            {oauthLoading ? (
+              <div style={{ fontSize: '13px', color: '#94a3b8' }}>Loading connected accounts...</div>
+            ) : oauthConnections.length === 0 ? (
+              <div style={{ fontSize: '13px', color: '#94a3b8' }}>
+                No Meta or Threads accounts connected yet. Click a connect button above to authorize access.
+                {oauthStatus && !oauthStatus.meta?.configured && (
+                  <div style={{ marginTop: '6px', color: '#fbbf24', fontSize: '12px' }}>
+                    Note: Backend META_APP_ID / META_APP_SECRET are not set in this environment yet.
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {oauthConnections.map((conn) => (
+                  <div
+                    key={conn.provider}
+                    style={{
+                      padding: '12px',
+                      borderRadius: '3px',
+                      background: 'rgba(2, 6, 23, 0.55)',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                      <div>
+                        <span style={{ fontSize: '12px', fontWeight: 800, color: '#38bdf8', textTransform: 'uppercase', marginRight: '8px' }}>
+                          {conn.provider}
+                        </span>
+                        <span style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc' }}>
+                          {conn.account_name || conn.username || conn.provider_user_id}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDisconnectProvider(conn.provider)}
+                        style={{ ...secondaryBtnStyle, color: '#fda4af', borderColor: 'rgba(244,63,94,0.4)' }}
+                      >
+                        Disconnect
+                      </button>
+                    </div>
+
+                    {conn.pages?.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+                        <label style={{ fontSize: '12px', color: '#cbd5e1', fontWeight: 600 }}>Active Facebook Page:</label>
+                        <select
+                          value={selectedFbPageId}
+                          onChange={(e) => setSelectedFbPageId(e.target.value)}
+                          style={{ ...inputStyle, width: 'auto', minWidth: '220px' }}
+                        >
+                          {conn.pages.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name} ({p.category || 'Page'})
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => handleLoadMetaInsights(selectedFbPageId)}
+                          disabled={loadingInsights}
+                          style={secondaryBtnStyle}
+                        >
+                          <RiBarChartBoxLine size={14} />
+                          <span>{loadingInsights ? 'Loading...' : 'Fetch Page Insights'}</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {conn.ig_accounts?.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+                        <label style={{ fontSize: '12px', color: '#cbd5e1', fontWeight: 600 }}>Active Instagram Business:</label>
+                        <select
+                          value={selectedIgAccountId}
+                          onChange={(e) => setSelectedIgAccountId(e.target.value)}
+                          style={{ ...inputStyle, width: 'auto', minWidth: '220px' }}
+                        >
+                          {conn.ig_accounts.map((ig) => (
+                            <option key={ig.id} value={ig.id}>
+                              @{ig.username || ig.id} (via {ig.page_name})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div style={cardStyle}>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: '#f8fafc', marginBottom: '10px' }}>
+              Publish Directly to Connected Meta Account
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                {['facebook', 'instagram', 'threads'].map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setDirectPublishForm((prev) => ({ ...prev, platform: p }))}
+                    style={{
+                      ...secondaryBtnStyle,
+                      background: directPublishForm.platform === p ? ROSE : 'rgba(255,255,255,0.05)',
+                      color: '#fff',
+                      textTransform: 'capitalize',
+                    }}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                rows={3}
+                value={directPublishForm.caption}
+                onChange={(e) => setDirectPublishForm((prev) => ({ ...prev, caption: e.target.value }))}
+                placeholder="Write post caption for your connected Facebook Page, Instagram Business account, or Threads..."
+                style={inputStyle}
+              />
+              <input
+                type="url"
+                value={directPublishForm.media_url}
+                onChange={(e) => setDirectPublishForm((prev) => ({ ...prev, media_url: e.target.value }))}
+                placeholder="Public HTTPS Image URL (required for Instagram; optional for Facebook/Threads)"
+                style={inputStyle}
+              />
+              <div>
+                <button
+                  type="button"
+                  disabled={publishingId === 'direct' || !directPublishForm.caption.trim()}
+                  onClick={() =>
+                    handlePublishPostNow({
+                      platform: directPublishForm.platform,
+                      caption: directPublishForm.caption,
+                      media_url: directPublishForm.media_url,
+                    })
+                  }
+                  style={primaryBtnStyle}
+                >
+                  <RiSendPlaneLine size={15} />
+                  <span>{publishingId === 'direct' ? 'Publishing...' : `Publish to ${directPublishForm.platform}`}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {metaInsights && (
+            <div style={cardStyle}>
+              <div style={{ fontSize: '15px', fontWeight: 800, color: '#f8fafc', marginBottom: '10px' }}>
+                Live Meta Page & Instagram Engagement Insights
+              </div>
+              <pre
+                style={{
+                  padding: '12px',
+                  borderRadius: '3px',
+                  background: 'rgba(2, 6, 23, 0.6)',
+                  color: '#cbd5e1',
+                  fontSize: '12px',
+                  overflowX: 'auto',
+                }}
+              >
+                {JSON.stringify(metaInsights, null, 2)}
+              </pre>
+            </div>
+          )}
         </div>
       )}
     </WizardShell>
