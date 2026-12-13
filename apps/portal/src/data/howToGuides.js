@@ -517,17 +517,17 @@ export const HOW_TO_GUIDES = {
     intelligenceSummary: 'Manages Amplified Tier CPM brand flights, linear TV/FM cue clearance, and satellite stem bundles.',
     guides: [
       {
-        title: 'Launch a Brand Flight or Broadcast Syndication Package',
+        title: 'Broadcast Compliance & PRO Cue Sheet Workflow',
         badge: 'Media & Ads',
         steps: [
-          'Select your target audience flight and Amplified Tier CPM package in Corporate Ads.',
-          'Configure ad injection routing and verify brand telemetry tracking pixels.',
-          'For Media House broadcasts, package cleared satellite radio stem bundles and linear TV/FM cue sheets.'
+          'Open Broadcast Compliance (Media House) and click Add Station to register your FM, TV, or digital stream.',
+          'Add tracks or ad spots in Up Next / Queue (or click + Queue to Station from Cleared Tracks) and click Log Next Spin on Air.',
+          'Open PRO Cue Sheets, select your Target PRO (MCSK, SAMRO, ASCAP, BMI) and period, certify, and Download CSV.'
         ],
         prompts: [
-          'Explain corporate ad rate packages and the Amplified Tier CPM',
-          'How does brand telemetry tracking and ad injection routing work?',
-          'How does Media House broadcast syndication routing work?'
+          'How do I add my radio or TV station in Broadcast Compliance?',
+          'How do I log a spin and export a PRO cue sheet CSV?',
+          'Explain corporate ad rate packages and the Amplified Tier CPM'
         ]
       }
     ]

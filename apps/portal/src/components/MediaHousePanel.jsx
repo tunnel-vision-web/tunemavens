@@ -151,11 +151,19 @@ export default function MediaHousePanel({ sessionUser }) {
 
   // Trigger Playout Advancement
   const handleTriggerPlayout = async () => {
-    if (!selectedChannelId) return;
+    if (!selectedChannelId) {
+      showToast('Add or select a broadcast station first.');
+      return;
+    }
+    if (queue.length === 0) {
+      showToast('Your queue is empty. Add a track or ad spot first.');
+      setShowEnqueueModal(true);
+      return;
+    }
     setPlayoutAdvancing(true);
     try {
       const res = await mediaHouseApi.triggerPlayout({ channel_id: selectedChannelId });
-      showToast(`Airplay verified! Certificate ${res.verified_log.airplay_certificate} generated.`);
+      showToast(`Spin logged! Airplay receipt ${res.verified_log.airplay_certificate} saved.`);
       // Reload queue and logs
       const [queueData, logsData, statsData] = await Promise.all([
         mediaHouseApi.getQueue(selectedChannelId),
@@ -175,7 +183,7 @@ export default function MediaHousePanel({ sessionUser }) {
       } : c));
     } catch (err) {
       console.error('Playout advancement error:', err);
-      showToast('Error advancing playout schedule.');
+      showToast(err?.message || 'Could not log spin. Check your queue and try again.');
     } finally {
       setPlayoutAdvancing(false);
     }
@@ -405,10 +413,10 @@ export default function MediaHousePanel({ sessionUser }) {
           </div>
           <div>
             <h1 className="media-house-header-title">
-              Media House Broadcast Operations &amp; Syndication
+              Broadcast Compliance &amp; Cue Logging
             </h1>
             <p className="media-house-header-desc">
-              Multi-channel television &amp; radio playout routing, commercial ad traffic pacing, and statutory PRO compliance.
+              Register your radio or TV stations, log what you play on air, and export official PRO cue sheets (MCSK, SAMRO, ASCAP, BMI).
             </p>
           </div>
         </div>
@@ -457,27 +465,45 @@ export default function MediaHousePanel({ sessionUser }) {
         </div>
       </div>
 
-      {/* Operational Telemetry Cards */}
+      {/* Simple 3-Step Quick Workflow Strip */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+        gap: '10px',
+        marginBottom: '16px',
+        padding: '12px 14px',
+        background: 'rgba(59, 130, 246, 0.06)',
+        border: '1px solid rgba(59, 130, 246, 0.2)',
+        borderRadius: '6px',
+        fontSize: '12px',
+        color: '#cbd5e1'
+      }}>
+        <div><strong style={{ color: '#60a5fa' }}>1. Add Your Station</strong> — Register your FM, TV, or online stream.</div>
+        <div><strong style={{ color: '#60a5fa' }}>2. Queue &amp; Log Spins</strong> — Add tracks/ads and log each play on air.</div>
+        <div><strong style={{ color: '#60a5fa' }}>3. Export Cue Sheet</strong> — Download your PRO-ready CSV report anytime.</div>
+      </div>
+
+      {/* Operational Telemetry Cards (Scoped to this Broadcaster) */}
       <div className="media-metrics-grid">
         <div className="media-metric-card">
-          <span className="media-metric-label">Active Broadcasters</span>
-          <span className="media-metric-value">{stats?.total_stations || channels.length || 4}</span>
-          <span className="media-metric-sub">FM, TV &amp; Satellite Synchronized</span>
+          <span className="media-metric-label">Your Stations</span>
+          <span className="media-metric-value">{stats?.total_stations ?? channels.length}</span>
+          <span className="media-metric-sub">Radio, TV &amp; Digital Streams</span>
         </div>
         <div className="media-metric-card">
-          <span className="media-metric-label">Aggregate Listeners</span>
-          <span className="media-metric-value">{(stats?.active_listeners_aggregate || 2685000).toLocaleString()}</span>
-          <span className="media-metric-sub">Verified Audience Reach</span>
+          <span className="media-metric-label">Estimated Audience</span>
+          <span className="media-metric-value">{(stats?.active_listeners_aggregate ?? 0).toLocaleString()}</span>
+          <span className="media-metric-sub">Combined Station Reach</span>
         </div>
         <div className="media-metric-card">
-          <span className="media-metric-label">Spins Logged Today</span>
-          <span className="media-metric-value">{stats?.spins_today || 842}</span>
-          <span className="media-metric-sub">PRO Cue Sheet Sync Active</span>
+          <span className="media-metric-label">Spins Logged</span>
+          <span className="media-metric-value">{stats?.spins_today ?? logs.length}</span>
+          <span className="media-metric-sub">Verified Airplay Receipts</span>
         </div>
         <div className="media-metric-card">
-          <span className="media-metric-label">PRO Compliance Score</span>
-          <span className="media-metric-value">{stats?.pro_compliance_score || 99.85}%</span>
-          <span className="media-metric-sub">Zero Discrepancy Margin</span>
+          <span className="media-metric-label">Compliance Score</span>
+          <span className="media-metric-value">{stats?.pro_compliance_score ?? 100}%</span>
+          <span className="media-metric-sub">PRO Reporting Status</span>
         </div>
       </div>
 
@@ -529,62 +555,106 @@ export default function MediaHousePanel({ sessionUser }) {
         </button>
       </div>
 
-      {/* Live On-Air Transmission Console */}
-      <div className="on-air-console">
-        <div>
-          <div className="on-air-status-pill">
-            <span className="on-air-pulse-dot" />
-            <span>ON AIR • {currentStation.call_sign} ({currentStation.frequency || '98.4 MHz'})</span>
-          </div>
-
-          <div className="on-air-track-title">
-            {currentStation.current_track_title || 'Nairobi Sunset Drive'}
-          </div>
-          <div className="on-air-artist">
-            {currentStation.current_artist || 'Sauti Sol'}
-          </div>
-
-          <div className="on-air-meta-tags">
-            <span>ISRC: <strong>{currentStation.current_isrc || 'QM4TX2600101'}</strong></span>
-            <span>•</span>
-            <span>PRO License: <strong>{currentStation.pro_license_id || 'MCSK-BCAST-2026'}</strong></span>
-            <span>•</span>
-            <span>Estimated Audience: <strong>{(currentStation.active_listeners || 285000).toLocaleString()}</strong></span>
-          </div>
-
-          <div className="on-air-stem-selector">
-            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 700, alignSelf: 'center', marginRight: '6px' }}>
-              STEM BROADCAST CLEARANCE:
-            </span>
-            {['clean_radio_edit', 'master', 'instrumental', 'acapella'].map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={`stem-choice-btn ${activeStem === s ? 'active' : ''}`}
-                onClick={() => setActiveStem(s)}
-              >
-                {s.replace(/_/g, ' ').toUpperCase()}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="on-air-controls">
+      {/* Empty State when Broadcaster has 0 Stations OR Active On-Air Console */}
+      {!loading && channels.length === 0 ? (
+        <div style={{
+          background: 'rgba(15, 23, 42, 0.7)',
+          border: '1px dashed rgba(59, 130, 246, 0.4)',
+          borderRadius: '8px',
+          padding: '36px 24px',
+          textAlign: 'center',
+          marginBottom: '20px'
+        }}>
+          <RiBroadcastLine size={36} color="#60a5fa" style={{ marginBottom: '10px' }} />
+          <h3 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: 800, color: '#fff' }}>
+            Register Your First Radio or TV Station
+          </h3>
+          <p style={{ margin: '0 auto 18px', maxWidth: '460px', fontSize: '13px', color: '#94a3b8', lineHeight: 1.5 }}>
+            Your broadcast workspace is private to your account. Add your first station to start queuing tracks, logging spins, and exporting PRO cue sheets.
+          </p>
           <button
             type="button"
-            className="btn-advance-playout"
-            onClick={handleTriggerPlayout}
-            disabled={playoutAdvancing}
-            title="Advance rotation queue and log verified cryptographic broadcast airplay receipt"
+            onClick={() => setShowAddStationModal(true)}
+            style={{
+              background: 'linear-gradient(135deg, #3b82f6, #1d4ed8)',
+              border: 'none',
+              color: '#ffffff',
+              padding: '10px 20px',
+              borderRadius: '5px',
+              fontSize: '13px',
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
           >
-            <RiSkipForwardLine size={16} />
-            <span>{playoutAdvancing ? 'Advancing Transmission...' : 'Advance Playout (Next Cue)'}</span>
+            <RiAddLine size={16} />
+            <span>Add Your First Station</span>
           </button>
-          <span style={{ fontSize: '11px', color: '#64748b' }}>
-            Instant SHA-256 seal generation &amp; ASCAP/MCSK log update
-          </span>
         </div>
-      </div>
+      ) : (
+        <div className="on-air-console">
+          <div>
+            <div className="on-air-status-pill">
+              <span className="on-air-pulse-dot" />
+              <span>ON AIR • {currentStation.call_sign || 'STATION'} ({currentStation.frequency || 'Digital'})</span>
+            </div>
+
+            <div className="on-air-track-title">
+              {currentStation.current_track_title || 'Ready to Log First Spin'}
+            </div>
+            <div className="on-air-artist">
+              {currentStation.current_artist || currentStation.name || 'Your Station'}
+            </div>
+
+            <div className="on-air-meta-tags">
+              <span>ISRC: <strong>{currentStation.current_isrc || '—'}</strong></span>
+              <span>•</span>
+              <span>PRO License: <strong>{currentStation.pro_license_id || 'Pending'}</strong></span>
+              <span>•</span>
+              <span>Audience: <strong>{(currentStation.active_listeners || 0).toLocaleString()}</strong></span>
+            </div>
+
+            <div className="on-air-stem-selector">
+              <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 700, alignSelf: 'center', marginRight: '6px' }}>
+                AUDIO VERSION:
+              </span>
+              {[
+                { id: 'clean_radio_edit', label: 'Radio Edit (Clean)' },
+                { id: 'master', label: 'Original Master' },
+                { id: 'instrumental', label: 'Instrumental' },
+                { id: 'acapella', label: 'Acapella' }
+              ].map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`stem-choice-btn ${activeStem === s.id ? 'active' : ''}`}
+                  onClick={() => setActiveStem(s.id)}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="on-air-controls">
+            <button
+              type="button"
+              className="btn-advance-playout"
+              onClick={handleTriggerPlayout}
+              disabled={playoutAdvancing}
+              title="Log the next queued track as played on air and create a verified airplay receipt"
+            >
+              <RiSkipForwardLine size={16} />
+              <span>{playoutAdvancing ? 'Logging Spin...' : 'Log Next Spin on Air'}</span>
+            </button>
+            <span style={{ fontSize: '11px', color: '#64748b' }}>
+              Logs the next queued track &amp; creates an airplay receipt
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Workspace Sub-tabs Navigation */}
       <div className="media-tabs-nav">
@@ -594,7 +664,7 @@ export default function MediaHousePanel({ sessionUser }) {
           onClick={() => setActiveTab('queue')}
         >
           <RiPlayListLine size={15} />
-          <span>Playout Rotation Queue ({queue.length})</span>
+          <span>Up Next / Queue ({queue.length})</span>
         </button>
 
         <button
@@ -603,7 +673,7 @@ export default function MediaHousePanel({ sessionUser }) {
           onClick={() => setActiveTab('logs')}
         >
           <RiSignalTowerLine size={15} />
-          <span>Verified Airplay Logs ({logs.length})</span>
+          <span>Play History ({logs.length})</span>
         </button>
 
         <button
@@ -612,7 +682,7 @@ export default function MediaHousePanel({ sessionUser }) {
           onClick={() => setActiveTab('cue_sheets')}
         >
           <RiFileLine size={15} />
-          <span>Statutory PRO Cue Sheets ({cueSheets.length})</span>
+          <span>PRO Cue Sheets ({cueSheets.length})</span>
         </button>
 
         <button
@@ -621,7 +691,7 @@ export default function MediaHousePanel({ sessionUser }) {
           onClick={() => setActiveTab('stems')}
         >
           <RiFolderMusicLine size={15} />
-          <span>Stem &amp; Radio Edits Clearance ({stems.length})</span>
+          <span>Cleared Tracks ({stems.length})</span>
         </button>
       </div>
 

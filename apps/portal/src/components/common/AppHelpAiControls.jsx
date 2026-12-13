@@ -390,7 +390,7 @@ export default function AppHelpAiControls({
       case 'crm':
         return ['How do Email-Only Target Groups & CSV imports work?', 'How do Event Flyers, Preview Email & RSVP/Ticket CTAs work?', 'Explain Affiliate Reachout attribution & dual notifications', 'How does the Self-Learning Persona CRM Engine optimize copy?'];
       case 'media-house':
-        return ['How does broadcast syndication routing work?', 'Explain linear TV & FM cue clearance', 'What are satellite radio stem bundles?'];
+        return ['How do I add my radio or TV station?', 'How do I log a spin and export a PRO cue sheet?', 'How do I queue cleared tracks to my station?'];
       case 'localization':
         return ['Which local fiat currencies are supported?', 'Explain real-time M-Pesa & SEPA conversion', 'How does geo-targeted royalty settlement work?'];
       case 'offline-crates':

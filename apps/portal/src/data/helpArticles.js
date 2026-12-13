@@ -1760,25 +1760,23 @@ Every communication logged in your **Communications Vault** includes an embedded
     toolLink: { label: 'Open Media House Hub', path: '/for/media-house' },
     sections: [
       {
-        heading: 'Dedicated Media House Subdomain (media.tunemavens.com)',
-        content: `Media houses and broadcasting networks access a tailored enterprise hub:
-* **Subdomain Routing**: Dedicated domain routing renders broadcaster-specific controls, programming queues, and airplay analytics.
-* **High-Volume Catalog Ingestion**: Search and license uncompressed 24-bit broadcast masters across tens of thousands of verified indie releases.
-* **Syndication Content Feeds**: Direct digital feeds providing real-time acoustic stems, instrumental beds, and clean radio edits for on-air rotation.`
+        heading: 'Private Broadcaster Workspace & 3-Step Compliance Flow',
+        content: `Every Media House account has its own private workspace — your stations, playout queues, airplay receipts, and PRO cue sheets are strictly scoped to your broadcaster account:
+* **1. Add Your Station**: Click **Add Station** (or **Add Your First Station**) to register your FM Radio, Linear TV, or Digital Stream with its call sign, frequency, and PRO affiliation (MCSK, SAMRO, ASCAP, or BMI).
+* **2. Queue & Log Spins**: Add tracks or commercial ad spots to **Up Next / Queue** (or 1-click **+ Queue to Station** from **Cleared Tracks**), choose your audio version (**Radio Edit (Clean)**, **Original Master**, **Instrumental**, or **Acapella**), and click **Log Next Spin on Air**.
+* **3. Export PRO Cue Sheets**: Open **PRO Cue Sheets**, choose your Target PRO and reporting period, click **Generate & Certify Cue Sheet**, and click **Download CSV** for regulatory filing.`
       },
       {
-        heading: 'Programmatic Airplay & Rotation Scheduler',
-        content: `Automate and manage broadcast programming grids with dayparting rotation tiers:
-* **Heavy Rotation (Power Recurrents)**: High-frequency airplay slots for chart-topping singles (every 2 to 3 hours).
-* **Medium Rotation**: Active recurrents and rising regional talents (every 4 to 6 hours).
-* **Light Rotation**: Specialized genre shows, ambient late-night slots, and experimental discovery.
+        heading: 'Up Next Rotation & Dayparting Tiers',
+        content: `Organize your station's **Up Next / Queue** by rotation priority and broadcast daypart:
+* **Heavy, Medium & Light Rotation**: Balance chart-topping singles, recurrents, and discovery slots alongside **Commercial Ad Spot** flights.
 * **Dayparting Segments**: Morning Drive, Midday Mix, Afternoon Rush, Evening Prime, and Overnight Chill.`
       },
       {
-        heading: 'Statutory PRO Compliance & Airplay Certificates',
-        content: `Streamline statutory royalty reporting to Performance Rights Organizations:
-* **Automated Log Exports**: Export standardized broadcast cue sheets and play logs formatted specifically for ASCAP, BMI, MCSK, and SAMRO regulatory filing.
-* **Verifiable Airplay Certificates**: Broadcast spins generate cryptographically signed proof-of-airplay certificates (\`TM-BROADCAST-YYYY-XXXX\`) certifying verified transmission for artist royalites.`
+        heading: 'Verified Play History & Statutory PRO Cue Sheets',
+        content: `Keep complete audit trails for every spin logged on your stations:
+* **Play History & CSV Export**: Every logged spin receives a verified airplay certificate (\`TM-BCAST-YYYY-XXXXXXXX\`) and SHA-256 seal. Search by track, artist, ISRC, or certificate and click **Export Logs CSV** anytime.
+* **One-Click PRO Cue Sheet CSV**: Generate certified cue sheets for ASCAP, BMI, MCSK, and SAMRO and download formatted CSV reports directly from the **PRO Cue Sheets** tab.`
       }
     ]
   },

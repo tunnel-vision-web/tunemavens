@@ -1500,10 +1500,10 @@ Want to check your ISRC/ISWC links next?`,
 
   if (q.includes('broadcast') || q.includes('media house') || q.includes('cue sheet') || activeTab === 'media-house') {
     return {
-      reply: `In **Broadcast & Media House**, you can schedule TV/radio rotation, export PRO-ready cue sheets (MCSK, ASCAP, BMI, SAMRO), and audition clean/instrumental stems in one place.`,
+      reply: `In **Broadcast Compliance & Cue Logging**, your stations, queues, and logs are private to your broadcaster account:\n1. **Add Your Station** (FM Radio, Linear TV, or Digital Stream)\n2. **Queue & Log Spins** from **Up Next / Queue** or **Cleared Tracks** using **Log Next Spin on Air**\n3. **Export Cue Sheet** in **PRO Cue Sheets** (MCSK, SAMRO, ASCAP, BMI) as a ready-to-file CSV.`,
       suggestedActions: [
-        { label: 'Open Broadcast Console', tab: 'media-house' },
-        { label: 'Syndication Guide', link: '/#/help#media-house-routing-and-broadcast-syndication' }
+        { label: 'Open Broadcast Compliance', tab: 'media-house' },
+        { label: 'Broadcast Guide', link: '/#/help#media-house-routing-and-broadcast-syndication' }
       ]
     };
   }

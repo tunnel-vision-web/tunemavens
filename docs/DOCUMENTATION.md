@@ -4024,3 +4024,15 @@ esend_response metadata fields, enabling real-time inspection of delivery attemp
 - **Media House Notification Area & Broadcast Operations App (`apps/portal/src/App.jsx`, `apps/portal/src/components/MediaHousePanel.jsx`)**:
   - Added role-specific `media_house` / `media` and `supervisor` / `studio` notifications, header quick-action buttons (`• Open Broadcast Hub`, `• Open Sync Hub`), `tunemavens:media-house-tab` sub-tab routing, and an in-dashboard `setActiveTab('inbox')` handler for **Open Full Inbox →**.
   - Completed `MediaHousePanel.jsx` with **+ Add Station** modal (`mediaHouseApi.createChannel`), search filtering and **Export Logs CSV** in **Verified Airplay Logs**, **Download CSV** per row in **Statutory PRO Cue Sheets**, search filtering and 1-click **+ Queue to Station** (`mediaHouseApi.enqueueTrack`) in **Stem & Radio Edits Clearance Library**, and empty-state messaging across all tabs.
+
+
+### 9.44.61 Phase 21: Broadcaster-Scoped Media House API, Broadcast Compliance Routing & Simplified UI
+
+- **Broadcaster Data Isolation (`backend/routes/media_house_router.py`)**:
+  - Scoped `GET /api/media-house/channels`, `GET /channels/{id}`, `GET/POST/DELETE /queue`, `POST /trigger-playout`, `GET /logs`, `GET/POST /cue-sheets`, and `GET /stats` to the authenticated broadcaster via `owner_id` (`_owner_query`, `_assert_channel_access`), removing global demo auto-seeding and hardcoded fallback stats.
+  - Added empty-queue guard on `POST /api/media-house/trigger-playout` (`400`) so spins are only logged from real queued tracks/ad spots.
+- **Broadcast Compliance Routing & Simplified UI (`MediaHousePanel.jsx`, `OnboardingChecklistCard.jsx`, `RegisterView.jsx`)**:
+  - Fixed **Broadcast compliance** in `OnboardingChecklistCard.jsx` and `PERSONA_DASHBOARDS` in `RegisterView.jsx` (`media`, `media_house`, `media-house`) to route to `media-house` (`cue_sheets`) instead of `stream-controls` (Player & Devices).
+  - Simplified `MediaHousePanel.jsx` with plain-English **Broadcast Compliance & Cue Logging** copy, a 3-step quick guide (`Add Your Station` → `Queue & Log Spins` → `Export Cue Sheet`), a first-time empty state (**Add Your First Station**), and intuitive tab labels (**Up Next / Queue**, **Play History**, **PRO Cue Sheets**, **Cleared Tracks**).
+- **Help Articles, How-To Guides & Maven AI (`helpArticles.js`, `howToGuides.js`, `userLifecycleMemory.js`, `AppHelpAiControls.jsx`)**:
+  - Updated `media-house-routing-and-broadcast-syndication`, Media House how-to guide steps, and Maven AI prompts/responses to match the broadcaster-scoped 3-step workflow.
