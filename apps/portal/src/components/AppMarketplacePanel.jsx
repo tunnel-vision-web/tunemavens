@@ -26,7 +26,7 @@ const PERSONA_OPTIONS = [
 const PANEL_TO_TAB_MAP = {
   lyrichook: 'social-ai',
   musicbio: 'epk-builder',
-  brandkit: 'social-ai',
+  brandkit: 'brandkit-ai',
   distro: 'distribution-tracker',
   royalties: 'splits',
   syncpitch: 'sync',
@@ -39,6 +39,18 @@ const PANEL_TO_TAB_MAP = {
   filemanager: 'library',
   outputs: 'library',
 };
+
+function resolveMarketplacePersona(user) {
+  const raw = String(user?.simulated_role || user?.role || user?.persona || '').toLowerCase().trim();
+  if (!raw || raw === 'admin' || raw === 'vc' || raw === 'investor' || raw === 'affiliate' || raw === 'corporate') {
+    return 'all';
+  }
+  if (raw === 'producer') return 'creator';
+  if (raw === 'studio' || raw === 'exec' || raw === 'manager') return 'supervisor';
+  if (raw === 'media' || raw === 'media-house' || raw === 'broadcast') return 'media_house';
+  const valid = PERSONA_OPTIONS.some((opt) => opt.value === raw);
+  return valid ? raw : 'all';
+}
 
 export function AppMarketplacePanel({
   sessionUser,
@@ -64,8 +76,13 @@ export function AppMarketplacePanel({
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
-  const [personaFilter, setPersonaFilter] = useState('all');
+  const [personaFilter, setPersonaFilter] = useState(() => resolveMarketplacePersona(sessionUser));
   const [selectedOnly, setSelectedOnly] = useState(false);
+
+  const activeUserRoleKey = `${sessionUser?.simulated_role || ''}:${sessionUser?.role || ''}:${sessionUser?.persona || ''}`;
+  useEffect(() => {
+    setPersonaFilter(resolveMarketplacePersona(sessionUser));
+  }, [activeUserRoleKey]);
   const [suggestedOnly, setSuggestedOnly] = useState(false);
 
   const [loading, setLoading] = useState(true);

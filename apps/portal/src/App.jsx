@@ -2865,7 +2865,7 @@ function DashboardView({
           />
         );
       case 'app-marketplace':
-        return <AppMarketplacePanel sessionUser={sessionUser} onUpdateUser={onUpdateUser} setActiveTab={setActiveTab} onOpenWizard={() => setWizardOpen(true)} wizardAnswers={wizardAnswers} onOpenAppModal={(url, title) => setActiveModalApp({ url, title })} />;
+        return <AppMarketplacePanel sessionUser={activeUser || sessionUser} onUpdateUser={onUpdateUser} setActiveTab={setActiveTab} onOpenWizard={() => setWizardOpen(true)} wizardAnswers={wizardAnswers} onOpenAppModal={(url, title) => setActiveModalApp({ url, title })} />;
       case 'corporate-ads':
         return <CorporateAdsPanel sessionUser={sessionUser} setActiveTab={setActiveTab} />;
       case 'media':
