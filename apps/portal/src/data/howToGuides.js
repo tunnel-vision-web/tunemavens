@@ -646,20 +646,47 @@ export const HOW_TO_GUIDES = {
     appTitle: 'Social AI Studio',
     category: 'Creator Growth',
     accent: '#f43f5e',
-    intelligenceSummary: '5-tab multi-platform campaign copywriter (7 platforms, 23+ formats), Retina AI visuals, Content Calendar, Brand Styles, and AI Recommendations.',
+    intelligenceSummary: '6-tab multi-platform campaign copywriter (7 platforms, 23+ formats), Retina AI visuals, Content Calendar, Assets & Brand Styles, AI Recommendations, and Connected Accounts (live Meta Facebook, Instagram & Threads OAuth publishing).',
     guides: [
       {
         title: 'Launch a Multi-Platform Campaign in 3 Steps',
         badge: 'Campaign Wizard',
         steps: [
           'Pick platforms & formats in Step 1 (or apply 1-click Meta Suite, Short-Form Video, or Persona-Matched presets).',
-          'Set your Content Goal, Tones, Caption Length, Topic, and Smart Links in Step 2.',
+          'Set your Content Goal, Tones, Caption Length, Topic, and Smart Links in Step 2 (or click AI Assist on any field).',
           'Generate platform-native copy in Step 3 and click 1-Click Schedule to push posts directly to your Content Calendar.'
         ],
         prompts: [
           'Which platforms and formats convert best for a new single release?',
           'Write a scroll-stopping TikTok hook for my upcoming TuneStream drop',
           'What aspect ratios should I generate in AI Visuals Studio?'
+        ]
+      },
+      {
+        title: 'Connect Meta (Facebook, Instagram & Threads) & Publish Live',
+        badge: 'Connected Accounts',
+        steps: [
+          'Open the Connected Accounts tab in Social AI Studio and click Connect Facebook & Instagram (or Connect Threads) to authorize via OAuth 2.0.',
+          'Select your Active Facebook Page and linked Instagram Business account, then click Fetch Page Insights to view recent posts and follower metrics.',
+          'Publish directly using the Publish Directly to Connected Meta Account form (Instagram requires a public HTTPS image URL) or click Publish Now on any Facebook/Instagram/Threads item in Content Calendar.'
+        ],
+        prompts: [
+          'How do I connect my Facebook Page and Instagram Business account to Social AI?',
+          'Why does Instagram publishing require a public HTTPS image URL?',
+          'How do I disconnect my Meta account and delete stored OAuth tokens?'
+        ]
+      },
+      {
+        title: 'Generate Retina Visuals & Auto-Build a 5-Day Calendar',
+        badge: 'Visuals & Calendar',
+        steps: [
+          'Open AI Visuals Studio, pick your aspect ratio (1:1, 4:5, 9:16, 16:9, or 3:1) and Brand Style, and generate cover art or promo clips.',
+          'Open Content Calendar and click Suggest 5-Day Calendar to populate release posts tailored to your goal and persona.',
+          'Save or edit posts in your calendar and publish Meta posts live with Publish Now.'
+        ],
+        prompts: [
+          'Build a 5-day release rollout calendar for my new single',
+          'How do I remove a background or save a custom Brand Style in Social AI?'
         ]
       }
     ]

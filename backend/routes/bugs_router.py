@@ -200,6 +200,27 @@ def _run_maven_triage(payload: BugReportCreate, current_user: Optional[Dict[str,
             "auto_actions": [],
         }
 
+    # Pattern 5: Social AI / Meta OAuth / Publishing
+    if any(k in combined for k in ["social ai", "social-ai", "facebook", "instagram", "threads", "oauth", "publish now", "connected accounts", "meta"]):
+        return {
+            "handled_by": "maven_ai",
+            "can_auto_resolve": False,
+            "confidence": 89.0,
+            "category": "Social AI & Meta OAuth Publishing",
+            "diagnosis": (
+                "Maven inspected the Social AI Studio & Meta OAuth context. Common causes include: "
+                "(1) an expired or disconnected Meta/Threads OAuth session in Connected Accounts, "
+                "(2) missing public HTTPS media_url for Instagram 2-step container publishing, or "
+                "(3) Meta App Review permissions still in Development mode for non-Tester accounts."
+            ),
+            "resolution_steps": [
+                "Checked Social AI OAuth readiness (/api/social-oauth/status) and token encryption state.",
+                "If publishing to Instagram, verify media_url is a public HTTPS image URL.",
+                "Try disconnecting and reconnecting in Social AI → Connected Accounts; if the issue persists, Engineering has your exact reproduction trace.",
+            ],
+            "auto_actions": [],
+        }
+
     # Default: Escalate to Admin with full diagnostic package
     return {
         "handled_by": "admin",

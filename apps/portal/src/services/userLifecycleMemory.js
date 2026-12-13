@@ -346,10 +346,16 @@ export const APP_DOC_MAPPINGS = {
     appTitle: 'TuneCreators CMS'
   },
   'social-ai': {
-    articleId: 'epk-studio-and-custom-domains',
-    fallbackArticleId: 'sync-licensing-masterclass',
-    label: 'Social Media AI Strategy Guide',
-    appTitle: 'Social Media AI Copilot'
+    articleId: 'social-ai-studio-guide',
+    fallbackArticleId: 'epk-studio-and-custom-domains',
+    label: 'Social AI Studio Guide',
+    appTitle: 'Social AI Studio'
+  },
+  'social': {
+    articleId: 'social-ai-studio-guide',
+    fallbackArticleId: 'epk-studio-and-custom-domains',
+    label: 'Social AI Studio Guide',
+    appTitle: 'Social AI Studio'
   },
   // POS & Touring Merch
   'pos-inventory': {
@@ -1597,6 +1603,30 @@ Want to check your ISRC/ISWC links next?`,
     return {
       reply: pageCtx.reply,
       suggestedActions: pageCtx.actions
+    };
+  }
+
+  if (
+    activeTab === 'social-ai' ||
+    activeTab === 'social' ||
+    q.includes('social ai') ||
+    q.includes('connected accounts') ||
+    q.includes('facebook page') ||
+    q.includes('instagram business') ||
+    q.includes('threads') ||
+    q.includes('publish now') ||
+    q.includes('meta oauth')
+  ) {
+    return {
+      reply: `Hey ${firstName}! Here is how **Social AI Studio** works across its **6 tabs**:
+* **Campaign Wizard:** Pick from 7 platforms (Instagram, Facebook, Threads, TikTok, X, LinkedIn, YouTube) and 23+ formats, enter your topic/smart link, and generate copy + hashtags + optimal times.
+* **AI Visuals Studio & Assets:** Generate Retina cover art/videos, remove backgrounds, and manage your Brand Styles.
+* **Content Calendar:** Click **Suggest 5-Day Calendar** or schedule posts manually; any Meta post can be sent live via **Publish Now**.
+* **Connected Accounts (Meta OAuth 2.0):** Click **Connect Facebook & Instagram** or **Connect Threads** to authorize Pages/IG Business accounts, click **Fetch Page Insights**, or publish directly. *(Note: Instagram requires a public HTTPS image URL.)*`,
+      suggestedActions: [
+        { label: 'Read Social AI Studio Docs', link: '/#/help?article=social-ai-studio-guide' },
+        { label: 'Open Social AI Studio', tab: 'social-ai' }
+      ]
     };
   }
 

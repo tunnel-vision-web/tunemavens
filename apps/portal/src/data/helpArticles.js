@@ -1877,6 +1877,39 @@ Access is enforced server-side by \`get_admin_user\` across \`super_admin\`, \`a
         content: `Inside **Sentinel QA**, administrators can run 1-click diagnostic suites locally against TuneMavens via ASGI (\`/api/health\`, \`/api/cms/bulk/lookup\`, \`/api/seo/public\`, \`/api/seo/sitemap.xml\`, auth guards, catalog, distro, DJ pool, and publishing endpoints) as well as remote HTTP checks across **Intermaven**, **TuneStream**, and **SyncMavens**, with latency metrics and triage summaries persisted to MongoDB.`
       }
     ]
+  },
+
+  {
+    id: 'social-ai-studio-guide',
+    category: 'admin-cms-seo',
+    title: 'Social AI Studio: Multi-Platform Campaigns, Retina Visuals, Content Calendar & Meta Publishing',
+    readingTime: '6 min read',
+    excerpt: 'Complete guide to TuneMavens Social AI Studio: 6-tab workspace for AI copywriting across 7 platforms, Retina cover art, Content Calendar, Brand Styles, YouTube stats, and live Meta (Facebook, Instagram & Threads) OAuth publishing.',
+    tags: ['Social AI', 'Meta OAuth', 'Instagram', 'Facebook Pages', 'Threads', 'Content Calendar', 'AI Visuals'],
+    popular: true,
+    toolLink: { label: 'Open Social AI Studio', path: '/dashboard?tab=social-ai' },
+    sections: [
+      {
+        heading: '1. Campaign Wizard (7 Platforms, 23+ Formats)',
+        content: `In **Campaign Wizard**, select target platforms (**Instagram**, **Facebook**, **Threads**, **TikTok**, **X**, **LinkedIn**, **YouTube**) or apply 1-click presets (**Meta Suite**, **Short-Form Video**, **Persona-Matched**). Enter your release topic, context, and smart link (or use **AI Assist**), then generate platform-native captions, hooks, hashtags, and optimal posting times.`
+      },
+      {
+        heading: '2. AI Visuals Studio & Assets / Brand Styles',
+        content: `Generate Retina-resolution cover art and promo visuals (\`1:1\`, \`4:5\`, \`9:16\`, \`16:9\`, \`3:1\`), remove backgrounds, upload custom media into your **Creative Asset Vault**, and save reusable **Brand Styles** and Google Font pairings.`
+      },
+      {
+        heading: '3. Content Calendar & AI 5-Day Suggestions',
+        content: `Click **Suggest 5-Day Calendar** to auto-build a release schedule tailored to your active goal and persona, or manually schedule posts. Any scheduled **Facebook**, **Instagram**, or **Threads** post can be published immediately via the **Publish Now** button once your Meta account is connected.`
+      },
+      {
+        heading: '4. Connected Accounts & Live Meta Publishing (OAuth 2.0)',
+        content: `Open the **Connected Accounts** tab to authorize TuneMavens Social AI via official **Meta OAuth 2.0** (**Connect Facebook & Instagram** or **Connect Threads**).
+
+- **Encrypted Token Storage:** Access tokens are encrypted at rest with Fernet symmetric encryption and never exposed to the browser.
+- **Page & IG Selection:** Choose your active **Facebook Page** and linked **Instagram Business** account, fetch live **Page & IG Insights**, or publish directly from **Publish Directly to Connected Meta Account**.
+- **Disconnect & Data Deletion:** Click **Disconnect** at any time to purge stored tokens immediately, or revoke access from Facebook/Instagram **Apps and Websites** settings to trigger our signed \`/api/social-ai/meta/data-deletion\` callback.`
+      }
+    ]
   }
 ];
 

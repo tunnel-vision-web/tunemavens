@@ -509,7 +509,7 @@ export default function AppHelpAiControls({
       <ReportBugModal
         isOpen={bugModalOpen}
         onClose={() => setBugModalOpen(false)}
-        appName="TuneMavens Portal"
+        appName={relevantDoc?.appTitle || 'TuneMavens Portal'}
         activeContext={currentContext}
         sessionUser={sessionUser}
         prefill={bugPrefill}
