@@ -1162,6 +1162,40 @@ def _parse_meta_signed_request(signed_request: str, app_secret: str) -> dict:
     return payload
 
 
+@router.get("/meta/deauthorize")
+def meta_deauthorize_info():
+    """Health/info endpoint for Meta Deauthorize Callback URL validation."""
+    return {
+        "status": "ready",
+        "provider": "meta",
+        "method": "POST",
+        "description": "Meta Deauthorize Callback endpoint (expects form-encoded signed_request).",
+    }
+
+
+@router.post("/meta/deauthorize")
+def meta_deauthorize_callback(signed_request: str = Form(...)):
+    """Handle Meta Deauthorize Callback when a user revokes app permissions."""
+    app_secret = os.environ.get("META_APP_SECRET", "").strip()
+    payload = _parse_meta_signed_request(signed_request, app_secret)
+    meta_user_id = str(payload.get("user_id") or "").strip()
+    if not meta_user_id:
+        raise HTTPException(status_code=400, detail="Missing user_id in signed_request")
+
+    try:
+        db.social_connections.update_many(
+            {
+                "provider": {"$in": ["meta", "facebook", "instagram", "threads"]},
+                "provider_user_id": meta_user_id,
+            },
+            {"$set": {"status": "deauthorized", "deauthorized_at": time.time()}},
+        )
+    except Exception as exc:
+        logger.warning(f"Failed marking social_connections deauthorized for Meta user {meta_user_id}: {exc}")
+
+    return {"status": "deauthorized", "user_id": meta_user_id}
+
+
 @router.get("/meta/data-deletion")
 def meta_data_deletion_info():
     """Health/info endpoint so Meta dashboard URL validation checks succeed."""
