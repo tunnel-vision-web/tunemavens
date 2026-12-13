@@ -690,6 +690,84 @@ export const HOW_TO_GUIDES = {
         ]
       }
     ]
+  },
+
+  brandkit: {
+    appKey: 'brandkit',
+    appTitle: 'BrandKit AI Studio',
+    category: 'Creator Growth',
+    accent: '#a855f7',
+    intelligenceSummary: '2-tab visual identity studio: Logo & Identity Generator (5 styles, 6 Retina canvas presets, Google Fonts, background removal) and Brand Assets Library.',
+    guides: [
+      {
+        title: 'Generate a Logo & Brand Identity Kit',
+        badge: 'Logo Generator',
+        steps: [
+          'Open the Logo & Identity Generator tab and enter your artist, label, or brand name plus style direction.',
+          'Pick one of 5 identity styles (Minimalist Monogram, Afro-Futurist Crest, Neon Synth Emblem, Editorial Wordmark, or 3D Metallic Badge), a color palette, and Google Font pairing.',
+          'Choose a Retina canvas preset (2048x2048, 1024x1024, 512x512, 1200x630, 1920x1080, or Custom), generate, and optionally click Remove Background.'
+        ],
+        prompts: [
+          'Which canvas preset should I use for my artist avatar vs social banner?',
+          'How do I export a transparent PNG logo in BrandKit AI?'
+        ]
+      },
+      {
+        title: 'Manage Saved Logos in Brand Assets Library',
+        badge: 'Assets Library',
+        steps: [
+          'Switch to the Brand Assets Library tab to view all generated emblems and color/font kits.',
+          'Download high-resolution assets for your EPK, release cover art, or Social AI campaigns.'
+        ],
+        prompts: [
+          'How do I reuse my BrandKit logo inside Social AI Studio?'
+        ]
+      }
+    ]
+  },
+
+  beats: {
+    appKey: 'beats',
+    appTitle: 'Producer Beat Marketplace',
+    category: 'Monetization',
+    accent: '#f59e0b',
+    intelligenceSummary: 'Upload beats with separated Cover Artwork, Preview Audio, 24-Bit WAV Master, and Stems ZIP; sell 3-tier licenses with automated MyContracts & Split Cascade payouts.',
+    guides: [
+      {
+        title: 'Upload & License Beats in 3 Tiers',
+        badge: 'Producers',
+        steps: [
+          'Upload Cover Artwork (or generate AI Cover Art), Preview Audio, 24-Bit WAV Master, and Multitrack Stems ZIP.',
+          'Set pricing for MP3 Lease, 24-Bit WAV + Stems, and Exclusive Buyout (which locks the beat against duplicate sales).',
+          'Published beats sync automatically to your Producer EPK and settle 90% Producer / 10% Platform via Split Cascade.'
+        ],
+        prompts: [
+          'What happens to my beat listing when an Exclusive Buyout is purchased?',
+          'How do Beat Marketplace contracts get generated in MyContracts?'
+        ]
+      }
+    ]
+  },
+
+  djpool: {
+    appKey: 'djpool',
+    appTitle: 'DJ Pool & Mix Clearances',
+    category: 'DJs & Broadcast',
+    accent: '#06b6d4',
+    intelligenceSummary: 'Dancefloor-cleared DJ crates, BPM/key-tagged promo downloads, and automated DJ mix clearance & Split Cascade attribution.',
+    guides: [
+      {
+        title: 'Browse DJ Pool Crates & Clear Live Mixes',
+        badge: 'DJ Pool',
+        steps: [
+          'Filter promo crates by BPM, musical key, genre, and clean/explicit tags.',
+          'Upload DJ mixes for automated tracklist recognition and rights clearance so featured artists earn royalties.'
+        ],
+        prompts: [
+          'How does DJ Mix clearance attribute royalties to original artists?'
+        ]
+      }
+    ]
   }
 };
 
@@ -715,10 +793,51 @@ const CONTEXT_TO_GUIDE_KEY = {
   mastering: 'mastering',
   sync: 'sync',
   'sync-placement': 'sync',
-  'dj-pool': 'dj-pool',
-  'dj-mixes': 'dj-pool',
-  djpool: 'dj-pool',
+  'dj-pool': 'djpool',
+  'dj-mixes': 'djpool',
+  djpool: 'djpool',
+  dj: 'djpool',
+  'brandkit-ai': 'brandkit',
+  brandkit: 'brandkit',
+  'beat-marketplace': 'beats',
+  producer: 'beats',
   mycontracts: 'mycontracts',
+  contracts: 'mycontracts',
+  escrow: 'splits',
+  'audit-vault': 'splits',
+  'publishing-tracker': 'publishing',
+  'sync-master': 'sync',
+  supervisor: 'sync',
+  studio: 'mastering',
+  creator: 'catalog',
+  'creator-companion': 'home',
+  label: 'catalog',
+  'app-marketplace': 'home',
+  'domain-mappings': 'epk',
+  'wall-of-fame-admin': 'admin',
+  'promoted-acts': 'epk',
+  'affiliate-personas': 'affiliates',
+  booking: 'tours',
+  broadcast: 'ads',
+  media: 'ads',
+  syndication: 'ads',
+  corporate: 'ads',
+  consumer: 'tunestream',
+  tunestream: 'tunestream',
+  tunemavens: 'home',
+  tunepay: 'pos',
+  tips: 'tunestream',
+  vc: 'vc',
+  investor: 'vc',
+  podcaster: 'podcasts',
+  'podcaster-overview': 'podcasts',
+  exec: 'admin',
+  manager: 'admin',
+  'legacy-cms': 'cms',
+  careers: 'home',
+  profile: 'home',
+  settings: 'admin',
+  support: 'admin',
   'listener-apps': 'tunestream',
   'device-sync': 'tunestream',
   'stream-controls': 'tunestream',

@@ -1910,6 +1910,69 @@ Access is enforced server-side by \`get_admin_user\` across \`super_admin\`, \`a
 - **Disconnect & Data Deletion:** Click **Disconnect** at any time to purge stored tokens immediately, or revoke access from Facebook/Instagram **Apps and Websites** settings to trigger our signed \`/api/social-ai/meta/data-deletion\` callback.`
       }
     ]
+  },
+
+  {
+    id: 'brandkit-ai-studio-guide',
+    category: 'admin-cms-seo',
+    title: 'BrandKit AI Studio: Logo & Identity Generator, Retina Presets & Brand Assets Library',
+    readingTime: '4 min read',
+    excerpt: 'Design artist emblems, label crests, and social banners with 5 curated logo styles, 6 Retina canvas presets, Google Font pairings, background removal, and a persistent Brand Assets Library.',
+    tags: ['BrandKit AI', 'Logos', 'Brand Identity', 'Background Removal', 'Google Fonts', 'Retina'],
+    popular: true,
+    toolLink: { label: 'Open BrandKit AI Studio', path: '/dashboard?tab=brandkit-ai' },
+    sections: [
+      {
+        heading: '1. Logo & Identity Generator',
+        content: `In the **Logo & Identity Generator** tab, enter your artist, label, or project name and choose from 5 curated identity styles (**Minimalist Monogram**, **Afro-Futurist Crest**, **Neon Synth Emblem**, **Editorial Wordmark**, **3D Metallic Badge**), custom color palettes, and Google Font pairings.`
+      },
+      {
+        heading: '2. Canvas Presets & Background Removal',
+        content: `Export crisp assets across 6 canvas presets (**2048 × 2048 Retina Square**, **1024 × 1024 Standard Square**, **512 × 512 Icon / Avatar**, **1200 × 630 Social Banner**, **1920 × 1080 Widescreen HD**, or **Custom Dimensions**), and use 1-click **Remove Background** to create transparent PNG marks.`
+      },
+      {
+        heading: '3. Brand Assets Library',
+        content: `Every generated emblem and color/font kit is saved in your **Brand Assets Library** tab for instant download, reuse in EPKs and Social AI Visuals, or deletion.`
+      }
+    ]
+  },
+
+  {
+    id: 'producer-beat-marketplace-guide',
+    category: 'monetization',
+    title: 'Producer Beat Marketplace: 3-Tier Licensing, Stems & Split Cascade Payouts',
+    readingTime: '5 min read',
+    excerpt: 'Upload beats with separated Cover Artwork, Preview Audio, 24-Bit WAV Master, and Stems ZIP, and sell MP3 Leases, WAV + Stems, or Exclusive Buyouts across TuneMavens and TuneStream.',
+    tags: ['Beat Marketplace', 'Producers', 'Stems', 'Licensing', 'MyContracts', 'TM Credits'],
+    popular: true,
+    toolLink: { label: 'Open Beat Marketplace', path: '/dashboard?tab=beat-marketplace' },
+    sections: [
+      {
+        heading: '1. Uploading Beats & Stems',
+        content: `Producers upload beats with separated **Cover Artwork** (Upload, AI Cover Art, or EPK Gradient) and background-tracked **Preview Audio**, **24-Bit WAV Master**, and **Multitrack Stems ZIP**. Published beats automatically sync with your Producer EPK (\`/epk/<subdomain>?persona=producer\`).`
+      },
+      {
+        heading: '2. 3-Tier Licensing & Automated Contracts',
+        content: `Buyers license beats via Unified TM Credits (top up via M-Pesa STK Push or Stripe Card) across 3 tiers: **MP3 Lease**, **24-Bit WAV + Stems**, or **Exclusive Buyout** (which locks the beat against duplicate sales). Every purchase generates a SHA-256 verified Beat License Agreement in **MyContracts** and settles 90% Producer / 10% Platform via Split Cascade.`
+      }
+    ]
+  },
+
+  {
+    id: 'careers-and-talent-guide',
+    category: 'platform-core',
+    title: 'TuneMavens Careers & Talent Portal: Applications & Resume Parsing',
+    readingTime: '3 min read',
+    excerpt: 'Browse open engineering, A&R, sync, and operations roles at TuneMavens and submit applications with automated resume parsing.',
+    tags: ['Careers', 'Jobs', 'Talent', 'Resume'],
+    popular: false,
+    toolLink: { label: 'Open Careers', path: '/dashboard?tab=careers' },
+    sections: [
+      {
+        heading: 'Browsing Roles & Applying',
+        content: `Explore open roles across TuneMavens, TuneStream, and SyncMavens. Upload your PDF/DOCX resume for automated skill extraction and track your application status directly from the portal.`
+      }
+    ]
   }
 ];
 

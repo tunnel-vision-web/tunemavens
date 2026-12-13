@@ -25,7 +25,7 @@ export const APP_DOC_MAPPINGS = {
     appTitle: 'Artists & Producers (/for/creator)'
   },
   'for-podcaster': {
-    articleId: 'podcast-monetization-and-sponsorships',
+    articleId: 'ad-injection-and-conversion-telemetry',
     fallbackArticleId: 'onboarding-creators-and-labels',
     label: 'Podcasters & Sponsors Guide',
     appTitle: 'Podcasters (/for/podcaster)'
@@ -37,19 +37,19 @@ export const APP_DOC_MAPPINGS = {
     appTitle: 'Labels (/for/label)'
   },
   'for-dj': {
-    articleId: 'dj-pool-and-mix-clearances',
+    articleId: 'dj-pool-engine-and-dancefloor-clearance',
     fallbackArticleId: 'onboarding-creators-and-labels',
     label: 'DJs & Pool Clearances Guide',
     appTitle: 'DJs (/for/dj)'
   },
   'for-supervisor': {
-    articleId: 'sync-licensing-and-briefs-guide',
+    articleId: 'sync-licensing-masterclass',
     fallbackArticleId: 'master-vs-composition-copyright',
     label: 'Music Supervisors & Licensing Guide',
     appTitle: 'Music Supervisors (/for/supervisor)'
   },
   'for-media-house': {
-    articleId: 'media-house-broadcast-and-ads',
+    articleId: 'media-house-routing-and-broadcast-syndication',
     fallbackArticleId: 'corporate-ads-and-brand-flights',
     label: 'Media Houses & Broadcast Guide',
     appTitle: 'Media Houses (/for/media-house)'
@@ -291,8 +291,8 @@ export const APP_DOC_MAPPINGS = {
     appTitle: 'My Event Passes'
   },
   'create-event': {
-    articleId: 'live-touring-guarantees-riders-settlement',
-    fallbackArticleId: 'global-tours-live-concerts-ticketing',
+    articleId: 'global-tours-live-concerts-ticketing',
+    fallbackArticleId: 'live-touring-guarantees-riders-settlements',
     label: 'Event Setup, Capacities & Guest Limits',
     appTitle: 'Event Creator Studio'
   },
@@ -356,6 +356,66 @@ export const APP_DOC_MAPPINGS = {
     fallbackArticleId: 'epk-studio-and-custom-domains',
     label: 'Social AI Studio Guide',
     appTitle: 'Social AI Studio'
+  },
+  'brandkit-ai': {
+    articleId: 'brandkit-ai-studio-guide',
+    fallbackArticleId: 'epk-studio-and-custom-domains',
+    label: 'BrandKit AI Studio Guide',
+    appTitle: 'BrandKit AI Studio'
+  },
+  'brandkit': {
+    articleId: 'brandkit-ai-studio-guide',
+    fallbackArticleId: 'epk-studio-and-custom-domains',
+    label: 'BrandKit AI Studio Guide',
+    appTitle: 'BrandKit AI Studio'
+  },
+  'beat-marketplace': {
+    articleId: 'producer-beat-marketplace-guide',
+    fallbackArticleId: 'studio-split-sheets-guide',
+    label: 'Producer Beat Marketplace Guide',
+    appTitle: 'Producer Beat Marketplace'
+  },
+  'producer': {
+    articleId: 'producer-beat-marketplace-guide',
+    fallbackArticleId: 'studio-split-sheets-guide',
+    label: 'Producer Studio & Beat Marketplace',
+    appTitle: 'Producer Studio'
+  },
+  'seo': {
+    articleId: 'seo-manager-audit-pixels-guide',
+    fallbackArticleId: 'mother-cms-portal-region-guide',
+    label: 'SEO Manager & Audit Guide',
+    appTitle: 'SEO Manager'
+  },
+  'careers': {
+    articleId: 'careers-and-talent-guide',
+    fallbackArticleId: 'onboarding-creators-and-labels',
+    label: 'TuneMavens Careers & Talent Guide',
+    appTitle: 'Careers & Talent Portal'
+  },
+  'affiliate-personas': {
+    articleId: 'affiliate-program-guide',
+    fallbackArticleId: 'affiliate-payouts-mpesa-settlement',
+    label: 'Affiliate Partner Personas Guide',
+    appTitle: 'Affiliate Partner Personas'
+  },
+  'exec': {
+    articleId: 'account-security-2fa-and-roles',
+    fallbackArticleId: 'tuneledger-and-split-cascade',
+    label: 'Executive Management Desk Guide',
+    appTitle: 'Executive Management Desk'
+  },
+  'manager': {
+    articleId: 'account-security-2fa-and-roles',
+    fallbackArticleId: 'tuneledger-and-split-cascade',
+    label: 'Artist Management Desk Guide',
+    appTitle: 'Artist Management Desk'
+  },
+  'legacy-cms': {
+    articleId: 'mother-cms-portal-region-guide',
+    fallbackArticleId: 'epk-studio-and-custom-domains',
+    label: 'Legacy CMS Console Guide',
+    appTitle: 'Legacy CMS Console'
   },
   // POS & Touring Merch
   'pos-inventory': {
@@ -1626,6 +1686,43 @@ Want to check your ISRC/ISWC links next?`,
       suggestedActions: [
         { label: 'Read Social AI Studio Docs', link: '/#/help?article=social-ai-studio-guide' },
         { label: 'Open Social AI Studio', tab: 'social-ai' }
+      ]
+    };
+  }
+
+  if (
+    activeTab === 'brandkit-ai' ||
+    activeTab === 'brandkit' ||
+    q.includes('brandkit') ||
+    q.includes('brand kit') ||
+    q.includes('logo generator') ||
+    q.includes('remove background')
+  ) {
+    return {
+      reply: `Hey ${firstName}! Here is how **BrandKit AI Studio** works across its **2 tabs**:
+* **Logo & Identity Generator:** Enter your artist, label, or brand name, choose one of 5 styles (**Minimalist Monogram**, **Afro-Futurist Crest**, **Neon Synth Emblem**, **Editorial Wordmark**, **3D Metallic Badge**), pick a color palette and Google Font pairing, and select from 6 Retina canvas presets (\`2048×2048\`, \`1024×1024\`, \`512×512\`, \`1200×630\`, \`1920×1080\`, or Custom).
+* **Background Removal & Brand Assets Library:** Use 1-click **Remove Background** for transparent PNG marks and manage all saved logos and kits in **Brand Assets Library**.`,
+      suggestedActions: [
+        { label: 'Read BrandKit AI Docs', link: '/#/help?article=brandkit-ai-studio-guide' },
+        { label: 'Open BrandKit AI Studio', tab: 'brandkit-ai' }
+      ]
+    };
+  }
+
+  if (
+    activeTab === 'beat-marketplace' ||
+    activeTab === 'producer' ||
+    q.includes('beat marketplace') ||
+    q.includes('exclusive buyout') ||
+    q.includes('mp3 lease')
+  ) {
+    return {
+      reply: `Hey ${firstName}! Here is how **Producer Beat Marketplace** works:
+* **Upload Beats & Stems:** Upload separated **Cover Artwork**, **Preview Audio**, **24-Bit WAV Master**, and **Multitrack Stems ZIP** (automatically synced to your Producer EPK).
+* **3-Tier Licensing:** Sell **MP3 Leases**, **24-Bit WAV + Stems**, or **Exclusive Buyouts** (locks against duplicate sales), with instant SHA-256 Beat License Agreements in **MyContracts** and 90% Producer / 10% Platform Split Cascade settlement.`,
+      suggestedActions: [
+        { label: 'Read Beat Marketplace Docs', link: '/#/help?article=producer-beat-marketplace-guide' },
+        { label: 'Open Beat Marketplace', tab: 'beat-marketplace' }
       ]
     };
   }

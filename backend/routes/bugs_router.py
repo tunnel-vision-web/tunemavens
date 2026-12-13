@@ -221,6 +221,27 @@ def _run_maven_triage(payload: BugReportCreate, current_user: Optional[Dict[str,
             "auto_actions": [],
         }
 
+    # Pattern 6: BrandKit AI / Logo & Visuals Studio
+    if any(k in combined for k in ["brandkit", "brand kit", "logo", "remove background", "canvas", "font"]):
+        return {
+            "handled_by": "maven_ai",
+            "can_auto_resolve": False,
+            "confidence": 87.0,
+            "category": "BrandKit AI & Visuals Studio",
+            "diagnosis": (
+                "Maven inspected the BrandKit AI / Visuals Studio context. Common causes include: "
+                "(1) insufficient TM Credits for AI logo/image generation, "
+                "(2) an unsupported image format or oversized asset during background removal, or "
+                "(3) a custom canvas dimension outside the supported Retina bounds."
+            ),
+            "resolution_steps": [
+                "Verify your remaining TM Credits balance in the Studio header.",
+                "Try one of the standard Retina presets (2048x2048, 1024x1024, 1200x630) and PNG/JPEG source assets.",
+                "Full reproduction trace has been forwarded to Engineering for review.",
+            ],
+            "auto_actions": [],
+        }
+
     # Default: Escalate to Admin with full diagnostic package
     return {
         "handled_by": "admin",
