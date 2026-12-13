@@ -40,3 +40,14 @@ def test_all_portal_apps_have_valid_help_and_howto_mappings():
     missing_howto = sorted(switch_tabs - ctx_key_set)
     assert missing_docs == [], f"App.jsx tabs missing from APP_DOC_MAPPINGS: {missing_docs}"
     assert missing_howto == [], f"App.jsx tabs missing from CONTEXT_TO_GUIDE_KEY: {missing_howto}"
+
+
+def test_onboarding_checklist_tabs_all_exist_in_app_switch():
+    app_jsx = (ROOT / "apps/portal/src/App.jsx").read_text(encoding="utf-8")
+    checklist_jsx = (ROOT / "apps/portal/src/components/common/OnboardingChecklistCard.jsx").read_text(encoding="utf-8")
+
+    switch_tabs = set(re.findall(r"case\s+'([a-z0-9-]+)':", app_jsx))
+    checklist_tabs = set(re.findall(r"\btab:\s*'([a-z0-9-]+)'", checklist_jsx))
+
+    broken_tabs = sorted(checklist_tabs - switch_tabs)
+    assert broken_tabs == [], f"Broken tabs in OnboardingChecklistCard.jsx: {broken_tabs}"

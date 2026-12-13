@@ -3557,7 +3557,11 @@ function DashboardView({
 
           <div className="dashboard-main-scroll" data-testid="dashboard-main-scroll" data-tour="main-content" style={activeTab === 'events' ? { padding: 0 } : undefined}>
             {activeTab !== 'events' && (
-              <OnboardingChecklistCard persona="consumer" setActiveTab={setActiveTab} />
+              <OnboardingChecklistCard
+                persona="consumer"
+                setActiveTab={setActiveTab}
+                user={activeUser || sessionUser}
+              />
             )}
             <PanelErrorBoundary key={activeTab} appName={activeTab} onResetHome={() => setActiveTab('home')}>
               {renderActivePanel()}
@@ -4096,6 +4100,7 @@ function DashboardView({
             <OnboardingChecklistCard
               persona={activeUser?.role || activeUser?.persona || sessionUser?.role || sessionUser?.persona || 'creator'}
               setActiveTab={setActiveTab}
+              user={activeUser || sessionUser}
             />
           )}
           {/* Low unified credits prompt banner - Excludes admins, affiliates, and VCs since administrators and institutional accounts are credit-exempt */}

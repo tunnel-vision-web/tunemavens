@@ -202,7 +202,10 @@ JSON) with **rules fallback** (deterministic scorer). Always returns
 picks. Output: `[{ slug, rationale, priority, source: 'llm' | 'rules' }]`.
 
 ### 9.8.5 UX surfaces
-- **OnboardingStripe** — top-of-dashboard checklist
+- **OnboardingChecklistCard (`apps/portal/src/components/common/OnboardingChecklistCard.jsx`)** — intelligent, persona-specific top-of-dashboard setup checklist (`Finish setting up your account (X/Y)`):
+  - Covers all TuneMavens personas (`creator`, `producer`, `podcaster`, `label`, `dj`, `supervisor`, `studio`, `corporate`, `media` / `media_house` / `media-house`, `consumer`, `vc` / `investor`, `affiliate`, `manager`, `exec`, `admin`).
+  - Auto-detects completed steps from the active `user` profile (`hasProfile`, `hasBio`, `hasGenres`, `hasEpk`, `hasPayout`), highlights the next recommended step with a 1-click CTA, scopes completion state per `userScope + persona`, and reloads reactively when switching roles.
+  - Every step `tab` target is verified against `App.jsx` `renderActivePanel()` by `backend/tests/test_app_help_consistency.py`.
 - **App Marketplace › Your Path tab** (default) — Recommended for you hero
 - **Marketplace tabs**: TuneMavens Apps / Native Apps / Intermaven Platform
 
