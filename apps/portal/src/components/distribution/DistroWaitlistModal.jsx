@@ -5,13 +5,14 @@ import { distroApi } from '../../lib/api.js';
 export default function DistroWaitlistModal({
   isOpen,
   onClose,
-  feature = 'both', // 'global_distribution' | 'isrc_issuance' | 'both'
+  feature = 'both', // 'global_distribution' | 'isrc_issuance' | 'publishing' | 'both' | 'all'
   sessionUser = null,
+  defaultNotes = '',
 }) {
   const [name, setName] = useState(sessionUser?.name || '');
   const [email, setEmail] = useState(sessionUser?.email || '');
   const [selectedFeature, setSelectedFeature] = useState(feature);
-  const [notes, setNotes] = useState('');
+  const [notes, setNotes] = useState(defaultNotes || '');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
@@ -21,10 +22,11 @@ export default function DistroWaitlistModal({
       setSelectedFeature(feature || 'both');
       if (sessionUser?.name && !name) setName(sessionUser.name);
       if (sessionUser?.email && !email) setEmail(sessionUser.email);
+      if (defaultNotes) setNotes(defaultNotes);
       setError('');
       setSuccess(false);
     }
-  }, [isOpen, feature]);
+  }, [isOpen, feature, defaultNotes]);
 
   if (!isOpen) return null;
 
@@ -104,14 +106,30 @@ export default function DistroWaitlistModal({
         </button>
 
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '3px 9px', borderRadius: '3px', background: 'rgba(245, 158, 11, 0.14)', border: '1px solid rgba(245, 158, 11, 0.35)', color: '#fbbf24', fontSize: '11px', fontWeight: 700, marginBottom: '12px' }}>
-          <RiRocketLine size={13} /> Coming Soon · Early Access Waitlist
+          <RiRocketLine size={13} /> Coming Q1/Q2 Next Year · Early Access Waitlist
         </div>
 
         <h3 style={{ fontSize: '18px', fontWeight: 800, margin: '0 0 6px', color: '#fff', fontFamily: 'Sansation, sans-serif' }}>
-          Join the Distribution &amp; ISRC Waitlist
+          {selectedFeature === 'publishing'
+            ? 'Join the Publishing Waitlist'
+            : selectedFeature === 'all'
+              ? 'Join the Distribution & Publishing Waitlist'
+              : 'Join the Distribution & ISRC Waitlist'}
         </h3>
         <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '0 0 16px', lineHeight: 1.5 }}>
-          Distribution to <strong style={{ color: '#10b981' }}>TuneStream</strong> is live now. External global DSP distribution and official ISRC issuance are coming soon—join the waitlist to get notified first via Smart CRM.
+          {selectedFeature === 'publishing' ? (
+            <>
+              TuneMavens Publishing Administration (155+ PRO/CMO societies, CWR delivery &amp; global royalty collection) should be available in the <strong style={{ color: '#fbbf24' }}>first/second quarter next year (Q1/Q2 2027)</strong>. Join the waitlist to be notified first via Smart CRM.
+            </>
+          ) : selectedFeature === 'all' ? (
+            <>
+              Distribution on <strong style={{ color: '#10b981' }}>TuneMavens (TuneStream)</strong> is live now. External global DSP distribution, official ISRC issuance, and Publishing Administration should be available in the <strong style={{ color: '#fbbf24' }}>first/second quarter next year (Q1/Q2 2027)</strong>—join the waitlist to be notified first via Smart CRM.
+            </>
+          ) : (
+            <>
+              Distribution on <strong style={{ color: '#10b981' }}>TuneMavens (TuneStream)</strong> is live now. External global DSP distribution and official ISRC issuance should be available in the <strong style={{ color: '#fbbf24' }}>first/second quarter next year (Q1/Q2 2027)</strong>—join the waitlist to get notified first via Smart CRM.
+            </>
+          )}
         </p>
 
         {success ? (
@@ -146,8 +164,10 @@ export default function DistroWaitlistModal({
                 style={{ fontSize: '13px', padding: '9px 10px', borderRadius: '3px', background: '#090d1a', color: '#f1f5f9', border: '1px solid rgba(255,255,255,0.14)', width: '100%' }}
               >
                 <option value="both">Both Global DSP Distribution &amp; Official ISRC Codes</option>
-                <option value="global_distribution">Global DSP Distribution (Spotify, Apple Music, Boomplay, etc.)</option>
+                <option value="global_distribution">External Global DSP Distribution (Spotify, Apple Music, Boomplay, etc.)</option>
                 <option value="isrc_issuance">Official ISRC Code Issuance</option>
+                <option value="publishing">Publishing Administration (155+ PROs/CMOs &amp; CWR)</option>
+                <option value="all">All: Global DSP Distribution, ISRC &amp; Publishing</option>
               </select>
             </div>
 

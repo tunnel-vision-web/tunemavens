@@ -472,7 +472,9 @@ When an artist uploads a track with spelling discrepancies, missing songwriter c
         heading: 'TuneMavens Flexible Election Model',
         content: `On TuneMavens, songwriters have total flexibility:
 * **Option A: Administrator Mode (10% Fee)**: TuneMavens manages global registrations and collects your mechanical and foreign royalties for a flat 10% fee. You keep 90% of all gross revenues and 100% of your copyright.
-* **Option B: Publishing House Mode (50/50 Split)**: TuneMavens acts as active publishing partner, dedicating sync pitch reps, catalog pitching, and advance financing.`
+* **Option B: Publishing House Mode (50/50 Split)**: TuneMavens acts as active publishing partner, dedicating sync pitch reps, catalog pitching, and advance financing.
+
+> **Availability Notice (Q1/Q2 2027):** TuneMavens Publishing Administration is currently in waitlist mode and should be available in the **first/second quarter next year (Q1/Q2 2027)**. All Publishing CTAs route to the Smart CRM waitlist so you are notified first when onboarding opens.`
       }
     ]
   },

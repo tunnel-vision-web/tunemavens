@@ -13,6 +13,7 @@ import { lookupApp } from '../lib/appCatalog.js'
 import { getIntermavenUrl } from '../PerfectForSidebar.jsx'
 import { persistAppActivation, persistAppDeactivation, getStoredActivatedApps } from '../lib/activatedApps.js'
 import InAppDocModal from './common/InAppDocModal.jsx'
+import DistroWaitlistModal from './distribution/DistroWaitlistModal.jsx'
 import { AffiliatePayoutSettingsModal, AffiliateReferralLinkModal, AffiliateDirectTalentModal } from './affiliates/AffiliateActionModals.jsx'
 import { LEGAL_POLICIES } from '../data/legalPolicies.js'
 
@@ -1533,6 +1534,7 @@ export function PublishingElectionPanel({ sessionUser }) {
   const [success, setSuccess] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [contractDraft, setContractDraft] = useState(null); // opened after save
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
 
   const loadDeals = () => {
     setLoading(true);
@@ -1766,16 +1768,36 @@ export function PublishingElectionPanel({ sessionUser }) {
           {error && <p style={{ color: '#f87171', fontSize: '12px', marginBottom: '10px' }} data-testid="publishing-error">{error}</p>}
           {success && <p style={{ color: '#10b981', fontSize: '12px', marginBottom: '10px' }} data-testid="publishing-success">{success}</p>}
 
+          <div style={{
+            padding: '10px 14px',
+            borderRadius: '3px',
+            background: 'rgba(245, 158, 11, 0.1)',
+            border: '1px solid rgba(245, 158, 11, 0.35)',
+            color: '#fde68a',
+            fontSize: '12px',
+            lineHeight: 1.5,
+            marginBottom: '12px',
+          }}>
+            <strong>Coming Q1/Q2 Next Year (2027):</strong> TuneMavens Publishing Administration should be available in the first/second quarter next year. Join the waitlist to be notified when publishing elections go live.
+          </div>
+
           <button
             type="button"
             className="btn-primary"
-            disabled={submitting}
-            onClick={submit}
+            onClick={() => setWaitlistOpen(true)}
             style={{ padding: '10px 20px', fontSize: '13px', fontWeight: 800 }}
             data-testid="publishing-submit"
           >
-            {submitting ? 'Saving…' : (tier === 'catalogue_acquisition' ? 'Save advance & draft contract' : 'Lock in publishing election')}
+            Join Publishing Waitlist (Q1/Q2 2027)
           </button>
+
+          <DistroWaitlistModal
+            isOpen={waitlistOpen}
+            onClose={() => setWaitlistOpen(false)}
+            feature="publishing"
+            sessionUser={sessionUser}
+            defaultNotes={`Interested in publishing tier: ${tier}`}
+          />
         </>
       )}
 
@@ -1801,6 +1823,7 @@ export function DistributionElectionPanel({ sessionUser }) {
   const [success, setSuccess] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [contractDraft, setContractDraft] = useState(null);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
 
   const loadDeals = () => {
     setLoading(true);
@@ -1951,16 +1974,51 @@ export function DistributionElectionPanel({ sessionUser }) {
           {error && <p style={{ color: '#f87171', fontSize: '12px', marginBottom: '10px' }} data-testid="distribution-error">{error}</p>}
           {success && <p style={{ color: '#10b981', fontSize: '12px', marginBottom: '10px' }} data-testid="distribution-success">{success}</p>}
 
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={submitting}
-            onClick={submit}
-            style={{ padding: '10px 20px', fontSize: '13px', fontWeight: 800 }}
-            data-testid="distribution-submit"
-          >
-            {submitting ? 'Saving…' : 'Lock in distribution path'}
-          </button>
+          {path !== 'tunemavens_native' && (
+            <div style={{
+              padding: '10px 14px',
+              borderRadius: '3px',
+              background: 'rgba(245, 158, 11, 0.1)',
+              border: '1px solid rgba(245, 158, 11, 0.35)',
+              color: '#fde68a',
+              fontSize: '12px',
+              lineHeight: 1.5,
+              marginBottom: '12px',
+            }}>
+              <strong>TuneMavens Native (TuneStream) is Live Now.</strong> External 150+ DSP distribution should be available in the <strong>first/second quarter next year (Q1/Q2 2027)</strong>. Join the waitlist below for early access.
+            </div>
+          )}
+
+          {path === 'tunemavens_native' ? (
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={submitting}
+              onClick={submit}
+              style={{ padding: '10px 20px', fontSize: '13px', fontWeight: 800 }}
+              data-testid="distribution-submit"
+            >
+              {submitting ? 'Saving…' : 'Lock in distribution path'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => setWaitlistOpen(true)}
+              style={{ padding: '10px 20px', fontSize: '13px', fontWeight: 800 }}
+              data-testid="distribution-waitlist-submit"
+            >
+              Join External DSP Waitlist (Q1/Q2 2027)
+            </button>
+          )}
+
+          <DistroWaitlistModal
+            isOpen={waitlistOpen}
+            onClose={() => setWaitlistOpen(false)}
+            feature="global_distribution"
+            sessionUser={sessionUser}
+            defaultNotes={`Interested in distribution path: ${path}`}
+          />
         </>
       )}
 

@@ -611,9 +611,9 @@ export default function DistributionTrackerApp({ goBack, sessionUser, initialTab
         <div style={{ fontSize: '12.5px', color: '#e2e8f0', lineHeight: 1.45 }}>
           <strong style={{ color: '#10b981' }}>TuneStream Distribution is Live</strong>
           <span style={{ color: '#64748b', margin: '0 8px' }}>·</span>
-          <strong style={{ color: '#fbbf24' }}>Global DSP Distribution &amp; Official ISRC Issuance: Coming Soon</strong>
+          <strong style={{ color: '#fbbf24' }}>Global DSP Distribution &amp; Official ISRC Issuance: Coming Q1/Q2 Next Year (2027)</strong>
           <span style={{ display: 'block', fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
-            External DSP delivery (Spotify, Apple Music, Boomplay, Audiomack, etc.) and official ISRC code issuance are opening soon.
+            External DSP delivery (Spotify, Apple Music, Boomplay, Audiomack, etc.) and official ISRC code issuance should be available in the first/second quarter next year (Q1/Q2 2027).
           </span>
         </div>
         <button

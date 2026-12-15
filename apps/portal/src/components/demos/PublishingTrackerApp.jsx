@@ -10,6 +10,7 @@ import {
 import { publishingApi, dealsApi } from '../../lib/api';
 import RegisterWorkModal from '../publishing/RegisterWorkModal';
 import CwrExportModal from '../publishing/CwrExportModal';
+import DistroWaitlistModal from '../distribution/DistroWaitlistModal.jsx';
 import { ContractDrawer } from '../phase3';
 
 export default function PublishingTrackerApp({ sessionUser, initialTab = 'pipeline' }) {
@@ -41,6 +42,7 @@ export default function PublishingTrackerApp({ sessionUser, initialTab = 'pipeli
   // Modals
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [isCwrOpen, setIsCwrOpen] = useState(false);
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
 
   // Fetch initial data
   const fetchData = async () => {
@@ -211,7 +213,8 @@ export default function PublishingTrackerApp({ sessionUser, initialTab = 'pipeli
         {/* Global Action Buttons */}
         <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <button
-            onClick={() => setIsCwrOpen(true)}
+            type="button"
+            onClick={() => setWaitlistOpen(true)}
             style={{
               background: 'rgba(255, 255, 255, 0.05)',
               border: '1px solid #334155',
@@ -226,10 +229,11 @@ export default function PublishingTrackerApp({ sessionUser, initialTab = 'pipeli
               gap: '8px'
             }}
           >
-            <RiFileCodeLine size={16} /> CWR Manifest Batch
+            <RiFileCodeLine size={16} /> CWR Manifest Batch (Waitlist)
           </button>
           <button
-            onClick={() => setIsRegisterOpen(true)}
+            type="button"
+            onClick={() => setWaitlistOpen(true)}
             style={{
               background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
               border: 'none',
@@ -245,10 +249,48 @@ export default function PublishingTrackerApp({ sessionUser, initialTab = 'pipeli
               boxShadow: '0 4px 12px rgba(6, 182, 212, 0.3)'
             }}
           >
-            <RiAddLine size={18} /> Register Musical Work
+            <RiAddLine size={18} /> Join Publishing Waitlist
           </button>
         </div>
       </div>
+
+      {/* Publishing Coming Q1/Q2 Next Year + Smart CRM Waitlist Banner */}
+      <div
+        data-testid="publishing-coming-soon-banner"
+        style={{
+          background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(245, 158, 11, 0.1) 100%)',
+          border: '1px solid rgba(245, 158, 11, 0.35)',
+          borderRadius: '3px',
+          padding: '12px 16px',
+          marginBottom: '20px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <div style={{ fontSize: '12.5px', color: '#e2e8f0', lineHeight: 1.45 }}>
+          <strong style={{ color: '#fbbf24' }}>Publishing Administration &amp; PRO/CWR Clearing: Coming Q1/Q2 Next Year (2027)</strong>
+          <span style={{ display: 'block', fontSize: '11.5px', color: '#94a3b8', marginTop: '2px' }}>
+            Musical works registration, CWR 2.1 batch delivery, and 155+ PRO/CMO royalty collection should be available in the first/second quarter next year (Q1/Q2 2027).
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setWaitlistOpen(true)}
+          className="btn-primary"
+          style={{ padding: '8px 14px', fontSize: '12px', fontWeight: 700, borderRadius: '3px', whiteSpace: 'nowrap' }}
+        >
+          Join Publishing Waitlist
+        </button>
+      </div>
+      <DistroWaitlistModal
+        isOpen={waitlistOpen}
+        onClose={() => setWaitlistOpen(false)}
+        feature="publishing"
+        sessionUser={sessionUser}
+      />
 
       {/* KPI Stats Strip */}
       <div style={{
@@ -734,7 +776,8 @@ export default function PublishingTrackerApp({ sessionUser, initialTab = 'pipeli
             )}
 
             <button
-              onClick={handleSaveElection}
+              type="button"
+              onClick={() => setWaitlistOpen(true)}
               style={{
                 width: '100%',
                 background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
@@ -751,7 +794,7 @@ export default function PublishingTrackerApp({ sessionUser, initialTab = 'pipeli
                 gap: '8px'
               }}
             >
-              <RiContractLine size={18} /> Lock Publishing Terms & Generate Agreement
+              <RiContractLine size={18} /> Join Publishing Waitlist (Q1/Q2 2027)
             </button>
           </div>
         </div>

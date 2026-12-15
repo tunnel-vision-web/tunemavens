@@ -13,6 +13,7 @@ import headerAppsImg from '../../assets/images/header_apps.png';
 import headerAppsWesternImg from '../../assets/images/header_apps_western.png';
 import publishingDashboardActual from '../../assets/images/publishing_dashboard_actual.png';
 import SEO from '../../components/common/SEO.jsx';
+import DistroWaitlistModal from '../../components/distribution/DistroWaitlistModal.jsx';
 import { publishingApi } from '../../lib/api';
 
 export default function PublishingView({ sessionUser }) {
@@ -25,7 +26,10 @@ export default function PublishingView({ sessionUser }) {
   const [activeRegion, setActiveRegion] = useState('All');
   const [directOnly, setDirectOnly] = useState(false);
 
-  // Sign-Up Onboarding Modal State
+  // Waitlist Modal State
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+
+  // Sign-Up Onboarding Modal State (legacy)
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [writerName, setWriterName] = useState(sessionUser?.name || '');
   const [writerEmail, setContactEmail] = useState(sessionUser?.email || '');
@@ -141,9 +145,23 @@ export default function PublishingView({ sessionUser }) {
               </div>
             </div>
 
+            <div style={{
+              padding: '10px 14px',
+              borderRadius: '3px',
+              background: 'rgba(245, 158, 11, 0.1)',
+              border: '1px solid rgba(245, 158, 11, 0.35)',
+              color: '#fde68a',
+              fontSize: '12.5px',
+              lineHeight: 1.5,
+              marginBottom: '22px',
+            }}>
+              <strong>Coming Q1/Q2 Next Year (2027):</strong> TuneMavens Publishing Administration should be available in the first/second quarter next year. Join the waitlist below for priority onboarding.
+            </div>
+
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
               <button 
-                onClick={() => setIsModalOpen(true)}
+                type="button"
+                onClick={() => setWaitlistOpen(true)}
                 className="btn-primary" 
                 style={{ 
                   display: 'inline-flex', 
@@ -157,10 +175,11 @@ export default function PublishingView({ sessionUser }) {
                   boxShadow: '0 4px 14px rgba(6, 182, 212, 0.3)'
                 }}
               >
-                Start Publishing Now <RiArrowRightLine size={16} />
+                Join Publishing Waitlist <RiArrowRightLine size={16} />
               </button>
-              <Link
-                to={ctaLink}
+              <button
+                type="button"
+                onClick={() => setWaitlistOpen(true)}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -171,11 +190,11 @@ export default function PublishingView({ sessionUser }) {
                   border: '1px solid #334155',
                   color: '#e2e8f0',
                   fontWeight: 600,
-                  textDecoration: 'none'
+                  cursor: 'pointer'
                 }}
               >
-                Access Songwriter Console
-              </Link>
+                Songwriter Console Waitlist (Q1/Q2 2027)
+              </button>
             </div>
           </div>
           
@@ -505,11 +524,12 @@ export default function PublishingView({ sessionUser }) {
           <h3 style={{ fontSize: '26px', fontWeight: 800, color: '#fff', marginBottom: '16px' }}>
             Ready to secure your global songwriting royalties?
           </h3>
-          <p style={{ color: '#94a3b8', fontSize: '15px', maxWidth: '600px', margin: '0 auto 24px' }}>
-            Join songwriters, composers, and producers collecting worldwide royalties across 155+ societies with TuneMavens.
+          <p style={{ color: '#94a3b8', fontSize: '15px', maxWidth: '620px', margin: '0 auto 24px' }}>
+            Join songwriters, composers, and producers on the waitlist for worldwide royalty collection across 155+ societies with TuneMavens — expected in the first/second quarter next year (Q1/Q2 2027).
           </p>
           <button 
-            onClick={() => setIsModalOpen(true)}
+            type="button"
+            onClick={() => setWaitlistOpen(true)}
             className="btn-primary" 
             style={{ 
               display: 'inline-flex', 
@@ -524,13 +544,20 @@ export default function PublishingView({ sessionUser }) {
               boxShadow: '0 4px 16px rgba(6, 182, 212, 0.35)'
             }}
           >
-            Start Publishing with TuneMavens <RiArrowRightLine size={18} />
+            Join Publishing Waitlist (Q1/Q2 2027) <RiArrowRightLine size={18} />
           </button>
         </div>
       </div>
 
-      {/* Onboarding Sign Up Modal */}
-      {isModalOpen && (
+      <DistroWaitlistModal
+        isOpen={waitlistOpen}
+        onClose={() => setWaitlistOpen(false)}
+        feature="publishing"
+        sessionUser={sessionUser}
+      />
+
+      {/* Onboarding Sign Up Modal (legacy) */}
+      {false && isModalOpen && (
         <div style={{
           position: 'fixed',
           top: 0,

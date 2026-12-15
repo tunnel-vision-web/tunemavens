@@ -466,7 +466,7 @@ Unlike a sterile link list, an EPK Web World features:
         content: `1. **Register with a PRO**: Claim your writer and publisher performance shares.
 2. **Register with The MLC**: Register every track with accurate ISRC & ISWC codes to capture US digital mechanicals.
 3. **Register with SoundExchange**: Claim non-interactive digital performance royalties for your master recordings.
-4. **Deploy Automated Administration**: Let TuneMavens Publishing sync your catalog across 85+ international collection societies.`
+4. **Deploy Automated Administration**: Let TuneMavens Publishing sync your catalog across 85+ international collection societies. *(Note: TuneMavens Publishing Administration should be available in the first/second quarter next year — Q1/Q2 2027; join the Smart CRM waitlist from the Publishing page or dashboard for early access.)*`
       }
     ]
   },

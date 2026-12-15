@@ -1404,12 +1404,13 @@ Need help with a specific split sheet? Just ask.`,
     };
   }
 
-  if (q.includes('publishing') || q.includes('copyright') || q.includes('mechanical') || activeTab === 'publishing-election') {
+  if (q.includes('publishing') || q.includes('copyright') || q.includes('mechanical') || activeTab === 'publishing-election' || activeTab === 'publishing-tracker') {
     return {
-      reply: `With **Publishing Administrator Mode (10% Fee)**, you keep 100% of your copyrights while we collect global mechanicals (like The MLC) and your publisher's share. Your writer's share still goes straight to your PRO.
+      reply: `**TuneMavens Publishing Administration** (Administrator Mode 10% Fee, Co-Publishing, and 155+ PRO/CMO society & CWR 2.1 clearing) should be available in the **first/second quarter next year (Q1/Q2 2027)**.
 
-Want to check your ISRC/ISWC links next?`,
+All Publishing CTAs currently route to the **Smart CRM Waitlist** so you're notified first when onboarding opens. Want to review the publishing deal models or join the waitlist?`,
       suggestedActions: [
+        { label: 'Join Publishing Waitlist', link: '/#/publishing' },
         { label: 'Publishing Deals Guide', link: '/#/help#publishing-deals-admin-vs-copub-vs-buyout' },
         { label: 'Mechanicals & The MLC', link: '/#/help#mechanical-royalties-and-mlc' }
       ]
@@ -1538,9 +1539,9 @@ Want to check your ISRC/ISWC links next?`,
     };
   }
 
-  if (q.includes('isrc') || q.includes('distribution radar') || q.includes('telemetry') || q.includes('distribute') || activeTab === 'distribution-tracker') {
+  if (q.includes('isrc') || q.includes('distribution radar') || q.includes('telemetry') || q.includes('distribute') || activeTab === 'distribution-tracker' || activeTab === 'distribution-election') {
     return {
-      reply: `**TuneStream** distribution is live right now. **Global DSP distribution** (all external stores like Spotify, Apple Music, Boomplay, and Audiomack) and **Official ISRC code issuance** are **Coming Soon**—you can enter your own existing ISRC or join the **Smart CRM Waitlist** directly in **Distribution Radar** to get notified when they launch.`,
+      reply: `**TuneMavens (TuneStream)** distribution is live right now. **External global DSP distribution** (Spotify, Apple Music, Boomplay, Audiomack, and 150+ stores) and **Official ISRC code issuance** should be available in the **first/second quarter next year (Q1/Q2 2027)**—you can enter your own existing ISRC or join the **Smart CRM Waitlist** from Distribution or Distribution Radar to get notified when they launch.`,
       suggestedActions: [
         { label: 'Open Distribution Radar', tab: 'distribution-tracker' },
         { label: 'Metadata & ISRC Guide', link: '/#/help#music-metadata-isrc-iswc-ipi-upc' }

@@ -302,7 +302,7 @@ def list_supported_outlets():
 class DistroWaitlistRequest(BaseModel):
     name: str
     email: str
-    feature: str = "global_distribution"  # 'global_distribution' | 'isrc_issuance' | 'both'
+    feature: str = "global_distribution"  # 'global_distribution' | 'isrc_issuance' | 'publishing' | 'both' | 'all'
     role: Optional[str] = "creator"
     notes: Optional[str] = None
 
@@ -312,7 +312,7 @@ def join_distro_or_isrc_waitlist(
     payload: DistroWaitlistRequest,
     current_user: Optional[dict] = Depends(get_optional_user),
 ):
-    """Adds a user to the Global Distribution and/or ISRC Issuance waitlist inside Smart CRM."""
+    """Adds a user to the Global Distribution, ISRC Issuance, and/or Publishing waitlist inside Smart CRM."""
     clean_name = (payload.name or "").strip()
     clean_email = (payload.email or "").strip().lower()
     if not clean_name:
@@ -321,7 +321,7 @@ def join_distro_or_isrc_waitlist(
         raise HTTPException(status_code=400, detail="A valid email address is required.")
 
     feature = (payload.feature or "global_distribution").strip().lower()
-    if feature not in ("global_distribution", "isrc_issuance", "both"):
+    if feature not in ("global_distribution", "isrc_issuance", "publishing", "both", "all"):
         feature = "global_distribution"
 
     now_utc = datetime.now(timezone.utc)
@@ -344,19 +344,24 @@ def join_distro_or_isrc_waitlist(
         upsert=True,
     )
 
-    target_keys = (
-        ["waitlist_global_distribution", "waitlist_isrc_issuance"]
-        if feature == "both"
-        else [f"waitlist_{feature}"]
-    )
+    if feature == "all":
+        target_keys = ["waitlist_global_distribution", "waitlist_isrc_issuance", "waitlist_publishing"]
+    elif feature == "both":
+        target_keys = ["waitlist_global_distribution", "waitlist_isrc_issuance"]
+    else:
+        target_keys = [f"waitlist_{feature}"]
     group_meta = {
         "waitlist_global_distribution": {
             "name": "Waitlist: Global DSP Distribution",
-            "description": "Artists & labels waiting for global DSP distribution (non-TuneStream outlets)",
+            "description": "Artists & labels waiting for external global DSP distribution (Q1/Q2 2027)",
         },
         "waitlist_isrc_issuance": {
             "name": "Waitlist: Official ISRC Issuance",
-            "description": "Creators & labels waiting for TuneMavens official ISRC code issuance",
+            "description": "Creators & labels waiting for TuneMavens official ISRC code issuance (Q1/Q2 2027)",
+        },
+        "waitlist_publishing": {
+            "name": "Waitlist: Publishing Administration & PRO/CWR",
+            "description": "Songwriters, composers & labels waiting for TuneMavens Publishing Administration (Q1/Q2 2027)",
         },
     }
 
@@ -404,7 +409,7 @@ def api_generate_isrc(current_user: Optional[dict] = Depends(get_optional_user))
         "coming_soon": True,
         "status": "coming_soon",
         "isrc": None,
-        "message": "Official ISRC code issuance is coming soon. Join the waitlist to be notified when live.",
+        "message": "Official ISRC code issuance should be available in the first/second quarter next year (Q1/Q2 2027). Join the waitlist to be notified when live.",
     }
 
 

@@ -814,6 +814,14 @@ def ask_ai_admin_assistant(payload: AskAiPayload):
             "Clicks, onboarding and 90-day spend are attributed to the initiating affiliate, who is notified in their in-app inbox and registered email."
         )
         actions = ["Read Email Reachout Guide", "Open Smart CRM", "Inspect Communication Logs"]
+    elif "distribut" in prompt or "publish" in prompt or "isrc" in prompt or "cwr" in prompt:
+        reply = (
+            "Distribution to TuneMavens (TuneStream) is live now. External global DSP distribution (150+ stores), "
+            "official ISRC code issuance, and TuneMavens Publishing Administration (155+ PRO/CMO societies & CWR 2.1 clearing) "
+            "should be available in the first/second quarter next year (Q1/Q2 2027). All external distribution and publishing CTAs "
+            "route to the Smart CRM waitlist (/api/distro/waitlist → db.distro_waitlist & db.crm_target_groups)."
+        )
+        actions = ["Open Distribution Radar", "Open Publishing Waitlist", "Inspect Smart CRM Waitlist"]
     elif "waitlist" in prompt or "featured" in prompt or "epk" in prompt or "event" in prompt:
         reply = (
             "TuneMavens Events support an Admin-only single Featured Event across Portal Home, TuneStream, SyncMavens, and all Event pages. "

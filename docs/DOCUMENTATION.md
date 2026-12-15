@@ -4036,3 +4036,14 @@ esend_response metadata fields, enabling real-time inspection of delivery attemp
   - Simplified `MediaHousePanel.jsx` with plain-English **Broadcast Compliance & Cue Logging** copy, a 3-step quick guide (`Add Your Station` → `Queue & Log Spins` → `Export Cue Sheet`), a first-time empty state (**Add Your First Station**), and intuitive tab labels (**Up Next / Queue**, **Play History**, **PRO Cue Sheets**, **Cleared Tracks**).
 - **Help Articles, How-To Guides & Maven AI (`helpArticles.js`, `howToGuides.js`, `userLifecycleMemory.js`, `AppHelpAiControls.jsx`)**:
   - Updated `media-house-routing-and-broadcast-syndication`, Media House how-to guide steps, and Maven AI prompts/responses to match the broadcaster-scoped 3-step workflow.
+
+
+### 9.44.62 Phase 22: Distribution & Publishing Waitlist Routing (Q1/Q2 2027)
+
+- **Smart CRM Waitlist Extension (`backend/routes/distro_router.py`, `DistroWaitlistModal.jsx`)**:
+  - Extended `POST /api/distro/waitlist` to support `publishing` and `all` alongside `global_distribution`, `isrc_issuance`, and `both`, syncing Publishing leads into `db.distro_waitlist` and `db.crm_target_groups` (`waitlist_publishing`).
+  - Updated `DistroWaitlistModal.jsx` to support Distribution, ISRC, and Publishing waitlists (including `defaultNotes`) and inform users that TuneMavens (TuneStream) distribution is live now while external global DSP distribution, official ISRC issuance, and Publishing Administration should be available in the **first/second quarter next year (Q1/Q2 2027)**.
+- **Landing Pages, Trackers & Election Panels (`DistributionView.jsx`, `PublishingView.jsx`, `DistributionTrackerApp.jsx`, `PublishingTrackerApp.jsx`, `phase3.jsx`)**:
+  - Routed all external Distribution and Publishing CTAs and buttons to `DistroWaitlistModal` with Q1/Q2 2027 availability notices while preserving all existing copy, 150+ DSP / 155+ PRO directories, pricing tiers, and TuneMavens Native / TuneStream live distribution.
+- **Help Articles, Blog & Maven AI (`helpArticles.js`, `blogArticles.js`, `userLifecycleMemory.js`, `backend_admin_router.py`)**:
+  - Updated in-app help articles, blog copy, and frontend/backend Maven AI responses to reflect TuneStream live distribution and the Q1/Q2 2027 waitlist for external DSP distribution, ISRC issuance, and Publishing Administration.

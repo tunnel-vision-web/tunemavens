@@ -35,6 +35,7 @@ import AppHelpAiControls from '../../components/common/AppHelpAiControls.jsx';
 import headerAppsImg from '../../assets/images/header_apps.png';
 import headerAppsWesternImg from '../../assets/images/header_apps_western.png';
 import SEO from '../../components/common/SEO.jsx';
+import DistroWaitlistModal from '../../components/distribution/DistroWaitlistModal.jsx';
 import { distroApi } from '../../lib/api.js';
 
 export default function DistributionView({ sessionUser }) {
@@ -55,8 +56,13 @@ export default function DistributionView({ sessionUser }) {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchStoreQuery, setSearchStoreQuery] = useState('');
 
-  // Sign-Up / Onboarding Modal
-  const [signUpModalOpen, setSignUpModalOpen] = useState(false);
+  // Waitlist Modal
+  const [waitlistOpen, setWaitlistOpen] = useState(false);
+  const [waitlistNotes, setWaitlistNotes] = useState('');
+  const openWaitlist = (planLabel = '') => {
+    setWaitlistNotes(planLabel ? `Interested in: ${planLabel}` : '');
+    setWaitlistOpen(true);
+  };
   const [signUpPersona, setSignUpPersona] = useState('creator');
   const [artistName, setArtistName] = useState('');
   const [contactEmail, setContactEmail] = useState(sessionUser?.email || '');
@@ -337,14 +343,29 @@ export default function DistributionView({ sessionUser }) {
             )}
           </div>
 
+          {/* Availability Notice */}
+          <div
+            style={{
+              maxWidth: '720px',
+              margin: '0 auto 20px',
+              padding: '10px 16px',
+              borderRadius: '3px',
+              background: 'rgba(245, 158, 11, 0.1)',
+              border: '1px solid rgba(245, 158, 11, 0.35)',
+              color: '#fde68a',
+              fontSize: '13px',
+              lineHeight: 1.5,
+            }}
+          >
+            <strong style={{ color: '#10b981' }}>TuneMavens (TuneStream) Distribution is Live Now.</strong>{' '}
+            External global DSP distribution should be available in the <strong>first/second quarter next year (Q1/Q2 2027)</strong>. Join the waitlist below for priority access.
+          </div>
+
           {/* CTA Buttons */}
           <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', flexWrap: 'wrap' }}>
             <button
               type="button"
-              onClick={() => {
-                setSignUpPersona(selectedPersona);
-                setSignUpModalOpen(true);
-              }}
+              onClick={() => openWaitlist(`${selectedPersona === 'label' ? 'Label' : 'Creator'} Global Distribution`)}
               style={{
                 padding: '14px 36px',
                 borderRadius: '3px',
@@ -360,7 +381,7 @@ export default function DistributionView({ sessionUser }) {
                 gap: '8px',
               }}
             >
-              Start Distributing Now <RiArrowRightLine size={18} />
+              Join Distribution Waitlist <RiArrowRightLine size={18} />
             </button>
 
             {sessionUser ? (
@@ -833,10 +854,7 @@ export default function DistributionView({ sessionUser }) {
 
               <button
                 type="button"
-                onClick={() => {
-                  setSignUpPersona('creator');
-                  setSignUpModalOpen(true);
-                }}
+                onClick={() => openWaitlist('Free Starter Plan ($0/yr)')}
                 style={{
                   width: '100%',
                   padding: '12px',
@@ -849,7 +867,7 @@ export default function DistributionView({ sessionUser }) {
                   cursor: 'pointer',
                 }}
               >
-                Get Started Free
+                Join Waitlist · Free Plan (Q1/Q2 2027)
               </button>
             </div>
 
@@ -905,10 +923,7 @@ export default function DistributionView({ sessionUser }) {
 
               <button
                 type="button"
-                onClick={() => {
-                  setSignUpPersona('creator');
-                  setSignUpModalOpen(true);
-                }}
+                onClick={() => openWaitlist('Pro Creator Plan ($19.99/yr)')}
                 style={{
                   width: '100%',
                   padding: '12px',
@@ -922,7 +937,7 @@ export default function DistributionView({ sessionUser }) {
                   boxShadow: '0 4px 14px rgba(0, 242, 254, 0.3)',
                 }}
               >
-                Start with Pro
+                Join Waitlist · Pro Plan (Q1/Q2 2027)
               </button>
             </div>
 
@@ -959,10 +974,7 @@ export default function DistributionView({ sessionUser }) {
 
               <button
                 type="button"
-                onClick={() => {
-                  setSignUpPersona('label');
-                  setSignUpModalOpen(true);
-                }}
+                onClick={() => openWaitlist('Record Label Plan ($49.99/yr)')}
                 style={{
                   width: '100%',
                   padding: '12px',
@@ -975,7 +987,7 @@ export default function DistributionView({ sessionUser }) {
                   cursor: 'pointer',
                 }}
               >
-                Start Label Plan
+                Join Waitlist · Label Plan (Q1/Q2 2027)
               </button>
             </div>
           </div>
@@ -1024,8 +1036,9 @@ export default function DistributionView({ sessionUser }) {
             >
               Distribution Radar
             </Link>
-            <Link
-              to="/dashboard?tab=distribution-election"
+            <button
+              type="button"
+              onClick={() => openWaitlist('External DSP Distribution')}
               style={{
                 padding: '9px 18px',
                 borderRadius: '3px',
@@ -1034,19 +1047,27 @@ export default function DistributionView({ sessionUser }) {
                 color: '#fff',
                 fontSize: '12.5px',
                 fontWeight: 600,
-                textDecoration: 'none',
+                cursor: 'pointer',
               }}
             >
-              Distribution Contracts
-            </Link>
+              Join External DSP Waitlist
+            </button>
           </div>
         </div>
       </div>
 
+      <DistroWaitlistModal
+        isOpen={waitlistOpen}
+        onClose={() => setWaitlistOpen(false)}
+        feature="global_distribution"
+        sessionUser={sessionUser}
+        defaultNotes={waitlistNotes}
+      />
+
       {/* =================================================================== */}
-      {/* DISTRIBUTION ONBOARDING SIGN-UP MODAL                               */}
+      {/* DISTRIBUTION ONBOARDING SIGN-UP MODAL (legacy ref kept inactive)    */}
       {/* =================================================================== */}
-      {signUpModalOpen && (
+      {false && signUpModalOpen && (
         <div
           style={{
             position: 'fixed',
