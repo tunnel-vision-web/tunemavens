@@ -366,7 +366,7 @@ export default function AppHelpAiControls({
           'Explain AI Playbook release targets'
         ];
       case 'splits':
-        return ['Explain my split percentages', 'How are recoupable debts deducted?', 'When to sign split sheets?'];
+        return ['How do I set up Stripe Connect payouts?', 'How do I withdraw credits to Stripe?', 'Explain my split percentages', 'How are recoupable debts deducted?'];
       case 'publishing-election':
       case 'publishing':
         return ['Why choose Administrator Mode?', 'How do mechanical royalties work?', 'How does ASCAP vs BMI split works?'];

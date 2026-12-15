@@ -10,6 +10,7 @@ import {
   RiAlertFill
 } from 'react-icons/ri';
 import ArticleContentRenderer from '../common/ArticleContentRenderer.jsx';
+import ConnectPayoutsCard from '../common/ConnectPayoutsCard.jsx';
 
 // Multi-Currency Exchange Rates relative to 1 USD (Kenya Launch Default: KES)
 export const CURRENCY_RATES = {
@@ -1087,6 +1088,10 @@ export default function TuneLedgerSplitCascadePanel({
               </button>
             </div>
           </div>
+        </div>
+
+        <div style={{ marginTop: '16px' }}>
+          <ConnectPayoutsCard />
         </div>
 
         {/* Studio Navigation Tabs */}

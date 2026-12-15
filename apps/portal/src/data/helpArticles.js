@@ -865,7 +865,15 @@ While traditional distribution and royalty dashboards force creators to sit behi
 1. **Statement Ingestion:** Drag and drop your royalty CSV statements from DistroKid, TuneCore, World Standards DSP, Apple Music, or custom label spreadsheets.
 2. **Rule Execution:** The engine matches ISRCs and applies your contractual split rules.
 3. **Recoupment Deductions:** If a producer or artist has an outstanding recording advance, the engine deducts revenue up to the recoupment threshold before distributing profits.
-4. **Instant Disbursements:** Net payouts disburse automatically to each collaborator\'s linked **Stripe account** or **M-Pesa mobile wallet** with full audit receipts.`
+4. **Instant Disbursements:** Net payouts disburse automatically to each collaborator\'s linked **Stripe Connect Express account** (supporting US & cross-border payouts with a 500-credit / \$5.00 USD minimum withdrawal) or **M-Pesa mobile wallet** with full audit receipts.`
+      },
+      {
+        heading: 'Stripe Connect Creator Payouts',
+        content: `Creators and collaborators can link a **Stripe Express** payout account directly inside the **TuneLedger & Split Cascade** panel:
+
+1. **Select Country & Onboard:** Choose your payout country (e.g., US, Kenya, UK, Canada, Nigeria, South Africa) and click **Set Up Stripe Payouts** to complete Stripe verification.
+2. **Express Dashboard:** Once connected, open your **Express Dashboard** anytime to view transfers, tax forms, and bank payout schedules.
+3. **Credit Cash-Outs:** Verified creators can withdraw earned TuneLedger credits directly to Stripe (500 credits = \$5.00 USD minimum) with automatic ledger reconciliation.`
       }
     ]
   },
@@ -986,6 +994,10 @@ When you purchase credits, that balance is instantly accessible across all platf
 * **SyncMavens Brief Pitching:** 5 credits per submission.
 * **Hosting Manager (Custom Domain Link):** 50 credits / year.
 * **Smart Contract Generation:** 10 credits per legal contract execution.`
+      },
+      {
+        heading: 'Topping Up & AI Usage Metering',
+        content: `Top up your credit balance anytime via **Stripe Hosted Checkout** (supporting Cards, Link, Apple Pay, and Google Pay) or **M-Pesa STK Push**. All AI generations across **Social AI**, **Brand Kit AI**, and **Smart CRM** are metered in real time with full usage summaries and transparent credit accounting.`
       },
       {
         heading: 'Free Starter Credits',

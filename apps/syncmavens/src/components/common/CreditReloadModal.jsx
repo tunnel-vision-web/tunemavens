@@ -216,32 +216,30 @@ export default function CreditReloadModal({
           setProcessingState('idle');
         }
       } else {
-        // Card rail settlement - charges card through backend
-        const res = await fetch('/api/payments/reload-credits', {
+        // Card / Link / Apple Pay / Google Pay via Stripe Hosted Checkout
+        const res = await fetch('/api/payments/checkout-session', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             ...(token ? { Authorization: `Bearer ${token}` } : {})
           },
           body: JSON.stringify({
-            credits: activeCredits,
-            amount: activeUsd,
-            currency: 'USD',
-            payment_method: 'card',
-            card_number: cardNumber,
-            card_expiry: cardExpiry,
-            card_cvc: cardCvc,
-            card_name: cardName,
-            package_id: isCustomMode ? 'starter-floor' : selectedPackage.id
+            item_type: 'credits',
+            item_id: isCustomMode ? 'starter-floor' : selectedPackage.id,
+            quantity: 1
           })
         });
 
         if (res.ok) {
           const data = await res.json();
-          finalizeReloadSuccess(data.receipt_number || data.provider_ref, data.new_balance);
+          if (data.checkout_url) {
+            window.location.href = data.checkout_url;
+            return;
+          }
+          finalizeReloadSuccess(data.session_id, currentCredits);
         } else {
           const errData = await res.json().catch(() => ({}));
-          setErrorMessage(errData.detail || 'Card authorization failed. Please check your card details.');
+          setErrorMessage(errData.detail || 'Unable to start Stripe Checkout session. Please try again.');
           setProcessingState('idle');
         }
       }

@@ -6,6 +6,8 @@ from .deals_router import router as deals_router
 from .users_router import router as users_router
 from .sso_router import router as sso_router
 from .payments_router import router as payments_router
+from .connect_router import router as connect_router
+from .usage_router import router as usage_router
 from .ticketing_router import router as ticketing_router
 from .storefront_router import router as storefront_router
 from .distro_router import router as distro_router
@@ -55,6 +57,8 @@ __all__ = [
     "users_router",
     "sso_router",
     "payments_router",
+    "connect_router",
+    "usage_router",
     "ticketing_router",
     "storefront_router",
     "distro_router",

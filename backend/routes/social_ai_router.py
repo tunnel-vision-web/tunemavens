@@ -25,6 +25,7 @@ from auth import get_current_user, get_optional_user
 from config import db
 from models import GeneratedAsset, AssetUpdateRequest
 from services.youtube_service import youtube_service
+from services.usage_metering_service import record_ai_usage
 from services.logo_generator import (
     GOOGLE_FONTS_CATALOG,
     fetch_and_cache_google_font,
@@ -207,6 +208,19 @@ def generate_art(payload: ArtGenerateRequest, current_user: Optional[dict] = Dep
             asset_doc["id"] = str(comp_seed)
             asset_doc.pop("_id", None)
         created_assets.append(asset_doc)
+
+    if current_user and "_id" in current_user:
+        try:
+            product_key = "brand_kit_ai" if payload.mode == "logo" else "social_ai"
+            record_ai_usage(
+                user_id=str(current_user["_id"]),
+                product=product_key,
+                operation="art_generate",
+                units=len(created_assets),
+                metadata={"mode": payload.mode or "art", "aspect_ratio": payload.aspect_ratio},
+            )
+        except Exception as exc:
+            logger.warning(f"Usage metering warning: {exc}")
 
     return {
         "status": "success",

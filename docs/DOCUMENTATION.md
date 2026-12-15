@@ -1132,7 +1132,7 @@ All four primary configuration workflows launch in dedicated, responsive **Modal
   - Storage top-up modal features dual tabs: `Storage Packs` and `Top-Up Credits & Payments`.
   - When balance is insufficient for a storage tier, indicates exact credit shortfall and provides 1-click navigation to purchase credits.
   - Supports three native payment protocols:
-    - **Stripe / Credit Card:** 256-bit SSL encrypted PCI DSS Level 1 certified checkout (Card, Exp, CVC).
+    - **Stripe Hosted Checkout:** PCI-compliant Stripe Checkout Sessions supporting Cards, Link, Apple Pay, and Google Pay via Dynamic Payment Methods (no raw card data touches the backend).
     - **M-Pesa Mobile Money:** Instant STK Push dispatch to Kenyan and East African mobile numbers with PIN authorization.
     - **PayPal:** One-click instant checkout with PayPal wallet or linked bank account.
   - Backed by `POST /api/storage/buy-credits`, updating user balance and orders log, allowing immediate storage pack activation in the same modal.
@@ -4047,3 +4047,15 @@ esend_response metadata fields, enabling real-time inspection of delivery attemp
   - Routed all external Distribution and Publishing CTAs and buttons to `DistroWaitlistModal` with Q1/Q2 2027 availability notices while preserving all existing copy, 150+ DSP / 155+ PRO directories, pricing tiers, and TuneMavens Native / TuneStream live distribution.
 - **Help Articles, Blog & Maven AI (`helpArticles.js`, `blogArticles.js`, `userLifecycleMemory.js`, `backend_admin_router.py`)**:
   - Updated in-app help articles, blog copy, and frontend/backend Maven AI responses to reflect TuneStream live distribution and the Q1/Q2 2027 waitlist for external DSP distribution, ISRC issuance, and Publishing Administration.
+
+
+### 9.44.63 Phase 23: Stripe Checkout, Connect Marketplace Payouts & AI Usage Metering
+
+- **PCI-Safe Stripe Checkout (`backend/routes/payments_router.py`, `CreditReloadModal.jsx` across `portal`, `syncmavens`, `tunestream`)**:
+  - Removed raw card PAN/expiry/CVC handling (`stripe.Token.create` / `stripe.Charge.create`) from `POST /api/payments/reload-credits`; card payments now route through `POST /api/payments/checkout-session` using Stripe Hosted Checkout with Dynamic Payment Methods & Link enabled and `FRONTEND_URL`-configured redirect URLs (`backend/config.py`).
+  - Hardened `POST /api/payments/webhook` to enforce `payment_status == "paid"` on `checkout.session.completed`, handle `checkout.session.async_payment_succeeded` / `async_payment_failed`, and unify `provider_ref` to `payment_intent` for idempotent `TuneLedger` settlement.
+- **Stripe Connect Creator Payouts (`backend/routes/connect_router.py`, `ConnectPayoutsCard.jsx`, `TuneLedgerSplitCascadePanel.jsx`)**:
+  - Scaffolded Marketplace Connect using Separate Charges and Transfers (`controller` with application-owned fees/losses, Express Dashboard, `transfers` capability, and `tos_acceptance.service_agreement = "recipient"` for non-US cross-border creators).
+  - Exposed `/api/connect/accounts`, `/api/connect/account-session`, `/api/connect/onboarding-link`, `/api/connect/login-link`, `/api/connect/account-status`, `/api/connect/transfers`, `/api/connect/payouts/withdraw` (500-credit / $5.00 USD minimum with atomic TuneLedger debit & rollback protection), and `/api/connect/webhook`.
+- **AI Usage-Based Metering (`backend/services/usage_metering_service.py`, `backend/routes/usage_router.py`, `backend/routes/social_ai_router.py`)**:
+  - Added idempotent AI usage event logging (`db.ai_usage_events`) across Social AI, Brand Kit AI, and Smart CRM with `GET /api/usage/summary` and `POST /api/usage/record`, plus optional non-blocking forwarding to Metronome (`/v1/ingest`) when `METRONOME_API_KEY` is configured.

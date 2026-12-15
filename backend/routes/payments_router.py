@@ -365,140 +365,15 @@ def initiate_credit_reload(
     now = datetime.now(timezone.utc)
     checkout_id = f"ck_{secrets.token_hex(12)}"
 
-    # If Card payment with card details provided: charge the card and complete settlement
-    if payload.payment_method.lower() == "card" and payload.card_number:
-        clean_card = (payload.card_number or "").replace(" ", "").replace("-", "")
-        if not clean_card.isdigit() or len(clean_card) < 13 or len(clean_card) > 19:
-            raise HTTPException(status_code=400, detail="Invalid card number. Please provide a valid 13-19 digit card number.")
-
-        clean_exp = (payload.card_expiry or "").strip()
-        exp_month = 12
-        exp_year = 2028
-        if "/" in clean_exp:
-            try:
-                parts = clean_exp.split("/")
-                exp_month = int(parts[0].strip())
-                exp_year = int(parts[1].strip())
-                if exp_year < 100:
-                    exp_year += 2000
-            except Exception:
-                raise HTTPException(status_code=400, detail="Invalid card expiry format. Use MM/YY.")
-
-        clean_cvc = (payload.card_cvc or "").strip()
-        if not clean_cvc.isdigit() or len(clean_cvc) < 3 or len(clean_cvc) > 4:
-            raise HTTPException(status_code=400, detail="Invalid CVC code. Please provide a 3 or 4 digit security code.")
-
-        stripe_key = os.environ.get("STRIPE_API_KEY") or os.environ.get("STRIPE_SECRET_KEY") or STRIPE_API_KEY
-        if not (STRIPE_AVAILABLE and stripe_key):
-            logger.error("[Card Payment] Attempted card payment but Stripe gateway is not configured.")
-            raise HTTPException(
-                status_code=503,
-                detail="Credit/Debit card payment gateway is currently unconfigured. Please configure Stripe credentials or pay with M-Pesa."
-            )
-
-        stripe.api_key = stripe_key
-        provider_ref = None
-        try:
-            if payload.payment_token:
-                source_id = payload.payment_token
-            else:
-                card_token = stripe.Token.create(
-                    card={
-                        "number": clean_card,
-                        "exp_month": exp_month,
-                        "exp_year": exp_year,
-                        "cvc": clean_cvc,
-                        "name": payload.card_name or "Authorized Cardholder",
-                    }
-                )
-                source_id = card_token.id
-
-            charge = stripe.Charge.create(
-                amount=int(round(expected_amount * 100)),
-                currency="usd",
-                description=f"TuneMavens Credits Reload: {package['name']} ({credits_to_grant} Credits)",
-                metadata={"user_id": str(user_id), "package_id": package["id"]},
-                source=source_id
-            )
-            if not getattr(charge, "paid", False) or getattr(charge, "status", "") != "succeeded":
-                raise HTTPException(status_code=402, detail="Card authorization was declined by issuer.")
-            provider_ref = charge.id
-        except HTTPException:
-            raise
-        except Exception as e:
-            err_msg = getattr(e, "user_message", str(e))
-            logger.error(f"[Card Payment] Stripe charge error: {e}")
-            raise HTTPException(status_code=400, detail=f"Card payment failed: {err_msg}")
-
-        card_last4 = clean_card[-4:]
-        reload_record = {
-            "user_id": str(user_id),
-            "receipt_number": receipt,
-            "checkout_id": checkout_id,
-            "package_id": package["id"],
-            "credits": credits_to_grant,
-            "amount": expected_amount,
-            "currency": "USD",
-            "payment_method": "card",
-            "provider_ref": provider_ref,
-            "card_last4": card_last4,
-            "status": "completed",
-            "created_at": now,
-            "completed_at": now
-        }
-        db.credit_reloads.insert_one(reload_record)
-
-        ledger_result = ledger_service.record_transaction(
-            user_id=user_id,
-            amount=credits_to_grant,
-            entry_type="CREDIT_RELOAD",
-            provider="stripe",
-            provider_ref=provider_ref,
-            idempotency_key=f"CARD-{checkout_id}",
-            description=f"Reload {credits_to_grant} credits via Card ({package['name']})",
-            metadata={
-                "package_id": package["id"],
-                "amount_usd": expected_amount,
-                "card_last4": card_last4
-            }
+    # Reject raw card PAN/CVC payloads on the backend to maintain PCI-DSS compliance.
+    # Card payments must go through Stripe Checkout (/api/payments/checkout-session) or Stripe Elements.
+    if payload.payment_method.lower() == "card" and (
+        payload.card_number or payload.card_expiry or payload.card_cvc or payload.payment_token
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Direct card submission is disabled for PCI compliance. Please use /api/payments/checkout-session."
         )
-        base_creds = current_user.get("credits", 0) if current_user else 0
-        new_balance = ledger_result.get("balance_after", base_creds + credits_to_grant)
-
-        logger.info(
-            f"[Card Payment] Charged user {user_id} for package {package['id']}. "
-            f"Granted +{credits_to_grant} credits. New balance: {new_balance}."
-        )
-
-        # Attribute platform credit spend to initiating affiliate (if referred)
-        try:
-            from services.reachout_service import record_reachout_spend
-            record_reachout_spend(
-                conversion_type="creator_onboarding",
-                item_title=f"Credits Reload: {package['name']}",
-                gross_amount_usd=float(expected_amount),
-                user_id=user_id,
-                buyer_email=current_user.get("email") if current_user else None,
-                buyer_name=current_user.get("name") if current_user else None,
-                tx_id=receipt,
-            )
-        except Exception as exc:
-            logger.warning(f"Affiliate credit spend attribution error: {exc}")
-
-        return {
-            "status": "completed",
-            "success": True,
-            "checkout_id": checkout_id,
-            "receipt_number": receipt,
-            "provider_ref": provider_ref,
-            "package_id": package["id"],
-            "credits": credits_to_grant,
-            "amount": expected_amount,
-            "currency": "USD",
-            "payment_method": "card",
-            "new_balance": new_balance,
-            "message": f"Successfully charged ${expected_amount:.2f} USD. Added {credits_to_grant:,} credits to your account."
-        }
 
     # If M-Pesa: route to STK Push
     if is_mpesa and payload.phone_number:
@@ -1023,10 +898,21 @@ def create_checkout_session(
 
     total_amount = price * payload.quantity
 
+    session_metadata = {
+        "user_id": user_id,
+        "item_type": payload.item_type,
+        "item_id": payload.item_id,
+        "package_id": package_id or "",
+        "quantity": str(payload.quantity),
+        "shipping_address": payload.shipping_address or "",
+    }
+    success_url = f"{config.FRONTEND_URL}/dashboard?checkout=success&session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{config.FRONTEND_URL}/dashboard?checkout=cancel"
+
     if STRIPE_AVAILABLE and STRIPE_API_KEY:
         try:
+            # Omit payment_method_types so Stripe Dynamic Payment Methods & Link are enabled automatically
             session = stripe.checkout.Session.create(
-                payment_method_types=["card"],
                 line_items=[{
                     "price_data": {
                         "currency": "usd",
@@ -1034,21 +920,15 @@ def create_checkout_session(
                             "name": title,
                             "description": description,
                         },
-                        "unit_amount": int(price * 100),
+                        "unit_amount": int(round(price * 100)),
                     },
                     "quantity": payload.quantity,
                 }],
-                metadata={
-                    "user_id": user_id,
-                    "item_type": payload.item_type,
-                    "item_id": payload.item_id,
-                    "package_id": package_id or "",
-                    "quantity": payload.quantity,
-                    "shipping_address": payload.shipping_address or "",
-                },
+                metadata=session_metadata,
+                payment_intent_data={"metadata": session_metadata},
                 mode="payment",  # All transactions are one-time payments. Zero subscriptions.
-                success_url="http://localhost:3000/dashboard?checkout=success",
-                cancel_url="http://localhost:3000/dashboard?checkout=cancel",
+                success_url=success_url,
+                cancel_url=cancel_url,
             )
             return {"checkout_url": session.url, "session_id": session.id}
         except Exception as e:
@@ -1074,7 +954,7 @@ def create_checkout_session(
         "created_at": datetime.now(timezone.utc),
     })
 
-    mock_success_url = f"http://localhost:3000/dashboard?checkout=success&session_id={mock_session_id}"
+    mock_success_url = f"{config.FRONTEND_URL}/dashboard?checkout=success&session_id={mock_session_id}"
     return {"checkout_url": mock_success_url, "session_id": mock_session_id, "mock": True}
 
 
@@ -1146,12 +1026,31 @@ async def stripe_webhook(request: Request):
         })
 
     # Process successful payment completion
-    if event_type in ("checkout.session.completed", "payment_intent.succeeded"):
+    if event_type in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
         session_obj = event.get("data", {}).get("object", {})
+        if event_type == "checkout.session.completed" and session_obj.get("payment_status") not in ("paid", None):
+            logger.info(
+                f"[Stripe Webhook] Checkout session {session_obj.get('id')} has payment_status="
+                f"{session_obj.get('payment_status')}; awaiting async settlement."
+            )
+            return {"status": "pending_payment", "event_id": event_id}
         metadata = session_obj.get("metadata", {})
-        session_id = session_obj.get("id", event_id)
-        _process_successful_checkout(metadata, provider_ref=session_id)
+        # Prefer payment_intent ID so checkout.session.completed and payment_intent.succeeded share one idempotency key
+        provider_ref = session_obj.get("payment_intent") or session_obj.get("id") or event_id
+        _process_successful_checkout(metadata, provider_ref=provider_ref)
         return {"status": "success", "event_id": event_id}
+
+    if event_type == "payment_intent.succeeded":
+        pi_obj = event.get("data", {}).get("object", {})
+        metadata = pi_obj.get("metadata", {})
+        provider_ref = pi_obj.get("id") or event_id
+        _process_successful_checkout(metadata, provider_ref=provider_ref)
+        return {"status": "success", "event_id": event_id}
+
+    if event_type == "checkout.session.async_payment_failed":
+        session_obj = event.get("data", {}).get("object", {})
+        logger.warning(f"[Stripe Webhook] Async payment failed for session {session_obj.get('id')}.")
+        return {"status": "payment_failed", "event_id": event_id}
 
     # Subscription events are obsolete and intentionally ignored (zero subscription policy)
     if "subscription" in str(event_type):

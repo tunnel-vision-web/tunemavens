@@ -20,7 +20,7 @@ from config import CORS_ORIGINS, DB_NAME, MONGO_URL, db, validate_production_sec
 from routes import (
     admin_router, admin_console_router, mother_cms_router, sentinel_router, admin_seo_router,
     auth_router, contracts_router, dashboard_router,
-    deals_router, users_router, sso_router, payments_router,
+    deals_router, users_router, sso_router, payments_router, connect_router, usage_router,
     ticketing_router, storefront_router, distro_router, stream_router,
     match_router, social_ai_router, crm_router, cms_router, seo_router,
     djpool_router, storage_router, epk_router, catalog_router,
@@ -200,6 +200,8 @@ app.include_router(dashboard_router)
 app.include_router(deals_router)
 app.include_router(admin_router)
 app.include_router(payments_router)
+app.include_router(connect_router)
+app.include_router(usage_router)
 app.include_router(ticketing_router)
 app.include_router(storefront_router)
 app.include_router(distro_router)

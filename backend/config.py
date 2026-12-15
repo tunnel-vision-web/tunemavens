@@ -76,6 +76,9 @@ COOKIE_DOMAIN = os.environ.get("COOKIE_DOMAIN") or None
 COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "false").lower() == "true"
 COOKIE_SAMESITE = os.environ.get("COOKIE_SAMESITE", "lax")
 
+# --- Frontend / Checkout Redirect Base URL ---
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000").rstrip("/")
+
 # --- CORS ---
 _default_trusted_origins = [
     "https://tunemavens.com",
