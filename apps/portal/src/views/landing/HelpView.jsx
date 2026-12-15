@@ -159,11 +159,11 @@ export default function HelpView({ sessionUser }) {
       if (!searchQuery.trim()) return true;
 
       const q = searchQuery.toLowerCase().trim();
-      const inTitle = art.title.toLowerCase().includes(q);
-      const inExcerpt = art.excerpt.toLowerCase().includes(q);
-      const inTags = art.tags.some(t => t.toLowerCase().includes(q));
-      const inSections = art.sections.some(s => 
-        s.heading.toLowerCase().includes(q) || s.content.toLowerCase().includes(q)
+      const inTitle = (art.title || '').toLowerCase().includes(q);
+      const inExcerpt = (art.excerpt || art.summary || '').toLowerCase().includes(q);
+      const inTags = (art.tags || []).some(t => t.toLowerCase().includes(q));
+      const inSections = (art.sections || []).some(s => 
+        (s.heading || '').toLowerCase().includes(q) || (s.content || '').toLowerCase().includes(q)
       );
 
       return inTitle || inExcerpt || inTags || inSections;
@@ -688,7 +688,7 @@ export default function HelpView({ sessionUser }) {
 
                     <div className="help-article-footer">
                       <div className="help-article-tags">
-                        {article.tags.slice(0, 3).map(tag => (
+                        {(article.tags || []).slice(0, 3).map(tag => (
                           <span key={tag} className="help-small-tag">#{tag}</span>
                         ))}
                       </div>

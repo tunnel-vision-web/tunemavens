@@ -1785,9 +1785,10 @@ Every communication logged in your **Communications Vault** includes an embedded
   {
     id: 'maven-persistent-ecosystem-ai',
     title: 'Maven: Persistent Ecosystem AI & 25-Second Assistant Overlay',
-    category: 'Platform Guides',
-    readTime: '4 min read',
-    summary: 'Meet Maven — your first-name personalized, persistently aware AI assistant across TuneMavens, TuneStream, SyncMavens, Intermaven, and the Admin Console.',
+    category: 'account',
+    readingTime: '4 min read',
+    excerpt: 'Meet Maven — your first-name personalized, persistently aware AI assistant across TuneMavens, TuneStream, SyncMavens, Intermaven, and the Admin Console.',
+    tags: ['Maven AI', 'Assistant', 'Platform Guides'],
     sections: [
       {
         heading: 'First-Name Personalization & Live Lifecycle Awareness',

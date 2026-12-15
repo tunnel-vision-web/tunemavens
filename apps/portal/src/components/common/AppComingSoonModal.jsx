@@ -126,7 +126,7 @@ export default function AppComingSoonModal({
               <RiGooglePlayFill size={18} color="#10b981" />
             </div>
             <div>
-              Our native iOS &amp; Android apps are in final store review. Sign up below to be notified via <strong style={{ color: '#22d3ee' }}>Smart CRM</strong> the moment <strong style={{ color: '#fff' }}>{appName}</strong> drops on Google Play and the Apple App Store!
+              Our native iOS &amp; Android apps should be available in the <strong style={{ color: '#fbbf24' }}>first/second quarter next year (Q1/Q2 2027)</strong>. Sign up below to be notified via <strong style={{ color: '#22d3ee' }}>Smart CRM</strong> the moment <strong style={{ color: '#fff' }}>{appName}</strong> drops on Google Play and the Apple App Store!
             </div>
           </div>
 

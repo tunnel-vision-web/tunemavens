@@ -22,7 +22,6 @@ import {
   RiCheckFill
 } from 'react-icons/ri'
 import PageHeader from '../../components/common/PageHeader.jsx'
-import AppHelpAiControls from '../../components/common/AppHelpAiControls.jsx'
 import SEO from '../../components/common/SEO.jsx'
 import { useRegion } from '../../RegionContext.jsx'
 
@@ -601,12 +600,6 @@ export default function TourCapitalView({ sessionUser }) {
             </div>
           </div>
         </div>
-
-        {/* Contextual In-App Doc Controls */}
-        <AppHelpAiControls 
-          context="tour-vc-underwriting-career-sponsorship" 
-          title="Tour VC Underwriting & Career Sponsorship Guide" 
-        />
       </div>
 
       {/* Full Size Screenshot Lightbox Modal */}

@@ -20,14 +20,14 @@ import AppDownloadModal from '../../components/common/AppDownloadModal.jsx'
 
 export default function NativeAppsView() {
   const [isNativeAppOpen, setIsNativeAppOpen] = useState(false);
-  const [downloadModalPlatform, setDownloadModalPlatform] = useState(null);
+  const [downloadModal, setDownloadModal] = useState(null); // { platform, appName }
   const apps = INTERMAVEN_NATIVE_APPS;
 
-  const StoreButton = ({ kind, label, sublabel }) => (
+  const StoreButton = ({ kind, label, sublabel, appName }) => (
     <button
       type="button"
       className="store-cta"
-      onClick={() => setDownloadModalPlatform(kind)}
+      onClick={() => setDownloadModal({ platform: kind, appName })}
       data-testid={`store-cta-${kind}`}
     >
       <div className="store-cta-icon">
@@ -52,9 +52,41 @@ export default function NativeAppsView() {
         <p className="section-desc" style={{ textAlign: 'center', marginBottom: '12px', maxWidth: '780px', margin: '0 auto 8px', fontSize: '16px', color: '#fff', fontWeight: 600 }}>
           Three flagship native mobile applications. One unified TuneMavens &amp; Intermaven ecosystem.
         </p>
-        <p style={{ textAlign: 'center', color: 'var(--mu)', fontSize: '13.5px', marginBottom: '48px', maxWidth: '680px', margin: '0 auto 48px', lineHeight: 1.6 }}>
+        <p style={{ textAlign: 'center', color: 'var(--mu)', fontSize: '13.5px', marginBottom: '20px', maxWidth: '680px', margin: '0 auto 20px', lineHeight: 1.6 }}>
           Sign in once on the web and every native app automatically synchronizes your session, user credits, royalties, and split ledger. No duplicate accounts, no fragmented data.
         </p>
+
+        <div
+          style={{
+            maxWidth: '720px',
+            margin: '0 auto 40px',
+            padding: '12px 18px',
+            borderRadius: '3px',
+            background: 'rgba(245, 158, 11, 0.1)',
+            border: '1px solid rgba(245, 158, 11, 0.35)',
+            color: '#fde68a',
+            fontSize: '13px',
+            lineHeight: 1.5,
+            textAlign: 'center',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '14px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <span>
+            <strong>Coming Q1/Q2 2027:</strong> Our native iOS &amp; Android apps should be available in the first/second quarter next year (Q1/Q2 2027).
+          </span>
+          <button
+            type="button"
+            onClick={() => setDownloadModal({ platform: 'both', appName: 'TuneMavens Native Apps' })}
+            className="btn-primary"
+            style={{ padding: '7px 16px', fontSize: '12px', fontWeight: 700, borderRadius: '3px', border: 'none', cursor: 'pointer' }}
+          >
+            Join Waitlist
+          </button>
+        </div>
 
         <div className="native-apps-grid" data-testid="native-apps-grid">
           {apps.map((a) => {
@@ -91,8 +123,8 @@ export default function NativeAppsView() {
                 </ul>
 
                 <div className="native-app-store-row">
-                  <StoreButton kind="ios" label="App Store" sublabel="Download on the" />
-                  <StoreButton kind="android" label="Google Play" sublabel="Get it on" />
+                  <StoreButton kind="ios" label="App Store" sublabel="Join Waitlist" appName={a.displayName || a.name} />
+                  <StoreButton kind="android" label="Google Play" sublabel="Join Waitlist" appName={a.displayName || a.name} />
                 </div>
 
                 <Link
@@ -148,9 +180,14 @@ export default function NativeAppsView() {
             </div>
           </div>
           <div className="cta-actions">
-            <Link to="/register?role=creator" className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px' }}>
-              Join Mobile Beta <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
-            </Link>
+            <button
+              type="button"
+              onClick={() => setDownloadModal({ platform: 'both', appName: 'TuneMavens Native Apps' })}
+              className="btn-primary"
+              style={{ padding: '10px 22px', fontSize: '13px', border: 'none', cursor: 'pointer' }}
+            >
+              Join Waitlist <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+            </button>
             <Link to="/apps" className="btn-secondary" style={{ padding: '10px 18px', fontSize: '13px' }}>
               View Web Apps Pool
             </Link>
@@ -158,7 +195,7 @@ export default function NativeAppsView() {
         </div>
 
         <p style={{ textAlign: 'center', color: '#475569', fontSize: '11px', marginTop: '40px', letterSpacing: '0.5px', textTransform: 'uppercase' }}>
-          Phase 5+ rollout · See <Link to="/help" style={{ color: 'var(--cyan)' }}>release roadmap</Link>
+          Expected Q1/Q2 2027 · See <Link to="/help" style={{ color: 'var(--cyan)' }}>release roadmap</Link>
         </p>
 
         {isNativeAppOpen && (
@@ -183,9 +220,10 @@ export default function NativeAppsView() {
         )}
 
         <AppDownloadModal
-          isOpen={Boolean(downloadModalPlatform)}
-          defaultPlatform={downloadModalPlatform || 'simulator'}
-          onClose={() => setDownloadModalPlatform(null)}
+          isOpen={Boolean(downloadModal)}
+          defaultPlatform={downloadModal?.platform || 'both'}
+          appName={downloadModal?.appName || 'TuneMavens Native App'}
+          onClose={() => setDownloadModal(null)}
           onLaunchSimulator={() => setIsNativeAppOpen(true)}
         />
       </div>
