@@ -229,7 +229,7 @@ export default function PublishingTrackerApp({ sessionUser, initialTab = 'pipeli
               gap: '8px'
             }}
           >
-            <RiFileCodeLine size={16} /> CWR Manifest Batch (Waitlist)
+            <RiFileCodeLine size={16} /> CWR Batch · Join Waitlist
           </button>
           <button
             type="button"
@@ -249,7 +249,7 @@ export default function PublishingTrackerApp({ sessionUser, initialTab = 'pipeli
               boxShadow: '0 4px 12px rgba(6, 182, 212, 0.3)'
             }}
           >
-            <RiAddLine size={18} /> Join Publishing Waitlist
+            <RiAddLine size={18} /> Join Waitlist
           </button>
         </div>
       </div>
@@ -282,7 +282,7 @@ export default function PublishingTrackerApp({ sessionUser, initialTab = 'pipeli
           className="btn-primary"
           style={{ padding: '8px 14px', fontSize: '12px', fontWeight: 700, borderRadius: '3px', whiteSpace: 'nowrap' }}
         >
-          Join Publishing Waitlist
+          Join Waitlist
         </button>
       </div>
       <DistroWaitlistModal
@@ -794,7 +794,7 @@ export default function PublishingTrackerApp({ sessionUser, initialTab = 'pipeli
                 gap: '8px'
               }}
             >
-              <RiContractLine size={18} /> Join Publishing Waitlist (Q1/Q2 2027)
+              <RiContractLine size={18} /> Join Waitlist
             </button>
           </div>
         </div>

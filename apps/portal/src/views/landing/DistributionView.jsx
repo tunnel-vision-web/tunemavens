@@ -381,7 +381,7 @@ export default function DistributionView({ sessionUser }) {
                 gap: '8px',
               }}
             >
-              Join Distribution Waitlist <RiArrowRightLine size={18} />
+              Join Waitlist <RiArrowRightLine size={18} />
             </button>
 
             {sessionUser ? (
@@ -401,7 +401,7 @@ export default function DistributionView({ sessionUser }) {
                   gap: '8px',
                 }}
               >
-                <RiDashboardLine /> Open Distribution Radar in Dashboard
+                <RiDashboardLine /> Start Today
               </Link>
             ) : (
               <Link
@@ -867,7 +867,7 @@ export default function DistributionView({ sessionUser }) {
                   cursor: 'pointer',
                 }}
               >
-                Join Waitlist · Free Plan (Q1/Q2 2027)
+                Join Waitlist
               </button>
             </div>
 
@@ -937,7 +937,7 @@ export default function DistributionView({ sessionUser }) {
                   boxShadow: '0 4px 14px rgba(0, 242, 254, 0.3)',
                 }}
               >
-                Join Waitlist · Pro Plan (Q1/Q2 2027)
+                Join Waitlist
               </button>
             </div>
 
@@ -987,7 +987,7 @@ export default function DistributionView({ sessionUser }) {
                   cursor: 'pointer',
                 }}
               >
-                Join Waitlist · Label Plan (Q1/Q2 2027)
+                Join Waitlist
               </button>
             </div>
           </div>
@@ -1034,7 +1034,7 @@ export default function DistributionView({ sessionUser }) {
                 textDecoration: 'none',
               }}
             >
-              Distribution Radar
+              Start Today
             </Link>
             <button
               type="button"
@@ -1050,7 +1050,7 @@ export default function DistributionView({ sessionUser }) {
                 cursor: 'pointer',
               }}
             >
-              Join External DSP Waitlist
+              Join Waitlist
             </button>
           </div>
         </div>

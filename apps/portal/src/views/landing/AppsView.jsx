@@ -362,7 +362,7 @@ export default function AppsView({ sessionUser }) {
                   className="btn-primary" 
                   style={{ padding: '10px 22px', fontSize: '13px', background: '#10b981' }}
                 >
-                  Open Smart CRM in Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                  Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
                 </Link>
                 <Link to="/for/creator" className="btn-secondary" style={{ padding: '10px 20px', fontSize: '13px' }}>
                   Creator Solutions
@@ -452,7 +452,7 @@ export default function AppsView({ sessionUser }) {
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px', background: '#10b981' }}
               >
-                Open Smart CRM in Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
               </Link>
               <Link to="/for/creator" className="btn-secondary" style={{ padding: '10px 18px', fontSize: '13px' }}>
                 Creator Solutions
@@ -493,7 +493,7 @@ export default function AppsView({ sessionUser }) {
                   className="btn-primary" 
                   style={{ padding: '10px 22px', fontSize: '13px', background: '#a855f7' }}
                 >
-                  Open Ingestion Engine in Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                  Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
                 </Link>
                 <Link 
                   to="/dashboard?tab=catalog&role=label" 
@@ -592,7 +592,7 @@ export default function AppsView({ sessionUser }) {
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px', background: '#a855f7' }}
               >
-                Open Ingestion Engine in Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
               </Link>
               <Link 
                 to="/dashboard?tab=catalog&role=label" 
@@ -633,7 +633,7 @@ export default function AppsView({ sessionUser }) {
               </div>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                 <Link to="/dashboard?tab=pos-terminal&role=label" className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px', background: '#10b981' }}>
-                  Open POS Terminal in Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                  Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
                 </Link>
                 <Link to="/for/label" className="btn-secondary" style={{ padding: '10px 20px', fontSize: '13px' }}>
                   Venue Specs
@@ -679,7 +679,7 @@ export default function AppsView({ sessionUser }) {
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px', background: '#10b981' }}
               >
-                Open POS Terminal in Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
               </Link>
               <Link to="/for/label" className="btn-secondary" style={{ padding: '10px 18px', fontSize: '13px' }}>
                 Venue Specs
@@ -716,7 +716,7 @@ export default function AppsView({ sessionUser }) {
               </div>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                 <Link to="/dashboard?tab=splits&role=creator" className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px' }}>
-                  Open Split Ledger in Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                  Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
                 </Link>
                 <Link to="/for/label" className="btn-secondary" style={{ padding: '10px 20px', fontSize: '13px' }}>
                   Split Sheet Specs
@@ -762,7 +762,7 @@ export default function AppsView({ sessionUser }) {
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px' }}
               >
-                Open Split Ledger in Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
               </Link>
               <Link to="/for/label" className="btn-secondary" style={{ padding: '10px 18px', fontSize: '13px' }}>
                 Split Sheet Specs
@@ -799,7 +799,7 @@ export default function AppsView({ sessionUser }) {
               </div>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                 <Link to="/dashboard?tab=distribution-tracker&role=creator" className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px', background: '#f59e0b', color: '#090d1f' }}>
-                  Open Distribution Tracker in Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                  Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
                 </Link>
                 <Link to="/for/creator" className="btn-secondary" style={{ padding: '10px 20px', fontSize: '13px' }}>
                   Distribution Specs
@@ -845,7 +845,7 @@ export default function AppsView({ sessionUser }) {
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px', background: '#f59e0b', color: '#090d1f' }}
               >
-                Open Distribution Tracker in Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
               </Link>
               <Link to="/for/creator" className="btn-secondary" style={{ padding: '10px 18px', fontSize: '13px' }}>
                 Distribution Specs
@@ -882,7 +882,7 @@ export default function AppsView({ sessionUser }) {
               </div>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                 <Link to="/dashboard?tab=hosting-manager&role=creator" className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px', background: '#3b82f6' }}>
-                  Open Domain Manager in Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                  Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
                 </Link>
                 <Link to="/for" className="btn-secondary" style={{ padding: '10px 20px', fontSize: '13px' }}>
                   Explore Solutions
@@ -928,7 +928,7 @@ export default function AppsView({ sessionUser }) {
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px', background: '#3b82f6' }}
               >
-                Open Domain Manager in Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+                Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
               </Link>
               <Link to="/for" className="btn-secondary" style={{ padding: '10px 18px', fontSize: '13px' }}>
                 Explore Solutions
@@ -1029,7 +1029,7 @@ export default function AppsView({ sessionUser }) {
                       gap: '6px'
                     }}
                   >
-                    Open in Dashboard <RiArrowRightLine size={14} />
+                    Start Today <RiArrowRightLine size={14} />
                   </Link>
                 </div>
               </div>
@@ -1053,7 +1053,7 @@ export default function AppsView({ sessionUser }) {
               style={{ padding: '10px 22px', fontSize: '13px' }}
               data-testid="apps-open-tunemavens-dash-cta"
             >
-              Open TuneMavens Dashboard <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
+              Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
             </Link>
             <Link to="/for" className="btn-secondary" style={{ padding: '10px 18px', fontSize: '13px' }}>
               Explore By Role

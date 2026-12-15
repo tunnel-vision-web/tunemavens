@@ -175,7 +175,7 @@ export default function PublishingView({ sessionUser }) {
                   boxShadow: '0 4px 14px rgba(6, 182, 212, 0.3)'
                 }}
               >
-                Join Publishing Waitlist <RiArrowRightLine size={16} />
+                Join Waitlist <RiArrowRightLine size={16} />
               </button>
               <button
                 type="button"
@@ -193,7 +193,7 @@ export default function PublishingView({ sessionUser }) {
                   cursor: 'pointer'
                 }}
               >
-                Songwriter Console Waitlist (Q1/Q2 2027)
+                Get Early Access
               </button>
             </div>
           </div>
@@ -544,7 +544,7 @@ export default function PublishingView({ sessionUser }) {
               boxShadow: '0 4px 16px rgba(6, 182, 212, 0.35)'
             }}
           >
-            Join Publishing Waitlist (Q1/Q2 2027) <RiArrowRightLine size={18} />
+            Join Waitlist <RiArrowRightLine size={18} />
           </button>
         </div>
       </div>

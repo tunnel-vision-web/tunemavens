@@ -1788,7 +1788,7 @@ export function PublishingElectionPanel({ sessionUser }) {
             style={{ padding: '10px 20px', fontSize: '13px', fontWeight: 800 }}
             data-testid="publishing-submit"
           >
-            Join Publishing Waitlist (Q1/Q2 2027)
+            Join Waitlist
           </button>
 
           <DistroWaitlistModal
@@ -2008,7 +2008,7 @@ export function DistributionElectionPanel({ sessionUser }) {
               style={{ padding: '10px 20px', fontSize: '13px', fontWeight: 800 }}
               data-testid="distribution-waitlist-submit"
             >
-              Join External DSP Waitlist (Q1/Q2 2027)
+              Join Waitlist
             </button>
           )}
 
