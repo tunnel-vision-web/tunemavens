@@ -121,8 +121,12 @@ export default function CreatorThreeStepSignup({
       onLogin(reconcileUserApps(regRes.user));
       clearSignupMemory();
 
-      const resolvedTab = PERSONA_DASHBOARDS[selectedPersona] || 'home';
-      sessionStorage.setItem('preferred_dashboard_tab', resolvedTab);
+      const params = new URLSearchParams(window.location.hash.split('?')[1] || window.location.search);
+      const targetTab = params.get('tab') || sessionStorage.getItem('preferred_dashboard_tab');
+      const resolvedTab = targetTab || PERSONA_DASHBOARDS[selectedPersona] || 'home';
+      try {
+        sessionStorage.removeItem('preferred_dashboard_tab');
+      } catch (_) {}
       navigate(`/dashboard?tab=${resolvedTab}`);
     } catch (err) {
       if (err?.status === 409) {

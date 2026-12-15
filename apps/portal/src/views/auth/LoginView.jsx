@@ -83,7 +83,11 @@ export default function LoginView({ onLogin }) {
       if (user) {
         savePersistedProfile(user);
         onLogin(reconcileUserApps(user));
-        const targetTab = sessionStorage.getItem('preferred_dashboard_tab');
+        const params = new URLSearchParams(window.location.hash.split('?')[1] || window.location.search);
+        const targetTab = params.get('tab') || sessionStorage.getItem('preferred_dashboard_tab');
+        try {
+          sessionStorage.removeItem('preferred_dashboard_tab');
+        } catch (_) {}
         navigate(targetTab ? `/dashboard?tab=${targetTab}` : '/dashboard');
       }
     } catch (err) {

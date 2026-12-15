@@ -59,6 +59,33 @@ export default function AppsView({ sessionUser }) {
   }, [location.search]);
   const { country } = useRegion();
 
+  const parseAppTarget = (dashboardUrl) => {
+    const queryPart = String(dashboardUrl || '').split('?')[1] || '';
+    const p = new URLSearchParams(queryPart);
+    return {
+      tab: p.get('tab') || '',
+      role: p.get('role') || '',
+    };
+  };
+
+  const getCtaUrl = (dashboardUrl) => {
+    if (sessionUser) return dashboardUrl;
+    const { tab, role } = parseAppTarget(dashboardUrl);
+    const qp = new URLSearchParams();
+    if (tab) qp.set('tab', tab);
+    if (role) qp.set('role', role);
+    const qs = qp.toString();
+    return qs ? `/register?${qs}` : '/register';
+  };
+
+  const rememberAppTab = (dashboardUrl) => {
+    const { tab } = parseAppTarget(dashboardUrl);
+    if (!tab) return;
+    try {
+      sessionStorage.setItem('preferred_dashboard_tab', tab);
+    } catch (_) {}
+  };
+
   const isEastAfrica = ['KE', 'UG', 'TZ'].includes(country);
   const posName = country === 'KE' ? 'M-Pesa POS Terminal' 
                  : (country === 'NG' ? 'Flutterwave POS Terminal' 
@@ -248,7 +275,8 @@ export default function AppsView({ sessionUser }) {
               </div>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                 <Link 
-                  to="/dashboard?tab=epk-builder&role=creator" 
+                  to={getCtaUrl('/dashboard?tab=epk-builder&role=creator')} 
+                onClick={() => rememberAppTab('/dashboard?tab=epk-builder&role=creator')}
                   className="btn-primary" 
                   style={{ padding: '10px 22px', fontSize: '13px' }}
                 >
@@ -317,7 +345,8 @@ export default function AppsView({ sessionUser }) {
             </div>
             <div className="cta-actions">
               <Link 
-                to="/dashboard?tab=epk-builder&role=creator" 
+                to={getCtaUrl('/dashboard?tab=epk-builder&role=creator')} 
+                onClick={() => rememberAppTab('/dashboard?tab=epk-builder&role=creator')}
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px' }}
               >
@@ -358,7 +387,8 @@ export default function AppsView({ sessionUser }) {
               </div>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                 <Link 
-                  to="/dashboard?tab=crm&role=creator" 
+                  to={getCtaUrl('/dashboard?tab=crm&role=creator')} 
+                onClick={() => rememberAppTab('/dashboard?tab=crm&role=creator')}
                   className="btn-primary" 
                   style={{ padding: '10px 22px', fontSize: '13px', background: '#10b981' }}
                 >
@@ -448,7 +478,8 @@ export default function AppsView({ sessionUser }) {
             </div>
             <div className="cta-actions">
               <Link 
-                to="/dashboard?tab=crm&role=creator" 
+                to={getCtaUrl('/dashboard?tab=crm&role=creator')} 
+                onClick={() => rememberAppTab('/dashboard?tab=crm&role=creator')}
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px', background: '#10b981' }}
               >
@@ -489,14 +520,16 @@ export default function AppsView({ sessionUser }) {
               </div>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
                 <Link 
-                  to="/dashboard?tab=catalog&mode=wizard&role=label" 
+                  to={getCtaUrl('/dashboard?tab=catalog&mode=wizard&role=label')} 
+                onClick={() => rememberAppTab('/dashboard?tab=catalog&mode=wizard&role=label')}
                   className="btn-primary" 
                   style={{ padding: '10px 22px', fontSize: '13px', background: '#a855f7' }}
                 >
                   Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
                 </Link>
                 <Link 
-                  to="/dashboard?tab=catalog&role=label" 
+                  to={getCtaUrl('/dashboard?tab=catalog&role=label')} 
+                onClick={() => rememberAppTab('/dashboard?tab=catalog&role=label')}
                   className="btn-secondary" 
                   style={{ padding: '10px 20px', fontSize: '13px' }}
                 >
@@ -588,14 +621,16 @@ export default function AppsView({ sessionUser }) {
             </div>
             <div className="cta-actions">
               <Link 
-                to="/dashboard?tab=catalog&mode=wizard&role=label" 
+                to={getCtaUrl('/dashboard?tab=catalog&mode=wizard&role=label')} 
+                onClick={() => rememberAppTab('/dashboard?tab=catalog&mode=wizard&role=label')}
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px', background: '#a855f7' }}
               >
                 Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
               </Link>
               <Link 
-                to="/dashboard?tab=catalog&role=label" 
+                to={getCtaUrl('/dashboard?tab=catalog&role=label')} 
+                onClick={() => rememberAppTab('/dashboard?tab=catalog&role=label')}
                 className="btn-secondary" 
                 style={{ padding: '10px 18px', fontSize: '13px' }}
               >
@@ -632,7 +667,7 @@ export default function AppsView({ sessionUser }) {
                 <h2 className="subapp-title">{posName}</h2>
               </div>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                <Link to="/dashboard?tab=pos-terminal&role=label" className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px', background: '#10b981' }}>
+                <Link to={getCtaUrl('/dashboard?tab=pos-terminal&role=label')} onClick={() => rememberAppTab('/dashboard?tab=pos-terminal&role=label')} className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px', background: '#10b981' }}>
                   Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
                 </Link>
                 <Link to="/for/label" className="btn-secondary" style={{ padding: '10px 20px', fontSize: '13px' }}>
@@ -675,7 +710,8 @@ export default function AppsView({ sessionUser }) {
             </div>
             <div className="cta-actions">
               <Link 
-                to="/dashboard?tab=pos-terminal&role=label" 
+                to={getCtaUrl('/dashboard?tab=pos-terminal&role=label')} 
+                onClick={() => rememberAppTab('/dashboard?tab=pos-terminal&role=label')}
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px', background: '#10b981' }}
               >
@@ -715,7 +751,7 @@ export default function AppsView({ sessionUser }) {
                 <h2 className="subapp-title">Split Cascade Ledger &amp; Recoupment Engine</h2>
               </div>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                <Link to="/dashboard?tab=splits&role=creator" className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px' }}>
+                <Link to={getCtaUrl('/dashboard?tab=splits&role=creator')} onClick={() => rememberAppTab('/dashboard?tab=splits&role=creator')} className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px' }}>
                   Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
                 </Link>
                 <Link to="/for/label" className="btn-secondary" style={{ padding: '10px 20px', fontSize: '13px' }}>
@@ -758,7 +794,8 @@ export default function AppsView({ sessionUser }) {
             </div>
             <div className="cta-actions">
               <Link 
-                to="/dashboard?tab=splits&role=creator" 
+                to={getCtaUrl('/dashboard?tab=splits&role=creator')} 
+                onClick={() => rememberAppTab('/dashboard?tab=splits&role=creator')}
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px' }}
               >
@@ -798,7 +835,7 @@ export default function AppsView({ sessionUser }) {
                 <h2 className="subapp-title">Distribution Tracker &amp; Store Delivery Radar</h2>
               </div>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                <Link to="/dashboard?tab=distribution-tracker&role=creator" className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px', background: '#f59e0b', color: '#090d1f' }}>
+                <Link to={getCtaUrl('/dashboard?tab=distribution-tracker&role=creator')} onClick={() => rememberAppTab('/dashboard?tab=distribution-tracker&role=creator')} className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px', background: '#f59e0b', color: '#090d1f' }}>
                   Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
                 </Link>
                 <Link to="/for/creator" className="btn-secondary" style={{ padding: '10px 20px', fontSize: '13px' }}>
@@ -841,7 +878,8 @@ export default function AppsView({ sessionUser }) {
             </div>
             <div className="cta-actions">
               <Link 
-                to="/dashboard?tab=distribution-tracker&role=creator" 
+                to={getCtaUrl('/dashboard?tab=distribution-tracker&role=creator')} 
+                onClick={() => rememberAppTab('/dashboard?tab=distribution-tracker&role=creator')}
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px', background: '#f59e0b', color: '#090d1f' }}
               >
@@ -881,7 +919,7 @@ export default function AppsView({ sessionUser }) {
                 <h2 className="subapp-title">Hosting &amp; Custom Domain Manager</h2>
               </div>
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                <Link to="/dashboard?tab=hosting-manager&role=creator" className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px', background: '#3b82f6' }}>
+                <Link to={getCtaUrl('/dashboard?tab=hosting-manager&role=creator')} onClick={() => rememberAppTab('/dashboard?tab=hosting-manager&role=creator')} className="btn-primary" style={{ padding: '10px 22px', fontSize: '13px', background: '#3b82f6' }}>
                   Start Today <RiArrowRightLine size={14} style={{ marginLeft: '4px' }} />
                 </Link>
                 <Link to="/for" className="btn-secondary" style={{ padding: '10px 20px', fontSize: '13px' }}>
@@ -924,7 +962,8 @@ export default function AppsView({ sessionUser }) {
             </div>
             <div className="cta-actions">
               <Link 
-                to="/dashboard?tab=hosting-manager&role=creator" 
+                to={getCtaUrl('/dashboard?tab=hosting-manager&role=creator')} 
+                onClick={() => rememberAppTab('/dashboard?tab=hosting-manager&role=creator')}
                 className="btn-primary" 
                 style={{ padding: '10px 22px', fontSize: '13px', background: '#3b82f6' }}
               >
@@ -1013,7 +1052,8 @@ export default function AppsView({ sessionUser }) {
                     </button>
                   </div>
                   <Link
-                    to={a.dashboardUrl}
+                    to={getCtaUrl(a.dashboardUrl)}
+                    onClick={() => rememberAppTab(a.dashboardUrl)}
                     className="btn-primary"
                     style={{ 
                       width: '100%',
@@ -1048,7 +1088,7 @@ export default function AppsView({ sessionUser }) {
           </div>
           <div className="cta-actions">
             <Link 
-              to="/dashboard?role=creator" 
+              to={sessionUser ? '/dashboard?role=creator' : '/register?role=creator'} 
               className="btn-primary" 
               style={{ padding: '10px 22px', fontSize: '13px' }}
               data-testid="apps-open-tunemavens-dash-cta"
